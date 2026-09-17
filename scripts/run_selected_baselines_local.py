@@ -243,6 +243,68 @@ def run_pair(
         raise RuntimeError(f"Paired cells failed strict validation: {failures}")
 
 
+def run_pair_queues(
+    tasks: list[tuple[str, str, str, int]],
+    gpu: int,
+    stages: tuple[str, ...],
+    allow_parallel: bool,
+) -> None:
+    """Keep one BatteryMFormer and one iTransformer cell active when safe.
+
+    The former per-seed pairing waited for both children before launching the
+    next seed, leaving the GPU under-filled whenever one model finished early.
+    Fixed per-model queues preserve the validated two-process memory envelope
+    while immediately refilling the freed slot.
+    """
+    pending = [task for task in tasks if not is_done(*task)]
+    if not pending:
+        return
+    available = gpu_free_mib(gpu)
+    parallel = allow_parallel and available is not None and (
+        available >= MIN_PARALLEL_FREE_MIB
+    )
+    if not parallel:
+        for task in pending:
+            run_serial(task, gpu, stages)
+        return
+    if free_gib() < 20:
+        raise RuntimeError("Free disk is below the 20 GiB safety floor")
+
+    queues = {
+        model: [task for task in pending if task[2] == model]
+        for model in PAIR_MODELS
+    }
+    active: dict[str, tuple[subprocess.Popen[bytes], tuple[str, str, str, int]]] = {}
+    while any(queues.values()) or active:
+        for model in PAIR_MODELS:
+            if model in active or not queues[model]:
+                continue
+            task = queues[model].pop(0)
+            if is_done(*task):
+                continue
+            print(f"START queued-pair gpu={gpu} {'/'.join(map(str, task))}", flush=True)
+            active[model] = (
+                subprocess.Popen(cell_command(*task), cwd=ROOT, env=child_env(gpu)),
+                task,
+            )
+        save_status(stages, "RUNNING", [item[1] for item in active.values()])
+        finished: list[str] = []
+        for model, (process, task) in active.items():
+            code = process.poll()
+            if code is None:
+                continue
+            if code or not is_done(*task):
+                raise RuntimeError(
+                    f"Queued pair cell failed strict validation: {task}, exit={code}"
+                )
+            print(f"DONE queued-pair gpu={gpu} {'/'.join(map(str, task))}", flush=True)
+            finished.append(model)
+        for model in finished:
+            del active[model]
+        if active and not finished:
+            time.sleep(5)
+
+
 def purge_completed_cache(dataset: str, seed: int) -> tuple[int, int]:
     cache_root = (ROOT / "cache/official").resolve()
     if not cache_root.is_dir():
@@ -323,14 +385,19 @@ def main() -> int:
                 corpus, split = corpus_and_split(stage, dataset)
                 if not corpus.is_file() or not split.is_file():
                     raise RuntimeError(f"Missing corpus/split for {stage}/{dataset}")
+                paired = [
+                    (stage, dataset, model, seed)
+                    for model in PAIR_MODELS
+                    for seed in SEEDS
+                ]
+                run_pair_queues(paired, gpu, stages, not args.no_parallel)
                 for seed in SEEDS:
                     cp_task = (stage, dataset, "CPTransformer", seed)
                     run_serial(cp_task, gpu, stages)
-                    paired = [
+                    seed_pair = [
                         (stage, dataset, model, seed) for model in PAIR_MODELS
                     ]
-                    run_pair(paired, gpu, stages, not args.no_parallel)
-                    if all(is_done(*task) for task in [cp_task, *paired]) and not args.keep_cache:
+                    if all(is_done(*task) for task in [cp_task, *seed_pair]) and not args.keep_cache:
                         count, removed = purge_completed_cache(dataset, seed)
                         print(
                             f"CACHE_PURGE dataset={dataset} seed={seed} files={count} "
