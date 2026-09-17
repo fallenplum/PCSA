@@ -1,0 +1,42 @@
+{
+  "protocol_version": "mechanism_ablation_v1",
+  "seed_lock": 2024,
+  "primary_context_cycles": 100,
+  "auxiliary_context_cycles": [10, 25, 50],
+  "A0-FM": {
+    "definition": "same degradation descriptors as Full, generic temporal encoder and anchor MLP head",
+    "epochs": 40,
+    "patience": 15,
+    "batch_size": 512,
+    "learning_rate": 0.0005,
+    "hidden_dim": 128,
+    "anchor_count": 128,
+    "temporal_layers": 2,
+    "dropout": 0.2,
+    "trajectory_baseline": "none",
+    "adapter_variant": "feature_matched_generic",
+    "trajectory_decoder": "anchor_mlp",
+    "functional_ablation": "none"
+  },
+  "PCSA-NoPattern": {
+    "definition": "Full PCSA with visible pattern conditioning and pattern fusion zeroed and frozen",
+    "epochs": 40,
+    "patience": 15,
+    "batch_size": 512,
+    "learning_rate": 0.0005,
+    "hidden_dim": 128,
+    "anchor_count": 128,
+    "temporal_layers": 2,
+    "dropout": 0.2,
+    "trajectory_baseline": "last_soh",
+    "adapter_variant": "stage_conditioned_pattern",
+    "trajectory_decoder": "dual_coordinate",
+    "functional_ablation": "no_pattern"
+  },
+  "interpretation": {
+    "feature_effect": "A0-PM minus A0-FM",
+    "structured_algorithm_effect": "A0-FM minus Full",
+    "pattern_branch_removal_effect": "PCSA-NoPattern minus Full",
+    "claim_boundary": "single-seed descriptive mechanism evidence; not a replacement for the three-seed main table"
+  }
+}

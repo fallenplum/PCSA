@@ -1,0 +1,35 @@
+{
+  "status": "ESTIMATE-COMPLETE",
+  "target": "local RTX 4060 Laptop GPU, 180 Li LODO baseline cells",
+  "method": "historical train_seconds from the same local GPU and matching 250/300 epoch, patience and batch configurations",
+  "cells_per_model": 30,
+  "models": {
+    "DLinear": {"observations": 3, "median_minutes": 82.86, "q1_minutes": 82.58, "q3_minutes": 101.75, "peak_reserved_mb": 7424},
+    "CPMLP": {"observations": 3, "median_minutes": 41.93, "q1_minutes": 22.00, "q3_minutes": 44.80, "peak_reserved_mb": 1432},
+    "PatchTST": {"observations": 3, "median_minutes": 78.20, "q1_minutes": 71.82, "q3_minutes": 84.95, "peak_reserved_mb": 5604},
+    "iTransformer": {"observations": 6, "median_minutes": 35.36, "q1_minutes": 33.33, "q3_minutes": 42.61, "peak_reserved_mb": 1622},
+    "CPTransformer": {"observations": 6, "median_minutes": 101.93, "q1_minutes": 51.80, "q3_minutes": 177.83, "peak_reserved_mb": 3364},
+    "BatteryMFormer": {"observations": 6, "median_minutes": 41.39, "q1_minutes": 40.93, "q3_minutes": 58.49, "peak_reserved_mb": 2570}
+  },
+  "serial_training_only": {
+    "central_hours": 190.84,
+    "central_days_continuous": 7.95,
+    "interquartile_envelope_days_continuous": [6.30, 10.63]
+  },
+  "planning_with_15_percent_overhead": {
+    "central_days_continuous": 9.14,
+    "interquartile_envelope_days_continuous": [7.25, 12.22]
+  },
+  "safe_low_memory_pairing_estimate": {
+    "eligible_models": ["CPMLP", "iTransformer", "BatteryMFormer"],
+    "excluded_models": ["DLinear", "PatchTST", "CPTransformer"],
+    "planning_days_continuous": [8.0, 8.5],
+    "warning": "requires a new same-GPU scheduler and live memory guard; not supported by the current runner"
+  },
+  "confidence": "medium",
+  "limitations": [
+    "Historical runs use closely related but not identical held-out folds.",
+    "Early stopping creates large runtime dispersion, especially for CPTransformer and BatteryMFormer.",
+    "Thermal throttling, desktop WDDM use, validation/test export and interruptions are represented only by the 15 percent planning overhead."
+  ]
+}

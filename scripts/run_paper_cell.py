@@ -1,0 +1,315 @@
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pickle
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import _bootstrap  # noqa: F401
+from paper_bdtf.core import (
+    DATA, ROOT, cell_dir, git_value, materialize_fold_corpus, read_json, sha256,
+    split_manifest, write_json,
+)
+
+
+BASELINES = {"DLinear", "CPMLP", "PatchTST", "iTransformer", "CPTransformer", "BatteryMFormer"}
+PAPER_MODELS = {"A0-PM", "Full", "Final"}
+MECHANISM_MODELS = {"A0-FM", "PCSA-NoPattern"}
+PAPER_MODELS |= MECHANISM_MODELS
+
+
+def paper_config_path(model: str) -> Path:
+    return ROOT / (
+        "configs/mechanism_ablation_v1.json"
+        if model in MECHANISM_MODELS
+        else "configs/paper_models.json"
+    )
+
+
+def primary_artifact(root: Path, model: str) -> Path:
+    if model in BASELINES:
+        return root / "test_predictions/per_cell.csv"
+    if model != "Final":
+        return root / "test_predictions/test_per_cell.csv"
+    return root / "residual/test_per_cell.csv"
+
+
+def run(command: list[str], cwd: Path, log: Path, env: dict[str, str] | None = None) -> None:
+    effective_env = (env or os.environ).copy()
+    python_paths = [str(ROOT / "compat"), str(ROOT)]
+    if effective_env.get("PYTHONPATH"):
+        python_paths.append(effective_env["PYTHONPATH"])
+    effective_env["PYTHONPATH"] = os.pathsep.join(python_paths)
+    effective_env["WANDB_MODE"] = "disabled"
+    effective_env["PYTHONUNBUFFERED"] = "1"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as handle:
+        handle.write("\nCOMMAND " + json.dumps(command) + "\n")
+        handle.flush()
+        result = subprocess.run(command, cwd=cwd, stdout=handle, stderr=subprocess.STDOUT, text=True, env=effective_env)
+    if result.returncode:
+        raise RuntimeError(f"Command failed ({result.returncode}); inspect {log}")
+
+
+def option(command: list[str], key: str, value: Any) -> None:
+    command.extend([f"--{key.replace('_', '-') if False else key}", str(value)])
+
+
+def baseline_command(model: str, seed: int, corpus: Path, output: Path, config: dict[str, Any], split_path: Path) -> list[str]:
+    vendor = ROOT / "baselines/BatteryMFormer"
+    command = [
+        sys.executable, "run_main.py", "--model", model,
+        "--checkpoints", str(output / "checkpoints"), "--dataset", "Li_ion",
+        "--root_path", str(ROOT / "data/unused_raw"),
+        "--processed_SOH_path", str(ROOT / "data/unused_soh"),
+        "--split_json_path", str(split_path),
+        "--split_tag", f"paper_lodo_{output.parents[1].name}",
+        "--input_mode", "current_voltage", "--cache_root", str(ROOT / "cache/official"),
+        "--task_name", "soh_forecast", "--seq_len", "1",
+        "--early_cycle_threshold", "100", "--charge_discharge_length", "300",
+        "--pred_len", "5000", "--eol_threshold", "0.8", "--truncate_start_cycle", "100",
+        "--num_workers", "0", "--gpu", "0", "--seed", str(seed),
+        "--lradj", str(config.get("lradj", "constant")), "--warmup_epochs", "5",
+        "--activation", "gelu", "--factor", "1", "--use_amp", "--use_capacity_resample",
+        "--corpus_path", str(corpus), "--seal_test_during_training", "--export_prediction_arrays",
+        "--use_grad_clip", "--grad_clip", "1.0",
+    ]
+    excluded = {"lradj"}
+    for key, value in config.items():
+        if key not in excluded:
+            command.extend([f"--{key}", str(value)])
+    if model == "BatteryMFormer":
+        command.extend(["--stride", str(config["kernel_size"])])
+    return command
+
+
+def checkpoint_file(directory: Path) -> Path:
+    candidates = [directory / "model.safetensors", directory / "pytorch_model.bin"]
+    for path in candidates:
+        if path.is_file():
+            return path
+    raise FileNotFoundError(f"No checkpoint in {directory}")
+
+
+def run_baseline(model: str, seed: int, dataset: str, out: Path, corpus: Path, split_path: Path, epochs: int | None) -> None:
+    configs = read_json(ROOT / "configs/baselines.json")
+    config = {**configs["common"], **configs[model]}
+    if epochs is not None:
+        config["train_epochs"] = epochs
+        config["patience"] = max(1, min(int(config["patience"]), epochs))
+    command = baseline_command(model, seed, corpus, out, config, split_path)
+    log = out / "train.log"
+    history = out / "checkpoints/training_history.pkl"
+    lock = out / "VALIDATION_LOCK.json"
+    if not lock.is_file():
+        run(command + ["--validation_only", "--export_validation_predictions_dir", str(out / "validation_predictions")], ROOT / "baselines/BatteryMFormer", log)
+        ckpt = checkpoint_file(out / "checkpoints")
+        with history.open("rb") as handle:
+            hist = pickle.load(handle)
+        if hist.get("test_access") != "not_accessed_selection_only":
+            raise RuntimeError("Baseline selection accessed outer test")
+        write_json(lock, {"status": "VALIDATION_LOCKED", "test_accessed": False, "checkpoint_sha256": sha256(ckpt), "best_epoch": int(hist["best_epoch"])})
+    opened = out / "TEST_OPENED.json"
+    metrics = out / "test_predictions/metrics.json"
+    if not metrics.is_file():
+        if opened.is_file():
+            raise RuntimeError(f"Test was opened previously but did not complete: {opened}")
+        write_json(opened, {"status": "opened_once_after_validation_lock", "opened_at": datetime.now(timezone.utc).isoformat(), "selection_frozen": True})
+        test_command = [x for x in command if x != "--validation_only"]
+        run(test_command + ["--evaluation_only", "--resume_existing", "--export_predictions_dir", str(out / "test_predictions")], ROOT / "baselines/BatteryMFormer", out / "test.log")
+    if not (out / "test_predictions/per_cell.csv").is_file():
+        raise RuntimeError("Baseline test per-cell artifact missing")
+
+
+def head_command(feature: Path, output: Path, seed: int, model: str, epochs: int | None) -> list[str]:
+    config = read_json(paper_config_path(model))[model]
+    if epochs is not None:
+        config = {**config, "epochs": epochs, "patience": max(1, min(config["patience"], epochs))}
+    command = [
+        sys.executable, "scripts/run_moirai_battery_adapter_probe.py",
+        "--feature-path", str(feature), "--output-root", str(output), "--seed", str(seed),
+        "--epochs", str(config["epochs"]), "--patience", str(config["patience"]),
+        "--batch-size", str(config["batch_size"]), "--learning-rate", str(config["learning_rate"]),
+        "--hidden-dim", str(config["hidden_dim"]), "--anchor-count", str(config["anchor_count"]),
+        "--temporal-layers", str(config["temporal_layers"]), "--dropout", str(config["dropout"]),
+        "--selection-metric", "family_macro_mape_percent", "--skip-test", "--eol-loss-weight", "0",
+        "--token-normalization", "none", "--descriptor-loss-weight", "0", "--prototype-loss-weight", "0",
+        "--base-learning-rate-scale", "1", "--prototype-warmup-epochs", "0", "--base-anchor-weight", "0",
+        "--family-loss-mode", "micro", "--group-dro-eta", "0.2", "--trajectory-decoder-layers", "2",
+        "--functional-ablation", config.get("functional_ablation", "none"),
+        "--trajectory-baseline", config["trajectory_baseline"],
+        "--adapter-variant", config["adapter_variant"], "--trajectory-decoder", config["trajectory_decoder"],
+    ]
+    return command
+
+
+def ensure_upstream(seed: int, dataset: str, corpus: Path, epochs: int | None, stage: str) -> tuple[Path, Path]:
+    shared = ROOT / "outputs" / stage / dataset / "_shared" / f"seed{seed}"
+    lora = shared / "lora/lora_checkpoint.pt"
+    feature = shared / "features/moirai_features.npz"
+    lora_cfg = read_json(ROOT / "configs/paper_models.json")["lora"]
+    lora_epochs = epochs if epochs is not None else lora_cfg["epochs"]
+    if not lora.is_file():
+        command = [
+            sys.executable, "scripts/pretrain_moirai_battery_lora.py", "--corpus", str(corpus),
+            "--output-root", str(lora.parent), "--epochs", str(lora_epochs),
+            "--batch-size", str(lora_cfg["batch_size"]), "--gradient-accumulation", "1",
+            "--learning-rate", str(lora_cfg["learning_rate"]), "--rank", str(lora_cfg["rank"]),
+            "--alpha", str(lora_cfg["alpha"]), "--mask-ratio", str(lora_cfg["mask_ratio"]),
+            "--velocity-weight", str(lora_cfg["velocity_weight"]), "--seed", str(seed),
+        ]
+        run(command, ROOT, shared / "lora.log")
+    if not feature.is_file():
+        run([
+            sys.executable, "scripts/extract_moirai_cycle_features_v1.py", "--corpus", str(corpus),
+            "--output", str(feature), "--batch-size", "128", "--lora-checkpoint", str(lora),
+            "--extract-split", "all",
+        ], ROOT, shared / "feature.log")
+    return lora, feature
+
+
+def evaluate_head(feature: Path, head: Path, out: Path, split_values: list[str]) -> None:
+    artifact = out / f"{split_values[-1]}_per_cell.csv"
+    if artifact.is_file():
+        return
+    run([
+        sys.executable, "scripts/audit_cross_backbone_complementarity.py",
+        "--feature-paths", str(feature), "--run-roots", str(head), "--member-names", "model",
+        "--weights", "1.0", "--output-root", str(out), "--batch-size", "64",
+        "--save-ensemble-predictions", "--save-member-residuals", "--splits", *split_values,
+    ], ROOT, out / "evaluate.log")
+
+
+def run_paper_model(model: str, seed: int, dataset: str, out: Path, corpus: Path, epochs: int | None, stage: str) -> None:
+    lora, feature = ensure_upstream(seed, dataset, corpus, epochs, stage)
+    if model != "Final":
+        head = out / "head"
+        if not (head / "summary.json").is_file():
+            run(head_command(feature, head, seed, model, epochs), ROOT, out / "train.log")
+        summary = read_json(head / "summary.json")
+        if summary.get("test_status") != "sealed_not_evaluated":
+            raise RuntimeError("Paper head accessed test during selection")
+        write_json(out / "VALIDATION_LOCK.json", {"status": "VALIDATION_LOCKED", "test_accessed": False, "checkpoint_sha256": sha256(head / "best_model.pt")})
+        if model == "Full":
+            evaluate_head(feature, head, out / "train_val_predictions", ["train", "val"])
+        if not (out / "test_predictions/test_per_cell.csv").is_file():
+            opened = out / "TEST_OPENED.json"
+            if opened.is_file():
+                raise RuntimeError("Outer test was previously opened without completion")
+            write_json(opened, {"status": "opened_once_after_validation_lock", "selection_frozen": True})
+            evaluate_head(feature, head, out / "test_predictions", ["test"])
+        return
+
+    full = cell_dir(dataset, "Full", seed, stage)
+    if not (full / "DONE.json").is_file():
+        raise RuntimeError("Final requires the completed paired Full cell")
+    residual = out / "residual"
+    final_cfg = read_json(ROOT / "configs/paper_models.json")["Final"]
+    final_epochs = epochs if epochs is not None else final_cfg["epochs"]
+    common = [
+        sys.executable, "scripts/run_integrated_causal_pcsa.py", "--seed", str(seed),
+        "--feature-path", str(feature), "--pcsa-prediction-root", str(full / "train_val_predictions"),
+        "--pcsa-run-root", str(full / "head"), "--lora-checkpoint", str(lora),
+        "--output-root", str(residual), "--locked-test-after-validation",
+        "--projection-dim", str(final_cfg["projection_dim"]), "--hidden-dim", str(final_cfg["hidden_dim"]),
+        "--anchor-count", str(final_cfg["anchor_count"]), "--correction-bound", str(final_cfg["correction_bound"]),
+        "--epochs", str(final_epochs), "--patience", str(max(1, min(final_cfg["patience"], final_epochs))),
+        "--batch-size", str(final_cfg["batch_size"]), "--learning-rate", str(final_cfg["learning_rate"]),
+        "--weight-decay", str(final_cfg["weight_decay"]), "--task-weight", str(final_cfg["task_weight"]),
+        "--smoothness-weight", str(final_cfg["smoothness_weight"]), "--min-delta", str(final_cfg["min_delta"]),
+        "--state-architecture", final_cfg["state_architecture"],
+    ]
+    if not (residual / "VALIDATION_LOCK.json").is_file():
+        run(common + ["--mode", "fit-validation"], ROOT, out / "train.log")
+    lock = read_json(residual / "VALIDATION_LOCK.json")
+    if lock.get("test_accessed") is not False:
+        raise RuntimeError("Final validation lock is not sealed")
+    if not (residual / "TEST_EVALUATED.json").is_file():
+        opened = out / "TEST_OPENED.json"
+        if opened.is_file():
+            raise RuntimeError("Final test was previously opened without completion")
+        write_json(opened, {"status": "opened_once_after_validation_lock", "selection_frozen": True})
+        # Full test predictions were created exactly once in the paired Full cell.
+        run(common + ["--mode", "evaluate-test", "--pcsa-prediction-root", str(full / "test_predictions")], ROOT, out / "test.log")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--model", choices=sorted(BASELINES | PAPER_MODELS), required=True)
+    parser.add_argument("--dataset", required=True)
+    parser.add_argument("--seed", type=int, choices=(42, 2024, 3407), required=True)
+    parser.add_argument("--epochs", type=int, default=None, help="Smoke-only override; never use for formal tables")
+    parser.add_argument("--stage", default="li_lodo")
+    parser.add_argument("--corpus", type=Path, default=None)
+    parser.add_argument("--split-manifest", type=Path, default=None)
+    args = parser.parse_args()
+    if args.model in MECHANISM_MODELS and args.seed != 2024:
+        raise SystemExit(
+            f"{args.model} is locked to seed=2024 for the mechanism audit"
+        )
+    started = time.perf_counter()
+    out = cell_dir(args.dataset, args.model, args.seed, args.stage)
+    out.mkdir(parents=True, exist_ok=True)
+    corpus = args.corpus.resolve() if args.corpus else materialize_fold_corpus(args.dataset, ROOT / "cache/fold_corpora")
+    split_path = args.split_manifest.resolve() if args.split_manifest else split_manifest(args.dataset)
+    locks = {
+        "data_sha256": sha256(corpus),
+        "split_sha256": sha256(split_path),
+        "config_sha256": sha256(
+            ROOT / "configs/baselines.json"
+            if args.model in BASELINES
+            else paper_config_path(args.model)
+        ),
+    }
+    done = out / "DONE.json"
+    artifact = primary_artifact(out, args.model)
+    current_done = read_json(done) if done.is_file() else {}
+    formal_table_eligible = (
+        args.epochs is None and args.model not in MECHANISM_MODELS
+    )
+    if (
+        done.is_file()
+        and artifact.is_file()
+        and current_done.get("formal_table_eligible") == formal_table_eligible
+        and all(current_done.get(k) == v for k, v in locks.items())
+        and current_done.get("primary_artifact_sha256") == sha256(artifact)
+    ):
+        print(f"SKIP complete {args.dataset}/{args.model}/seed{args.seed}")
+        return 0
+    write_json(out / "run_manifest.json", {
+        "status": "running", "dataset": args.dataset, "model": args.model, "seed": args.seed,
+        "started_at": datetime.now(timezone.utc).isoformat(), "locks": locks,
+        "git_commit": git_value("rev-parse", "HEAD"), "git_dirty_at_start": bool(git_value("status", "--porcelain")),
+        "epochs_override_smoke_only": args.epochs,
+    })
+    if args.model in BASELINES:
+        run_baseline(args.model, args.seed, args.dataset, out, corpus, split_path, args.epochs)
+    else:
+        run_paper_model(args.model, args.seed, args.dataset, out, corpus, args.epochs, args.stage)
+    if not artifact.is_file():
+        raise RuntimeError(f"Primary artifact missing after cell completion: {artifact}")
+    write_json(done, {
+        "status": "complete", **locks, "dataset": args.dataset,
+        "model": args.model, "seed": args.seed,
+        "seconds": time.perf_counter() - started,
+        "formal_table_eligible": formal_table_eligible,
+        "evidence_scope": (
+            "single_seed_mechanism_ablation_only"
+            if args.model in MECHANISM_MODELS
+            else "formal_table"
+        ),
+        "primary_artifact": str(artifact.relative_to(ROOT)).replace("\\", "/"),
+        "primary_artifact_sha256": sha256(artifact),
+    })
+    print(json.dumps(read_json(done), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

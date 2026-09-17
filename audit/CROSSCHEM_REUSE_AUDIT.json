@@ -1,0 +1,32 @@
+{
+  "status": "REUSE-FAIL-FULL-MUST-RERUN",
+  "decision": "Run A0-PM and Full for Na-ion and Zn-ion at seeds 42, 2024, 3407; do not run Final/GRU.",
+  "current_protocol": {
+    "visible_cycles": 100,
+    "source_train_batteries": 520,
+    "source_validation_batteries": 56,
+    "validation_hash_seed": 20260908,
+    "target_training_or_selection_labels": 0,
+    "seeds": [42, 2024, 3407],
+    "na_test_batteries": 31,
+    "zn_test_batteries": 94
+  },
+  "historical_full_protocol": {
+    "source_train_batteries": 429,
+    "source_validation_batteries": 103,
+    "source_corpus_sha256": "8cabf7f0986230b17e1d2af8ab843990f24b4a147a4271e4c26b4e2ddef794c5",
+    "seeds": [42, 2024, 3407]
+  },
+  "blocking_differences": [
+    "The Li-ion source train/validation partition differs (429/103 historical versus 520/56 current).",
+    "The changed source partition changes LoRA fitting, PCSA fitting, normalization statistics and early-stopping selection.",
+    "Historical Full metrics therefore cannot be mixed with current-protocol A0 metrics in the final paper table."
+  ],
+  "historical_gru_evidence": {
+    "na_k100_mape_full": 2.114,
+    "na_k100_mape_gru": 2.334,
+    "zn_k100_mape_full": 12.734,
+    "zn_k100_mape_gru": 12.854,
+    "interpretation": "The GRU residual was worse than Full PCSA on both historical cross-chemistry targets and is retired from future scheduling."
+  }
+}

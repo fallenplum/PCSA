@@ -1,0 +1,138 @@
+{
+  "status": "COMPLETE",
+  "group": "paper",
+  "cells": 90,
+  "primary_context_cycles": 100,
+  "primary_metric_definition": "battery MAPE after observing the first 100 cycles, over zero-based trajectory slice [100:eol); seed-averaged per battery; equal-dataset hierarchical bootstrap",
+  "prohibited_primary_aggregation": "K=1..100 pooled metric",
+  "auxiliary_context_cycles": [
+    10,
+    25,
+    50
+  ],
+  "paper_fixed_k_reconstruction_source": "sealed float16 prediction/correction exports; no test reopening",
+  "fixed_k_reconstruction_audit": {
+    "status": "PASS",
+    "validated_models": [
+      "A0-PM",
+      "Full"
+    ],
+    "comparisons": 240,
+    "tolerance_absolute_mape_percentage_points": 0.01,
+    "max_absolute_difference_mape_percentage_points": 0.00019338395860479807,
+    "mean_absolute_difference_mape_percentage_points": 1.748918090572991e-05,
+    "final_note": "Final has no original per-context CSV; it is reconstructed with the same interpolation and multiplicative correction formula as the sealed evaluator."
+  },
+  "primary_model_bootstrap": {
+    "A0-PM": {
+      "estimate": 4.993146289296491,
+      "ci95_low": 4.678840100017703,
+      "ci95_high": 5.30205947941433,
+      "repeats": 10000,
+      "datasets": 10
+    },
+    "Full": {
+      "estimate": 3.6728342762577584,
+      "ci95_low": 3.550019441872665,
+      "ci95_high": 3.7905529460075984,
+      "repeats": 10000,
+      "datasets": 10
+    },
+    "Final": {
+      "estimate": 3.6140868244181887,
+      "ci95_low": 3.4956796688313667,
+      "ci95_high": 3.7278605548934967,
+      "repeats": 10000,
+      "datasets": 10
+    }
+  },
+  "auxiliary_context_bootstrap": {
+    "10": {
+      "A0-PM": {
+        "estimate": 4.9324923789795045,
+        "ci95_low": 4.645313577343456,
+        "ci95_high": 5.216105638076748,
+        "repeats": 10000,
+        "datasets": 10
+      },
+      "Full": {
+        "estimate": 4.104196847040469,
+        "ci95_low": 3.9549668869586094,
+        "ci95_high": 4.25420493002403,
+        "repeats": 10000,
+        "datasets": 10
+      },
+      "Final": {
+        "estimate": 4.059229380456144,
+        "ci95_low": 3.9115389326526024,
+        "ci95_high": 4.204534081580919,
+        "repeats": 10000,
+        "datasets": 10
+      }
+    },
+    "25": {
+      "A0-PM": {
+        "estimate": 4.916946349845371,
+        "ci95_low": 4.619392158650101,
+        "ci95_high": 5.210165146076187,
+        "repeats": 10000,
+        "datasets": 10
+      },
+      "Full": {
+        "estimate": 3.887468907758701,
+        "ci95_low": 3.7625725992340793,
+        "ci95_high": 4.012193400658552,
+        "repeats": 10000,
+        "datasets": 10
+      },
+      "Final": {
+        "estimate": 3.8475312023950785,
+        "ci95_low": 3.724030292382812,
+        "ci95_high": 3.9721864251172323,
+        "repeats": 10000,
+        "datasets": 10
+      }
+    },
+    "50": {
+      "A0-PM": {
+        "estimate": 4.920243366265311,
+        "ci95_low": 4.616364961854871,
+        "ci95_high": 5.221003499194199,
+        "repeats": 10000,
+        "datasets": 10
+      },
+      "Full": {
+        "estimate": 3.83393377836961,
+        "ci95_low": 3.7125431307641317,
+        "ci95_high": 3.953877210008106,
+        "repeats": 10000,
+        "datasets": 10
+      },
+      "Final": {
+        "estimate": 3.7900425812556597,
+        "ci95_low": 3.6697864841042107,
+        "ci95_high": 3.910008241166062,
+        "repeats": 10000,
+        "datasets": 10
+      }
+    }
+  },
+  "final_pairwise_gain_bootstrap": [
+    {
+      "comparison": "Final_vs_A0-PM",
+      "estimate": 1.3790594648783028,
+      "ci95_low": 1.0437461478336887,
+      "ci95_high": 1.7147089071378625,
+      "repeats": 10000,
+      "datasets": 10
+    },
+    {
+      "comparison": "Final_vs_Full",
+      "estimate": 0.05874745183957029,
+      "ci95_low": 0.04567641472821874,
+      "ci95_high": 0.07150837292629016,
+      "repeats": 10000,
+      "datasets": 10
+    }
+  ]
+}
