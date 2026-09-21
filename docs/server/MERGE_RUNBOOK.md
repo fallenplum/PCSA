@@ -1,7 +1,5 @@
 # Local/server result merge runbook
 
-> **归档说明**：仅当未来重新启用 AutoDL 分工时使用；当前本机矩阵无需执行服务器结果合并。
-
 ## 1. 服务器完成 baseline 组
 
 确认：

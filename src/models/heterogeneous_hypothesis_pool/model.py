@@ -28,3 +28,4 @@ class GlobalConvexHypothesisPool(nn.Module):
             )
         view_shape = [1, len(self.logits), *([1] * (hypotheses.ndim - 2))]
         return (hypotheses * self.weights.view(*view_shape)).sum(dim=1)
+

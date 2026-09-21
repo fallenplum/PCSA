@@ -9,7 +9,7 @@ class MLPBlock(nn.Module):
         self.dropout = nn.Dropout(drop_rate)
         self.out_linear = nn.Linear(hidden_dim, out_dim)
         self.ln = nn.LayerNorm(out_dim)
-
+    
     def forward(self, x):
         '''
         x: [B, *, in_dim]
@@ -75,7 +75,7 @@ class Model(nn.Module):
 
         # === Output projection (consistent with CPTransformer) ===
         self.output_projection = nn.Linear(self.d_model, self.pred_len)
-
+        
     def forecast_soh_from_curves(self, cycle_curve_data, curve_attn_mask):
         """
         Forecast SOH trajectory from charge/discharge curves

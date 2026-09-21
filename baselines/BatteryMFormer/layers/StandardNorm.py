@@ -20,14 +20,14 @@ class AdaLayerNorm(nn.Module):
     ):
         super().__init__()
         self.embedding_dim = embedding_dim
-
+        
         # Disable elementwise_affine since scale and shift are generated dynamically.
         self.norm = nn.LayerNorm(embedding_dim, eps=norm_eps, elementwise_affine=False)
-
+        
         self.silu = nn.SiLU()
         # Output dimension is 2x embedding_dim to generate both scale and shift.
         self.linear = nn.Linear(embedding_dim, embedding_dim * 2)
-
+        
         self._reset_parameters()
 
     def _reset_parameters(self):
@@ -36,8 +36,8 @@ class AdaLayerNorm(nn.Module):
         nn.init.constant_(self.linear.bias, 0)
 
     def forward(
-        self,
-        x: torch.Tensor,
+        self, 
+        x: torch.Tensor, 
         condition_embed: torch.Tensor
     ) -> torch.Tensor:
         """Applies adaptive normalization.
@@ -51,15 +51,15 @@ class AdaLayerNorm(nn.Module):
         """
         # Split the projected condition into scale and shift components.
         scale, shift = self.linear(self.silu(condition_embed)).chunk(2, dim=1)
-
+        
         # Reshape for broadcasting: [B, D] -> [B, 1, D].
         scale = scale.unsqueeze(1)
         shift = shift.unsqueeze(1)
-
+        
         # Apply normalization and residual modulation (standard AdaLN formulation).
         x = self.norm(x)
         x = x * (1 + scale) + shift
-
+        
         return x
 
 
@@ -75,11 +75,11 @@ class Normalize(nn.Module):
     """
 
     def __init__(
-        self,
-        num_features: int,
-        eps: float = 1e-5,
-        affine: bool = False,
-        subtract_last: bool = False,
+        self, 
+        num_features: int, 
+        eps: float = 1e-5, 
+        affine: bool = False, 
+        subtract_last: bool = False, 
         non_norm: bool = False
     ):
         super(Normalize, self).__init__()
@@ -100,7 +100,7 @@ class Normalize(nn.Module):
 
         Returns:
             Processed tensor.
-
+        
         Raises:
             NotImplementedError: If mode is not 'norm' or 'denorm'.
         """
@@ -129,14 +129,14 @@ class Normalize(nn.Module):
     def _normalize(self, x: torch.Tensor) -> torch.Tensor:
         if self.non_norm:
             return x
-
+        
         if self.subtract_last:
             x = x - self.last
         else:
             x = x - self.mean
-
+            
         x = x / self.stdev
-
+        
         if self.affine:
             x = x * self.affine_weight
             x = x + self.affine_bias
@@ -145,14 +145,14 @@ class Normalize(nn.Module):
     def _denormalize(self, x: torch.Tensor) -> torch.Tensor:
         if self.non_norm:
             return x
-
+            
         if self.affine:
             x = x - self.affine_bias
             # Note: eps * eps might be intended, but standard is usually just eps.
             x = x / (self.affine_weight + self.eps * self.eps)
-
+            
         x = x * self.stdev
-
+        
         if self.subtract_last:
             x = x + self.last
         else:

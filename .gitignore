@@ -1,10 +1,5 @@
 # Sensitive/local data and generated experiment artifacts
-# Keep protocol split metadata in Git, but never raw/canonical arrays.
-data/*
-!data/paper_canonical_data_v1/
-data/paper_canonical_data_v1/*
-!data/paper_canonical_data_v1/splits/
-!data/paper_canonical_data_v1/splits/**
+data/
 dist/
 outputs/
 logs/
@@ -20,18 +15,19 @@ cache/
 *.tar
 *.tar.gz
 *.tar.zst
-*.zip
-*.7z
-*.rar
 __pycache__/
 .pytest_cache/
 .venv/
 .env
 wandb/
-.DS_Store
-Thumbs.db
 
-# Local live telemetry; commit immutable copies under status/ instead.
+# Local orchestration/runtime bookkeeping
+results/*_PID.txt
 results/SELECTED_BASELINES_LOCAL_STATUS.json
 results/SELECTED_BASELINES_LOCAL_MONITOR.json
-scripts/start_selected_baselines_*.cmd
+results/SELECTED_BASELINES_PAUSED_FOR_FAIRNESS.json
+results/PRIMARY_RESUME_AFTER_FAIRNESS_STATUS.json
+results/EXPERIMENT_CHAIN_MONITOR.json
+results/scheduled_seed42_runtime.json
+scripts/py.zip
+report/report.zip

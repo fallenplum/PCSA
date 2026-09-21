@@ -20,7 +20,7 @@ class RoPEAttention(nn.Module):
         B, L, H, E = queries.shape
         _, S, _, D = values.shape
         queries, keys = self.RoPE(queries, keys)
-
+        
         scale = self.scale or 1. / sqrt(E)
 
         scores = torch.einsum("blhe,bshe->bhls", queries, keys)
@@ -30,7 +30,7 @@ class RoPEAttention(nn.Module):
                 scores.masked_fill_(attn_mask.mask, -np.inf)
             else:
                 scores.masked_fill_(attn_mask, -np.inf)
-
+                
 
         A = self.dropout(torch.softmax(scale * scores, dim=-1))
         V = torch.einsum("bhls,bshd->blhd", A, values)
@@ -39,7 +39,7 @@ class RoPEAttention(nn.Module):
             return (V.contiguous(), A)
         else:
             return (V.contiguous(), None)
-
+        
     def sinusoidal_position_embedding(self, batch_size, nums_head, max_len, output_dim, device, dtype):
         # (max_len, 1)
         position = torch.arange(0, max_len, dtype=dtype).unsqueeze(-1)
@@ -94,7 +94,7 @@ class RoPEAttention(nn.Module):
 
         return q, k
 
-
+        
 class DSAttention(nn.Module):
     '''De-stationary Attention'''
 
@@ -153,7 +153,7 @@ class FullAttention(nn.Module):
                 scores.masked_fill_(attn_mask.mask, -np.inf)
             else:
                 scores.masked_fill_(attn_mask, -np.inf)
-
+                
 
         A = self.dropout(torch.softmax(scale * scores, dim=-1))
         V = torch.einsum("bhls,bshd->blhd", A, values)
@@ -345,7 +345,7 @@ class ACFullAttention(nn.Module):
         # keys:    [B, S, H, E]
         # values:  [B, S, H, D]
         # condition_queries: [B, 1, H, E] (Projected condition_embed)
-
+        
         B, L, H, E = queries.shape
         _, S, _, D = values.shape
         scale = self.scale or 1. / sqrt(E)
@@ -360,8 +360,8 @@ class ACFullAttention(nn.Module):
         aging_scores = torch.einsum("bche,bshe->bhcs", condition_queries, keys)
 
         # 3. Apply Scaling to both (as requested: QK/sqrt(d) + e_scaled)
-        # Note: Usually bias is added after scaling, but your request implies
-        # the condition score is also a result of a dot product operation
+        # Note: Usually bias is added after scaling, but your request implies 
+        # the condition score is also a result of a dot product operation 
         # that needs scaling to be comparable.
         scores = scale * scores
         aging_bias = scale * aging_scores
@@ -437,7 +437,7 @@ class ACAttentionLayer(nn.Module):
             tau=tau,
             delta=delta
         )
-
+        
         out = out.view(B, L, -1)
 
         return self.out_projection(out), attn

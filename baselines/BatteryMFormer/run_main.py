@@ -13,12 +13,24 @@ import pickle
 os.environ.setdefault("NCCL_P2P_DISABLE", "1")
 os.environ.setdefault("NCCL_IB_DISABLE", "1")
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error, mean_absolute_percentage_error
-from accelerate import Accelerator, DistributedDataParallelKwargs, DeepSpeedPlugin, load_checkpoint_in_model
+from accelerate import (
+    Accelerator,
+    DataLoaderConfiguration,
+    DistributedDataParallelKwargs,
+    DeepSpeedPlugin,
+    load_checkpoint_in_model,
+)
 from accelerate.utils import set_seed as accelerate_set_seed
-from data_provider.data_factory import data_provider_soh
+from data_provider.data_factory import data_provider_soh, preserve_legacy_dataloader_rng
 from utils.tools import EarlyStopping
+from utils.streaming_metrics import (
+    add_masked_metric_statistics_,
+    masked_metric_batch_statistics,
+    metrics_from_statistics,
+    new_metric_totals,
+)
 import joblib
-from models import PatchTST, iTransformer, DLinear, CPTransformer, CPMLP, BatteryMFormer
+from models import PatchTST, iTransformer, DLinear, CPTransformer, CPTransformerFM, CPMLP, BatteryMFormer
 from models import TimeMixerPP, IC2ML, PatchMLP
 from models import ConvTimeNet
 from models import TimeBridge
@@ -75,21 +87,21 @@ def parse_wandb_tags(tags):
 def print_detailed_parameters(model, accelerator):
     total_params = 0
     trainable_params = 0
-
+    
 
     accelerator.print(f"{'Parameter':<50} {'Shape':<25} {'Size':<10} {'Trainable':<10}")
     accelerator.print("-" * 100)
-
+    
     for name, param in model.named_parameters():
         param_size = param.numel()
         param_shape = list(param.shape)
-
+        
         total_params += param_size
         if param.requires_grad:
             trainable_params += param_size
-
+        
         accelerator.print(f"{name:<50} {str(param_shape):<25} {param_size:<10,} {param.requires_grad:<10}")
-
+    
     accelerator.print("-" * 100)
     accelerator.print(f"\nTotal parameters: {total_params:,}")
     accelerator.print(f"Trainable parameters: {trainable_params:,}")
@@ -115,6 +127,7 @@ def get_model(args):
         'iTransformer': iTransformer,
         'DLinear': DLinear,
         'CPTransformer': CPTransformer,
+        'CPTransformer-FM': CPTransformerFM,
         'CPMLP': CPMLP,
         'TimeMixerPP': TimeMixerPP,
         'PatchMLP': PatchMLP,
@@ -331,12 +344,12 @@ def vali_model(loader, model, criterion, accelerator, args, print_progress=False
     Returns: avg_loss, mape, mae, rmse
     """
     model.eval()
-    total_loss = 0.0
+    total_loss = torch.zeros((), dtype=torch.float64, device=accelerator.device)
     count = 0
-    preds = []
-    targets = []
-    masks = []
+    metric_totals = new_metric_totals(accelerator.device)
+    eol_threshold = get_eol_threshold_for_dataset(args.dataset)
 
+    preserve_legacy_dataloader_rng(loader)
     with torch.no_grad():
         for batch_idx, batch in enumerate(loader):
             cycle_curve_data, curve_attn_mask, soh_input, soh_trajectory, trajectory_mask, aging_condition_embedding, soc_curves, cycle_level_features, life_labels, file_names = batch
@@ -350,27 +363,24 @@ def vali_model(loader, model, criterion, accelerator, args, print_progress=False
                 outputs = model(soh_input=soh_input)
 
             loss = criterion(outputs, soh_trajectory, trajectory_mask)
-            total_loss += loss.item()
+            total_loss += loss.detach().to(dtype=torch.float64)
             count += 1
 
-            # Gather for metrics
-            gathered_outputs, gathered_targets, gathered_masks = accelerator.gather_for_metrics(
-                (outputs, soh_trajectory, trajectory_mask)
+            batch_statistics = masked_metric_batch_statistics(
+                outputs, soh_trajectory, trajectory_mask, eol_threshold
             )
-            preds.append(gathered_outputs.detach().cpu().numpy())
-            targets.append(gathered_targets.detach().cpu().numpy())
-            masks.append(gathered_masks.detach().cpu().numpy())
+            if accelerator.num_processes > 1:
+                # Gather five values per sample instead of three full 5000-step
+                # trajectories. gather_for_metrics still removes padded samples.
+                batch_statistics = accelerator.gather_for_metrics(batch_statistics)
+            add_masked_metric_statistics_(metric_totals, batch_statistics)
 
             if print_progress and (batch_idx + 1) % 10 == 0:
                 accelerator.print(f'  Processed {batch_idx + 1}/{len(loader)} batches')
 
     accelerator.wait_for_everyone()
-    preds_np = np.concatenate(preds, axis=0)
-    targets_np = np.concatenate(targets, axis=0)
-    masks_np = np.concatenate(masks, axis=0)
-    eol_threshold = get_eol_threshold_for_dataset(args.dataset)
-    mape, rmse, mae = calculate_masked_metrics(preds_np, targets_np, masks_np, eol_threshold)
-    avg_loss = total_loss / max(count, 1)
+    mape, rmse, mae = metrics_from_statistics(metric_totals)
+    avg_loss = float((total_loss / max(count, 1)).item())
     return avg_loss, mape, mae, rmse
 
 
@@ -393,6 +403,7 @@ def evaluate_detailed(loader, model, criterion, accelerator, args, output_dir):
     batch_count = 0
     eol_threshold = get_eol_threshold_for_dataset(args.dataset)
 
+    preserve_legacy_dataloader_rng(loader)
     with torch.no_grad():
         for batch in loader:
             cycle_curve_data, curve_attn_mask, soh_input, soh_trajectory, trajectory_mask, aging_condition_embedding, soc_curves, cycle_level_features, life_labels, file_names = batch
@@ -516,13 +527,13 @@ def evaluate_detailed(loader, model, criterion, accelerator, args, output_dir):
 def train(model, train_loader, val_loader, test_loader, optimizer, criterion, accelerator, args, scheduler=None):
     """Train with optional sealed test data during model selection."""
     best_val_loss = float('inf')
-
+    
     # History containers
     train_losses = []
     val_losses = []
     test_losses = []
     test_metrics_history = {'mape': [], 'rmse': [], 'mae': []}
-
+    
     # Track best validation MAPE and corresponding metrics
     best_val_mape = float('inf')
     best_epoch_info = {
@@ -534,7 +545,7 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
         'val_mae': 0.0,
         'val_rmse': 0.0
     }
-
+    
     # Track final epoch training metrics
     final_train_metrics = {
         'avg_train_loss': 0.0,
@@ -542,7 +553,7 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
         'train_mae': 0.0,
         'train_rmse': 0.0
     }
-
+    
     checkpoint_path = args.checkpoints
     early_stopping = EarlyStopping(args, accelerator=accelerator, patience=args.patience, least_epochs=1)
 
@@ -589,18 +600,18 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
                 f'  Val MAPE: {base_val_mape:.4f}%, Test MAPE: {base_test_mape:.4f}%'
             )
         del base_val_loss, base_test_loss
-
+    
     for epoch in range(args.train_epochs):
         # ===========================
         # 1. Training Phase
         # ===========================
         model.train()
-        train_loss = 0
+        train_loss = torch.zeros((), dtype=torch.float64, device=accelerator.device)
         train_count = 0
-        train_preds = []
-        train_targets = []
-        train_masks = []
+        train_metric_totals = new_metric_totals(accelerator.device)
+        eol_threshold = get_eol_threshold_for_dataset(args.dataset)
 
+        preserve_legacy_dataloader_rng(train_loader)
         for batch_idx, batch in enumerate(train_loader):
             cycle_curve_data, curve_attn_mask, soh_input, soh_trajectory, trajectory_mask, aging_condition_embedding, soc_curves, cycle_level_features, life_labels, file_names = batch[:10]
             long_prefix_kwargs = {}
@@ -664,16 +675,15 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
                 optimizer.step()
                 optimizer.zero_grad()
 
-            train_loss += loss.item()
+            train_loss += loss.detach().to(dtype=torch.float64)
             train_count += 1
 
-            # Gather for metrics
-            gathered_outputs, gathered_targets, gathered_masks = accelerator.gather_for_metrics(
-                (outputs, soh_trajectory, trajectory_mask)
+            batch_statistics = masked_metric_batch_statistics(
+                outputs, soh_trajectory, trajectory_mask, eol_threshold
             )
-            train_preds.append(gathered_outputs.detach().cpu().numpy())
-            train_targets.append(gathered_targets.detach().cpu().numpy())
-            train_masks.append(gathered_masks.detach().cpu().numpy())
+            if accelerator.num_processes > 1:
+                batch_statistics = accelerator.gather_for_metrics(batch_statistics)
+            add_masked_metric_statistics_(train_metric_totals, batch_statistics)
 
             # Print progress occasionally
             print_freq = 1 if len(train_loader) < 10 else 100
@@ -712,16 +722,14 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
         if scheduler is not None:
             scheduler.step()
 
-        avg_train_loss = train_loss / train_count
+        avg_train_loss = float((train_loss / max(train_count, 1)).item())
         train_losses.append(avg_train_loss)
 
         # Calculate Train Metrics
-        eol_threshold = get_eol_threshold_for_dataset(args.dataset)
         if accelerator.is_main_process:
-            train_preds_np = np.concatenate(train_preds, axis=0)
-            train_targets_np = np.concatenate(train_targets, axis=0)
-            train_masks_np = np.concatenate(train_masks, axis=0)
-            train_mape, train_rmse, train_mae = calculate_masked_metrics(train_preds_np, train_targets_np, train_masks_np, eol_threshold)
+            train_mape, train_rmse, train_mae = metrics_from_statistics(
+                train_metric_totals
+            )
         else:
             train_mape, train_rmse, train_mae = 0.0, 0.0, 0.0
 
@@ -750,7 +758,7 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
                 test_metrics_history['mape'].append(test_mape)
                 test_metrics_history['rmse'].append(test_rmse)
                 test_metrics_history['mae'].append(test_mae)
-
+            
             # Update best validation MAPE
             # Use <= to stay consistent with EarlyStopping behavior
             if val_mape <= best_val_mape:
@@ -764,7 +772,7 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
                     'val_mae': val_mae,
                     'val_rmse': val_rmse
                 })
-
+            
             # Update final epoch training metrics
             final_train_metrics.update({
                 'avg_train_loss': avg_train_loss,
@@ -786,7 +794,7 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
                 accelerator.print('  Test  -> sealed during training', flush=True)
             else:
                 accelerator.print(f'  Test  -> Loss: {avg_test_loss:.6f}, MAPE: {test_mape:.2f}%, RMSE: {test_rmse:.6f}, MAE: {test_mae:.6f}', flush=True)
-
+            
             # Log all metrics to WandB
             log_values = {
                 "epoch": epoch + 1,
@@ -828,7 +836,7 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
         accelerator.print("\n" + "="*80)
         accelerator.print("TRAINING SUMMARY")
         accelerator.print("="*80)
-
+        
         # Print best validation MAPE and corresponding metrics
         accelerator.print(f"\nBest Validation MAPE at Epoch {best_epoch_info['epoch']}:")
         accelerator.print(f"  Validation -> MAPE: {best_epoch_info['val_mape']:.4f}%, MAE: {best_epoch_info['val_mae']:.6f}, RMSE: {best_epoch_info['val_rmse']:.6f}")
@@ -836,14 +844,14 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
             accelerator.print("  Test       -> sealed; evaluated once after loading this checkpoint")
         else:
             accelerator.print(f"  Test       -> MAPE: {best_epoch_info['test_mape']:.4f}%, MAE: {best_epoch_info['test_mae']:.6f}, RMSE: {best_epoch_info['test_rmse']:.6f}")
-
+        
         # Print final epoch training metrics
         accelerator.print(f"\nFinal Epoch (Epoch {epoch+1}) Training Metrics:")
         accelerator.print(f"  Loss: {final_train_metrics['avg_train_loss']:.6f}")
         accelerator.print(f"  MAPE: {final_train_metrics['train_mape']:.2f}%")
         accelerator.print(f"  MAE:  {final_train_metrics['train_mae']:.6f}")
         accelerator.print(f"  RMSE: {final_train_metrics['train_rmse']:.6f}")
-
+        
         # Save key metrics to WandB summary
         wandb.run.summary["best_val_mape_epoch"] = best_epoch_info['epoch']
         wandb.run.summary["best_val_mape"] = best_epoch_info['val_mape']
@@ -853,7 +861,7 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
         wandb.run.summary["best_test_mae_at_best_val"] = best_epoch_info['test_mae']
         wandb.run.summary["best_test_rmse_at_best_val"] = best_epoch_info['test_rmse']
         wandb.run.summary["final_train_loss"] = final_train_metrics['avg_train_loss']
-
+        
         accelerator.print("="*80)
         accelerator.print("Summary metrics have been logged to wandb")
         accelerator.print("="*80)
@@ -883,6 +891,11 @@ def main():
                         help='Explicit split json path. Overrides dataset/seed-based split lookup.')
     parser.add_argument('--corpus_path', type=str, default='',
                         help='Optional prebuilt corpus.npz for strict protocol data loading.')
+    parser.add_argument(
+        '--physical_feature_mode', type=str, default='none',
+        choices=['none', 'train_fold_zscore'],
+        help='Optional train-fold-only normalization for visible SOH/CE/EE features.',
+    )
     parser.add_argument('--split_tag', type=str, default='',
                         help='Short tag to isolate caches/checkpoints for custom splits.')
     parser.add_argument('--prompt_embeddings_path', type=str, default='',
@@ -983,8 +996,19 @@ def main():
                         help='Number of segments per period for hierarchical embedding')
     parser.add_argument('--use_capacity_resample', action='store_true',
                         help='Use capacity-based resampling for physical alignment')
-    parser.add_argument('--num_workers', type=int, default=0,
+    parser.add_argument('--num_workers', type=int, default=4,
                         help='Number of workers for data loader')
+    parser.add_argument('--prefetch_factor', type=int, default=1,
+                        help='Batches prefetched per worker (ignored when num_workers=0)')
+    parser.add_argument('--pin_memory', dest='pin_memory', action='store_true',
+                        help='Use pinned host memory for DataLoader batches')
+    parser.add_argument('--no_pin_memory', dest='pin_memory', action='store_false',
+                        help='Disable pinned host memory')
+    parser.add_argument('--persistent_workers', dest='persistent_workers', action='store_true',
+                        help='Keep DataLoader workers alive between epochs')
+    parser.add_argument('--no_persistent_workers', dest='persistent_workers', action='store_false',
+                        help='Restart DataLoader workers for each iterator')
+    parser.set_defaults(pin_memory=True, persistent_workers=True)
 
     # Device and optimization parameters
     parser.add_argument('--gpu', type=int, default=0,
@@ -1221,14 +1245,20 @@ def main():
             kwargs_handlers=[ddp_kwargs],
             deepspeed_plugin=deepspeed_plugin,
             gradient_accumulation_steps=args.accumulation_steps,
-            mixed_precision='fp16' if args.use_amp else 'no'
+            mixed_precision='fp16' if args.use_amp else 'no',
+            dataloader_config=DataLoaderConfiguration(
+                non_blocking=bool(args.pin_memory)
+            ),
         )
     else:
         # Standard DDP without DeepSpeed
         accelerator = Accelerator(
             kwargs_handlers=[ddp_kwargs],
             gradient_accumulation_steps=args.accumulation_steps,
-            mixed_precision='fp16' if args.use_amp else 'no'
+            mixed_precision='fp16' if args.use_amp else 'no',
+            dataloader_config=DataLoaderConfiguration(
+                non_blocking=bool(args.pin_memory)
+            ),
         )
 
     # Print configuration
@@ -1273,7 +1303,7 @@ def main():
 
     accelerator.print('Loading validation data...')
     _, val_loader = data_provider_soh(args, 'val', args.input_mode, label_scaler)
-
+    
     accelerator.print('Loading test data...')
     _, test_loader = data_provider_soh(args, 'test', args.input_mode, label_scaler)
 

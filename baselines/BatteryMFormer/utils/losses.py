@@ -7,7 +7,7 @@ import torch.nn as nn
 import numpy as np
 import pdb
 import torch.nn.functional as F
-
+        
 import torch
 import torch.nn as nn
 
@@ -25,7 +25,7 @@ class MMD_loss(nn.Module):
 
         total0 = total.unsqueeze(0).expand(int(total.size(0)), int(total.size(0)), int(total.size(1)))
         total1 = total.unsqueeze(1).expand(int(total.size(0)), int(total.size(0)), int(total.size(1)))
-        L2_distance = ((total0-total1)**2).sum(2)
+        L2_distance = ((total0-total1)**2).sum(2) 
         if fix_sigma:
             bandwidth = fix_sigma
         else:
@@ -45,7 +45,7 @@ class MMD_loss(nn.Module):
         YX = kernels[batch_size:, :batch_size]
         loss = torch.mean(XX + YY - XY -YX)
         return loss
-
+       
 
 def divide_no_nan(a, b):
     """

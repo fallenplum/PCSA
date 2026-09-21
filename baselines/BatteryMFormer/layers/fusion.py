@@ -7,7 +7,7 @@ class GatedFusion(nn.Module):
         super(GatedFusion, self).__init__()
         self.linear1 = nn.Linear(x_in_features, project_dim, bias=False)
         self.linear2 = nn.Linear(y_in_feautres, project_dim, bias=True)
-
+    
     def forward(self, x, y):
         gate = F.sigmoid(self.linear1(x)+self.linear2(y))
         out = gate*x + (1-gate)*y

@@ -1,7 +1,5 @@
 # Resource Split Pre-patch Audit
 
-> **历史补丁前审计**：不是当前运行状态。当前矩阵与协议见根目录 README 和 `status/`。
-
 审计日期：2026-09-08。
 
 ## 已锁定事实

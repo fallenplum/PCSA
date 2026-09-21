@@ -1,7 +1,5 @@
 # Resource Split Orchestration Report
 
-> **历史资源拆分方案**：本文中的 server 180-cell 与 all 270-cell 计划已经缩减为本机 3 个 selected baselines、Li+Na/Zn 共 108 cells。保留本文只为说明旧决策和工具来源。
-
 状态：工程补丁、门禁与测试均已通过；本机正式 paper group 已达到 90/90。服务器 baseline 尚未完成并回传，因此全量 270-cell 汇总仍被门禁阻止，不把 paper-only 结果表述为全模型最终结论。
 
 ## 1. 修改文件

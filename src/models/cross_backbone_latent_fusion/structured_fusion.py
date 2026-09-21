@@ -180,3 +180,4 @@ class StructuredShapeScaleFusion(nn.Module):
         tirex = F.normalize(self.last_tirex_residual, dim=-1)
         chronos = F.normalize(self.last_chronos_residual, dim=-1)
         return (tirex * chronos).sum(dim=-1).square().mean()
+

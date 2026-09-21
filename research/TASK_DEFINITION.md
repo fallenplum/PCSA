@@ -9,3 +9,4 @@
 - Uncertainty: 10,000-repeat hierarchical bootstrap after averaging the three optimization seeds within each physical battery.
 
 Future SOH is label-only. Raw curves after cycle 100 are not retained in the paper corpus.
+

@@ -23,7 +23,7 @@ class BatchAugmentation_battery_revised():
         xy_f = torch.fft.rfft(xy,dim=dim)
         m = torch.ones(xy_f.shape, dtype=x.dtype, device=x.device)
         m = m.uniform_(0, 1) < rate
-        # m = torch.cuda.FloatTensor(xy_f.shape).uniform_()
+        # m = torch.cuda.FloatTensor(xy_f.shape).uniform_() 
         amp = abs(xy_f)
         _, index = amp.sort(dim=dim, descending=True)
         dominant_mask = index > 5
@@ -47,7 +47,7 @@ class BatchAugmentation_battery_revised():
         voltage_records = x[:,0,:]
         current_records = x[:,1,:]
         capacity_records = x[:,-1,:].unsqueeze(1)
-
+        
         # cutoff-jitter
         cut_aug_voltage = self.cutout_aug(voltage_records.unsqueeze(1))
         cut_aug_current = self.cutout_aug(current_records.unsqueeze(1))
@@ -76,7 +76,7 @@ class BatchAugmentation_battery_revised():
         # aug_x = torch.where(m, aug_x, raw_x) # only a portion of cycles are replaced by augmented data.
         # aug_x = aug_x.cpu().numpy()
         return cut_aug_x, freqmask_aug_x
-
+    
 class BatchAugmentation_battery():
     def __init__(self, cut_rate=0.5, holes=10, length=5, std=0.02):
         self.cut_rate = cut_rate
@@ -87,7 +87,7 @@ class BatchAugmentation_battery():
         xy_f = torch.fft.rfft(xy,dim=dim)
         m = torch.ones(xy_f.shape, dtype=x.dtype, device=x.device)
         m = m.uniform_(0, 1) < rate
-        # m = torch.cuda.FloatTensor(xy_f.shape).uniform_()
+        # m = torch.cuda.FloatTensor(xy_f.shape).uniform_() 
         amp = abs(xy_f)
         _, index = amp.sort(dim=dim, descending=True)
         dominant_mask = index > 5
@@ -109,7 +109,7 @@ class BatchAugmentation_battery():
         voltage_records = x[:,0,:]
         current_records = x[:,1,:]
         capacity_records = x[:,-1,:].unsqueeze(1)
-
+        
         # cutoff-jitter
         cut_aug_voltage = self.cutout_aug(voltage_records.unsqueeze(1))
         cut_aug_current = self.cutout_aug(current_records.unsqueeze(1))
@@ -177,7 +177,7 @@ class Cutout_jitter_aug(object):
         seq = seq * mask + (1-mask) * noisy_seq
 
         return seq.transpose(1,2)
-
+    
 class BatchAugmentation():
     def __init__(self):
         pass
@@ -265,7 +265,7 @@ class BatchAugmentation():
     def freq_mix(self, x, y, rate=0.5, dim=1):
         xy = torch.cat([x,y],dim=dim)
         xy_f = torch.fft.rfft(xy,dim=dim)
-
+        
         m = torch.cuda.FloatTensor(xy_f.shape).uniform_() < rate
         amp = abs(xy_f)
         _,index = amp.sort(dim=dim, descending=True)
@@ -273,7 +273,7 @@ class BatchAugmentation():
         m = torch.bitwise_and(m,dominant_mask)
         freal = xy_f.real.masked_fill(m,0)
         fimag = xy_f.imag.masked_fill(m,0)
-
+        
         b_idx = np.arange(x.shape[0])
         np.random.shuffle(b_idx)
         x2, y2 = x[b_idx], y[b_idx]
@@ -288,7 +288,7 @@ class BatchAugmentation():
         fimag += fimag2
 
         xy_f = torch.complex(freal,fimag)
-
+        
         xy = torch.fft.irfft(xy_f,dim=dim)
         return xy
 
@@ -324,7 +324,7 @@ class DatasetAugmentation():
         m = torch.bitwise_and(m,dominant_mask)
         freal = xy_f.real.masked_fill(m,0)
         fimag = xy_f.imag.masked_fill(m,0)
-
+        
 
         x2, y2 = torch.from_numpy(x2), torch.from_numpy(y2)
         xy2 = torch.cat([x2,y2],dim=0)
@@ -347,7 +347,7 @@ if __name__=="__main__":
     x = np.random.rand(2, 3, 100)
     original_x = copy.deepcopy(x)
     x_aug = aug_helper.batch_aug(x)
-
+    
     if np.all(original_x==x):
         print('No problem')
     if np.any(original_x!=x_aug):

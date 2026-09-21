@@ -1,7 +1,5 @@
 # Server runbook
 
-> **归档说明**：旧服务器执行手册，不代表当前实验状态。当前工作流见 `docs/05_REPRODUCTION.md`。
-
 ```bash
 tmux new -s li_lodo
 python scripts/run_li_lodo_matrix.py \
@@ -25,3 +23,4 @@ python scripts/finalize_paper_tables.py
 ```
 
 回收时只下载 `results/`、`audit/`、`report/` 和各 cell 的 `DONE.json`、manifest、日志摘要、per-cell CSV；不要回传 checkpoint、feature cache 或完整预测数组。
+

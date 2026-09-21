@@ -11,3 +11,4 @@
 | CPTransformer | LOCKED | first-100 cycle curves and masks |
 | BatteryMFormer | LOCKED | V/I/Q curves, masks, SOH, CE/EE; condition vector fixed to zero to avoid target metadata |
 | TimesNet | IMPLEMENTATION_MISSING_NOT_MANDATORY | no auditable stable implementation found |
+

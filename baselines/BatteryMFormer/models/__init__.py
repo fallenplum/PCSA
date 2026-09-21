@@ -3,6 +3,7 @@ from models import (
     ConvTimeNet,
     CPMLP,
     CPTransformer,
+    CPTransformerFM,
     DLinear,
     IC2ML,
     iTransformer,

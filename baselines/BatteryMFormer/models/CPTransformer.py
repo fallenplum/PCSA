@@ -13,7 +13,7 @@ class MLPBlock(nn.Module):
         self.dropout = nn.Dropout(drop_rate)
         self.out_linear = nn.Linear(hidden_dim, out_dim)
         self.ln = nn.LayerNorm(out_dim)
-
+    
     def forward(self, x):
         '''
         x: [B, *, in_dim]
@@ -48,37 +48,37 @@ class Model(nn.Module):
         self.dropout = configs.dropout
         self.activation = configs.activation if hasattr(configs, 'activation') else 'gelu'
         self.factor = configs.factor if hasattr(configs, 'factor') else 1
-
+        
         # For handling different input modes
         self.charge_discharge_length = configs.charge_discharge_length if hasattr(configs, 'charge_discharge_length') else 100
         self.early_cycle_threshold = configs.early_cycle_threshold if hasattr(configs, 'early_cycle_threshold') else 100
-
+        
         # === Intra-cycle processing (for current/voltage input) ===
         self.intra_flatten = nn.Flatten(start_dim=2)
         self.intra_embed = nn.Linear(self.charge_discharge_length * 3, self.d_model)
         self.intra_MLP = nn.ModuleList([
-            MLPBlock(self.d_model, self.d_ff, self.d_model, self.dropout)
+            MLPBlock(self.d_model, self.d_ff, self.d_model, self.dropout) 
             for _ in range(self.e_layers)
         ])
-
+        
         # === SOH input embedding (for SOH to SOH mode) ===
         self.soh_embed = nn.Linear(1, self.d_model)
-
+        
         # === Series decomposition (optional, from Autoformer) ===
         self.decomposition = series_decomp(25)
-
+        
         # === Positional encoding ===
         self.pe = PositionalEmbedding(self.d_model)
-
+        
         # === Transformer Encoder for temporal modeling ===
         self.encoder = Encoder(
             [
                 EncoderLayer(
                     AttentionLayer(
-                        FullAttention(True, self.factor,
+                        FullAttention(True, self.factor, 
                                     attention_dropout=self.dropout,
-                                    output_attention=False),
-                        self.d_model,
+                                    output_attention=False), 
+                        self.d_model, 
                         self.n_heads
                     ),
                     self.d_model,
@@ -89,7 +89,7 @@ class Model(nn.Module):
             ],
             norm_layer=torch.nn.LayerNorm(self.d_model)
         )
-
+        
 
         # === Prediction heads ===
         # For current_voltage mode: num_visible_cycles = early_cycle_threshold - seq_len + 1
@@ -98,7 +98,7 @@ class Model(nn.Module):
 
         # For soh_to_soh mode: input length is early_cycle_threshold
         self.soh_output_projection = nn.Linear(self.d_model * self.early_cycle_threshold, self.pred_len)
-
+        
     def forecast_soh_from_curves(self, cycle_curve_data, curve_attn_mask):
         """
         Forecast SOH trajectory from charge/discharge curves
@@ -112,28 +112,28 @@ class Model(nn.Module):
         # Mask padding
         tmp_mask = curve_attn_mask.unsqueeze(-1).unsqueeze(-1)
         cycle_curve_data = cycle_curve_data * tmp_mask
-
+        
         # Process each cycle with intra-cycle MLPs
         cycle_curve_data = self.intra_flatten(cycle_curve_data)  # [B, early_cycles, features]
         cycle_embeddings = self.intra_embed(cycle_curve_data)  # [B, early_cycles, d_model]
-
+        
         for i in range(self.e_layers):
             cycle_embeddings = self.intra_MLP[i](cycle_embeddings)
-
+        
         # Add positional encoding
         cycle_embeddings = self.pe(cycle_embeddings) + cycle_embeddings
-
+        
         # Prepare attention mask for encoder
         enc_self_mask = self._get_attention_mask(curve_attn_mask)
-
+        
         # Encode with Transformer
         enc_out, _ = self.encoder(cycle_embeddings, attn_mask=enc_self_mask)
-
+        
         # Project along temporal dimension
         enc_out = enc_out.reshape(B, -1)  # [B, num_visible_cycles * d_model]
         output = self.output_projection(enc_out)  # [B, pred_len]
         return output
-
+    
     def forecast_soh_from_soh(self, soh_input):
         """
         Forecast SOH trajectory from historical SOH values
@@ -161,7 +161,7 @@ class Model(nn.Module):
         output = self.soh_output_projection(enc_out)  # [B, pred_len]
 
         return output
-
+    
     def _get_attention_mask(self, mask):
         """
         Convert padding mask to attention mask
@@ -177,7 +177,7 @@ class Model(nn.Module):
         # Convert to boolean (True means mask)
         attn_mask = (attn_mask == 0)
         return attn_mask
-
+    
     def forward(self, cycle_curve_data=None, curve_attn_mask=None,
                 soh_input=None, x_mark_enc=None, x_dec=None, x_mark_dec=None,
                 aging_condition_embedding=None, soh_trajectory=None, trajectory_mask=None,

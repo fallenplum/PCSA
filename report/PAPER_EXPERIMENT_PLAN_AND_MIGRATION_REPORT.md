@@ -1,7 +1,5 @@
 # Paper experiment plan and migration report
 
-> **历史计划（已被当前执行状态替代）**：本文记录最初的 6-baseline/服务器迁移方案，用于审计来路，不代表当前 3-baseline 本机矩阵。当前状态与命令以根目录 README、`docs/05_REPRODUCTION.md` 和 `status/` 为准。
-
 ## 结论
 
 本地服务器前准备已经完成到可迁移状态；完整 10-dataset × 3-seed 训练没有在本机启动。服务器开机后仍必须先执行硬件审计和 server-mode preflight，二者通过后才能开始正式矩阵。

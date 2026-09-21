@@ -6,3 +6,4 @@ from src.models.hdhformer.model import (
 )
 
 __all__ = ["EVENT_NAMES", "EventAlignedFusion", "HypothesisPatchEncoder", "Model"]
+

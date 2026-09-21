@@ -1,7 +1,5 @@
 # AutoDL runbook
 
-> **归档说明**：这是已暂停的 6-baseline AutoDL 方案。当前运行的是本机 BatteryMFormer/CPTransformer/iTransformer 108-cell 矩阵；除非重新决策恢复服务器方案，否则不要照本文启动 180-cell 任务。
-
 ## 1. 上传
 
 将 Git 仓库克隆到服务器代码盘。将 `dist/paper_canonical_data_v1.tar.gz` 单独上传至 `/root/autodl-tmp/`；禁止把数据包、IP、口令或 token 提交到 Git。

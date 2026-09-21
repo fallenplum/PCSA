@@ -32,15 +32,15 @@ class Model(nn.Module):
 
         # Series decomposition block from Autoformer
         self.decompsition = series_decomp(configs.moving_avg if hasattr(configs, 'moving_avg') else 25)
-
+        
         if self.individual:
             self.Linear_Seasonal = nn.ModuleList()
             self.Linear_Trend = nn.ModuleList()
-
+            
             for i in range(self.channels):
                 self.Linear_Seasonal.append(nn.Linear(self.seq_len, self.pred_len))
                 self.Linear_Trend.append(nn.Linear(self.seq_len, self.pred_len))
-
+                
                 # Initialize weights
                 self.Linear_Seasonal[i].weight = nn.Parameter(
                     (1 / self.seq_len) * torch.ones([self.pred_len, self.seq_len]))
@@ -49,13 +49,13 @@ class Model(nn.Module):
         else:
             self.Linear_Seasonal = nn.Linear(self.seq_len, self.pred_len)
             self.Linear_Trend = nn.Linear(self.seq_len, self.pred_len)
-
+            
             # Initialize weights
             self.Linear_Seasonal.weight = nn.Parameter(
                 (1 / self.seq_len) * torch.ones([self.pred_len, self.seq_len]))
             self.Linear_Trend.weight = nn.Parameter(
                 (1 / self.seq_len) * torch.ones([self.pred_len, self.seq_len]))
-
+        
         # For multi-channel to single output (SOH)
         if self.channels > 1 and not self.individual:
             self.channel_projection = nn.Linear(self.channels, 1)
@@ -68,7 +68,7 @@ class Model(nn.Module):
         """
         seasonal_init, trend_init = self.decompsition(x)
         seasonal_init, trend_init = seasonal_init.permute(0, 2, 1), trend_init.permute(0, 2, 1)
-
+        
         if self.individual:
             seasonal_output = torch.zeros([seasonal_init.size(0), seasonal_init.size(1), self.pred_len],
                                           dtype=seasonal_init.dtype).to(seasonal_init.device)
@@ -80,7 +80,7 @@ class Model(nn.Module):
         else:
             seasonal_output = self.Linear_Seasonal(seasonal_init)
             trend_output = self.Linear_Trend(trend_init)
-
+        
         x = seasonal_output + trend_output
         return x.permute(0, 2, 1)  # [Batch, Output length, Channel]
 
@@ -91,15 +91,15 @@ class Model(nn.Module):
         """
         # Encoder with decomposition
         output = self.encoder(x_enc)  # [B, pred_len, channels]
-
+        
         # Project to single channel for SOH if needed
         if self.channels > 1 and self.channel_projection is not None:
             output = self.channel_projection(output)  # [B, pred_len, 1]
-
+        
         # Return as [B, pred_len] for SOH trajectory
         if output.shape[-1] == 1:
             output = output.squeeze(-1)
-
+        
         return output
 
     def forward(self, cycle_curve_data=None, curve_attn_mask=None, soh_input=None,

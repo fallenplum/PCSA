@@ -32,7 +32,7 @@ class Downsample_Expand_aug(object):
 class Masking_aug(object):
     def __init__(self, drop_rate):
         self.drop_rate = drop_rate
-
+    
     def __call__(self, seq):
         '''
         Params:
@@ -40,8 +40,8 @@ class Masking_aug(object):
         '''
         seq = F.dropout(seq, self.drop_rate)
         return seq
-
-
+    
+    
 def sample_top_p(probs, p):
     """
     Perform top-p (nucleus) sampling on a probability distribution.
@@ -87,7 +87,7 @@ def adjust_learning_rate(accelerator, optimizer, scheduler, epoch, args, printou
         lr_adjust = {epoch: scheduler.get_last_lr()[0]}
     elif args.lradj == 'constant':
         lr_adjust = {epoch: args.learning_rate}
-
+    
     if epoch in lr_adjust.keys():
         lr = lr_adjust[epoch]
         for param_group in optimizer.param_groups:
@@ -149,7 +149,7 @@ class EarlyStopping:
                     f'Validation loss decreased ({self.val_loss_min:.6f} --> {val_loss:.6f}).  Saving model ...')
 
         if self.accelerator is not None:
-
+            
             # model = self.accelerator.unwrap_model(model)
             # self.accelerator.save(model.state_dict(), path + '/' + 'checkpoint')
             # self.accelerator.wait_for_everyone()
@@ -237,14 +237,14 @@ def vali_baseline(args, accelerator, model, vali_data, vali_loader, criterion, c
 
             all_predictions, all_targets, seen_unseen_ids = accelerator.gather_for_metrics((transformed_preds, transformed_labels, seen_unseen_ids))
 
-
+         
             total_preds = total_preds + all_predictions.detach().cpu().numpy().reshape(-1).tolist()
             total_references = total_references + all_targets.detach().cpu().numpy().reshape(-1).tolist()
             if compute_seen_unseen:
                 total_seen_unseen_ids = total_seen_unseen_ids + seen_unseen_ids.detach().cpu().numpy().reshape(-1).tolist()
 
     total_preds = np.array(total_preds)
-    total_references = np.array(total_references)
+    total_references = np.array(total_references)   
     total_seen_unseen_ids = np.array(total_seen_unseen_ids)
     rmse = root_mean_squared_error(total_references, total_preds)
     mae = mean_absolute_error(total_references, total_preds)
@@ -272,12 +272,12 @@ def vali_baseline(args, accelerator, model, vali_data, vali_loader, criterion, c
         else:
             unseen_mape = -10000
 
-        # alpha-acc1
+        # alpha-acc1 
         relative_error = abs(seen_preds - seen_references) / seen_references
         hit_num = sum(relative_error<=args.alpha1)
         seen_alpha_acc1 = hit_num / len(seen_references) * 100
 
-
+        
         if len(unseen_preds) > 0:
             relative_error = abs(unseen_preds - unseen_references) / unseen_references
             hit_num = sum(relative_error<=args.alpha1)
@@ -299,7 +299,7 @@ def vali_baseline(args, accelerator, model, vali_data, vali_loader, criterion, c
 
         model.train()
         return  rmse, mae, mape, alpha_acc1, alpha_acc2, unseen_mape, seen_mape, unseen_alpha_acc1, seen_alpha_acc1, unseen_alpha_acc2, seen_alpha_acc2
-
+    
     model.train()
     return rmse, mae, mape, alpha_acc1, alpha_acc2
 

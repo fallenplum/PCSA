@@ -24,3 +24,4 @@ def log(*_: Any, **__: Any) -> None:
 def finish(*_: Any, **__: Any) -> None:
     global run
     run = None
+

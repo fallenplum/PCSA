@@ -32,3 +32,4 @@ def hierarchical_bootstrap(rows: list[dict], value_key: str, repeats: int = 1000
         "repeats": repeats,
         "datasets": len(groups),
     }
+

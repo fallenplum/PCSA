@@ -30,7 +30,7 @@ class InceptionBlock(nn.Module):
             nn.GELU(),
             nn.BatchNorm2d(out_channels//4)
         )
-
+        
     def forward(self, x):
         return torch.cat([
             self.branch1(x),
@@ -46,16 +46,16 @@ class CrossAttention(nn.Module):
         self.value = nn.Linear(d_ff, d_ff)
         self.softmax = nn.Softmax(dim=-1)
         self.scale = d_ff ** -0.5
-
+        
     def forward(self, context_features, cnn_features):
-        q = self.query(context_features).unsqueeze(1)
-        k = self.key(cnn_features).unsqueeze(1)
-        v = self.value(cnn_features).unsqueeze(1)
-        attn_scores = torch.bmm(q, k.transpose(1, 2)) * self.scale
+        q = self.query(context_features).unsqueeze(1)  
+        k = self.key(cnn_features).unsqueeze(1)       
+        v = self.value(cnn_features).unsqueeze(1)   
+        attn_scores = torch.bmm(q, k.transpose(1, 2)) * self.scale  
         attn_probs = self.softmax(attn_scores)
-        attended = torch.bmm(attn_probs, v).squeeze(1)
+        attended = torch.bmm(attn_probs, v).squeeze(1)  
         return attended
-
+    
 class PositionalEncoding(nn.Module):
     def __init__(self, d_model, dropout=0.1, max_len=5000):
         super().__init__()
@@ -89,7 +89,7 @@ class Model(nn.Module):
             nn.LayerNorm(args.d_ff//2),
             nn.Linear(args.d_ff//2, 1)
         )
-
+        
         self.intercycle_attention = nn.MultiheadAttention(
             embed_dim=args.d_ff,
             num_heads=2,
@@ -99,7 +99,7 @@ class Model(nn.Module):
         self.pos_embedding = PositionalEncoding(args.d_ff, dropout=0.1)
         self.norm1 = nn.LayerNorm(args.d_ff)
         self.norm2 = nn.LayerNorm(args.d_ff)
-
+        
         self.flatten_processor = nn.Sequential(
             nn.Linear(args.context * args.d_ff, args.d_ff),
             nn.GELU(),
@@ -107,10 +107,10 @@ class Model(nn.Module):
         )
 
         self.intraintercycle_embedding = nn.Sequential(
-            InceptionBlock(1, 64),
-            nn.MaxPool2d(kernel_size=2, stride=1),
-            InceptionBlock(64, 128),
-            nn.AdaptiveAvgPool2d((1, 1))
+            InceptionBlock(1, 64), 
+            nn.MaxPool2d(kernel_size=2, stride=1),  
+            InceptionBlock(64, 128), 
+            nn.AdaptiveAvgPool2d((1, 1))  
         )
         self.cnn_projection = nn.Linear(128, args.d_ff)
         self.trajectory_predictor = nn.Sequential(
@@ -122,7 +122,7 @@ class Model(nn.Module):
 
         self.cross_attention = CrossAttention(args.d_ff)
         self.RUL_predictor = nn.Sequential(
-            nn.Linear(args.d_ff, args.d_ff//2),
+            nn.Linear(args.d_ff, args.d_ff//2),  
             nn.GELU(),
             nn.Dropout(0.2),
             nn.Linear(args.d_ff//2, 1),
@@ -130,22 +130,22 @@ class Model(nn.Module):
 
     def forward(self, capacity_increment, capacity_mask, tgt_soh=None):
         batch_size = capacity_increment.size(0)
-        x = self.intra_embedding(capacity_increment)
+        x = self.intra_embedding(capacity_increment)  
         soh = self.soh_predictor(x).squeeze(-1)
-
+        
         x = self.pos_embedding(x)
         attn_output, _ = self.intercycle_attention(query=x, key=x, value=x)
-        x = self.norm1(x + attn_output)
-        flattened = x.reshape(batch_size, -1)
-        context_features = self.flatten_processor(flattened)
+        x = self.norm1(x + attn_output)  
+        flattened = x.reshape(batch_size, -1)  
+        context_features = self.flatten_processor(flattened) 
 
-        cnn_input = capacity_increment.unsqueeze(1)
-        cnn_features = self.intraintercycle_embedding(cnn_input)
-        cnn_features = cnn_features.squeeze(-1).squeeze(-1)
-        cnn_features = self.cnn_projection(cnn_features)
-
+        cnn_input = capacity_increment.unsqueeze(1)  
+        cnn_features = self.intraintercycle_embedding(cnn_input) 
+        cnn_features = cnn_features.squeeze(-1).squeeze(-1)  
+        cnn_features = self.cnn_projection(cnn_features)  
+        
         attended_features = self.cross_attention(context_features, cnn_features)
         trajectory = self.trajectory_predictor(context_features)
-        RUL = self.RUL_predictor(attended_features).squeeze(-1)
-
+        RUL = self.RUL_predictor(attended_features).squeeze(-1) 
+        
         return soh, trajectory, RUL

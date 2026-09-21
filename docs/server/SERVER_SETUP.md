@@ -1,7 +1,5 @@
 # Server setup
 
-> **归档说明**：旧服务器环境准备手册；当前服务器方案已暂停。
-
 ```bash
 git clone <YOUR_PRIVATE_REPOSITORY_URL> battery-tsfm-bdtf-paper
 cd battery-tsfm-bdtf-paper
@@ -15,3 +13,4 @@ python scripts/preflight_paper_matrix.py --mode server
 ```
 
 `<YOUR_PRIVATE_REPOSITORY_URL>` 必须由用户在创建私有远端后替换；仓库中不写入服务器地址、密码或 token。
+

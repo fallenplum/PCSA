@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from layers.StandardNorm import AdaLayerNorm
-
+    
 class ConvLayer(nn.Module):
     def __init__(self, c_in):
         super(ConvLayer, self).__init__()
@@ -138,7 +138,7 @@ class RMSDecoderLayer(nn.Module):
         y = self.dropout(self.conv2(y).transpose(-1, 1))
 
         return self.norm3(x + y)
-
+    
 class DecoderLayer(nn.Module):
     def __init__(self, self_attention, cross_attention, d_model, d_ff=None,
                  dropout=0.1, activation="relu"):
@@ -199,10 +199,10 @@ class BattMEncoderLayer(nn.Module):
         self.attention = attention
         self.conv1 = nn.Conv1d(in_channels=d_model, out_channels=d_ff, kernel_size=1)
         self.conv2 = nn.Conv1d(in_channels=d_ff, out_channels=d_model, kernel_size=1)
-
+        
         self.norm1 = nn.LayerNorm(d_model)
         self.norm2 = nn.LayerNorm(d_model)
-
+        
         self.dropout = nn.Dropout(dropout)
         self.activation = F.relu if activation == "relu" else F.gelu
 
@@ -262,7 +262,7 @@ class BattMEncoder(nn.Module):
                 x, attn = attn_layer(x, condition_embed, attn_mask=attn_mask, tau=tau, delta=delta)
                 x = conv_layer(x)
                 attns.append(attn)
-
+            
             x, attn = self.attn_layers[-1](x, condition_embed, tau=tau, delta=None)
             attns.append(attn)
         else:
@@ -287,12 +287,12 @@ class BattMDecoderLayer(nn.Module):
         self.cross_attention = cross_attention
         self.conv1 = nn.Conv1d(in_channels=d_model, out_channels=d_ff, kernel_size=1)
         self.conv2 = nn.Conv1d(in_channels=d_ff, out_channels=d_model, kernel_size=1)
-
+        
         # CHANGED: Use standard LayerNorm instead of AdaLayerNorm
         self.norm1 = nn.LayerNorm(d_model)
         self.norm2 = nn.LayerNorm(d_model)
         self.norm3 = nn.LayerNorm(d_model)
-
+        
         self.dropout = nn.Dropout(dropout)
         self.activation = F.relu if activation == "relu" else F.gelu
 
@@ -303,7 +303,7 @@ class BattMDecoderLayer(nn.Module):
             attn_mask=x_mask,
             tau=tau, delta=None
         )[0])
-
+        
         # LayerNorm 1
         # CHANGED: condition_embed ignored
         x = self.norm1(x)
@@ -348,5 +348,5 @@ class BattMDecoder(nn.Module):
 
         if self.projection is not None:
             x = self.projection(x)
-
+            
         return x

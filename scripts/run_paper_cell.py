@@ -18,13 +18,28 @@ from paper_bdtf.core import (
 )
 
 
-BASELINES = {"DLinear", "CPMLP", "PatchTST", "iTransformer", "CPTransformer", "BatteryMFormer"}
-PAPER_MODELS = {"A0-PM", "Full", "Final"}
+BASELINES = {
+    "DLinear", "CPMLP", "PatchTST", "iTransformer", "CPTransformer",
+    "BatteryMFormer", "CPTransformer-FM",
+}
+PAPER_MODELS = {"A0-PM", "Full", "Final", "CPTransformer-PCSA"}
 MECHANISM_MODELS = {"A0-FM", "PCSA-NoPattern"}
 PAPER_MODELS |= MECHANISM_MODELS
 
+COMPARISON_CONFIG = ROOT / "configs/cptransformer_pcsa_comparison.json"
+
+
+def baseline_config_path(model: str) -> Path:
+    return (
+        COMPARISON_CONFIG
+        if model == "CPTransformer-FM"
+        else ROOT / "configs/baselines.json"
+    )
+
 
 def paper_config_path(model: str) -> Path:
+    if model == "CPTransformer-PCSA":
+        return COMPARISON_CONFIG
     return ROOT / (
         "configs/mechanism_ablation_v1.json"
         if model in MECHANISM_MODELS
@@ -61,7 +76,19 @@ def option(command: list[str], key: str, value: Any) -> None:
     command.extend([f"--{key.replace('_', '-') if False else key}", str(value)])
 
 
-def baseline_command(model: str, seed: int, corpus: Path, output: Path, config: dict[str, Any], split_path: Path) -> list[str]:
+def baseline_command(
+    model: str,
+    seed: int,
+    corpus: Path,
+    output: Path,
+    config: dict[str, Any],
+    split_path: Path,
+    *,
+    num_workers: int = 4,
+    prefetch_factor: int = 1,
+    pin_memory: bool = True,
+    persistent_workers: bool = True,
+) -> list[str]:
     vendor = ROOT / "baselines/BatteryMFormer"
     command = [
         sys.executable, "run_main.py", "--model", model,
@@ -74,18 +101,28 @@ def baseline_command(model: str, seed: int, corpus: Path, output: Path, config: 
         "--task_name", "soh_forecast", "--seq_len", "1",
         "--early_cycle_threshold", "100", "--charge_discharge_length", "300",
         "--pred_len", "5000", "--eol_threshold", "0.8", "--truncate_start_cycle", "100",
-        "--num_workers", "0", "--gpu", "0", "--seed", str(seed),
+        "--num_workers", str(num_workers), "--prefetch_factor", str(prefetch_factor),
+        "--gpu", "0", "--seed", str(seed),
         "--lradj", str(config.get("lradj", "constant")), "--warmup_epochs", "5",
         "--activation", "gelu", "--factor", "1", "--use_amp", "--use_capacity_resample",
         "--corpus_path", str(corpus), "--seal_test_during_training", "--export_prediction_arrays",
         "--use_grad_clip", "--grad_clip", "1.0",
     ]
-    excluded = {"lradj"}
+    command.append("--pin_memory" if pin_memory else "--no_pin_memory")
+    command.append(
+        "--persistent_workers" if persistent_workers else "--no_persistent_workers"
+    )
+    # Runtime-only loader controls come from this script, not locked model
+    # hyperparameter JSON.  Excluding legacy num_workers also avoids duplicate
+    # argparse options whose last value silently won before this change.
+    excluded = {"lradj", "num_workers", "prefetch_factor", "pin_memory", "persistent_workers"}
     for key, value in config.items():
         if key not in excluded:
             command.extend([f"--{key}", str(value)])
     if model == "BatteryMFormer":
         command.extend(["--stride", str(config["kernel_size"])])
+    if model == "CPTransformer-FM":
+        command.extend(["--physical_feature_mode", "train_fold_zscore"])
     return command
 
 
@@ -97,13 +134,36 @@ def checkpoint_file(directory: Path) -> Path:
     raise FileNotFoundError(f"No checkpoint in {directory}")
 
 
-def run_baseline(model: str, seed: int, dataset: str, out: Path, corpus: Path, split_path: Path, epochs: int | None) -> None:
-    configs = read_json(ROOT / "configs/baselines.json")
-    config = {**configs["common"], **configs[model]}
+def run_baseline(
+    model: str,
+    seed: int,
+    dataset: str,
+    out: Path,
+    corpus: Path,
+    split_path: Path,
+    epochs: int | None,
+    *,
+    num_workers: int,
+    prefetch_factor: int,
+    pin_memory: bool,
+    persistent_workers: bool,
+) -> None:
+    configs = read_json(baseline_config_path(model))
+    config = (
+        dict(configs[model])
+        if model == "CPTransformer-FM"
+        else {**configs["common"], **configs[model]}
+    )
     if epochs is not None:
         config["train_epochs"] = epochs
         config["patience"] = max(1, min(int(config["patience"]), epochs))
-    command = baseline_command(model, seed, corpus, out, config, split_path)
+    command = baseline_command(
+        model, seed, corpus, out, config, split_path,
+        num_workers=num_workers,
+        prefetch_factor=prefetch_factor,
+        pin_memory=pin_memory,
+        persistent_workers=persistent_workers,
+    )
     log = out / "train.log"
     history = out / "checkpoints/training_history.pkl"
     lock = out / "VALIDATION_LOCK.json"
@@ -174,6 +234,50 @@ def ensure_upstream(seed: int, dataset: str, corpus: Path, epochs: int | None, s
     return lora, feature
 
 
+def ensure_cptransformer_upstream(
+    seed: int,
+    dataset: str,
+    corpus: Path,
+    split_path: Path,
+    epochs: int | None,
+    stage: str,
+) -> Path:
+    """Build the feature-matched CPTransformer and leakage-safe cycle tokens."""
+    baseline = cell_dir(dataset, "CPTransformer-FM", seed, stage)
+    if not (baseline / "DONE.json").is_file():
+        command = [
+            sys.executable,
+            "scripts/run_paper_cell.py",
+            "--model", "CPTransformer-FM",
+            "--dataset", dataset,
+            "--seed", str(seed),
+            "--stage", stage,
+            "--corpus", str(corpus),
+            "--split-manifest", str(split_path),
+        ]
+        if epochs is not None:
+            command.extend(["--epochs", str(epochs)])
+        run(command, ROOT, baseline / "dependency.log")
+    feature = (
+        ROOT / "outputs" / stage / dataset / "_shared" / f"seed{seed}"
+        / "features/cptransformer_fm_features.npz"
+    )
+    if not feature.is_file():
+        run(
+            [
+                sys.executable,
+                "scripts/extract_cptransformer_cycle_features.py",
+                "--corpus", str(corpus),
+                "--checkpoint-root", str(baseline / "checkpoints"),
+                "--output", str(feature),
+                "--batch-size", "32",
+            ],
+            ROOT,
+            feature.parent / "cptransformer_feature.log",
+        )
+    return feature
+
+
 def evaluate_head(feature: Path, head: Path, out: Path, split_values: list[str]) -> None:
     artifact = out / f"{split_values[-1]}_per_cell.csv"
     if artifact.is_file():
@@ -186,8 +290,23 @@ def evaluate_head(feature: Path, head: Path, out: Path, split_values: list[str])
     ], ROOT, out / "evaluate.log")
 
 
-def run_paper_model(model: str, seed: int, dataset: str, out: Path, corpus: Path, epochs: int | None, stage: str) -> None:
-    lora, feature = ensure_upstream(seed, dataset, corpus, epochs, stage)
+def run_paper_model(
+    model: str,
+    seed: int,
+    dataset: str,
+    out: Path,
+    corpus: Path,
+    split_path: Path,
+    epochs: int | None,
+    stage: str,
+) -> None:
+    if model == "CPTransformer-PCSA":
+        lora = None
+        feature = ensure_cptransformer_upstream(
+            seed, dataset, corpus, split_path, epochs, stage
+        )
+    else:
+        lora, feature = ensure_upstream(seed, dataset, corpus, epochs, stage)
     if model != "Final":
         head = out / "head"
         if not (head / "summary.json").is_file():
@@ -248,6 +367,10 @@ def main() -> int:
     parser.add_argument("--stage", default="li_lodo")
     parser.add_argument("--corpus", type=Path, default=None)
     parser.add_argument("--split-manifest", type=Path, default=None)
+    parser.add_argument("--num-workers", type=int, default=4)
+    parser.add_argument("--prefetch-factor", type=int, default=1)
+    parser.add_argument("--pin-memory", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--persistent-workers", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
     if args.model in MECHANISM_MODELS and args.seed != 2024:
         raise SystemExit(
@@ -262,7 +385,7 @@ def main() -> int:
         "data_sha256": sha256(corpus),
         "split_sha256": sha256(split_path),
         "config_sha256": sha256(
-            ROOT / "configs/baselines.json"
+            baseline_config_path(args.model)
             if args.model in BASELINES
             else paper_config_path(args.model)
         ),
@@ -287,11 +410,27 @@ def main() -> int:
         "started_at": datetime.now(timezone.utc).isoformat(), "locks": locks,
         "git_commit": git_value("rev-parse", "HEAD"), "git_dirty_at_start": bool(git_value("status", "--porcelain")),
         "epochs_override_smoke_only": args.epochs,
+        "runtime": {
+            "num_workers": args.num_workers,
+            "prefetch_factor": args.prefetch_factor,
+            "pin_memory": args.pin_memory,
+            "persistent_workers": args.persistent_workers,
+        },
     })
     if args.model in BASELINES:
-        run_baseline(args.model, args.seed, args.dataset, out, corpus, split_path, args.epochs)
+        run_baseline(
+            args.model, args.seed, args.dataset, out, corpus, split_path,
+            args.epochs,
+            num_workers=args.num_workers,
+            prefetch_factor=args.prefetch_factor,
+            pin_memory=args.pin_memory,
+            persistent_workers=args.persistent_workers,
+        )
     else:
-        run_paper_model(args.model, args.seed, args.dataset, out, corpus, args.epochs, args.stage)
+        run_paper_model(
+            args.model, args.seed, args.dataset, out, corpus, split_path,
+            args.epochs, args.stage,
+        )
     if not artifact.is_file():
         raise RuntimeError(f"Primary artifact missing after cell completion: {artifact}")
     write_json(done, {

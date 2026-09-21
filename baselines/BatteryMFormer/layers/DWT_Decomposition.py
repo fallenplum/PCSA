@@ -126,7 +126,7 @@ class Decomposition(nn.Module):
 
 ###############################################################################################
 """
-Following codes are combined from https://github.com/fbcotter/pytorch_wavelets.
+Following codes are combined from https://github.com/fbcotter/pytorch_wavelets. 
 To use Wavelet decomposition, you do not need to modify any of the codes below this line,
 we can just play with the class Decomposition(above)
 """
