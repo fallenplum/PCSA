@@ -1,0 +1,86 @@
+{
+  "status": "VALIDATION_PASS",
+  "model": "integrated_causal_pcsa_v2",
+  "seed": 42,
+  "best_epoch": 11,
+  "validation": {
+    "valid_points": 13388700,
+    "student": {
+      "micro_mape_percent": 1.8759264273731526,
+      "family_macro_mape_percent": 1.2462462418084754
+    },
+    "pcsa": {
+      "micro_mape_percent": 1.9156891850601683,
+      "family_macro_mape_percent": 1.3431091200571508
+    },
+    "batterymformer": {
+      "micro_mape_percent": 2.1433048617497286,
+      "family_macro_mape_percent": 1.8059736405020523
+    }
+  },
+  "comparison_baselines": [
+    "pcsa",
+    "batterymformer"
+  ],
+  "deployable_forward": "PCSA trajectory multiplied by token-only causal correction",
+  "forward_equivalence": {
+    "status": "PASS",
+    "split": "val",
+    "battery_index": 2,
+    "context_cycles": 10,
+    "max_abs_pcsa_difference_vs_float16_cache": 0.0009135007858276367,
+    "tolerance": 0.002,
+    "future_target_used": false
+  },
+  "test_accessed": false,
+  "ablations": {
+    "no_lora": true,
+    "no_causal_gru": false,
+    "no_residual_correction": false,
+    "no_trajectory_smoothing": false
+  },
+  "controls": {
+    "state_architecture": "gru",
+    "token_order_shuffle": false,
+    "token_order_permutation_sha256": null,
+    "residual_target_shuffle": false,
+    "residual_target_permutation_sha256": null
+  },
+  "feature_sha256": "cd544443567597a722ce62966b16a6ec3b07471eb4795e7b9ba062a93e133f78",
+  "pcsa_prediction_root": "D:\\develop\\patchtst\\battery_ai\\experiments\\bdtf_v1\\blind_confirmation_multiseed_v2\\seed42\\ablations_integrated_v2_rerun_20260922\\no_battery_lora\\pcsa_predictions",
+  "checkpoint_sha256": "d53363cc5fcfdf289f845b5f8601848dc3a56e4b01f2c50356b05e6ec9f52534",
+  "git_commit": "c67c617ff97e10702f0785eab8052ac3b5e390a0",
+  "git_dirty": true,
+  "trainable_parameters": 64384,
+  "training_seconds": 22.296202300000004,
+  "locked_config": {
+    "mode": "fit-validation",
+    "seed": 42,
+    "feature_path": "experiments/bdtf_v1/blind_confirmation_multiseed_v2/seed42/ablations_integrated_v2/seed42_base_moirai_cycle_features.npz",
+    "pcsa_prediction_root": "experiments/bdtf_v1/blind_confirmation_multiseed_v2/seed42/ablations_integrated_v2_rerun_20260922/no_battery_lora/pcsa_predictions",
+    "pcsa_run_root": "experiments/bdtf_v1/blind_confirmation_multiseed_v2/seed42/ablations_integrated_v2_rerun_20260922/no_battery_lora/pcsa",
+    "lora_checkpoint": "",
+    "comparator_residual_root": "experiments/bdtf_v1/blind_confirmation_multiseed_v2/seed42/batterymformer_residuals",
+    "output_root": "experiments/bdtf_v1/blind_confirmation_multiseed_v2/seed42/ablations_integrated_v2_rerun_20260922/no_battery_lora/integrated",
+    "projection_dim": 32,
+    "hidden_dim": 64,
+    "anchor_count": 32,
+    "correction_bound": 0.08,
+    "epochs": 15,
+    "patience": 5,
+    "batch_size": 4,
+    "learning_rate": 0.0002,
+    "weight_decay": 0.003,
+    "task_weight": 0.98,
+    "smoothness_weight": 0.02,
+    "min_delta": 2e-06,
+    "no_causal_gru": false,
+    "state_architecture": "gru",
+    "token_order_shuffle": false,
+    "residual_target_shuffle": false,
+    "no_residual_correction": false,
+    "no_smoothing": false,
+    "no_battery_lora": true,
+    "locked_test_after_validation": false
+  }
+}
