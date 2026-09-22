@@ -22,7 +22,7 @@ BASELINES = {
     "DLinear", "CPMLP", "PatchTST", "iTransformer", "CPTransformer",
     "BatteryMFormer", "CPTransformer-FM",
 }
-PAPER_MODELS = {"A0-PM", "Full", "Final", "CPTransformer-PCSA"}
+PAPER_MODELS = {"A0-PM", "Full", "Final", "CPTransformer-PCSA", "Moirai-NoLoRA-PCSA"}
 MECHANISM_MODELS = {"A0-FM", "PCSA-NoPattern"}
 PAPER_MODELS |= MECHANISM_MODELS
 
@@ -300,11 +300,20 @@ def run_paper_model(
     epochs: int | None,
     stage: str,
 ) -> None:
-    if model == "CPTransformer-PCSA":
+    if model in {"CPTransformer-PCSA", "Moirai-NoLoRA-PCSA"}:
         lora = None
-        feature = ensure_cptransformer_upstream(
-            seed, dataset, corpus, split_path, epochs, stage
-        )
+        if model == "CPTransformer-PCSA":
+            feature = ensure_cptransformer_upstream(seed, dataset, corpus, split_path, epochs, stage)
+        else:
+            # Keep the no-LoRA representation cache physically separate from
+            # the formal Full cache.  This prevents an existing LoRA feature
+            # file from being silently reused when the ablation is resumed.
+            feature = ROOT / "artifacts" / "no_lora" / f"seed{seed}" / dataset / "features/moirai_features.npz"
+            if not feature.is_file():
+                run([
+                    sys.executable, "scripts/extract_moirai_cycle_features_v1.py", "--corpus", str(corpus),
+                    "--output", str(feature), "--batch-size", "128", "--extract-split", "all",
+                ], ROOT, feature.parent / "no_lora_feature.log")
     else:
         lora, feature = ensure_upstream(seed, dataset, corpus, epochs, stage)
     if model != "Final":
@@ -315,7 +324,7 @@ def run_paper_model(
         if summary.get("test_status") != "sealed_not_evaluated":
             raise RuntimeError("Paper head accessed test during selection")
         write_json(out / "VALIDATION_LOCK.json", {"status": "VALIDATION_LOCKED", "test_accessed": False, "checkpoint_sha256": sha256(head / "best_model.pt")})
-        if model == "Full":
+        if model in {"Full", "Moirai-NoLoRA-PCSA"}:
             evaluate_head(feature, head, out / "train_val_predictions", ["train", "val"])
         if not (out / "test_predictions/test_per_cell.csv").is_file():
             opened = out / "TEST_OPENED.json"

@@ -1,0 +1,434 @@
+{
+  "status": "COMPLETE",
+  "experiment": "NO_LORA_SEED42",
+  "created_at": "2026-09-22T11:28:19.736532+00:00",
+  "seed": 42,
+  "scope": "Li-ion 10 verified datasets, one seed, LODO K=100",
+  "prompt": "reports/no_lora_audit/NO_LORA_SEED42_experiment_prompt.md",
+  "prompt_sha256": "23c59f3da8c13ed3b772c20e078a7372a971e54e250a0b42057edf905af27e04",
+  "source_git_commit": "ccdad94be52304161612b86335e5822215c4d87e",
+  "source_git_dirty": true,
+  "protocol": {
+    "config": "configs/protocol/li_lodo_k100.yaml",
+    "config_sha256": "2d46a7f1da49a56f6ac720608bfae29f714e1810b543443eac6ddaf420d9b8a8",
+    "visible_cycles": 100,
+    "prediction_cycle": "101_to_EOL",
+    "split_unit": "verified_dataset",
+    "test_policy": "sealed_until_validation_lock_then_one_shot",
+    "primary_metric": "per_battery_mape_then_equal_dataset_macro",
+    "dataset_index": "data/paper_canonical_data_v1/splits/li_lodo/INDEX.json",
+    "dataset_index_sha256": "5d206fea9932b9889c76073e540589a5d1c0fee68c7f7528cd529c5e2db466a3",
+    "canonical_manifest": "data/paper_canonical_data_v1/MANIFEST.json",
+    "canonical_manifest_sha256": "e8f9b86113175f75480d8322a1d6fe0c93bcf6ac3a5dfbd6b148a7fd3d1b3b87"
+  },
+  "matched_groups": {
+    "Full": {
+      "backbone": "Moirai-MoE",
+      "battery_lora": "continued_pretraining_qv_lora",
+      "pcsa": "Full",
+      "source": "existing_formal_outputs_reused_after_audit"
+    },
+    "Full-NoLoRA": {
+      "backbone": "original_frozen_pretrained_Moirai-MoE",
+      "battery_lora": "OFF_no_lora_modules_no_CPT",
+      "pcsa": "NEW_same_Full_PCsa_head",
+      "feature_cache": "artifacts/no_lora/seed42/<heldout_dataset>/features/"
+    },
+    "only_variable": "Battery-LoRA ON versus OFF"
+  },
+  "locked_head_config": {
+    "config": "configs/paper_models.json",
+    "config_sha256": "f9430b8b65ba86f9c43df3dc7d35912cd01361f3adc22d6231111c0355755a73",
+    "hidden_dim": 128,
+    "temporal_layers": 2,
+    "n_heads": 4,
+    "pattern_dim": 12,
+    "state_dim": 11,
+    "stage_pyramid_bins": [
+      1,
+      4,
+      8
+    ],
+    "anchor_count": 128,
+    "trajectory_decoder": "dual_coordinate",
+    "trajectory_baseline": "last_soh",
+    "adapter_variant": "stage_conditioned_pattern",
+    "epochs": 40,
+    "patience": 15,
+    "batch_size": 512,
+    "learning_rate": 0.0005,
+    "optimizer": "AdamW(weight_decay=0.01)",
+    "selection_metric": "family_macro_mape_percent",
+    "max_horizon": 5000,
+    "target_mask": "reconstructed_per_prefix_context_to_eol_v2"
+  },
+  "full_reference_audit": [
+    {
+      "dataset": "CALCE",
+      "corpus": "cache/fold_corpora/CALCE.npz",
+      "corpus_sha256": "736b3a6f9661d15e9f5e025091ce4a739ba9ce8ca3511e3a74eaaf761ca97bcf",
+      "split": "data/paper_canonical_data_v1/splits/li_lodo/CALCE.json",
+      "split_sha256": "19814e5080f64fdb15f5cf08d40078650f096406a647e0593a29965df310c895",
+      "output_root": "outputs/li_lodo/CALCE/Full/seed42",
+      "required_artifacts": {
+        "done": "outputs/li_lodo/CALCE/Full/seed42/DONE.json",
+        "validation_lock": "outputs/li_lodo/CALCE/Full/seed42/VALIDATION_LOCK.json",
+        "test_opened": "outputs/li_lodo/CALCE/Full/seed42/TEST_OPENED.json",
+        "test_per_cell": "outputs/li_lodo/CALCE/Full/seed42/test_predictions/test_per_cell.csv",
+        "test_per_family": "outputs/li_lodo/CALCE/Full/seed42/test_predictions/test_per_family.csv",
+        "test_summary": "outputs/li_lodo/CALCE/Full/seed42/test_predictions/summary.json",
+        "head_summary": "outputs/li_lodo/CALCE/Full/seed42/head/summary.json"
+      },
+      "missing_artifacts": [],
+      "done_status": "complete",
+      "formal_table_eligible": true,
+      "validation_test_accessed": false,
+      "head_test_status": "sealed_not_evaluated",
+      "head_selection_metric": "family_macro_mape_percent",
+      "head_architecture": "moirai-moe_stage_conditioned_pattern_dual_coordinate_physics_pyramid_adapter",
+      "status": "PASS"
+    },
+    {
+      "dataset": "HUST",
+      "corpus": "cache/fold_corpora/HUST.npz",
+      "corpus_sha256": "468294f3e4f65a8e0b23dd5951b185f2cbff15303c68e9d1797b3f3f508605ee",
+      "split": "data/paper_canonical_data_v1/splits/li_lodo/HUST.json",
+      "split_sha256": "d67238108816f2a2bce119f69c384624058444bc67fa37a1b3a946c257bb9321",
+      "output_root": "outputs/li_lodo/HUST/Full/seed42",
+      "required_artifacts": {
+        "done": "outputs/li_lodo/HUST/Full/seed42/DONE.json",
+        "validation_lock": "outputs/li_lodo/HUST/Full/seed42/VALIDATION_LOCK.json",
+        "test_opened": "outputs/li_lodo/HUST/Full/seed42/TEST_OPENED.json",
+        "test_per_cell": "outputs/li_lodo/HUST/Full/seed42/test_predictions/test_per_cell.csv",
+        "test_per_family": "outputs/li_lodo/HUST/Full/seed42/test_predictions/test_per_family.csv",
+        "test_summary": "outputs/li_lodo/HUST/Full/seed42/test_predictions/summary.json",
+        "head_summary": "outputs/li_lodo/HUST/Full/seed42/head/summary.json"
+      },
+      "missing_artifacts": [],
+      "done_status": "complete",
+      "formal_table_eligible": true,
+      "validation_test_accessed": false,
+      "head_test_status": "sealed_not_evaluated",
+      "head_selection_metric": "family_macro_mape_percent",
+      "head_architecture": "moirai-moe_stage_conditioned_pattern_dual_coordinate_physics_pyramid_adapter",
+      "status": "PASS"
+    },
+    {
+      "dataset": "ISU_ILCC",
+      "corpus": "cache/fold_corpora/ISU_ILCC.npz",
+      "corpus_sha256": "afaf0b4e5c98528e43e730436a1fddaa4fe736a045881678f9cf7e68c3b23247",
+      "split": "data/paper_canonical_data_v1/splits/li_lodo/ISU_ILCC.json",
+      "split_sha256": "63aef409e058f2e27b1343fc46a0a691d0f9cf1bd3e177e235ce9d6551f31c72",
+      "output_root": "outputs/li_lodo/ISU_ILCC/Full/seed42",
+      "required_artifacts": {
+        "done": "outputs/li_lodo/ISU_ILCC/Full/seed42/DONE.json",
+        "validation_lock": "outputs/li_lodo/ISU_ILCC/Full/seed42/VALIDATION_LOCK.json",
+        "test_opened": "outputs/li_lodo/ISU_ILCC/Full/seed42/TEST_OPENED.json",
+        "test_per_cell": "outputs/li_lodo/ISU_ILCC/Full/seed42/test_predictions/test_per_cell.csv",
+        "test_per_family": "outputs/li_lodo/ISU_ILCC/Full/seed42/test_predictions/test_per_family.csv",
+        "test_summary": "outputs/li_lodo/ISU_ILCC/Full/seed42/test_predictions/summary.json",
+        "head_summary": "outputs/li_lodo/ISU_ILCC/Full/seed42/head/summary.json"
+      },
+      "missing_artifacts": [],
+      "done_status": "complete",
+      "formal_table_eligible": true,
+      "validation_test_accessed": false,
+      "head_test_status": "sealed_not_evaluated",
+      "head_selection_metric": "family_macro_mape_percent",
+      "head_architecture": "moirai-moe_stage_conditioned_pattern_dual_coordinate_physics_pyramid_adapter",
+      "status": "PASS"
+    },
+    {
+      "dataset": "MATR",
+      "corpus": "cache/fold_corpora/MATR.npz",
+      "corpus_sha256": "25b40cbe556f334f97ea9249fa4601a7fed91d394f8d1fa600cc2141cdfde6b1",
+      "split": "data/paper_canonical_data_v1/splits/li_lodo/MATR.json",
+      "split_sha256": "b49ac21d8907a9bdde4bb06f6e21dd9a0c1ae38f5d136f950f2283816b97203b",
+      "output_root": "outputs/li_lodo/MATR/Full/seed42",
+      "required_artifacts": {
+        "done": "outputs/li_lodo/MATR/Full/seed42/DONE.json",
+        "validation_lock": "outputs/li_lodo/MATR/Full/seed42/VALIDATION_LOCK.json",
+        "test_opened": "outputs/li_lodo/MATR/Full/seed42/TEST_OPENED.json",
+        "test_per_cell": "outputs/li_lodo/MATR/Full/seed42/test_predictions/test_per_cell.csv",
+        "test_per_family": "outputs/li_lodo/MATR/Full/seed42/test_predictions/test_per_family.csv",
+        "test_summary": "outputs/li_lodo/MATR/Full/seed42/test_predictions/summary.json",
+        "head_summary": "outputs/li_lodo/MATR/Full/seed42/head/summary.json"
+      },
+      "missing_artifacts": [],
+      "done_status": "complete",
+      "formal_table_eligible": true,
+      "validation_test_accessed": false,
+      "head_test_status": "sealed_not_evaluated",
+      "head_selection_metric": "family_macro_mape_percent",
+      "head_architecture": "moirai-moe_stage_conditioned_pattern_dual_coordinate_physics_pyramid_adapter",
+      "status": "PASS"
+    },
+    {
+      "dataset": "MICH",
+      "corpus": "cache/fold_corpora/MICH.npz",
+      "corpus_sha256": "aada06d5e3c7868a6e838050781ae1e517e474fadb9dfe7f19e0a7febc0383a5",
+      "split": "data/paper_canonical_data_v1/splits/li_lodo/MICH.json",
+      "split_sha256": "3f23f4782d3d8c99989157a2ec7babe7d9b35af1f454d75d1000d28aef5513ba",
+      "output_root": "outputs/li_lodo/MICH/Full/seed42",
+      "required_artifacts": {
+        "done": "outputs/li_lodo/MICH/Full/seed42/DONE.json",
+        "validation_lock": "outputs/li_lodo/MICH/Full/seed42/VALIDATION_LOCK.json",
+        "test_opened": "outputs/li_lodo/MICH/Full/seed42/TEST_OPENED.json",
+        "test_per_cell": "outputs/li_lodo/MICH/Full/seed42/test_predictions/test_per_cell.csv",
+        "test_per_family": "outputs/li_lodo/MICH/Full/seed42/test_predictions/test_per_family.csv",
+        "test_summary": "outputs/li_lodo/MICH/Full/seed42/test_predictions/summary.json",
+        "head_summary": "outputs/li_lodo/MICH/Full/seed42/head/summary.json"
+      },
+      "missing_artifacts": [],
+      "done_status": "complete",
+      "formal_table_eligible": true,
+      "validation_test_accessed": false,
+      "head_test_status": "sealed_not_evaluated",
+      "head_selection_metric": "family_macro_mape_percent",
+      "head_architecture": "moirai-moe_stage_conditioned_pattern_dual_coordinate_physics_pyramid_adapter",
+      "status": "PASS"
+    },
+    {
+      "dataset": "RWTH",
+      "corpus": "cache/fold_corpora/RWTH.npz",
+      "corpus_sha256": "0a4d8faa18fc94bb98336bab56445739ad5e3fedccba26e3f3f010db7d2a13f4",
+      "split": "data/paper_canonical_data_v1/splits/li_lodo/RWTH.json",
+      "split_sha256": "c96815e780c548c737294ba2ba055e1428b16e3f64cee68c92f9b214a220719d",
+      "output_root": "outputs/li_lodo/RWTH/Full/seed42",
+      "required_artifacts": {
+        "done": "outputs/li_lodo/RWTH/Full/seed42/DONE.json",
+        "validation_lock": "outputs/li_lodo/RWTH/Full/seed42/VALIDATION_LOCK.json",
+        "test_opened": "outputs/li_lodo/RWTH/Full/seed42/TEST_OPENED.json",
+        "test_per_cell": "outputs/li_lodo/RWTH/Full/seed42/test_predictions/test_per_cell.csv",
+        "test_per_family": "outputs/li_lodo/RWTH/Full/seed42/test_predictions/test_per_family.csv",
+        "test_summary": "outputs/li_lodo/RWTH/Full/seed42/test_predictions/summary.json",
+        "head_summary": "outputs/li_lodo/RWTH/Full/seed42/head/summary.json"
+      },
+      "missing_artifacts": [],
+      "done_status": "complete",
+      "formal_table_eligible": true,
+      "validation_test_accessed": false,
+      "head_test_status": "sealed_not_evaluated",
+      "head_selection_metric": "family_macro_mape_percent",
+      "head_architecture": "moirai-moe_stage_conditioned_pattern_dual_coordinate_physics_pyramid_adapter",
+      "status": "PASS"
+    },
+    {
+      "dataset": "SNL",
+      "corpus": "cache/fold_corpora/SNL.npz",
+      "corpus_sha256": "7da9027296de160fb268007610797556ab632f9bdccbb7fb2a0319df551080f3",
+      "split": "data/paper_canonical_data_v1/splits/li_lodo/SNL.json",
+      "split_sha256": "56b8e933e8e62cd77b660da2df73bc79adffde0e60ef47f9820ac49fb14d0593",
+      "output_root": "outputs/li_lodo/SNL/Full/seed42",
+      "required_artifacts": {
+        "done": "outputs/li_lodo/SNL/Full/seed42/DONE.json",
+        "validation_lock": "outputs/li_lodo/SNL/Full/seed42/VALIDATION_LOCK.json",
+        "test_opened": "outputs/li_lodo/SNL/Full/seed42/TEST_OPENED.json",
+        "test_per_cell": "outputs/li_lodo/SNL/Full/seed42/test_predictions/test_per_cell.csv",
+        "test_per_family": "outputs/li_lodo/SNL/Full/seed42/test_predictions/test_per_family.csv",
+        "test_summary": "outputs/li_lodo/SNL/Full/seed42/test_predictions/summary.json",
+        "head_summary": "outputs/li_lodo/SNL/Full/seed42/head/summary.json"
+      },
+      "missing_artifacts": [],
+      "done_status": "complete",
+      "formal_table_eligible": true,
+      "validation_test_accessed": false,
+      "head_test_status": "sealed_not_evaluated",
+      "head_selection_metric": "family_macro_mape_percent",
+      "head_architecture": "moirai-moe_stage_conditioned_pattern_dual_coordinate_physics_pyramid_adapter",
+      "status": "PASS"
+    },
+    {
+      "dataset": "Stanford_2",
+      "corpus": "cache/fold_corpora/Stanford_2.npz",
+      "corpus_sha256": "9dfdce5eee1e810c2bd76ddb72ea0662e8093b2a31385604cca4c2302270c8a8",
+      "split": "data/paper_canonical_data_v1/splits/li_lodo/Stanford_2.json",
+      "split_sha256": "24280c9faf1bc4a6a79fbbcfe48686c13323201daaa320cbfef725077fc50da3",
+      "output_root": "outputs/li_lodo/Stanford_2/Full/seed42",
+      "required_artifacts": {
+        "done": "outputs/li_lodo/Stanford_2/Full/seed42/DONE.json",
+        "validation_lock": "outputs/li_lodo/Stanford_2/Full/seed42/VALIDATION_LOCK.json",
+        "test_opened": "outputs/li_lodo/Stanford_2/Full/seed42/TEST_OPENED.json",
+        "test_per_cell": "outputs/li_lodo/Stanford_2/Full/seed42/test_predictions/test_per_cell.csv",
+        "test_per_family": "outputs/li_lodo/Stanford_2/Full/seed42/test_predictions/test_per_family.csv",
+        "test_summary": "outputs/li_lodo/Stanford_2/Full/seed42/test_predictions/summary.json",
+        "head_summary": "outputs/li_lodo/Stanford_2/Full/seed42/head/summary.json"
+      },
+      "missing_artifacts": [],
+      "done_status": "complete",
+      "formal_table_eligible": true,
+      "validation_test_accessed": false,
+      "head_test_status": "sealed_not_evaluated",
+      "head_selection_metric": "family_macro_mape_percent",
+      "head_architecture": "moirai-moe_stage_conditioned_pattern_dual_coordinate_physics_pyramid_adapter",
+      "status": "PASS"
+    },
+    {
+      "dataset": "Tongji",
+      "corpus": "cache/fold_corpora/Tongji.npz",
+      "corpus_sha256": "af7e9f7492bb3442ede0cc040871b9f20fd9307cdaa528484ea9526e23d2afe1",
+      "split": "data/paper_canonical_data_v1/splits/li_lodo/Tongji.json",
+      "split_sha256": "2a440d7f2aad06bd0256c798e338cbb972b6c18dd7d7c6cde3fbb5f9286ac411",
+      "output_root": "outputs/li_lodo/Tongji/Full/seed42",
+      "required_artifacts": {
+        "done": "outputs/li_lodo/Tongji/Full/seed42/DONE.json",
+        "validation_lock": "outputs/li_lodo/Tongji/Full/seed42/VALIDATION_LOCK.json",
+        "test_opened": "outputs/li_lodo/Tongji/Full/seed42/TEST_OPENED.json",
+        "test_per_cell": "outputs/li_lodo/Tongji/Full/seed42/test_predictions/test_per_cell.csv",
+        "test_per_family": "outputs/li_lodo/Tongji/Full/seed42/test_predictions/test_per_family.csv",
+        "test_summary": "outputs/li_lodo/Tongji/Full/seed42/test_predictions/summary.json",
+        "head_summary": "outputs/li_lodo/Tongji/Full/seed42/head/summary.json"
+      },
+      "missing_artifacts": [],
+      "done_status": "complete",
+      "formal_table_eligible": true,
+      "validation_test_accessed": false,
+      "head_test_status": "sealed_not_evaluated",
+      "head_selection_metric": "family_macro_mape_percent",
+      "head_architecture": "moirai-moe_stage_conditioned_pattern_dual_coordinate_physics_pyramid_adapter",
+      "status": "PASS"
+    },
+    {
+      "dataset": "UL_PUR",
+      "corpus": "cache/fold_corpora/UL_PUR.npz",
+      "corpus_sha256": "edb8bafd6a17ffa5542bdea3374af7ebc53a69eab8b09d183887e6ac3fe16b2d",
+      "split": "data/paper_canonical_data_v1/splits/li_lodo/UL_PUR.json",
+      "split_sha256": "de8bafcded054e77186dfbfbe2b36278d8d69a20ab4c298ee91adc6f35fc5616",
+      "output_root": "outputs/li_lodo/UL_PUR/Full/seed42",
+      "required_artifacts": {
+        "done": "outputs/li_lodo/UL_PUR/Full/seed42/DONE.json",
+        "validation_lock": "outputs/li_lodo/UL_PUR/Full/seed42/VALIDATION_LOCK.json",
+        "test_opened": "outputs/li_lodo/UL_PUR/Full/seed42/TEST_OPENED.json",
+        "test_per_cell": "outputs/li_lodo/UL_PUR/Full/seed42/test_predictions/test_per_cell.csv",
+        "test_per_family": "outputs/li_lodo/UL_PUR/Full/seed42/test_predictions/test_per_family.csv",
+        "test_summary": "outputs/li_lodo/UL_PUR/Full/seed42/test_predictions/summary.json",
+        "head_summary": "outputs/li_lodo/UL_PUR/Full/seed42/head/summary.json"
+      },
+      "missing_artifacts": [],
+      "done_status": "complete",
+      "formal_table_eligible": true,
+      "validation_test_accessed": false,
+      "head_test_status": "sealed_not_evaluated",
+      "head_selection_metric": "family_macro_mape_percent",
+      "head_architecture": "moirai-moe_stage_conditioned_pattern_dual_coordinate_physics_pyramid_adapter",
+      "status": "PASS"
+    }
+  ],
+  "full_reference_failed_datasets": [],
+  "leakage_controls": {
+    "heldout_dataset_excluded_from_head_train_val": true,
+    "normalization_fit_on_fold_train_only": true,
+    "outer_test_sealed_until_validation_lock": true,
+    "outer_test_opened_once_after_validation_lock": true,
+    "no_lora_features_fold_specific": true
+  },
+  "run_state": {
+    "completed": [
+      "CALCE",
+      "HUST",
+      "ISU_ILCC",
+      "MATR",
+      "MICH",
+      "RWTH",
+      "SNL",
+      "Stanford_2",
+      "Tongji",
+      "UL_PUR"
+    ],
+    "failed": [],
+    "started": "2026-09-22T11:28:31.083565+00:00",
+    "finished": "2026-09-22T15:25:57.002121+00:00"
+  },
+  "checkpoint_bundle": [
+    {
+      "dataset": "CALCE",
+      "path": "checkpoints/CALCE_best_model.pt",
+      "sha256": "bb7797933ac363aa745f0924fa148d409ae7cd80b472f464d497435313d14680",
+      "bytes": 5970660,
+      "validation_lock": "checkpoints/validation_locks/CALCE_VALIDATION_LOCK.json",
+      "validation_lock_sha256": "520c027d70cc79f38cc14931849595df9744213c8abca372a86e21b17519b118"
+    },
+    {
+      "dataset": "HUST",
+      "path": "checkpoints/HUST_best_model.pt",
+      "sha256": "9b9de924d7437e57782f3500c70c6e0313592e78eba0a835731850f0ee99bbdf",
+      "bytes": 5970660,
+      "validation_lock": "checkpoints/validation_locks/HUST_VALIDATION_LOCK.json",
+      "validation_lock_sha256": "68509a008f9afa6ced20de63e6d748653336377f7707c0f17e6f74dbb15af741"
+    },
+    {
+      "dataset": "ISU_ILCC",
+      "path": "checkpoints/ISU_ILCC_best_model.pt",
+      "sha256": "d9de64933106d87d03a4b4705704ad778357876dfe14bdb9c787c7da8f5bf45b",
+      "bytes": 5970660,
+      "validation_lock": "checkpoints/validation_locks/ISU_ILCC_VALIDATION_LOCK.json",
+      "validation_lock_sha256": "e9f184dd1ecd03018ee2fa39916138ff77a61815b2ab7f39a8c333e7261e1a39"
+    },
+    {
+      "dataset": "MATR",
+      "path": "checkpoints/MATR_best_model.pt",
+      "sha256": "2de8f565a8f4eadcfc1ac5df91b7faefc1c97b9587b95425dcc62bb11a5cf6dc",
+      "bytes": 5970660,
+      "validation_lock": "checkpoints/validation_locks/MATR_VALIDATION_LOCK.json",
+      "validation_lock_sha256": "073c8fc6a56e57013d85a55857a555229d2bc265c8a5a723b302a686280e3d48"
+    },
+    {
+      "dataset": "MICH",
+      "path": "checkpoints/MICH_best_model.pt",
+      "sha256": "2110e8672f1634362a8e67cc1038b9d22c56fd32e44c00647516c59f78b1c386",
+      "bytes": 5970660,
+      "validation_lock": "checkpoints/validation_locks/MICH_VALIDATION_LOCK.json",
+      "validation_lock_sha256": "3a44b5f8a167c8394d0925663394de62e43ceeb2a174b633fe9e33d81019e621"
+    },
+    {
+      "dataset": "RWTH",
+      "path": "checkpoints/RWTH_best_model.pt",
+      "sha256": "3832fb99aa785c7fe1502a319798c17e137afceabdab6bdf4db477452cddf771",
+      "bytes": 5970660,
+      "validation_lock": "checkpoints/validation_locks/RWTH_VALIDATION_LOCK.json",
+      "validation_lock_sha256": "a0cb21cdb65ede01dfb95cff10b4220e2fdb52e32bd55206ce8dd41f547765d6"
+    },
+    {
+      "dataset": "SNL",
+      "path": "checkpoints/SNL_best_model.pt",
+      "sha256": "2f125d7ca2e55a13acc30691f3ae37de423fab7742f3b8ec3b11f6e066727015",
+      "bytes": 5970660,
+      "validation_lock": "checkpoints/validation_locks/SNL_VALIDATION_LOCK.json",
+      "validation_lock_sha256": "8960766d28b5fa9704969364f4b1802d01fef5eede06d28cf0fd0fdb0d24a1de"
+    },
+    {
+      "dataset": "Stanford_2",
+      "path": "checkpoints/Stanford_2_best_model.pt",
+      "sha256": "64831de138753d78ab220d91630d6b6a4b008c911f3da5aa8c0f921ed01ca038",
+      "bytes": 5970660,
+      "validation_lock": "checkpoints/validation_locks/Stanford_2_VALIDATION_LOCK.json",
+      "validation_lock_sha256": "7e92b8f0e20187735e6f2ca05376bdd7a3289fa53e7f807eea54d96d3a0c2784"
+    },
+    {
+      "dataset": "Tongji",
+      "path": "checkpoints/Tongji_best_model.pt",
+      "sha256": "167a80fd8063c702009362eeedaec664a200899fcc87d549b3c6d25771119b29",
+      "bytes": 5970660,
+      "validation_lock": "checkpoints/validation_locks/Tongji_VALIDATION_LOCK.json",
+      "validation_lock_sha256": "b20e0c6ed31d3c807ad801bc1062c311441623820f2049ac4cbf7ea028fa6489"
+    },
+    {
+      "dataset": "UL_PUR",
+      "path": "checkpoints/UL_PUR_best_model.pt",
+      "sha256": "141726ea3d6ba0573f787eb3d168702d782c772f7b1e617a60b51b252e1ac887",
+      "bytes": 5970660,
+      "validation_lock": "checkpoints/validation_locks/UL_PUR_VALIDATION_LOCK.json",
+      "validation_lock_sha256": "d621ccd75cc70e4749f3958246eaa6f85dede84e892b007ddedc5b9e5a0e3437"
+    }
+  ],
+  "result_files": {
+    "per_dataset_results.csv": "4167f5c0b8b90379ff2176859d6fab177f1656642b9073105e153ddd66c64828",
+    "per_cell_results.csv": "a8cfa6e5912dae042a41b7d4512ffb24f06100eb8375d5242a0a0f7089c3fb02",
+    "macro_summary.json": "d2202d428909a3a930febc68d66fd1954a1c85afdb96bebbf458d3fa134c0336",
+    "paired_deltas.csv": "f58626df920c9d45eaad4911c31685b4118d635914773d78484064ea66ed96aa",
+    "parameter_audit.json": "d84f77c5ef47d266ad6a0bb56499ac4bd3ab55d18bba0196a0ccd9af6956abc3",
+    "leakage_audit.json": "06c1c44b2a4e0e1c03c79d124def0f14b885ed612d16d0e82968a5ef697794dd",
+    "representation_diagnostics.csv": "4c52ce8bb2db7850bee10973379a0fd995c9d2c7cd03090c3781c62eeecc989b"
+  },
+  "finalized_at": "2026-09-22T18:42:00.733772+00:00"
+}

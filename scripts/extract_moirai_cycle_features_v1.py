@@ -168,6 +168,28 @@ def main() -> int:
         device=device,
         local_files_only=True,
     )
+    # The NoLoRA ablation is a frozen pretrained-backbone control.  Check the
+    # actual module graph and parameter flags before extracting any features;
+    # a silently attached adapter would invalidate the matched comparison.
+    no_lora_module_names = [
+        name for name, module in extractor.module.named_modules()
+        if "lora" in name.lower() or "lora" in module.__class__.__name__.lower()
+    ]
+    no_lora_trainable_parameters = sum(
+        parameter.numel()
+        for parameter in extractor.module.parameters()
+        if parameter.requires_grad
+    )
+    if not args.lora_checkpoint and no_lora_module_names:
+        raise RuntimeError(
+            "NoLoRA extraction found LoRA modules: "
+            f"{no_lora_module_names[:10]}"
+        )
+    if not args.lora_checkpoint and no_lora_trainable_parameters:
+        raise RuntimeError(
+            "NoLoRA extraction found trainable backbone parameters: "
+            f"{no_lora_trainable_parameters}"
+        )
     random_init_manifest = None
     if args.randomize_backbone_seed >= 0:
         if args.lora_checkpoint:
@@ -380,6 +402,15 @@ def main() -> int:
             parameter.numel()
             for parameter in extractor.module.parameters()
         ),
+        "backbone_parameter_audit": {
+            "total_parameters": sum(
+                parameter.numel() for parameter in extractor.module.parameters()
+            ),
+            "trainable_parameters": no_lora_trainable_parameters,
+            "lora_module_names": no_lora_module_names,
+            "asserted_frozen": not bool(args.lora_checkpoint)
+            and no_lora_trainable_parameters == 0,
+        },
         "patch_size": args.patch_size,
         "feature_dim": extractor.feature_dim,
         "selected_cycles": len(selected_values),
