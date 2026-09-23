@@ -19,6 +19,8 @@
 
 GPU 为 `NVIDIA vGPU-32GB`。在 `num_workers=0` 时，数据等待时间约为 forward+backward 的 18 倍；这解释了 GPU utilization 长时间接近 0–10%，而训练 Python 进程单核接近 100%。`getitem` 会对每个 prefix 做数组转换、拷贝、拼接和遮罩，`collate_fn_soh` 还逐样本 `vstack/cat`，主进程承担了主要数据准备工作。
 
+正式 scheduler 还设置了 `OMP_NUM_THREADS=1`、`MKL_NUM_THREADS=1`、`OPENBLAS_NUM_THREADS=1` 和 `NUMEXPR_NUM_THREADS=1`。在该实际环境下复测时，`num_workers=0` 的取数均值为 0.7663 s/batch，`num_workers=4` 的主循环等待均值为 0.0550 s/batch；后者受预取和并行 profiling 竞争影响，不能直接作为隔离加速比，但确认 worker 预取能隐藏 CPU 数据准备。对应的 forward 均约 0.005–0.008 s。
+
 ## 已实施的待切换优化
 
 远端已保留串行版本备份。当前单元完成后重启 scheduler 时使用：
