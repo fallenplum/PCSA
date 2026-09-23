@@ -1,0 +1,162 @@
+{
+  "experiment": "cross_backbone_complementarity_audit_v1",
+  "member_names": [
+    "model"
+  ],
+  "weights": [
+    1.0
+  ],
+  "feature_paths": [
+    "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\artifacts\\no_lora\\seed42\\Tongji\\features\\moirai_features.npz"
+  ],
+  "run_roots": [
+    "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\outputs\\li_lodo\\Tongji\\Moirai-NoLoRA-PCSA\\seed2024\\head"
+  ],
+  "alignment": {
+    "file_name": {
+      "shape": [
+        576
+      ],
+      "dtype": "<U50",
+      "all_members_equal": true,
+      "max_abs_difference": 0.0
+    },
+    "split": {
+      "shape": [
+        576
+      ],
+      "dtype": "<U5",
+      "all_members_equal": true,
+      "max_abs_difference": 0.0
+    },
+    "cycle_attn_mask": {
+      "shape": [
+        576,
+        100
+      ],
+      "dtype": "bool",
+      "all_members_equal": true,
+      "max_abs_difference": 0.0
+    },
+    "soh_input": {
+      "shape": [
+        576,
+        100
+      ],
+      "dtype": "float32",
+      "all_members_equal": true,
+      "max_abs_difference": 0.0
+    },
+    "cycle_features": {
+      "shape": [
+        576,
+        100,
+        2
+      ],
+      "dtype": "float32",
+      "all_members_equal": true,
+      "max_abs_difference": 0.0
+    },
+    "soh_trajectory": {
+      "shape": [
+        576,
+        5000
+      ],
+      "dtype": "float32",
+      "all_members_equal": true,
+      "max_abs_difference": 0.0
+    },
+    "trajectory_mask": {
+      "shape": [
+        576,
+        5000
+      ],
+      "dtype": "bool",
+      "all_members_equal": true,
+      "max_abs_difference": 0.0
+    }
+  },
+  "prefix_isolation": [
+    {
+      "member_index": 0,
+      "max_abs_prediction_difference": 0.0,
+      "member": "model"
+    }
+  ],
+  "metric_definition": "point-weighted MAPE over every future SOH trajectory point for 100 prefixes per battery, excluding real SOH <= 0.01 to match official calculate_masked_metrics; this is not EOL or RUL MAPE",
+  "evaluated_splits": [
+    "train",
+    "val"
+  ],
+  "train": {
+    "valid_trajectory_points": 40647100,
+    "prefix_samples": 45800,
+    "method_mape_percent": {
+      "model": 0.6333994954844024,
+      "fixed_ensemble": 0.6333994954844024
+    },
+    "method_mean_signed_percentage_error": {
+      "model": 0.06792707853428637,
+      "fixed_ensemble": 0.06792707853428637
+    },
+    "battery_macro_mape_percent": {
+      "model": 0.7176271633709682,
+      "fixed_ensemble": 0.7176271633709682
+    },
+    "weighted_member_mape_percent": 0.633399495653331,
+    "ensemble_error_cancellation_percent": 2.6670140523985402e-08,
+    "ensemble_relative_gain_vs_best_global_member_percent": 0.0,
+    "ensemble_prefix_win_rate_vs_each_member": {
+      "model": 0.0
+    },
+    "ensemble_prefix_win_rate_vs_hindsight_best_member": 0.0,
+    "oracle_mape_percent": {
+      "point_member_oracle": 0.6333994949213073,
+      "prefix_member_oracle": 0.6333994940203551,
+      "cell_member_oracle_micro": 0.6333994960150169,
+      "cell_member_oracle_macro": 0.7176271633709682
+    },
+    "prefix_disagreement_gain_correlation": NaN
+  },
+  "val": {
+    "valid_trajectory_points": 3980350,
+    "prefix_samples": 4900,
+    "method_mape_percent": {
+      "model": 2.0847884890515256,
+      "fixed_ensemble": 2.0847884890515256
+    },
+    "method_mean_signed_percentage_error": {
+      "model": 0.5946679249528841,
+      "fixed_ensemble": 0.5946679249528841
+    },
+    "battery_macro_mape_percent": {
+      "model": 1.7416967575561468,
+      "fixed_ensemble": 1.7416967575561468
+    },
+    "weighted_member_mape_percent": 2.084788497676967,
+    "ensemble_error_cancellation_percent": 4.137322005465818e-07,
+    "ensemble_relative_gain_vs_best_global_member_percent": 0.0,
+    "ensemble_prefix_win_rate_vs_each_member": {
+      "model": 0.0
+    },
+    "ensemble_prefix_win_rate_vs_hindsight_best_member": 0.0,
+    "oracle_mape_percent": {
+      "point_member_oracle": 2.084788481576143,
+      "prefix_member_oracle": 2.084788493651761,
+      "cell_member_oracle_micro": 2.0847884746668055,
+      "cell_member_oracle_macro": 1.7416967575561468
+    },
+    "prefix_disagreement_gain_correlation": NaN
+  },
+  "test": null,
+  "device": "cuda",
+  "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "ensemble_prediction_exports": {
+    "train": "train_ensemble_predictions_float16.npy",
+    "val": "val_ensemble_predictions_float16.npy"
+  },
+  "member_residual_exports": {
+    "train": "train_member_residuals_float16.npy",
+    "val": "val_member_residuals_float16.npy"
+  }
+}

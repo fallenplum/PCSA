@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -87,6 +88,58 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def backbone_checkpoint_audit(model_name: str) -> dict[str, object]:
+    """Hash the local Hugging Face snapshot used by the frozen backbone."""
+    hub_cache = os.environ.get("HF_HUB_CACHE")
+    if hub_cache:
+        hub_root = Path(hub_cache)
+    else:
+        hf_home = Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface"))
+        hub_root = hf_home / "hub"
+    snapshots = hub_root / f"models--{model_name.replace('/', '--')}" / "snapshots"
+    candidates = []
+    if snapshots.is_dir():
+        for snapshot in sorted(path for path in snapshots.iterdir() if path.is_dir()):
+            files = sorted(
+                path for path in snapshot.rglob("*")
+                if path.is_file() and path.suffix.lower() in {".safetensors", ".bin", ".pt", ".json"}
+            )
+            if any(path.suffix.lower() in {".safetensors", ".bin", ".pt"} for path in files):
+                candidates.append((snapshot, files))
+    if len(candidates) != 1:
+        return {
+            "status": "unresolved",
+            "repository": model_name,
+            "snapshot_root": str(snapshots),
+            "candidate_count": len(candidates),
+            "reason": "expected exactly one local model snapshot with checkpoint weights",
+        }
+    snapshot, files = candidates[0]
+    rows = []
+    aggregate = hashlib.sha256()
+    for path in files:
+        entry = {
+            "path": path.relative_to(snapshot).as_posix(),
+            "size_bytes": path.stat().st_size,
+            "sha256": sha256(path),
+        }
+        rows.append(entry)
+        aggregate.update(entry["path"].encode("utf-8"))
+        aggregate.update(b"\0")
+        aggregate.update(str(entry["size_bytes"]).encode("ascii"))
+        aggregate.update(b"\0")
+        aggregate.update(entry["sha256"].encode("ascii"))
+        aggregate.update(b"\n")
+    return {
+        "status": "resolved",
+        "repository": model_name,
+        "revision": snapshot.name,
+        "files": rows,
+        "aggregate_sha256": aggregate.hexdigest(),
+        "hash_scope": "checkpoint weights and JSON configuration files in the resolved local snapshot",
+    }
 
 
 def main() -> int:
@@ -398,6 +451,7 @@ def main() -> int:
         "output": str(output_path.relative_to(PROJECT_ROOT)).replace("\\", "/"),
         "output_sha256": sha256(output_path),
         "model": args.model,
+        "backbone_checkpoint_audit": backbone_checkpoint_audit(args.model),
         "model_parameters": sum(
             parameter.numel()
             for parameter in extractor.module.parameters()

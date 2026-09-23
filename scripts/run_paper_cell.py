@@ -72,6 +72,84 @@ def run(command: list[str], cwd: Path, log: Path, env: dict[str, str] | None = N
         raise RuntimeError(f"Command failed ({result.returncode}); inspect {log}")
 
 
+def no_lora_cpu_env() -> dict[str, str]:
+    """Keep No-LoRA feature extraction off the GPU used by baseline jobs."""
+    env = os.environ.copy()
+    env["CUDA_VISIBLE_DEVICES"] = "-1"
+    env["OMP_NUM_THREADS"] = env.get("NO_LORA_CPU_THREADS", "2")
+    env["MKL_NUM_THREADS"] = env["OMP_NUM_THREADS"]
+    env["OPENBLAS_NUM_THREADS"] = env["OMP_NUM_THREADS"]
+    env["NUMEXPR_NUM_THREADS"] = env["OMP_NUM_THREADS"]
+    env["OMP_WAIT_POLICY"] = "PASSIVE"
+    return env
+
+
+def validate_no_lora_feature(feature: Path, corpus: Path) -> dict[str, Any]:
+    """Fail closed unless this is a complete, frozen, genuinely No-LoRA cache."""
+    manifest_path = feature.with_suffix(".manifest.json")
+    if not feature.is_file() or not manifest_path.is_file():
+        raise RuntimeError(f"No-LoRA feature or manifest missing: {feature}")
+    manifest = read_json(manifest_path)
+    audit = manifest.get("backbone_parameter_audit") or {}
+    expected_output = str(feature.resolve().relative_to(ROOT.resolve())).replace("\\", "/")
+    checks = {
+        "complete": manifest.get("status") == "complete",
+        "corpus_hash_matches": manifest.get("corpus_sha256") == sha256(corpus),
+        "feature_hash_matches": manifest.get("output_sha256") == sha256(feature),
+        "feature_path_matches": manifest.get("output") == expected_output,
+        "backbone_matches_locked_model": manifest.get("model") == "Salesforce/moirai-moe-1.0-R-small",
+        "frozen_backbone": manifest.get("frozen_backbone") is True,
+        "no_lora_checkpoint": manifest.get("battery_lora") is None,
+        "no_random_init": manifest.get("random_init_control") is None,
+        "checkpoint_audit_resolved_when_present": not manifest.get("backbone_checkpoint_audit")
+        or (manifest.get("backbone_checkpoint_audit") or {}).get("status") == "resolved",
+        "asserted_frozen": audit.get("asserted_frozen") is True,
+        "no_trainable_backbone": audit.get("trainable_parameters") == 0,
+        "no_lora_modules": audit.get("lora_module_names") == [],
+        "train_split_normalization": (manifest.get("normalization") or {}).get("mode")
+        in {"computed_from_corpus_train_split", "reused_source_manifest"},
+        "selected_cycles_positive": int(manifest.get("selected_cycles", 0)) > 0,
+    }
+    failed = [name for name, passed in checks.items() if not passed]
+    if failed:
+        raise RuntimeError(
+            f"No-LoRA feature audit failed for {feature}: {failed}; "
+            f"manifest={manifest_path}"
+        )
+    return {
+        "path": str(feature.relative_to(ROOT)).replace("\\", "/"),
+        "manifest": str(manifest_path.relative_to(ROOT)).replace("\\", "/"),
+        "manifest_sha256": sha256(manifest_path),
+        "feature_sha256": manifest["output_sha256"],
+        "corpus_sha256": manifest["corpus_sha256"],
+        "feature_seed_invariant": True,
+        "source_seed": 42,
+        "checkpoint_sha256": (manifest.get("backbone_checkpoint_audit") or {}).get("aggregate_sha256"),
+        "checkpoint_hash_recorded_at_extraction": bool(manifest.get("backbone_checkpoint_audit")),
+        "checks": checks,
+    }
+
+
+def ensure_no_lora_feature(dataset: str, corpus: Path) -> tuple[Path, dict[str, Any]]:
+    # Frozen Moirai features depend on the locked corpus, preprocessing, and
+    # backbone, not on the downstream PCSA initialization seed.  Sharing the
+    # seed-42 cache avoids duplicate CPU extraction while preserving distinct
+    # PCSA heads for each requested seed.
+    feature = ROOT / "artifacts" / "no_lora" / "seed42" / dataset / "features/moirai_features.npz"
+    created = not feature.is_file()
+    if created:
+        env = no_lora_cpu_env()
+        run([
+            sys.executable, "scripts/extract_moirai_cycle_features_v1.py",
+            "--corpus", str(corpus), "--output", str(feature),
+            "--batch-size", "128", "--extract-split", "all",
+        ], ROOT, feature.parent / "no_lora_feature.log", env=env)
+    audit = validate_no_lora_feature(feature, corpus)
+    if (created or dataset in {"Na-ion", "Zn-ion"}) and not audit["checkpoint_hash_recorded_at_extraction"]:
+        raise RuntimeError(f"New No-LoRA feature extraction lacks a resolved backbone checkpoint hash: {feature}")
+    return feature, audit
+
+
 def option(command: list[str], key: str, value: Any) -> None:
     command.extend([f"--{key.replace('_', '-') if False else key}", str(value)])
 
@@ -278,7 +356,13 @@ def ensure_cptransformer_upstream(
     return feature
 
 
-def evaluate_head(feature: Path, head: Path, out: Path, split_values: list[str]) -> None:
+def evaluate_head(
+    feature: Path,
+    head: Path,
+    out: Path,
+    split_values: list[str],
+    env: dict[str, str] | None = None,
+) -> None:
     artifact = out / f"{split_values[-1]}_per_cell.csv"
     if artifact.is_file():
         return
@@ -287,7 +371,7 @@ def evaluate_head(feature: Path, head: Path, out: Path, split_values: list[str])
         "--feature-paths", str(feature), "--run-roots", str(head), "--member-names", "model",
         "--weights", "1.0", "--output-root", str(out), "--batch-size", "64",
         "--save-ensemble-predictions", "--save-member-residuals", "--splits", *split_values,
-    ], ROOT, out / "evaluate.log")
+    ], ROOT, out / "evaluate.log", env=env)
 
 
 def run_paper_model(
@@ -299,39 +383,36 @@ def run_paper_model(
     split_path: Path,
     epochs: int | None,
     stage: str,
+    no_lora_feature: Path | None = None,
 ) -> None:
+    execution_env = None
     if model in {"CPTransformer-PCSA", "Moirai-NoLoRA-PCSA"}:
         lora = None
         if model == "CPTransformer-PCSA":
             feature = ensure_cptransformer_upstream(seed, dataset, corpus, split_path, epochs, stage)
         else:
-            # Keep the no-LoRA representation cache physically separate from
-            # the formal Full cache.  This prevents an existing LoRA feature
-            # file from being silently reused when the ablation is resumed.
-            feature = ROOT / "artifacts" / "no_lora" / f"seed{seed}" / dataset / "features/moirai_features.npz"
-            if not feature.is_file():
-                run([
-                    sys.executable, "scripts/extract_moirai_cycle_features_v1.py", "--corpus", str(corpus),
-                    "--output", str(feature), "--batch-size", "128", "--extract-split", "all",
-                ], ROOT, feature.parent / "no_lora_feature.log")
+            if no_lora_feature is None:
+                no_lora_feature, _ = ensure_no_lora_feature(dataset, corpus)
+            feature = no_lora_feature
+            validate_no_lora_feature(feature, corpus)
     else:
         lora, feature = ensure_upstream(seed, dataset, corpus, epochs, stage)
     if model != "Final":
         head = out / "head"
         if not (head / "summary.json").is_file():
-            run(head_command(feature, head, seed, model, epochs), ROOT, out / "train.log")
+            run(head_command(feature, head, seed, model, epochs), ROOT, out / "train.log", env=execution_env)
         summary = read_json(head / "summary.json")
         if summary.get("test_status") != "sealed_not_evaluated":
             raise RuntimeError("Paper head accessed test during selection")
         write_json(out / "VALIDATION_LOCK.json", {"status": "VALIDATION_LOCKED", "test_accessed": False, "checkpoint_sha256": sha256(head / "best_model.pt")})
         if model in {"Full", "Moirai-NoLoRA-PCSA"}:
-            evaluate_head(feature, head, out / "train_val_predictions", ["train", "val"])
+            evaluate_head(feature, head, out / "train_val_predictions", ["train", "val"], env=execution_env)
         if not (out / "test_predictions/test_per_cell.csv").is_file():
             opened = out / "TEST_OPENED.json"
             if opened.is_file():
                 raise RuntimeError("Outer test was previously opened without completion")
             write_json(opened, {"status": "opened_once_after_validation_lock", "selection_frozen": True})
-            evaluate_head(feature, head, out / "test_predictions", ["test"])
+            evaluate_head(feature, head, out / "test_predictions", ["test"], env=execution_env)
         return
 
     full = cell_dir(dataset, "Full", seed, stage)
@@ -390,6 +471,15 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     corpus = args.corpus.resolve() if args.corpus else materialize_fold_corpus(args.dataset, ROOT / "cache/fold_corpora")
     split_path = args.split_manifest.resolve() if args.split_manifest else split_manifest(args.dataset)
+    no_lora_feature = None
+    no_lora_feature_audit = None
+    if args.model == "Moirai-NoLoRA-PCSA":
+        full_config = read_json(ROOT / "configs/paper_models.json")["Full"]
+        no_lora_config = read_json(ROOT / "configs/paper_models.json")["Moirai-NoLoRA-PCSA"]
+        no_lora_config = {key: value for key, value in no_lora_config.items() if key != "feature_source"}
+        if full_config != no_lora_config:
+            raise RuntimeError("No-LoRA PCSA head config diverges from the locked Full head config")
+        no_lora_feature, no_lora_feature_audit = ensure_no_lora_feature(args.dataset, corpus)
     locks = {
         "data_sha256": sha256(corpus),
         "split_sha256": sha256(split_path),
@@ -425,6 +515,7 @@ def main() -> int:
             "pin_memory": args.pin_memory,
             "persistent_workers": args.persistent_workers,
         },
+        "no_lora_feature_cache": no_lora_feature_audit,
     })
     if args.model in BASELINES:
         run_baseline(
@@ -438,7 +529,7 @@ def main() -> int:
     else:
         run_paper_model(
             args.model, args.seed, args.dataset, out, corpus, split_path,
-            args.epochs, args.stage,
+            args.epochs, args.stage, no_lora_feature=no_lora_feature,
         )
     if not artifact.is_file():
         raise RuntimeError(f"Primary artifact missing after cell completion: {artifact}")
