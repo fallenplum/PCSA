@@ -20,6 +20,7 @@ import numpy as np
 
 import _bootstrap  # noqa: F401
 from paper_bdtf.core import DATA, ROOT, SEEDS, read_json, sha256
+from paper_bdtf.k_slice_metrics import PRIMARY_CONTEXT, cached_prediction_k_rows
 
 
 LI_DATASETS = tuple(row["dataset"] for row in read_json(DATA / "splits/li_lodo/INDEX.json")["folds"])
@@ -36,7 +37,6 @@ BASELINE_MODELS = (
     "BatteryMFormer",
 )
 ALL_MODELS = CORE_MODELS + BASELINE_MODELS
-PRIMARY_CONTEXT = 100
 BOOTSTRAP_REPEATS = 10_000
 BOOTSTRAP_SEED = 20260924
 
@@ -95,24 +95,87 @@ def _finite(value: str, path: Path, row_number: int) -> float:
     return number
 
 
-def metric_rows(stage: str, entity: str, model: str, seed: int) -> tuple[list[dict[str, Any]], str]:
-    """Read the already sealed K=100-compatible table for one cell.
+def corpus_path(stage: str, entity: str) -> Path:
+    """Return the immutable corpus used by a formal cell."""
+    if stage == "li_lodo":
+        return ROOT / "cache/fold_corpora" / f"{entity}.npz"
+    if stage == "crosschem":
+        return ROOT / "cache/crosschem_corpora" / f"{entity}.npz"
+    raise ValueError(f"Unknown stage: {stage}")
 
-    The PCSA Full/No-LoRA heads report battery-macro trajectory MAPE over the
-    100-prefix evaluation. Legacy baselines report per-sample fixed-prefix
-    rows, so context 100 is selected explicitly and retained as a separate
-    metric definition in the output.
+
+def paper_k100_rows(root: Path, stage: str, entity: str) -> dict[str, dict[str, Any]]:
+    """Read or reconstruct per-battery metrics at the locked K=100 endpoint.
+
+    The original ``test_per_cell.csv`` is a prefix-pooled 1--100 metric.  It
+    is retained as an audit artifact but cannot be used for the paper endpoint.
+    Newer cells contain ``k_slices_per_cell.csv``; older No-LoRA cells contain
+    only sealed float16 prediction arrays, so the same deterministic
+    reconstruction is used as a fallback.
     """
+    prediction_dir = root / "test_predictions"
+    derived = prediction_dir / "k_slices_per_cell.csv"
+    if derived.is_file():
+        source = read_csv(derived)
+        rows = [row for row in source if int(row["context_cycles"]) == PRIMARY_CONTEXT]
+        result = {
+            str(row["battery_id"]): {
+                "mape_percent": _finite(row["mape_percent"], derived, index),
+                "valid_points": int(float(row.get("valid_points", "0"))),
+                "metric_source": str(derived.relative_to(ROOT)).replace("\\", "/"),
+            }
+            for index, row in enumerate(rows, start=2)
+        }
+        if result:
+            return result
+        raise ValueError(f"No K={PRIMARY_CONTEXT} rows in {derived}")
+
+    prediction_path = prediction_dir / "test_ensemble_predictions_float16.npy"
+    if not prediction_path.is_file():
+        raise FileNotFoundError(
+            f"Missing K-slice table and sealed prediction export for {root}"
+        )
+    with np.load(corpus_path(stage, entity), allow_pickle=False) as archive:
+        data = {key: archive[key] for key in archive.files}
+    predictions = np.load(prediction_path, mmap_mode="r")
+    rows = cached_prediction_k_rows(data, predictions, contexts=(PRIMARY_CONTEXT,))
+    result = {
+        str(row["battery_id"]): {
+            "mape_percent": float(row["mape_percent"]),
+            "valid_points": int(row["valid_points"]),
+            "metric_source": "sealed_float16_prediction_export_offline_reconstruction_K100",
+        }
+        for row in rows
+    }
+    if not result:
+        raise ValueError(f"No reconstructed K={PRIMARY_CONTEXT} rows for {root}")
+    return result
+
+
+def metric_rows(stage: str, entity: str, model: str, seed: int) -> tuple[list[dict[str, Any]], str]:
+    """Read the already sealed fixed-K=100 table for one cell."""
 
     ok, reason = valid_done(stage, entity, model, seed)
     if not ok:
         raise FileNotFoundError(f"{cell_root(stage, entity, model, seed)} ({reason})")
     root = cell_root(stage, entity, model, seed)
     if model in CORE_MODELS:
-        path = root / "test_predictions/test_per_cell.csv"
-        metric_key = "model_mape_percent"
-        id_key = "file_name"
-        definition = "battery_macro_mape_over_all_future_points_for_100_prefixes"
+        source_rows = paper_k100_rows(root, stage, entity)
+        definition = "battery_macro_mape_at_fixed_context_K100"
+        rows = []
+        for battery_id, value in sorted(source_rows.items()):
+            rows.append({
+                "stage": stage,
+                "entity": entity,
+                "model": model,
+                "seed": int(seed),
+                "battery_id": battery_id,
+                "mape_percent": float(value["mape_percent"]),
+                "valid_points": int(value["valid_points"]),
+                "metric_definition": definition,
+                "source_path": str(value["metric_source"]),
+            })
+        return rows, definition
     else:
         path = root / "test_predictions/per_sample.csv"
         metric_key = "mape_percent"
@@ -315,7 +378,7 @@ def paired_bootstrap(
         "repeats": BOOTSTRAP_REPEATS,
         "bootstrap_seed": BOOTSTRAP_SEED,
         "method": "paired resampling of seed, entity, and battery while preserving Full/No-LoRA pairing; equal weight per entity within seed and per seed",
-        "metric_definition": "battery_macro_mape_over_all_future_points_for_100_prefixes",
+        "metric_definition": "battery_macro_mape_at_fixed_context_K100",
     }
 
 
@@ -339,7 +402,7 @@ def comparison_table(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "no_lora_mape_percent": float(no_lora),
             "delta_no_lora_minus_full_pp": float(no_lora - full),
             "full_better": bool(full < no_lora),
-            "metric_definition": "battery_macro_mape_over_all_future_points_for_100_prefixes",
+            "metric_definition": "battery_macro_mape_at_fixed_context_K100",
         })
     return table
 
@@ -360,7 +423,7 @@ def report(
         "",
         "## 1. Li LODO：Full 与 No-LoRA 三种子",
         "",
-        "指标为每个电池在 100-prefix 评估中的未来轨迹 MAPE，先对电池求均值，再对 10 个 held-out 数据集等权。正的 Δ 表示 No-LoRA 误差更高。",
+        "指标为每个电池在固定 K=100 观察前缀后的未来轨迹 MAPE（只统计 cycle 101 onward），先对电池求均值，再对 10 个 held-out 数据集等权。正的 Δ 表示 No-LoRA 误差更高。",
         "",
         "| Seed | Full (%) | No-LoRA (%) | Δ (pp) | Full 较优数据集数 |",
         "|---:|---:|---:|---:|---:|",
@@ -384,7 +447,7 @@ def report(
     for row in bootstrap_rows:
         if row["stage"] == "crosschem":
             lines.append(f"| {row['entity']} | {row['estimate_delta_no_lora_minus_full_pp']:.6f} | [{row['ci95_low_pp']:.6f}, {row['ci95_high_pp']:.6f}] | {row['probability_delta_gt_zero']:.4f} | {row['paired_battery_count']} |")
-    lines += ["", "## 4. 传统 baseline 覆盖范围", "", "这些计数只描述当前已有完整 cell，不把缺失 cell 当作结果。传统 baseline 的指标定义为固定 K=100；它们不与上面的 100-prefix trajectory MAPE 混写。", "", "| Stage | Model | Complete cells | Expected cells | Status |", "|---|---|---:|---:|---|"]
+    lines += ["", "## 4. 传统 baseline 覆盖范围", "", "这些计数只描述当前已有完整 cell，不把缺失 cell 当作结果。所有模型的论文主指标均固定为 K=100；缺失 cell 不被填充。", "", "| Stage | Model | Complete cells | Expected cells | Status |", "|---|---|---:|---:|---|"]
     for row in coverage:
         if row["model"] in BASELINE_MODELS:
             lines.append(f"| {row['stage']} | {row['model']} | {row['complete_cells']} | {row['expected_cells']} | {row['status']} |")
@@ -418,7 +481,7 @@ def main() -> int:
         "training_cells_started": 0,
         "generated_at": utc_now(),
         "metric_scope": {
-            "Full_vs_NoLoRA": "battery_macro_mape_over_all_future_points_for_100_prefixes",
+            "Full_vs_NoLoRA": "battery_macro_mape_at_fixed_context_K100",
             "legacy_baselines": "battery_macro_mape_at_fixed_context_K100",
         },
         "full_no_lora_pair_cells": {

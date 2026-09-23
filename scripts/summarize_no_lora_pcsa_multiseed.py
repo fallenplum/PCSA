@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 
 import _bootstrap  # noqa: F401
+from paper_bdtf.k_slice_metrics import PRIMARY_CONTEXT, cached_prediction_k_rows
 from paper_bdtf.core import DATA, ROOT, cell_dir, sha256
 from run_paper_cell import primary_artifact, validate_no_lora_feature
 from run_no_lora_pcsa_multiseed import (
@@ -60,20 +61,56 @@ def write_json(path: Path, value: Any) -> None:
     temporary.replace(path)
 
 
-def metric_rows(root: Path) -> dict[str, dict[str, Any]]:
-    path = root / "test_predictions/test_per_cell.csv"
-    rows = read_csv(path)
+def metric_rows(root: Path, stage: str, dataset: str) -> dict[str, dict[str, Any]]:
+    """Read the paired fixed-K=100 endpoint for one sealed cell.
+
+    ``test_per_cell.csv`` is a prefix-pooled 1--100 artifact and is not the
+    paper endpoint.  Prefer the derived per-battery K-slice table; when an
+    older cell has only sealed prediction arrays, reconstruct K=100 with the
+    locked evaluator helper without retraining.
+    """
+    prediction_dir = root / "test_predictions"
+    derived = prediction_dir / "k_slices_per_cell.csv"
     result: dict[str, dict[str, Any]] = {}
-    for row in rows:
-        name = row["file_name"]
-        if name in result:
-            raise ValueError(f"Duplicate battery in {path}: {name}")
-        value = float(row["model_mape_percent"])
-        if not math.isfinite(value):
-            raise ValueError(f"Nonfinite MAPE in {path}: {name}")
-        result[name] = {**row, "mape_percent": value}
+    if derived.is_file():
+        rows = [row for row in read_csv(derived) if int(row["context_cycles"]) == PRIMARY_CONTEXT]
+        for row in rows:
+            name = row["battery_id"]
+            if name in result:
+                raise ValueError(f"Duplicate battery in {derived}: {name}")
+            value = float(row["mape_percent"])
+            if not math.isfinite(value):
+                raise ValueError(f"Nonfinite MAPE in {derived}: {name}")
+            result[name] = {
+                **row,
+                "mape_percent": value,
+                "valid_points": int(row.get("valid_points", 0)),
+                "context_cycles": PRIMARY_CONTEXT,
+                "metric_source": str(derived.relative_to(ROOT)).replace("\\", "/"),
+            }
+    else:
+        prediction_path = prediction_dir / "test_ensemble_predictions_float16.npy"
+        if not prediction_path.is_file():
+            raise FileNotFoundError(
+                f"Missing K-slice table and sealed prediction export for {root}"
+            )
+        corpus, _ = stage_paths(stage, dataset)
+        with np.load(corpus, allow_pickle=False) as archive:
+            data = {key: archive[key] for key in archive.files}
+        predictions = np.load(prediction_path, mmap_mode="r")
+        rows = cached_prediction_k_rows(data, predictions, contexts=(PRIMARY_CONTEXT,))
+        for row in rows:
+            name = str(row["battery_id"])
+            if name in result:
+                raise ValueError(f"Duplicate reconstructed battery: {name}")
+            result[name] = {
+                **row,
+                "mape_percent": float(row["mape_percent"]),
+                "context_cycles": PRIMARY_CONTEXT,
+                "metric_source": "sealed_float16_prediction_export_offline_reconstruction_K100",
+            }
     if not result:
-        raise ValueError(f"No per-cell results in {path}")
+        raise ValueError(f"No K={PRIMARY_CONTEXT} per-cell results in {root}")
     return result
 
 
@@ -86,8 +123,8 @@ def audit_pair(stage: str, dataset: str, seed: int) -> dict[str, Any]:
     corpus, _ = stage_paths(stage, dataset)
     feature = ROOT / "artifacts/no_lora/seed42" / dataset / "features/moirai_features.npz"
     feature_audit = validate_no_lora_feature(feature, corpus)
-    full_rows = metric_rows(full_root)
-    no_rows = metric_rows(no_root)
+    full_rows = metric_rows(full_root, stage, dataset)
+    no_rows = metric_rows(no_root, stage, dataset)
     if set(full_rows) != set(no_rows):
         raise ValueError(f"Paired test cell IDs differ for {stage}/{dataset}/seed{seed}")
     return {
@@ -158,7 +195,7 @@ def li_summary() -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, 
         "status": "COMPLETE",
         "experiment": "NO_LORA_PCSA_LI_LODO_MULTI_SEED",
         "seeds": list(SEEDS), "datasets": list(DATASETS), "dataset_count": len(DATASETS),
-        "primary_metric": "per_battery MAPE, averaged within each held-out dataset, then equal-weighted across datasets",
+        "primary_metric": "fixed K=100 per-battery MAPE (cycles 101 onward), averaged within each held-out dataset, then equal-weighted across datasets",
         "seed_summaries": by_seed,
         "three_seed_mean": {
             "full_dataset_equal_macro_mape_percent": statistics.mean(row["full_dataset_equal_macro_mape_percent"] for row in by_seed),
@@ -333,7 +370,7 @@ def write_full_report(li: dict[str, Any], cross: dict[str, Any], li_rows: list[d
         "# PCSA 协议下 No-LoRA 多种子结果", "",
         f"生成时间：{utc_now()}", "",
         "## Li LODO", "",
-        "以 10 个 held-out 数据集等权计算 macro MAPE。每个数据集先对电池 MAPE 求均值，再对数据集求均值。Δ = No-LoRA − Full；正值表示 Full 较优。", "",
+        "主指标固定为 K=100：每块电池只统计观察前 100 个循环之后的未来 SOH 轨迹（cycle 101 onward）。先对电池 MAPE 求均值，再对 10 个 held-out 数据集等权。Δ = No-LoRA − Full；正值表示 Full 较优。", "",
         "| Seed | Full macro (%) | No-LoRA macro (%) | Δ (pp) | Full 较优数据集数 |", "|---:|---:|---:|---:|---:|",
     ]
     for row in li["seed_summaries"]:
@@ -372,7 +409,7 @@ def write_crosschem_report(summary: dict[str, Any], rows: list[dict[str, Any]], 
     lines = [
         "# PCSA 协议下 No-LoRA 跨化学零样本结果", "",
         f"生成时间：{summary['generated_at']}", "",
-        "Li-only 训练与验证后，在封存的 Na-ion 或 Zn-ion 测试电池上评估；目标化学训练和选模标签数均为 0。每个 seed 的指标先对目标电池 MAPE 求均值。Δ = No-LoRA − Full；正值表示 Full 较优。", "",
+        "Li-only 训练与验证后，在封存的 Na-ion 或 Zn-ion 测试电池上评估；目标化学训练和选模标签数均为 0。主指标固定为 K=100（cycle 101 onward），每个 seed 先对目标电池 MAPE 求均值。Δ = No-LoRA − Full；正值表示 Full 较优。", "",
         "| Target | Seed | 电池数 | Full MAPE (%) | No-LoRA MAPE (%) | Δ (pp) |", "|---|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
