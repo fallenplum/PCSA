@@ -2,7 +2,7 @@
 
 ## 状态
 
-这是 F0–F2 修复阶段报告。旧 60-cell 结果继续标记 `PROVISIONAL / QUARANTINED`。F1.2 的 CALCE/MICH policy 诊断正在执行，外测集保持 sealed。
+这是 F0–F2 修复阶段报告。旧 60-cell 结果继续标记 `PROVISIONAL / QUARANTINED`。F1.2 的 CALCE/MICH policy 诊断已完成，外测集保持 sealed。
 
 ## 已确认
 
@@ -27,3 +27,8 @@ PYCOMPILE_OK
 ```
 
 优势是修复保持模块结构和旧 checkpoint 兼容路径，风险是新 matched controls 仍需要真实训练验证 source-train mean/shuffle 的端到端行为。
+
+
+## F1.2 policy diagnostic
+
+同源码 pair 已完成：CALCE all-context epoch 24 vs K100 epoch 40；MICH all-context epoch 31 vs K100 epoch 24。CALCE 的 all-context 选择使 validation K100 高 0.04243 pp，MICH 则低 0.00726 pp；这只是诊断，不能当作机制效果。

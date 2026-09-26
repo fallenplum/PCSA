@@ -34,3 +34,15 @@
 - 风险：没有 checkpoint，不能验证 checkpoint 权重本身的 test 差异；一条 run 缺 K100 曲线，59/60 不是全覆盖。
 
 F1=`COMPLETE`（离线部分）；F1.2=`BLOCKED_UNTIL_F2`。
+
+
+## F1.2 实际两 fold policy 诊断（完成）
+
+在修复后的同一当前源码 hash、seed=2024、相同 CALCE/MICH 数据与超参数下，分别运行 all-context 与 K100 selection；outer-test 全部 sealed。旧的 CALCE/all-context 首次 run 因启动时源码 hash 不同，标记为 `superseded_source_hash_mismatch`，不纳入下表。
+
+| fold | all-context epoch | K100 epoch | all-context 选中 epoch 的 val K100 | K100 policy val K100 | 同源码 |
+|---|---:|---:|---:|---:|---:|
+| CALCE | 24 | 40 | 2.11697 | 2.07454 | 是 |
+| MICH | 31 | 24 | 2.00290 | 2.01017 | 是 |
+
+证据 JSON：`results/pcsa_mechanism_forensic_r1/policy_diagnostic/policy_diagnostic_summary.json`。这组结果只证明 policy 会改变选择 epoch/validation K100，**不用于任何 state mechanism claim**。
