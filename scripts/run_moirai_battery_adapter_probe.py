@@ -241,16 +241,21 @@ def source_train_state_profile(
     train_indices: np.ndarray,
     device: torch.device,
 ) -> torch.Tensor:
-    """Build a prefix-position profile using source-train batteries only."""
+    """Build [K, t, 11] profiles from source-train visible prefixes only."""
     with torch.no_grad():
         physical_tensor = torch.from_numpy(physical[train_indices]).to(device)
         mask_tensor = torch.from_numpy(cycle_mask[train_indices]).to(device)
-        states = model.degradation_state(physical_tensor, mask_tensor)
-        weights = mask_tensor.unsqueeze(-1).to(states)
-        profile = states.mul(weights).sum(dim=0, keepdim=True) / weights.sum(
-            dim=0, keepdim=True
-        ).clamp_min(1.0)
-    return profile
+        profiles = []
+        for context in range(1, physical_tensor.shape[1] + 1):
+            visible = mask_tensor.clone()
+            visible[:, context:] = False
+            states = model.degradation_state(physical_tensor, visible)
+            weights = visible.unsqueeze(-1).to(states)
+            profiles.append(
+                states.mul(weights).sum(dim=0)
+                / weights.sum(dim=0).clamp_min(1.0)
+            )
+    return torch.stack(profiles, dim=0)
 
 
 def set_seed(seed: int) -> None:
@@ -879,6 +884,9 @@ def main() -> int:
         ),
         "state_profile_train_count": (
             int(len(train_indices)) if model.state_profile is not None else None
+        ),
+        "state_profile_shape": (
+            list(model.state_profile.shape) if model.state_profile is not None else None
         ),
         "use_state_summary": model.use_state_summary,
         "state_summary_slot": model.state_summary_slot,

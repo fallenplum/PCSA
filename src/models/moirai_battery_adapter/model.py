@@ -833,6 +833,7 @@ class MoiraiBatteryAdapter(nn.Module):
             "feature_matched_generic",
             "stage_conditioned_pattern",
         }
+        self.pattern_fusion_slot = self.use_pattern_summary and pattern_mode == "on"
         # Pattern-off is a clean 11D path.  A 23D state with twelve zeros
         # would change LayerNorm statistics and confound this ablation.
         self._conditioned_state_uses_pattern = (
@@ -938,7 +939,7 @@ class MoiraiBatteryAdapter(nn.Module):
             pooled_count
             + 1
             + int(self.state_summary_slot)
-            + int(self.use_pattern_summary)
+            + int(self.pattern_fusion_slot)
             + int(self.absolute_summary_projection is not None)
         )
         self.fusion = nn.Sequential(
@@ -1072,12 +1073,22 @@ class MoiraiBatteryAdapter(nn.Module):
                     parameter.requires_grad_(False)
 
     def set_state_profile(self, profile: torch.Tensor) -> None:
-        """Attach a source-train-only [1, cycles, 11] mean profile."""
-        if profile.ndim != 3 or profile.shape[0] != 1:
-            raise ValueError("state profile must have shape [1, cycles, 11]")
+        """Attach a source-train-only [context, cycle, 11] mean profile."""
+        if profile.ndim != 3 or profile.shape[0] != profile.shape[1]:
+            raise ValueError("state profile must have shape [cycles, cycles, 11]")
         if profile.shape[-1] != self.degradation_state.output_dim:
             raise ValueError("state profile must contain 11 state features")
         self.state_profile = profile.detach().clone()
+
+    def _profile_for_prefix(self, cycle_mask: torch.Tensor, state: torch.Tensor) -> torch.Tensor:
+        if self.state_profile is None:
+            raise ValueError("mean state mode requires set_state_profile")
+        context = cycle_mask.sum(dim=1).clamp_min(1).long() - 1
+        if state.shape[1] != self.state_profile.shape[1]:
+            raise ValueError("state profile cycle width does not match input")
+        return self.state_profile.to(state)[context].masked_fill(
+            ~cycle_mask.unsqueeze(-1), 0.0
+        )
 
     def forward(
         self,
@@ -1199,9 +1210,7 @@ class MoiraiBatteryAdapter(nn.Module):
                     )
                 state = state_override.to(state)
             elif self.state_mode == "mean":
-                if self.state_profile is None:
-                    raise ValueError("state_mode=mean requires set_state_profile")
-                state = self.state_profile.to(state).expand_as(state)
+                state = self._profile_for_prefix(cycle_mask, state)
             elif self.state_mode == "off":
                 state = torch.zeros_like(state)
             elif self.state_mode == "shuffled":
@@ -1288,9 +1297,7 @@ class MoiraiBatteryAdapter(nn.Module):
                 if summary_state_override is not None:
                     summary_state = summary_state_override.to(state)
                 elif self.state_summary_mode == "mean":
-                    if self.state_profile is None:
-                        raise ValueError("state_summary_mode=mean requires set_state_profile")
-                    summary_state = self.state_profile.to(state).expand_as(state)
+                    summary_state = self._profile_for_prefix(cycle_mask, state)
                 elif self.state_summary_mode == "shuffled":
                     summary_state = torch.roll(true_state, shifts=1, dims=0)
                 if summary_state.shape != state.shape:
@@ -1302,7 +1309,7 @@ class MoiraiBatteryAdapter(nn.Module):
                 state_summary = torch.zeros_like(mean_token)
         else:
             state_summary = None
-        if self.use_pattern_summary:
+        if self.pattern_fusion_slot:
             if self.pattern_mode == "off" or pattern_summary is None:
                 pattern_token = torch.zeros_like(mean_token)
             else:
