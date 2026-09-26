@@ -30,7 +30,14 @@ STAGES = ("li_lodo", "crosschem")
 TARGETS = ("Na-ion", "Zn-ion")
 STATUS_PATH = ROOT / "results/SELECTED_BASELINES_LOCAL_STATUS.json"
 LOG_PATH = ROOT / "logs/selected_baselines_local.log"
-MIN_PARALLEL_FREE_MIB = 5500
+# The desktop/WDDM reservation leaves about 4.3 GiB free on the 8-GiB card
+# when a formal cell is idle.  A one-heavy (BatteryMFormer) + one-light
+# (iTransformer) pair is therefore allowed above 4.0 GiB, but is guarded
+# below the physical limit while the two children are starting.
+MIN_PARALLEL_FREE_MIB = 4000
+MAX_PARALLEL_USED_MIB = 7600
+MAX_CELL_ATTEMPTS = 2
+FAILED_PATH = ROOT / "results/SELECTED_BASELINES_LOCAL_FAILURES.json"
 
 
 def utc_now() -> str:
@@ -98,6 +105,35 @@ def rows(stages: tuple[str, ...]) -> list[tuple[str, str, str, int]]:
     ]
 
 
+def split_locks(stages: tuple[str, ...]) -> dict[str, str]:
+    """Freeze split-file hashes for the lifetime of one matrix run."""
+    locks: dict[str, str] = {}
+    for stage in stages:
+        for dataset in datasets(stage):
+            split = DATA / (
+                "splits/li_lodo" if stage == "li_lodo" else "splits/crosschem"
+            ) / f"{dataset}.json"
+            if not split.is_file():
+                raise RuntimeError(f"Missing locked split manifest: {split}")
+            locks[f"{stage}/{dataset}"] = sha256(split)
+    return locks
+
+
+def assert_split_locks(locks: dict[str, str]) -> None:
+    """Stop at a boundary if a branch switch or sync changes a split file."""
+    for key, expected in locks.items():
+        stage, dataset = key.split("/", 1)
+        split = DATA / (
+            "splits/li_lodo" if stage == "li_lodo" else "splits/crosschem"
+        ) / f"{dataset}.json"
+        actual = sha256(split) if split.is_file() else None
+        if actual != expected:
+            raise RuntimeError(
+                f"Locked split changed during run: {key}; "
+                f"expected={expected}, actual={actual}"
+            )
+
+
 def free_gib() -> float:
     return shutil.disk_usage(ROOT).free / 1024**3
 
@@ -120,6 +156,24 @@ def gpu_free_mib(gpu: int) -> int | None:
         return None
 
 
+def gpu_used_mib(gpu: int) -> int | None:
+    result = subprocess.run(
+        [
+            "nvidia-smi",
+            f"--id={gpu}",
+            "--query-gpu=memory.used",
+            "--format=csv,noheader,nounits",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    try:
+        return int(result.stdout.strip().splitlines()[0])
+    except (IndexError, ValueError):
+        return None
+
+
 def status_payload(
     stages: tuple[str, ...],
     state: str,
@@ -128,6 +182,7 @@ def status_payload(
 ) -> dict[str, object]:
     selected = rows(stages)
     completed = [row for row in selected if is_done(*row)]
+    current_split_locks = split_locks(stages)
     return {
         "status": state,
         "updated_at": utc_now(),
@@ -141,6 +196,7 @@ def status_payload(
                 stage: sha256(protocol_path(stage)) for stage in stages
             },
             "baseline_config_sha256": sha256(ROOT / "configs/baselines.json"),
+            "split_sha256": current_split_locks,
         },
         "total": len(selected),
         "completed": len(completed),
@@ -148,6 +204,7 @@ def status_payload(
         "active": [list(row) for row in (active or [])],
         "free_disk_gib": round(free_gib(), 3),
         "error": error,
+        "failure_record": str(FAILED_PATH.relative_to(ROOT)).replace("\\", "/"),
     }
 
 
@@ -162,7 +219,9 @@ def save_status(
     print(json.dumps(payload, ensure_ascii=False), flush=True)
 
 
-def cell_command(stage: str, dataset: str, model: str, seed: int) -> list[str]:
+def cell_command(
+    stage: str, dataset: str, model: str, seed: int, *, safe_loader: bool = True
+) -> list[str]:
     command = [
         sys.executable,
         "scripts/run_paper_cell.py",
@@ -178,6 +237,8 @@ def cell_command(stage: str, dataset: str, model: str, seed: int) -> list[str]:
     if stage == "crosschem":
         corpus, split = corpus_and_split(stage, dataset)
         command.extend(["--corpus", str(corpus), "--split-manifest", str(split)])
+    if safe_loader and model in {"BatteryMFormer", "CPTransformer", "iTransformer"}:
+        command.extend(["--num-workers", "0", "--no-pin-memory", "--no-persistent-workers"])
     return command
 
 
@@ -191,19 +252,39 @@ def child_env(gpu: int) -> dict[str, str]:
 
 def run_serial(
     task: tuple[str, str, str, int], gpu: int, stages: tuple[str, ...]
-) -> None:
+) -> bool:
     if is_done(*task):
         return
     if free_gib() < 20:
         raise RuntimeError("Free disk is below the 20 GiB safety floor")
     save_status(stages, "RUNNING", [task])
     print(f"START serial gpu={gpu} {'/'.join(map(str, task))}", flush=True)
-    code = subprocess.run(cell_command(*task), cwd=ROOT, env=child_env(gpu)).returncode
-    if code:
-        raise RuntimeError(f"Cell failed with exit code {code}: {task}")
-    if not is_done(*task):
-        raise RuntimeError(f"Cell exited successfully but strict DONE validation failed: {task}")
-    print(f"DONE serial gpu={gpu} {'/'.join(map(str, task))}", flush=True)
+    last_code = 1
+    for attempt in range(1, MAX_CELL_ATTEMPTS + 1):
+        # Windows worker processes re-import the full baseline module graph;
+        # this has produced orphan workers and stalled cells. Keep formal runs
+        # single-process at the loader boundary for continuity.
+        safe_loader = True
+        print(
+            f"START serial gpu={gpu} attempt={attempt} safe_loader={safe_loader} "
+            f"{'/'.join(map(str, task))}", flush=True
+        )
+        last_code = subprocess.run(
+            cell_command(*task, safe_loader=safe_loader), cwd=ROOT, env=child_env(gpu)
+        ).returncode
+        if last_code == 0 and is_done(*task):
+            print(f"DONE serial gpu={gpu} {'/'.join(map(str, task))}", flush=True)
+            return True
+        print(f"RETRY cell={task} attempt={attempt} exit={last_code}", flush=True)
+    failures = read_json(FAILED_PATH) if FAILED_PATH.is_file() else {"failures": []}
+    failures.setdefault("failures", []).append({
+        "task": list(task),
+        "exit_code": last_code,
+        "recorded_at": utc_now(),
+    })
+    write_json(FAILED_PATH, failures)
+    print(f"FAILED cell={task} exit={last_code}; continuing queue", flush=True)
+    return False
 
 
 def run_pair(
@@ -288,15 +369,40 @@ def run_pair_queues(
                 task,
             )
         save_status(stages, "RUNNING", [item[1] for item in active.values()])
+        used = gpu_used_mib(gpu)
+        if used is not None and used >= MAX_PARALLEL_USED_MIB and active:
+            # Stop the pair before CUDA turns a near-full allocation into an
+            # OOM/CUBLAS failure; each interrupted cell is then retried by the
+            # serial safe-loader path below.
+            print(
+                f"PARALLEL_MEMORY_GUARD gpu={gpu} used_mib={used} "
+                f"limit_mib={MAX_PARALLEL_USED_MIB}; retrying serial",
+                flush=True,
+            )
+            for process, _task in active.values():
+                if process.poll() is None:
+                    process.terminate()
+            for model, (process, task) in list(active.items()):
+                code = process.wait()
+                if code or not is_done(*task):
+                    run_serial(task, gpu, stages)
+                else:
+                    print(
+                        f"DONE queued-pair gpu={gpu} {'/'.join(map(str, task))}",
+                        flush=True,
+                    )
+                del active[model]
+            continue
         finished: list[str] = []
         for model, (process, task) in active.items():
             code = process.poll()
             if code is None:
                 continue
             if code or not is_done(*task):
-                raise RuntimeError(
-                    f"Queued pair cell failed strict validation: {task}, exit={code}"
-                )
+                # A paired failure is retried safely in serial mode so one
+                # unstable cell cannot terminate the whole matrix.
+                print(f"PAIR_FAILED task={task} exit={code}; retrying serial", flush=True)
+                run_serial(task, gpu, stages)
             print(f"DONE queued-pair gpu={gpu} {'/'.join(map(str, task))}", flush=True)
             finished.append(model)
         for model in finished:
@@ -357,16 +463,23 @@ def main() -> int:
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--stage", choices=("all", *STAGES), default="all")
     parser.add_argument("--gpus", default="auto")
-    parser.add_argument("--no-parallel", action="store_true")
+    parser.add_argument("--no-parallel", action="store_true",
+                        help="Disable paired execution (default)")
+    parser.add_argument("--parallel", action="store_true",
+                        help="Opt in to paired execution; unsafe on the 8-GiB GPU")
     parser.add_argument("--keep-cache", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     stages = STAGES if args.stage == "all" else (args.stage,)
     validate_protocols(stages)
     if "crosschem" in stages:
-        subprocess.run(
-            [sys.executable, "scripts/build_crosschem_splits.py"], cwd=ROOT, check=True
-        )
+        required = [DATA / "splits/crosschem" / f"{target}.json" for target in TARGETS]
+        if not all(path.is_file() for path in required):
+            raise RuntimeError(
+                "Locked cross-chemistry split manifests are missing; "
+                "refusing to generate a new split during a baseline run."
+            )
+    locked_splits = split_locks(stages)
     if args.status or args.dry_run:
         payload = status_payload(stages, "STATUS")
         print(json.dumps(payload, ensure_ascii=False, indent=2))
@@ -382,6 +495,7 @@ def main() -> int:
         save_status(stages, "RUNNING")
         for stage in stages:
             for dataset in datasets(stage):
+                assert_split_locks(locked_splits)
                 corpus, split = corpus_and_split(stage, dataset)
                 if not corpus.is_file() or not split.is_file():
                     raise RuntimeError(f"Missing corpus/split for {stage}/{dataset}")
@@ -390,7 +504,7 @@ def main() -> int:
                     for model in PAIR_MODELS
                     for seed in SEEDS
                 ]
-                run_pair_queues(paired, gpu, stages, not args.no_parallel)
+                run_pair_queues(paired, gpu, stages, args.parallel and not args.no_parallel)
                 for seed in SEEDS:
                     cp_task = (stage, dataset, "CPTransformer", seed)
                     run_serial(cp_task, gpu, stages)
@@ -404,6 +518,7 @@ def main() -> int:
                             f"gib={removed / 1024**3:.3f}",
                             flush=True,
                         )
+                assert_split_locks(locked_splits)
         final = status_payload(stages, "COMPLETE")
         write_json(STATUS_PATH, final)
         print(json.dumps(final, ensure_ascii=False, indent=2), flush=True)
