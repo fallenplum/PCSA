@@ -25,7 +25,9 @@ def evaluate_one(run_root: Path) -> dict:
     manifest = json.loads((run_root / "run_manifest.json").read_text(encoding="utf-8"))
     if manifest.get("status") != "complete":
         raise RuntimeError(f"Run is not complete: {run_root}")
-    feature_path = ROOT / manifest["feature_path"]
+    feature_path = Path(manifest["feature_path"])
+    if not feature_path.is_absolute():
+        feature_path = ROOT / feature_path
     data = np.load(feature_path, allow_pickle=False)
     feature_key = "backbone_cycle_features" if "backbone_cycle_features" in data.files else "moirai_cycle_features"
     families = data["canonical_dataset_id"].astype(str)
@@ -63,10 +65,18 @@ def evaluate_one(run_root: Path) -> dict:
         state_modulation_scope=args.get("state_modulation_scope", "both"),
         use_state_summary=args.get("use_state_summary"),
         state_feature_mask=tuple(args.get("state_feature_mask", [True] * 11)),
+        state_mode=args.get("state_mode", "true"),
+        state_summary_mode=args.get("state_summary_mode"),
+        state_summary_slot=args.get("state_summary_slot"),
     )
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model.load_state_dict(torch.load(run_root / "best_model.pt", map_location=device, weights_only=True))
     model.to(device)
+    if args.get("state_profile_source") == "source_train_only":
+        from scripts.run_moirai_battery_adapter_probe import source_train_state_profile
+        model.set_state_profile(
+            source_train_state_profile(model, physical, mask, train_indices, device)
+        )
     model.use_trajectory_baseline = args["trajectory_baseline"] == "last_soh" or args["trajectory_decoder"] == "dual_coordinate"
     dataset_args = (
         data[feature_key], physical, mask, data["soh_trajectory"],

@@ -62,6 +62,7 @@ def run_one(
         "--pattern-mode", str(settings["pattern_mode"]),
         "--state-modulation-scope", str(settings["state_modulation_scope"]),
         "--state-feature-mask", "1,1,1,1,1,1,1,1,1,1,1",
+        "--selection-metric", str(load_config()["selection_metric"]),
     ]
     command.append("--use-state-summary" if settings["use_state_summary"] else "--no-state-summary")
     if skip_test:

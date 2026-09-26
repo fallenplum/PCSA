@@ -101,7 +101,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dropout", type=float, default=0.2)
     parser.add_argument(
         "--selection-metric",
-        choices=("mape_percent", "family_macro_mape_percent"),
+        choices=(
+            "mape_percent",
+            "family_macro_mape_percent",
+            "context_100_mape_percent",
+        ),
         default="mape_percent",
     )
     parser.add_argument(
@@ -144,6 +148,50 @@ def parse_args() -> argparse.Namespace:
         ),
         default="none",
     )
+    parser.add_argument(
+        "--pattern-mode",
+        choices=("on", "off"),
+        default="on",
+        help="Whether visible-prefix pattern enters conditioned state and fusion.",
+    )
+    parser.add_argument(
+        "--state-modulation-scope",
+        choices=("none", "attention", "ffn", "both"),
+        default="both",
+    )
+    parser.add_argument(
+        "--use-state-summary",
+        dest="use_state_summary",
+        action="store_true",
+        help="Enable the state-summary fusion branch.",
+    )
+    parser.add_argument(
+        "--no-state-summary",
+        dest="use_state_summary",
+        action="store_false",
+        help="Bypass the state-summary fusion branch while retaining its slot.",
+    )
+    parser.set_defaults(use_state_summary=None)
+    parser.add_argument(
+        "--state-feature-mask",
+        default="1,1,1,1,1,1,1,1,1,1,1",
+        help="Comma-separated 11D boolean mask (0/1).",
+    )
+    parser.add_argument(
+        "--state-mode",
+        choices=("true", "off", "mean", "shuffled"),
+        default="true",
+    )
+    parser.add_argument(
+        "--state-summary-mode",
+        choices=("true", "off", "mean", "shuffled"),
+        default=None,
+    )
+    parser.add_argument(
+        "--no-state-summary-slot",
+        action="store_true",
+        help="Remove the summary token slot; use for the primary no-summary comparison.",
+    )
     parser.add_argument("--eol-loss-weight", type=float, default=0.0)
     parser.add_argument(
         "--token-normalization",
@@ -184,6 +232,25 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def source_train_state_profile(
+    model: MoiraiBatteryAdapter,
+    physical: np.ndarray,
+    cycle_mask: np.ndarray,
+    train_indices: np.ndarray,
+    device: torch.device,
+) -> torch.Tensor:
+    """Build a prefix-position profile using source-train batteries only."""
+    with torch.no_grad():
+        physical_tensor = torch.from_numpy(physical[train_indices]).to(device)
+        mask_tensor = torch.from_numpy(cycle_mask[train_indices]).to(device)
+        states = model.degradation_state(physical_tensor, mask_tensor)
+        weights = mask_tensor.unsqueeze(-1).to(states)
+        profile = states.mul(weights).sum(dim=0, keepdim=True) / weights.sum(
+            dim=0, keepdim=True
+        ).clamp_min(1.0)
+    return profile
 
 
 def set_seed(seed: int) -> None:
@@ -484,6 +551,11 @@ def evaluate(
 
 def main() -> int:
     args = parse_args()
+    state_feature_mask = tuple(
+        bool(int(value)) for value in args.state_feature_mask.split(",")
+    )
+    if len(state_feature_mask) != 11:
+        raise ValueError("--state-feature-mask must contain 11 comma-separated values")
     set_seed(args.seed)
     feature_path = Path(args.feature_path)
     if not feature_path.is_absolute():
@@ -624,7 +696,24 @@ def main() -> int:
         trajectory_decoder_layers=args.trajectory_decoder_layers,
         token_normalization=args.token_normalization,
         descriptor_auxiliary=args.descriptor_loss_weight > 0.0,
+        pattern_mode=args.pattern_mode,
+        state_modulation_scope=args.state_modulation_scope,
+        use_state_summary=args.use_state_summary,
+        state_feature_mask=state_feature_mask,
+        state_mode=args.state_mode,
+        state_summary_mode=args.state_summary_mode,
+        state_summary_slot=(False if args.no_state_summary_slot else None),
     ).to(device)
+    if args.state_mode == "mean" or args.state_summary_mode == "mean":
+        model.set_state_profile(
+            source_train_state_profile(
+                model,
+                physical,
+                cycle_mask,
+                train_indices,
+                device,
+            )
+        )
     init_checkpoint = Path(args.init_checkpoint) if args.init_checkpoint else None
     if init_checkpoint is not None:
         if not init_checkpoint.is_absolute():
@@ -651,6 +740,10 @@ def main() -> int:
                 f"Non-prototype warm-start keys are missing: {missing[:10]}"
             )
     model.configure_functional_ablation(args.functional_ablation)
+    frozen_parameter_names = {
+        name for name, parameter in model.named_parameters()
+        if not parameter.requires_grad
+    }
     model.use_trajectory_baseline = (
         args.trajectory_baseline == "last_soh"
         or args.trajectory_decoder == "dual_coordinate"
@@ -695,13 +788,25 @@ def main() -> int:
         device.type,
         enabled=device.type == "cuda",
     )
+    try:
+        feature_path_for_manifest = str(
+            feature_path.relative_to(PROJECT_ROOT)
+        ).replace("\\", "/")
+    except ValueError:
+        feature_path_for_manifest = str(feature_path)
     manifest = {
         "status": "running",
-        "feature_path": str(feature_path.relative_to(PROJECT_ROOT)).replace(
-            "\\",
-            "/",
-        ),
+        "feature_path": feature_path_for_manifest,
         "feature_sha256": sha256(feature_path),
+        "source_hashes": {
+            "model.py": sha256(
+                PROJECT_ROOT / "src/models/moirai_battery_adapter/model.py"
+            ),
+            "probe.py": sha256(Path(__file__).resolve()),
+            "runner.py": sha256(
+                PROJECT_ROOT / "scripts/run_pcsa_core_mechanism_v1.py"
+            ),
+        },
         "split_counts": {
             "train": len(train_indices),
             "val": len(val_indices),
@@ -764,6 +869,20 @@ def main() -> int:
         "trajectory_decoder": args.trajectory_decoder,
         "trajectory_decoder_layers": args.trajectory_decoder_layers,
         "functional_ablation": args.functional_ablation,
+        "pattern_mode": args.pattern_mode,
+        "state_modulation_scope": args.state_modulation_scope,
+        "state_mode": args.state_mode,
+        "state_summary_mode": model.state_summary_mode,
+        "conditioned_state_dim": model._conditioned_state_dim,
+        "state_profile_source": (
+            "source_train_only" if model.state_profile is not None else None
+        ),
+        "state_profile_train_count": (
+            int(len(train_indices)) if model.state_profile is not None else None
+        ),
+        "use_state_summary": model.use_state_summary,
+        "state_summary_slot": model.state_summary_slot,
+        "state_feature_mask": list(state_feature_mask),
         "decoder_baseline_mode": (
             "zero_disabled_anchor"
             if args.functional_ablation == "no_anchor"
@@ -809,7 +928,12 @@ def main() -> int:
     ) / len(unique_families)
     best_group_weights = group_weights.detach().cpu().clone()
     if init_checkpoint is not None:
-        initial_metrics = evaluate(model, loaders["val"], device)
+        initial_metrics = evaluate(
+            model,
+            loaders["val"],
+            device,
+            include_context_metrics=True,
+        )
         initial_row: dict[str, Any] = {
             "epoch": 0,
             "train_loss": 0.0,
@@ -826,7 +950,8 @@ def main() -> int:
         base_trainable = epoch > args.prototype_warmup_epochs
         for name, parameter in model.named_parameters():
             parameter.requires_grad = (
-                name.startswith("prototype_query.") or base_trainable
+                name.startswith("prototype_query.")
+                or (base_trainable and name not in frozen_parameter_names)
             )
         model.train()
         train_loss_sum = 0.0
@@ -982,7 +1107,12 @@ def main() -> int:
                     args.group_dro_eta * centered_losses
                 )
                 group_weights /= group_weights.sum()
-        val_metrics = evaluate(model, loaders["val"], device)
+        val_metrics = evaluate(
+            model,
+            loaders["val"],
+            device,
+            include_context_metrics=True,
+        )
         row: dict[str, Any] = {
             "epoch": epoch,
             "train_loss": train_loss_sum / max(1, train_batches),
@@ -1020,7 +1150,14 @@ def main() -> int:
         )
     )
     test_metrics = (
-        None if args.skip_test else evaluate(model, loaders["test"], device)
+        None
+        if args.skip_test
+        else evaluate(
+            model,
+            loaders["test"],
+            device,
+            include_context_metrics=True,
+        )
     )
     best_row = next(
         row for row in history if int(row["epoch"]) == best_epoch
@@ -1047,6 +1184,10 @@ def main() -> int:
         ],
         "val_mae": best_row["val_mae"],
         "val_rmse": best_row["val_rmse"],
+        "val_k10_mape_percent": best_row.get("val_context_10_mape_percent"),
+        "val_k25_mape_percent": best_row.get("val_context_25_mape_percent"),
+        "val_k50_mape_percent": best_row.get("val_context_50_mape_percent"),
+        "val_k100_mape_percent": best_row.get("val_context_100_mape_percent"),
         "test_mape_percent": (
             None if test_metrics is None else test_metrics["mape_percent"]
         ),
@@ -1057,6 +1198,18 @@ def main() -> int:
         ),
         "test_mae": None if test_metrics is None else test_metrics["mae"],
         "test_rmse": None if test_metrics is None else test_metrics["rmse"],
+        "test_k10_mape_percent": (
+            None if test_metrics is None else test_metrics.get("context_10_mape_percent")
+        ),
+        "test_k25_mape_percent": (
+            None if test_metrics is None else test_metrics.get("context_25_mape_percent")
+        ),
+        "test_k50_mape_percent": (
+            None if test_metrics is None else test_metrics.get("context_50_mape_percent")
+        ),
+        "test_k100_mape_percent": (
+            None if test_metrics is None else test_metrics.get("context_100_mape_percent")
+        ),
         "cpmlp_same_budget_test_mape_percent": 2.33,
         "cpmlp_full_test_mape_percent": 2.395482547581196,
         "beats_cpmlp_full_test": (

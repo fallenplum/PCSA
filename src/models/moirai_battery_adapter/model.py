@@ -270,8 +270,14 @@ class DegradationConditionedBlock(nn.Module):
         state_dim: int,
         n_heads: int,
         dropout: float,
+        state_modulation_scope: str = "both",
     ) -> None:
         super().__init__()
+        if state_modulation_scope not in {"none", "attention", "ffn", "both"}:
+            raise ValueError(
+                f"Unknown state_modulation_scope: {state_modulation_scope}"
+            )
+        self.state_modulation_scope = state_modulation_scope
         self.attention_norm = nn.LayerNorm(hidden_dim)
         self.attention = nn.MultiheadAttention(
             hidden_dim,
@@ -296,6 +302,9 @@ class DegradationConditionedBlock(nn.Module):
         self.dropout = nn.Dropout(dropout)
         nn.init.zeros_(self.condition[-1].weight)
         nn.init.zeros_(self.condition[-1].bias)
+        if state_modulation_scope == "none":
+            for parameter in self.condition.parameters():
+                parameter.requires_grad_(False)
 
     @staticmethod
     def _modulate(
@@ -311,14 +320,19 @@ class DegradationConditionedBlock(nn.Module):
         state: torch.Tensor,
         cycle_mask: torch.Tensor,
     ) -> torch.Tensor:
-        attention_scale, attention_shift, ffn_scale, ffn_shift = (
-            self.condition(state).chunk(4, dim=-1)
-        )
-        attention_input = self._modulate(
-            self.attention_norm(tokens),
-            attention_scale,
-            attention_shift,
-        )
+        if self.state_modulation_scope == "none":
+            attention_input = self.attention_norm(tokens)
+        else:
+            attention_scale, attention_shift, ffn_scale, ffn_shift = (
+                self.condition(state).chunk(4, dim=-1)
+            )
+            attention_input = self.attention_norm(tokens)
+            if self.state_modulation_scope in {"attention", "both"}:
+                attention_input = self._modulate(
+                    attention_input,
+                    attention_scale,
+                    attention_shift,
+                )
         attended, _ = self.attention(
             attention_input,
             attention_input,
@@ -327,11 +341,13 @@ class DegradationConditionedBlock(nn.Module):
             need_weights=False,
         )
         tokens = tokens + self.dropout(attended)
-        ffn_input = self._modulate(
-            self.feedforward_norm(tokens),
-            ffn_scale,
-            ffn_shift,
-        )
+        ffn_input = self.feedforward_norm(tokens)
+        if self.state_modulation_scope in {"ffn", "both"}:
+            ffn_input = self._modulate(
+                ffn_input,
+                ffn_scale,
+                ffn_shift,
+            )
         tokens = tokens + self.feedforward(ffn_input)
         return tokens.masked_fill(~cycle_mask.unsqueeze(-1), 0.0)
 
@@ -679,6 +695,13 @@ class MoiraiBatteryAdapter(nn.Module):
         descriptor_auxiliary: bool = False,
         response_dim: int = 0,
         protocol_dim: int = 0,
+        pattern_mode: str = "on",
+        state_modulation_scope: str = "both",
+        use_state_summary: bool | None = None,
+        state_feature_mask: tuple[bool, ...] | list[bool] | None = None,
+        state_mode: str = "true",
+        state_summary_mode: str | None = None,
+        state_summary_slot: bool | None = None,
     ) -> None:
         super().__init__()
         if adapter_variant not in {
@@ -691,6 +714,37 @@ class MoiraiBatteryAdapter(nn.Module):
         }:
             raise ValueError(f"Unknown adapter variant: {adapter_variant}")
         self.adapter_variant = adapter_variant
+        if pattern_mode not in {"on", "off"}:
+            raise ValueError(f"Unknown pattern_mode: {pattern_mode}")
+        if state_modulation_scope not in {"none", "attention", "ffn", "both"}:
+            raise ValueError(
+                f"Unknown state_modulation_scope: {state_modulation_scope}"
+            )
+        if use_state_summary is not None and not isinstance(use_state_summary, bool):
+            raise ValueError("use_state_summary must be bool or None")
+        if state_mode not in {"true", "off", "mean", "shuffled"}:
+            raise ValueError(f"Unknown state_mode: {state_mode}")
+        if state_summary_mode is not None and state_summary_mode not in {
+            "true", "off", "mean", "shuffled"
+        }:
+            raise ValueError(f"Unknown state_summary_mode: {state_summary_mode}")
+        if state_feature_mask is None:
+            state_feature_mask = (True,) * 11
+        if len(state_feature_mask) != 11:
+            raise ValueError("state_feature_mask must contain exactly 11 booleans")
+        self.pattern_mode = pattern_mode
+        self.state_modulation_scope = state_modulation_scope
+        self.state_mode = state_mode
+        self.state_summary_mode = state_summary_mode or (
+            "true" if use_state_summary is not False else "off"
+        )
+        self.state_profile: torch.Tensor | None = None
+        self.register_buffer(
+            "state_feature_mask",
+            torch.tensor(state_feature_mask, dtype=torch.bool),
+            # Keep historical Full checkpoints loadable without a new key.
+            persistent=False,
+        )
         if trajectory_decoder not in {
             "anchor_mlp",
             "future_query",
@@ -775,11 +829,21 @@ class MoiraiBatteryAdapter(nn.Module):
             self.temporal_encoder = None
         self.degradation_state = MultiScaleDegradationState(max_cycles=100)
         self.degradation_pattern = PrefixDegradationPattern()
+        self.use_pattern_summary = adapter_variant in {
+            "feature_matched_generic",
+            "stage_conditioned_pattern",
+        }
+        # Pattern-off is a clean 11D path.  A 23D state with twelve zeros
+        # would change LayerNorm statistics and confound this ablation.
+        self._conditioned_state_uses_pattern = (
+            self.use_pattern_summary and pattern_mode == "on"
+        )
         conditioned_state_dim = self.degradation_state.output_dim + (
             self.degradation_pattern.output_dim
-            if adapter_variant == "stage_conditioned_pattern"
+            if self._conditioned_state_uses_pattern
             else 0
         )
+        self._conditioned_state_dim = conditioned_state_dim
         self.conditioned_layers = nn.ModuleList(
             [
                 DegradationConditionedBlock(
@@ -787,6 +851,7 @@ class MoiraiBatteryAdapter(nn.Module):
                     state_dim=conditioned_state_dim,
                     n_heads=n_heads,
                     dropout=dropout,
+                    state_modulation_scope=state_modulation_scope,
                 )
                 for _ in range(
                     temporal_layers
@@ -802,16 +867,26 @@ class MoiraiBatteryAdapter(nn.Module):
             dropout=dropout,
         )
         pooled_count = sum(pyramid_bins)
-        self.use_state_summary = adapter_variant in {
+        default_use_state_summary = adapter_variant in {
             "feature_matched_generic",
             "stage_conditioned_summary",
             "stage_conditioned_pattern",
             "stage_conditioned_prototype",
         }
-        self.use_pattern_summary = adapter_variant in {
-            "feature_matched_generic",
-            "stage_conditioned_pattern",
-        }
+        self.use_state_summary = (
+            default_use_state_summary
+            if use_state_summary is None
+            else use_state_summary
+        )
+        # Keep a fixed fusion slot for the stage-conditioned pattern skeleton
+        # so summary-off remains a functional bypass rather than a width change.
+        self.state_summary_slot = (
+            self.use_state_summary
+            or (
+                adapter_variant == "stage_conditioned_pattern"
+                and state_summary_slot is not False
+            )
+        ) if state_summary_slot is None else bool(state_summary_slot)
         self.state_summary_projection = (
             nn.Sequential(
                 nn.LayerNorm(self.degradation_state.output_dim * 2),
@@ -822,7 +897,7 @@ class MoiraiBatteryAdapter(nn.Module):
                 nn.GELU(),
                 nn.Dropout(dropout),
             )
-            if self.use_state_summary
+            if self.state_summary_slot
             else None
         )
         self.pattern_summary_projection = (
@@ -862,7 +937,7 @@ class MoiraiBatteryAdapter(nn.Module):
         fusion_token_count = (
             pooled_count
             + 1
-            + int(self.use_state_summary)
+            + int(self.state_summary_slot)
             + int(self.use_pattern_summary)
             + int(self.absolute_summary_projection is not None)
         )
@@ -939,6 +1014,15 @@ class MoiraiBatteryAdapter(nn.Module):
         self.last_cycle_tokens: torch.Tensor | None = None
         self.last_stage_tokens: torch.Tensor | None = None
         nn.init.normal_(self.cycle_position, std=0.02)
+        if (
+            (not self.use_state_summary or self.state_summary_mode == "off")
+            and self.state_summary_projection is not None
+        ):
+            for parameter in self.state_summary_projection.parameters():
+                parameter.requires_grad_(False)
+        if self.pattern_mode == "off" and self.pattern_summary_projection is not None:
+            for parameter in self.pattern_summary_projection.parameters():
+                parameter.requires_grad_(False)
 
     def configure_functional_ablation(self, mode: str) -> None:
         """Configure an explicit mechanism-removal ablation.
@@ -968,6 +1052,7 @@ class MoiraiBatteryAdapter(nn.Module):
             )
         self.functional_ablation = mode
         if mode == "no_pattern":
+            self.pattern_mode = "off"
             if self.pattern_summary_projection is not None:
                 for parameter in self.pattern_summary_projection.parameters():
                     parameter.requires_grad_(False)
@@ -986,6 +1071,14 @@ class MoiraiBatteryAdapter(nn.Module):
                 for parameter in module.parameters():
                     parameter.requires_grad_(False)
 
+    def set_state_profile(self, profile: torch.Tensor) -> None:
+        """Attach a source-train-only [1, cycles, 11] mean profile."""
+        if profile.ndim != 3 or profile.shape[0] != 1:
+            raise ValueError("state profile must have shape [1, cycles, 11]")
+        if profile.shape[-1] != self.degradation_state.output_dim:
+            raise ValueError("state profile must contain 11 state features")
+        self.state_profile = profile.detach().clone()
+
     def forward(
         self,
         moirai_features: torch.Tensor,
@@ -995,6 +1088,8 @@ class MoiraiBatteryAdapter(nn.Module):
         response_features: torch.Tensor | None = None,
         protocol_features: torch.Tensor | None = None,
         pattern_override: torch.Tensor | None = None,
+        state_override: torch.Tensor | None = None,
+        summary_state_override: torch.Tensor | None = None,
     ) -> torch.Tensor:
         cycle_mask = cycle_mask.bool()
         absolute_moirai = self.moirai_projection(moirai_features.float())
@@ -1095,8 +1190,33 @@ class MoiraiBatteryAdapter(nn.Module):
             )
         if self.adapter_variant != "legacy":
             state = self.degradation_state(masked_physical, cycle_mask)
+            state = state * self.state_feature_mask.to(state).view(1, 1, -1)
+            true_state = state
+            if state_override is not None:
+                if state_override.shape != state.shape:
+                    raise ValueError(
+                        "state_override must match the computed visible state shape"
+                    )
+                state = state_override.to(state)
+            elif self.state_mode == "mean":
+                if self.state_profile is None:
+                    raise ValueError("state_mode=mean requires set_state_profile")
+                state = self.state_profile.to(state).expand_as(state)
+            elif self.state_mode == "off":
+                state = torch.zeros_like(state)
+            elif self.state_mode == "shuffled":
+                # Batch order is deterministic for validation/test; training
+                # remains a split-local derangement without label access.
+                state = torch.roll(state, shifts=1, dims=0)
+            elif self.state_mode not in {"true"}:
+                raise ValueError(
+                    f"state_mode={self.state_mode} requires state_override"
+                )
             conditioned_state = state
-            if self.use_pattern_summary or self.prototype_query is not None:
+            if (
+                (self.use_pattern_summary or self.prototype_query is not None)
+                and self.pattern_mode == "on"
+            ):
                 pattern_summary = self.degradation_pattern(
                     masked_physical,
                     cycle_mask,
@@ -1110,18 +1230,31 @@ class MoiraiBatteryAdapter(nn.Module):
                     pattern_summary = pattern_override.to(pattern_summary)
                 if self.functional_ablation == "no_pattern":
                     pattern_summary = torch.zeros_like(pattern_summary)
-            if self.use_pattern_summary:
-                assert pattern_summary is not None
+            if self._conditioned_state_uses_pattern:
+                pattern_for_condition = (
+                    pattern_summary
+                    if pattern_summary is not None
+                    else torch.zeros(
+                        state.shape[0],
+                        self.degradation_pattern.output_dim,
+                        device=state.device,
+                        dtype=state.dtype,
+                    )
+                )
                 conditioned_state = torch.cat(
                     [
                         state,
-                        pattern_summary.unsqueeze(1).expand(
+                        pattern_for_condition.unsqueeze(1).expand(
                             -1,
                             state.shape[1],
                             -1,
                         ),
                     ],
                     dim=-1,
+                )
+            elif self._conditioned_state_dim != state.shape[-1]:
+                raise RuntimeError(
+                    "conditioned state width does not match the configured LayerNorm path"
                 )
             if self.functional_ablation != "no_stage":
                 for layer_block in self.conditioned_layers:
@@ -1147,22 +1280,36 @@ class MoiraiBatteryAdapter(nn.Module):
             dim=1,
             keepdim=True,
         ).clamp_min(1).to(tokens)
-        state_summary = (
-            self._summarize_state(state, cycle_mask)
-            if self.use_state_summary
-            else None
-        )
-        if self.functional_ablation == "no_pattern" and self.use_pattern_summary:
-            pattern_token = torch.zeros_like(mean_token)
+        if self.state_summary_slot:
+            if self.use_state_summary and self.state_summary_mode != "off":
+                assert state is not None
+                assert self.state_summary_projection is not None
+                summary_state = true_state
+                if summary_state_override is not None:
+                    summary_state = summary_state_override.to(state)
+                elif self.state_summary_mode == "mean":
+                    if self.state_profile is None:
+                        raise ValueError("state_summary_mode=mean requires set_state_profile")
+                    summary_state = self.state_profile.to(state).expand_as(state)
+                elif self.state_summary_mode == "shuffled":
+                    summary_state = torch.roll(true_state, shifts=1, dims=0)
+                if summary_state.shape != state.shape:
+                    raise ValueError(
+                        "summary_state_override must match the computed visible state shape"
+                    )
+                state_summary = self._summarize_state(summary_state, cycle_mask)
+            else:
+                state_summary = torch.zeros_like(mean_token)
         else:
-            pattern_token = (
-                self.pattern_summary_projection(pattern_summary)
-                if (
-                    pattern_summary is not None
-                    and self.pattern_summary_projection is not None
-                )
-                else None
-            )
+            state_summary = None
+        if self.use_pattern_summary:
+            if self.pattern_mode == "off" or pattern_summary is None:
+                pattern_token = torch.zeros_like(mean_token)
+            else:
+                assert self.pattern_summary_projection is not None
+                pattern_token = self.pattern_summary_projection(pattern_summary)
+        else:
+            pattern_token = None
         representation = self.fusion(
             torch.cat(
                 [
@@ -1222,11 +1369,19 @@ class MoiraiBatteryAdapter(nn.Module):
         self.last_cycle_attention = attention.detach()
         self.last_life_prediction = None
         self.last_coordinate_gate = None
-        self.last_pattern_summary = (
-            pattern_summary.detach()
-            if pattern_summary is not None
-            else None
-        )
+        if pattern_summary is not None:
+            self.last_pattern_summary = pattern_summary.detach()
+        elif self.functional_ablation == "no_pattern" and self.use_pattern_summary:
+            # Preserve the historical diagnostic contract while the actual
+            # pattern paths remain bypassed and frozen.
+            self.last_pattern_summary = torch.zeros(
+                len(tokens),
+                self.degradation_pattern.output_dim,
+                device=tokens.device,
+                dtype=tokens.dtype,
+            )
+        else:
+            self.last_pattern_summary = None
         self.last_descriptor_prediction = (
             self.descriptor_head(representation)
             if self.descriptor_head is not None

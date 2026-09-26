@@ -1,0 +1,19 @@
+{
+  "protocol": "PCSA_MATCHED_STATE_CONTROLS_R1",
+  "seed_development": 2024,
+  "pattern_mode": "off",
+  "selection_metric": "context_100_mape_percent",
+  "outer_test": "sealed",
+  "variants": {
+    "T-Mod_T-Sum": {"state_mode": "true", "state_summary_mode": "true", "state_modulation_scope": "both", "state_summary_slot": true},
+    "T-Mod_M-Sum": {"state_mode": "true", "state_summary_mode": "mean", "state_modulation_scope": "both", "state_summary_slot": true},
+    "M-Mod_T-Sum": {"state_mode": "mean", "state_summary_mode": "true", "state_modulation_scope": "both", "state_summary_slot": true},
+    "M-Mod_M-Sum": {"state_mode": "mean", "state_summary_mode": "mean", "state_modulation_scope": "both", "state_summary_slot": true},
+    "T-Mod_NoSum": {"state_mode": "true", "state_summary_mode": "off", "state_modulation_scope": "both", "state_summary_slot": false},
+    "NoMod_T-Sum": {"state_mode": "off", "state_summary_mode": "true", "state_modulation_scope": "none", "state_summary_slot": true},
+    "NoMod_M-Sum": {"state_mode": "off", "state_summary_mode": "mean", "state_modulation_scope": "none", "state_summary_slot": true}
+  },
+  "mean_profile_source": "source_train_only",
+  "shuffle_mapping": "deterministic_split_local_derangement",
+  "notes": ["mean/shuffled modes require explicit state_override tensors", "no-summary primary uses no fusion slot; use_state_summary=false without explicit slot is retained as legacy matched-slot diagnostic"]
+}

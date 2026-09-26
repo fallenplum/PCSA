@@ -276,7 +276,7 @@ def head_command(feature: Path, output: Path, seed: int, model: str, epochs: int
         "--batch-size", str(config["batch_size"]), "--learning-rate", str(config["learning_rate"]),
         "--hidden-dim", str(config["hidden_dim"]), "--anchor-count", str(config["anchor_count"]),
         "--temporal-layers", str(config["temporal_layers"]), "--dropout", str(config["dropout"]),
-        "--selection-metric", "family_macro_mape_percent", "--skip-test", "--eol-loss-weight", "0",
+        "--selection-metric", config.get("selection_metric", "context_100_mape_percent"), "--skip-test", "--eol-loss-weight", "0",
         "--token-normalization", "none", "--descriptor-loss-weight", "0", "--prototype-loss-weight", "0",
         "--base-learning-rate-scale", "1", "--prototype-warmup-epochs", "0", "--base-anchor-weight", "0",
         "--family-loss-mode", "micro", "--group-dro-eta", "0.2", "--trajectory-decoder-layers", "2",

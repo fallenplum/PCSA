@@ -113,3 +113,31 @@ def test_causal_visibility_is_preserved_for_k10_25_50_100():
         first = model(moirai, physical, mask, trajectory_baseline=baseline)
         second = model(altered_moirai, altered_physical, mask, trajectory_baseline=baseline)
         assert torch.allclose(first, second, atol=1e-5), k
+
+
+def test_pattern_off_uses_clean_11d_conditioner_and_matched_state_budget():
+    off = make_adapter(pattern_mode="off", state_modulation_scope="both")
+    true = make_adapter(pattern_mode="off", state_modulation_scope="both", state_mode="true")
+    mean = make_adapter(pattern_mode="off", state_modulation_scope="both", state_mode="mean")
+    assert off.conditioned_layers[0].condition[0].normalized_shape == (11,)
+    assert sum(p.numel() for p in true.parameters()) == sum(p.numel() for p in mean.parameters())
+
+
+def test_primary_no_summary_can_remove_fusion_slot():
+    model = make_adapter(
+        pattern_mode="off",
+        state_modulation_scope="both",
+        use_state_summary=True,
+        state_summary_mode="off",
+        state_summary_slot=False,
+    )
+    assert not model.state_summary_slot
+    assert model.state_summary_projection is None
+    moirai, physical, baseline = inputs()
+    output = model(
+        moirai,
+        physical,
+        torch.ones(2, 100, dtype=torch.bool),
+        trajectory_baseline=baseline,
+    )
+    assert output.shape == (2, 32)
