@@ -1,0 +1,39 @@
+{
+  "protocol_version": "PCSA_CORE_MECHANISM_AUDIT_V1",
+  "seed": 2024,
+  "context_cycles": 100,
+  "auxiliary_context_cycles": [10, 25, 50],
+  "features": "outputs/li_lodo/{fold}/_shared/seed2024/features/moirai_features.npz",
+  "development_output": "results/pcsa_core_mechanism_v1/dev",
+  "preflight_output": "results/pcsa_core_mechanism_v1_preflight",
+  "outer_test": "sealed_during_development",
+  "fixed_architecture": {
+    "hidden_dim": 128,
+    "temporal_layers": 2,
+    "n_heads": 4,
+    "anchor_count": 128,
+    "dropout": 0.2,
+    "adapter_variant": "stage_conditioned_pattern",
+    "trajectory_decoder": "dual_coordinate",
+    "trajectory_baseline": "last_soh",
+    "pyramid_bins": [1, 4, 8],
+    "state_feature_mask": [true, true, true, true, true, true, true, true, true, true, true]
+  },
+  "fixed_optimization": {
+    "epochs": 40,
+    "patience": 15,
+    "batch_size": 512,
+    "learning_rate": 0.0005
+  },
+  "variants": {
+    "NP-Both": {"pattern_mode": "off", "state_modulation_scope": "both", "use_state_summary": true},
+    "NP-ModOnly": {"pattern_mode": "off", "state_modulation_scope": "both", "use_state_summary": false},
+    "NP-SummaryOnly": {"pattern_mode": "off", "state_modulation_scope": "none", "use_state_summary": true},
+    "NP-NoState": {"pattern_mode": "off", "state_modulation_scope": "none", "use_state_summary": false},
+    "NP-AttnOnly": {"pattern_mode": "off", "state_modulation_scope": "attention", "use_state_summary": false},
+    "NP-FFNOnly": {"pattern_mode": "off", "state_modulation_scope": "ffn", "use_state_summary": false}
+  },
+  "formal_fit_count": 60,
+  "selection_metric": "mape_percent",
+  "test_policy": "--skip-test for all C1 development fits; no variant selection by outer test"
+}
