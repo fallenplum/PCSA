@@ -1,6 +1,6 @@
 {
   "protocol": "PCSA baseline reference matrix",
-  "status": "COMPLETE_VERIFIED_AND_SUMMARY_RETRIEVED",
+  "status": "COMPLETE_K100_REAGGREGATED",
   "models": ["PatchTST", "CPMLP", "DLinear"],
   "seeds": [42, 2024, 3407],
   "stages": ["li_lodo", "crosschem"],
@@ -22,11 +22,19 @@
   "metric_summary": {
     "local_json": "results/SERVER_REFERENCE_BASELINES_108_SUMMARY.json",
     "local_csv": "results/SERVER_REFERENCE_BASELINES_108_SUMMARY.csv",
+    "local_per_battery_csv": "results/SERVER_REFERENCE_BASELINES_108_K100_PER_BATTERY.csv",
+    "metric_definition": "paper primary K=100: per-battery MAPE over future SOH after observing the first 100 cycles; seed-averaged per battery; equal-dataset macro with hierarchical bootstrap",
+    "prohibited_previous_metric": "pooled K=1..100 contexts from test_predictions/metrics.json",
     "cell_count": 108,
     "completed_cell_count": 108,
     "missing_metrics_count": 0,
     "all_status_complete": true,
     "all_test_access_once_after_best_validation_checkpoint_selection": true
   },
-  "artifact_boundary": "The instance was rebooted for artifact retrieval and remains available for the user's manual shutdown. Compact per-cell metrics and provenance hashes are mirrored locally; raw remote prediction directories, logs, and checkpoints are intentionally not mirrored."
+  "artifact_boundary": "The instance was rebooted for artifact retrieval and remains available for the user's manual shutdown. K=100 per-cell and per-battery metrics plus provenance hashes are mirrored locally; raw remote prediction directories, logs, and checkpoints are intentionally not mirrored.",
+  "deprecated_all_context_summary": {
+    "json": "results/SERVER_REFERENCE_BASELINES_108_ALL_CONTEXTS_SUMMARY.json",
+    "csv": "results/SERVER_REFERENCE_BASELINES_108_ALL_CONTEXTS_SUMMARY.csv",
+    "status": "AUDIT_ONLY_NOT_PAPER_PRIMARY"
+  }
 }

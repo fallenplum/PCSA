@@ -16,26 +16,29 @@ The final remote status was updated at `2026-09-26T22:46:04.599407Z` and re-veri
 
 ## Evidence boundary
 
-After the user rebooted the instance, the compact per-cell metric summary was retrieved and checked locally. The authoritative compact copies are:
+After the user rebooted the instance, the compact **K=100** per-cell and per-battery metric summaries were retrieved and checked locally. The authoritative primary copies are:
 
 - `results/SERVER_REFERENCE_BASELINES_108_SUMMARY.json`
 - `results/SERVER_REFERENCE_BASELINES_108_SUMMARY.csv`
+- `results/SERVER_REFERENCE_BASELINES_108_K100_PER_BATTERY.csv`
 
-The summary contains 108/108 cells, 108/108 completed statuses, zero missing metric rows, and confirms that every test was opened once after best-validation-checkpoint selection. Raw remote prediction directories and checkpoints were not copied into the repository.
+The summary contains 108/108 cells, 108/108 completed statuses, zero missing K=100 metric rows, and confirms that every test was opened once after best-validation-checkpoint selection. Raw remote prediction directories and checkpoints were not copied into the repository.
+
+The previous `test_predictions/metrics.json` aggregation was retained under `results/SERVER_REFERENCE_BASELINES_108_ALL_CONTEXTS_SUMMARY.{json,csv}` for audit only. It pools contexts K=1–100 and is explicitly **not** the paper primary endpoint.
 
 ## Compact metric aggregation
 
-The following are unweighted means over the completed cells in each stage/model group. Each group has the same number of seeds per dataset, so the Li LODO rows also equal the dataset-equal macro mean.
+The primary endpoint is battery MAPE after observing the first 100 cycles, over the future SOH trajectory `[100:eol)`. Values below are equal-dataset macro estimates after seed averaging per battery; intervals are the 10,000-replicate hierarchical bootstrap 95% intervals.
 
-| stage | model | cells | mean MAPE (%) | mean RMSE | mean MAE |
-|---|---|---:|---:|---:|---:|
-| li_lodo | CPMLP | 30 | 7.057415 | 0.074676 | 0.064954 |
-| li_lodo | PatchTST | 30 | 11.932353 | 0.118663 | 0.108013 |
-| li_lodo | DLinear | 30 | 23.002589 | 0.296224 | 0.217080 |
-| crosschem | CPMLP | 6 | 14.411342 | 0.142237 | 0.127881 |
-| crosschem | PatchTST | 6 | 16.820576 | 0.168035 | 0.149980 |
-| crosschem | DLinear | 6 | 59.714264 | 0.615529 | 0.542464 |
+| stage | model | cells | K=100 MAPE (%) | bootstrap 95% CI |
+|---|---|---:|---:|---:|
+| li_lodo | CPMLP | 30 | 6.852788 | [6.564590, 7.142405] |
+| li_lodo | PatchTST | 30 | 13.652044 | [13.244117, 14.061656] |
+| li_lodo | DLinear | 30 | 31.202876 | [29.285702, 33.152998] |
+| crosschem | CPMLP | 6 | 15.984849 | [15.549785, 16.439688] |
+| crosschem | PatchTST | 6 | 18.229035 | [17.753339, 18.716399] |
+| crosschem | DLinear | 6 | 84.946201 | [81.613099, 88.197602] |
 
-These means summarize the retrieved per-cell metrics; they do not replace the per-battery CSV artifacts on the vGPU data disk.
+The earlier K=1–100 pooled values must not be used in the paper tables.
 
 The local formal baseline is a separate 90-cell protocol (BatteryMFormer, CPTransformer, iTransformer). It was paused at 78/90 for the PCSA F4 gate and has now been resumed serially after the PCSA gate passed; it is not part of this 108-cell server-reference completion count.
