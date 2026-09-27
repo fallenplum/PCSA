@@ -1283,7 +1283,7 @@ class MoiraiBatteryAdapter(nn.Module):
                         cycle_mask,
                     )
         tokens = tokens.masked_fill(~cycle_mask.unsqueeze(-1), 0.0)
-        if self.stage_pooling == "mean":
+        if self.stage_pooling == "mean" or self.functional_ablation == "no_stage":
             denominator = cycle_mask.sum(dim=1, keepdim=True).clamp_min(1)
             identical_stage = tokens.sum(dim=1) / denominator.to(tokens)
             stages = identical_stage.unsqueeze(1).expand(
