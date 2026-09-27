@@ -1,0 +1,36 @@
+{
+  "protocol": "PCSA_REPRODUCIBILITY_STRUCTURAL_SOURCE_R2",
+  "execution_mode": "MECHANISM_EXECUTION_MODE_R2",
+  "status": "LOCKED",
+  "locked_after": "R2 strict repeat gate PASS_STRICT (current source)",
+  "strict_repeat_root": "results/pcsa_reproducibility_r2/strict_repeat_r2_trainmean_source",
+  "strict_repeat_classification": "PASS_STRICT",
+  "strict_repeat_val_k100_mape_percent": [
+    1.971570145055587,
+    1.971570145055587,
+    1.971570145055587
+  ],
+  "strict_repeat_range_pp": 0.0,
+  "amp": "on",
+  "deterministic_strict": true,
+  "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+  "torch_use_deterministic_algorithms": true,
+  "cudnn_deterministic": true,
+  "cudnn_benchmark": false,
+  "tf32_matmul": false,
+  "tf32_cudnn": false,
+  "outer_test": "sealed",
+  "interpolation_fallback": {
+    "trigger": "upsample_linear1d_backward_out_cuda has no deterministic implementation on PyTorch 2.4.1+cu121",
+    "action": "explicit fixed align_corners=True interpolation weight matrix with cached GEMM",
+    "fallback_silent": false,
+    "initial_failure_evidence": "results/pcsa_reproducibility_r2/strict_repeat_r2 and amp_off_diagnostic_r2"
+  },
+  "source_hashes": {
+    "probe.py": "486d36b75e70667181576cf3fdbee1898c4dd6fa1dbe8c5268a14902befca2b5",
+    "moirai_adapter_model.py": "da7721e61f3d02566163155cde59902bd9bf2eddbf3d7e153adef89b6c76c504",
+    "degradation_queryformer_model.py": "b8b2f73b06278e25081274985b1a82542f653d00868cb1adac4df2b060bb4c65"
+  },
+  "r3_reference_status": "PASS",
+  "r3_reference_audit": "results/pcsa_reproducibility_r2/no_explicit_ods_reference_audit.json"
+}

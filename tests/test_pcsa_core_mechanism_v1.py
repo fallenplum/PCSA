@@ -143,6 +143,63 @@ def test_primary_no_summary_can_remove_fusion_slot():
     assert output.shape == (2, 32)
 
 
+def test_no_explicit_ods_reference_is_state_invariant_but_keeps_anchor():
+    model = make_adapter(
+        pattern_mode="off",
+        state_modulation_scope="none",
+        state_mode="off",
+        state_summary_mode="off",
+        state_summary_slot=False,
+        use_state_summary=False,
+    )
+    assert model.pattern_mode == "off"
+    assert model.state_modulation_scope == "none"
+    assert model.state_mode == "off"
+    assert model.state_summary_mode == "off"
+    assert model.state_summary_slot is False
+    assert model.state_summary_projection is None
+    assert len(model.conditioned_layers) == 1
+    assert all(
+        not parameter.requires_grad
+        for parameter in model.conditioned_layers[0].condition.parameters()
+    )
+    moirai, physical, baseline = inputs()
+    mask = torch.ones(2, 100, dtype=torch.bool)
+    state = torch.randn(2, 100, 11)
+    altered_state = state + torch.randn_like(state) * 10.0
+    first = model(
+        moirai,
+        physical,
+        mask,
+        trajectory_baseline=baseline,
+        state_override=state,
+    )
+    second = model(
+        moirai,
+        physical,
+        mask,
+        trajectory_baseline=baseline,
+        state_override=altered_state,
+    )
+    assert torch.equal(first, second)
+    assert model.last_pattern_summary is None
+    loss = first.square().mean()
+    loss.backward()
+    assert all(
+        parameter.grad is None
+        for parameter in model.conditioned_layers[0].condition.parameters()
+    )
+    shifted_baseline = baseline + 0.1
+    anchored = model(
+        moirai,
+        physical,
+        mask,
+        trajectory_baseline=shifted_baseline,
+        state_override=state,
+    )
+    assert not torch.equal(first.detach(), anchored.detach())
+
+
 def test_mean_summary_is_independent_of_modulation_state_mode():
     """NoMod_M-Sum must retain a train-mean summary when modulation is off."""
     model = make_adapter(

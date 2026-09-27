@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import random
 import subprocess
 import sys
@@ -86,6 +87,17 @@ class PrefixDataset(Dataset):
         )
 
 
+class FingerprintPrefixDataset(PrefixDataset):
+    """Prefix dataset that appends the exact local sample index to each item.
+
+    The index is used only by the reproducibility gate.  The ordinary probe
+    path keeps the original seven-tensor batch contract unchanged.
+    """
+
+    def __getitem__(self, index: int):
+        return (*super().__getitem__(index), torch.tensor(index, dtype=torch.long))
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--feature-path", default=str(FEATURE_PATH))
@@ -110,7 +122,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--trajectory-baseline",
-        choices=("none", "last_soh"),
+        choices=("none", "last_soh", "train_mean"),
         default="none",
     )
     parser.add_argument(
@@ -235,6 +247,22 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Do not evaluate the test split; use while the outer split is sealed.",
     )
+    parser.add_argument(
+        "--training-fingerprint-path",
+        default="",
+        help="Write the R1 training fingerprint JSON to this path.",
+    )
+    parser.add_argument(
+        "--deterministic-strict",
+        action="store_true",
+        help="Enable the prompt-defined strict deterministic CUDA mode.",
+    )
+    parser.add_argument(
+        "--amp",
+        choices=("on", "off"),
+        default="on",
+        help="Enable CUDA autocast/GradScaler (the historical default is on).",
+    )
     return parser.parse_args()
 
 
@@ -244,6 +272,89 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def sha256_bytes(value: bytes) -> str:
+    return hashlib.sha256(value).hexdigest()
+
+
+def tensor_sha256(value: torch.Tensor) -> str:
+    array = value.detach().cpu().contiguous().numpy()
+    header = f"{array.dtype.str}|{array.shape}".encode("utf-8")
+    return sha256_bytes(header + b"\0" + array.tobytes())
+
+
+def combined_tensor_sha256(*values: torch.Tensor) -> str:
+    digest = hashlib.sha256()
+    for value in values:
+        digest.update(bytes.fromhex(tensor_sha256(value)))
+    return digest.hexdigest()
+
+
+def state_dict_sha256(state: dict[str, torch.Tensor]) -> str:
+    digest = hashlib.sha256()
+    for name in sorted(state):
+        tensor = state[name].detach().cpu().contiguous()
+        array = tensor.numpy()
+        digest.update(name.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(str(array.dtype.str).encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(str(array.shape).encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(array.tobytes())
+    return digest.hexdigest()
+
+
+def model_state_sha256(model: nn.Module, trainable_only: bool = False) -> str:
+    state: dict[str, torch.Tensor] = {}
+    for name, parameter in model.named_parameters():
+        if trainable_only and not parameter.requires_grad:
+            continue
+        state[name] = parameter
+    return state_dict_sha256(state)
+
+
+def configure_deterministic_strict() -> None:
+    """Apply R2 strict settings before the first CUDA operation.
+
+    There is deliberately no fallback: an unsupported deterministic operation
+    must fail loudly and be recorded by the outer runner.
+    """
+    os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+    torch.use_deterministic_algorithms(True)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+    if hasattr(torch.backends.cuda.matmul, "allow_tf32"):
+        torch.backends.cuda.matmul.allow_tf32 = False
+    if hasattr(torch.backends.cudnn, "allow_tf32"):
+        torch.backends.cudnn.allow_tf32 = False
+
+
+def runtime_fingerprint(args: argparse.Namespace, device: torch.device) -> dict[str, Any]:
+    cuda = torch.cuda
+    return {
+        "python_executable": sys.executable,
+        "python_version": sys.version,
+        "torch_version": torch.__version__,
+        "torch_cuda_runtime": torch.version.cuda,
+        "cudnn_version": torch.backends.cudnn.version(),
+        "cuda_available": bool(cuda.is_available()),
+        "gpu_name": cuda.get_device_name(0) if cuda.is_available() else None,
+        "gpu_count": int(cuda.device_count()),
+        "device": str(device),
+        "driver_version": getattr(cuda, "get_device_capability", lambda *_: None)(0)
+        if cuda.is_available()
+        else None,
+        "CUBLAS_WORKSPACE_CONFIG": os.environ.get("CUBLAS_WORKSPACE_CONFIG"),
+        "deterministic_strict": bool(args.deterministic_strict),
+        "torch_deterministic_algorithms": bool(torch.are_deterministic_algorithms_enabled()),
+        "cudnn_deterministic": bool(torch.backends.cudnn.deterministic),
+        "cudnn_benchmark": bool(torch.backends.cudnn.benchmark),
+        "cuda_matmul_allow_tf32": bool(getattr(torch.backends.cuda.matmul, "allow_tf32", False)),
+        "cudnn_allow_tf32": bool(getattr(torch.backends.cudnn, "allow_tf32", False)),
+        "amp": args.amp,
+    }
 
 
 def source_train_state_profile(
@@ -335,6 +446,7 @@ def evaluate(
     loader: DataLoader,
     device: torch.device,
     include_context_metrics: bool = False,
+    amp_enabled: bool | None = None,
 ) -> dict[str, float]:
     model.eval()
     normalized_squared_sum = 0.0
@@ -384,7 +496,7 @@ def evaluate(
             with torch.autocast(
                 device_type=device.type,
                 dtype=torch.float16,
-                enabled=device.type == "cuda",
+                enabled=(device.type == "cuda" if amp_enabled is None else amp_enabled),
             ):
                 prediction = model(
                     moirai,
@@ -568,6 +680,8 @@ def evaluate(
 
 def main() -> int:
     args = parse_args()
+    if args.deterministic_strict:
+        configure_deterministic_strict()
     state_feature_mask = tuple(
         bool(int(value)) for value in args.state_feature_mask.split(",")
     )
@@ -581,6 +695,16 @@ def main() -> int:
     if not output_root.is_absolute():
         output_root = PROJECT_ROOT / output_root
     output_root.mkdir(parents=True, exist_ok=True)
+    fingerprint_path = (
+        Path(args.training_fingerprint_path)
+        if args.training_fingerprint_path
+        else None
+    )
+    if fingerprint_path is not None and not fingerprint_path.is_absolute():
+        fingerprint_path = PROJECT_ROOT / fingerprint_path
+    if fingerprint_path is not None:
+        fingerprint_path.parent.mkdir(parents=True, exist_ok=True)
+    fingerprinting = fingerprint_path is not None
     data = np.load(feature_path, allow_pickle=False)
     feature_key = (
         "backbone_cycle_features"
@@ -658,6 +782,20 @@ def main() -> int:
         ],
         axis=-1,
     ).astype(np.float32)
+    soh_baseline = raw_physical[..., 0].copy()
+    soh_baseline_profile: np.ndarray | None = None
+    if args.trajectory_baseline == "train_mean":
+        train_mask = cycle_mask[train_indices]
+        train_soh = raw_physical[train_indices, :, 0]
+        train_weights = train_mask.astype(np.float32)
+        soh_baseline_profile = (
+            (train_soh * train_weights).sum(axis=0)
+            / train_weights.sum(axis=0).clip(min=1.0)
+        ).astype(np.float32)
+        soh_baseline = np.broadcast_to(
+            soh_baseline_profile[None, :],
+            raw_physical[..., 0].shape,
+        ).copy()
     train_valid = raw_physical[train_indices][cycle_mask[train_indices]]
     physical_mean = train_valid.mean(axis=0)
     physical_std = train_valid.std(axis=0)
@@ -672,12 +810,15 @@ def main() -> int:
         data["soh_trajectory"],
         data["trajectory_mask"].astype(bool),
         family_id,
-        raw_physical[..., 0],
+        soh_baseline,
     )
     generator = torch.Generator().manual_seed(args.seed)
+    train_dataset_class = (
+        FingerprintPrefixDataset if fingerprinting else PrefixDataset
+    )
     loaders = {
         "train": DataLoader(
-            PrefixDataset(train_indices, *dataset_args),
+            train_dataset_class(train_indices, *dataset_args),
             batch_size=args.batch_size,
             shuffle=True,
             generator=generator,
@@ -805,8 +946,49 @@ def main() -> int:
     )
     scaler = torch.amp.GradScaler(
         device.type,
-        enabled=device.type == "cuda",
+        enabled=device.type == "cuda" and args.amp == "on",
     )
+    amp_enabled = device.type == "cuda" and args.amp == "on"
+    fingerprint: dict[str, Any] | None = None
+
+    def write_fingerprint() -> None:
+        if fingerprint_path is not None and fingerprint is not None:
+            fingerprint_path.write_text(
+                json.dumps(fingerprint, indent=2),
+                encoding="utf-8",
+            )
+
+    if fingerprinting:
+        cuda_rng = []
+        if torch.cuda.is_available():
+            cuda_rng = [
+                state.detach().cpu().numpy().tobytes()
+                for state in torch.cuda.get_rng_state_all()
+            ]
+        rng_payload = torch.get_rng_state().numpy().tobytes() + b"".join(cuda_rng)
+        fingerprint = {
+            "protocol": "PCSA_TRAINING_REPRODUCIBILITY_R2_R1",
+            "seed": args.seed,
+            "amp": args.amp,
+            "deterministic_strict": bool(args.deterministic_strict),
+            "runtime": runtime_fingerprint(args, device),
+            "initialization_hash": state_dict_sha256(dict(model.state_dict())),
+            "initial_trainable_state_hash": model_state_sha256(
+                model, trainable_only=True
+            ),
+            "initial_rng_state_hash": sha256_bytes(rng_payload),
+            "train_index_order_hash": sha256_bytes(
+                np.ascontiguousarray(train_indices, dtype=np.int64).tobytes()
+            ),
+            "first_epoch_sampler_order_hash": None,
+            "first_epoch_sampler_order_count": 0,
+            "first_five_batch_hashes": [],
+            "first_forward_prediction_hash": None,
+            "first_forward_loss": None,
+            "post_first_step_parameter_hash": None,
+            "fingerprint_path": str(fingerprint_path),
+        }
+        write_fingerprint()
     try:
         feature_path_for_manifest = str(
             feature_path.relative_to(PROJECT_ROOT)
@@ -878,12 +1060,25 @@ def main() -> int:
         "patience": args.patience,
         "batch_size": args.batch_size,
         "learning_rate": args.learning_rate,
+        "weight_decay": 0.01,
         "hidden_dim": args.hidden_dim,
         "anchor_count": args.anchor_count,
         "temporal_layers": args.temporal_layers,
         "dropout": args.dropout,
         "selection_metric": args.selection_metric,
         "trajectory_baseline": args.trajectory_baseline,
+        "trajectory_baseline_profile_source": (
+            "source_train_only_per_context"
+            if soh_baseline_profile is not None
+            else "observed_prefix_last_soh"
+            if args.trajectory_baseline == "last_soh"
+            else None
+        ),
+        "trajectory_baseline_profile": (
+            soh_baseline_profile.tolist()
+            if soh_baseline_profile is not None
+            else None
+        ),
         "adapter_variant": args.adapter_variant,
         "trajectory_decoder": args.trajectory_decoder,
         "trajectory_decoder_layers": args.trajectory_decoder_layers,
@@ -928,6 +1123,11 @@ def main() -> int:
         "base_anchor_weight": args.base_anchor_weight,
         "family_loss_mode": args.family_loss_mode,
         "group_dro_eta": args.group_dro_eta,
+        "amp": args.amp,
+        "deterministic_strict": bool(args.deterministic_strict),
+        "training_fingerprint_path": (
+            str(fingerprint_path) if fingerprint_path is not None else None
+        ),
         "target_mask_protocol": "reconstructed_per_prefix_context_to_eol_v2",
         "families": unique_families,
         "git_commit": subprocess.run(
@@ -958,6 +1158,7 @@ def main() -> int:
             loaders["val"],
             device,
             include_context_metrics=True,
+            amp_enabled=amp_enabled,
         )
         initial_row: dict[str, Any] = {
             "epoch": 0,
@@ -983,15 +1184,56 @@ def main() -> int:
         train_batches = 0
         epoch_family_loss_sum = torch.zeros_like(group_weights)
         epoch_family_count = torch.zeros_like(group_weights)
-        for (
-            moirai,
-            physical_batch,
-            prefix_mask,
-            target,
-            target_mask,
-            family_batch,
-            trajectory_baseline,
-        ) in loaders["train"]:
+        first_epoch_sampler_order: list[int] = []
+        for raw_batch in loaders["train"]:
+            if fingerprinting:
+                (
+                    moirai,
+                    physical_batch,
+                    prefix_mask,
+                    target,
+                    target_mask,
+                    family_batch,
+                    trajectory_baseline,
+                    sample_indices,
+                ) = raw_batch
+                if epoch == 1:
+                    first_epoch_sampler_order.extend(
+                        int(value) for value in sample_indices.tolist()
+                    )
+            else:
+                (
+                    moirai,
+                    physical_batch,
+                    prefix_mask,
+                    target,
+                    target_mask,
+                    family_batch,
+                    trajectory_baseline,
+                ) = raw_batch
+            if (
+                fingerprinting
+                and epoch == 1
+                and train_batches < 5
+                and fingerprint is not None
+            ):
+                fingerprint["first_five_batch_hashes"].append(
+                    {
+                        "batch_index": train_batches,
+                        "input_hash": combined_tensor_sha256(
+                            moirai,
+                            physical_batch,
+                            prefix_mask,
+                            family_batch,
+                            trajectory_baseline,
+                        ),
+                        "target_hash": combined_tensor_sha256(
+                            target,
+                            target_mask,
+                        ),
+                        "sample_index_hash": tensor_sha256(sample_indices),
+                    }
+                )
             moirai = moirai.to(device, non_blocking=True)
             physical_batch = physical_batch.to(device, non_blocking=True)
             prefix_mask = prefix_mask.to(device, non_blocking=True)
@@ -1006,7 +1248,7 @@ def main() -> int:
             with torch.autocast(
                 device_type=device.type,
                 dtype=torch.float16,
-                enabled=device.type == "cuda",
+                enabled=amp_enabled,
             ):
                 prediction = model(
                     moirai,
@@ -1109,13 +1351,41 @@ def main() -> int:
                         ]
                     ).mean()
                     loss = loss + args.base_anchor_weight * anchor_loss
+                if (
+                    fingerprinting
+                    and epoch == 1
+                    and train_batches == 0
+                    and fingerprint is not None
+                    and fingerprint["first_forward_prediction_hash"] is None
+                ):
+                    fingerprint["first_forward_prediction_hash"] = tensor_sha256(
+                        prediction
+                    )
+                    fingerprint["first_forward_loss"] = float(loss.detach().cpu())
             scaler.scale(loss).backward()
             scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             scaler.step(optimizer)
             scaler.update()
+            if (
+                fingerprinting
+                and epoch == 1
+                and train_batches == 0
+                and fingerprint is not None
+            ):
+                fingerprint["post_first_step_parameter_hash"] = model_state_sha256(
+                    model, trainable_only=True
+                )
+                write_fingerprint()
             train_loss_sum += float(loss)
             train_batches += 1
+        if fingerprinting and epoch == 1 and fingerprint is not None:
+            sampler_array = np.asarray(first_epoch_sampler_order, dtype=np.int64)
+            fingerprint["first_epoch_sampler_order_hash"] = sha256_bytes(
+                sampler_array.tobytes()
+            )
+            fingerprint["first_epoch_sampler_order_count"] = int(len(sampler_array))
+            write_fingerprint()
         if args.family_loss_mode == "group_dro":
             with torch.no_grad():
                 seen_families = epoch_family_count > 0
@@ -1137,6 +1407,7 @@ def main() -> int:
             loaders["val"],
             device,
             include_context_metrics=True,
+            amp_enabled=amp_enabled,
         )
         row: dict[str, Any] = {
             "epoch": epoch,
@@ -1182,6 +1453,7 @@ def main() -> int:
             loaders["test"],
             device,
             include_context_metrics=True,
+            amp_enabled=amp_enabled,
         )
     )
     best_row = next(
@@ -1258,6 +1530,16 @@ def main() -> int:
         json.dumps(summary, indent=2),
         encoding="utf-8",
     )
+    if fingerprinting and fingerprint is not None:
+        fingerprint.update(
+            {
+                "epoch_history": history,
+                "best_epoch": best_epoch,
+                "best_checkpoint_sha256": sha256(output_root / "best_model.pt"),
+                "final_summary": summary,
+            }
+        )
+        write_fingerprint()
     manifest.update(status="complete", seconds=seconds, summary=summary)
     (output_root / "run_manifest.json").write_text(
         json.dumps(manifest, indent=2),
@@ -1269,4 +1551,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
