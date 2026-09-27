@@ -7,6 +7,7 @@ from torch import nn
 from src.models.degradation_queryformer.model import (
     StagePyramidPool,
     TrajectoryHead,
+    deterministic_linear_interpolate,
 )
 
 
@@ -544,11 +545,8 @@ class FutureDegradationQueryDecoder(nn.Module):
             memory_key_padding_mask=~memory_mask,
         )
         anchors = self.output(decoded).squeeze(-1)
-        return F.interpolate(
-            anchors.unsqueeze(1),
-            size=self.horizon,
-            mode="linear",
-            align_corners=True,
+        return deterministic_linear_interpolate(
+            anchors.unsqueeze(1), self.horizon
         ).squeeze(1)
 
 
@@ -664,11 +662,8 @@ class DualCoordinateTrajectoryHead(nn.Module):
         residual = self.residual_head(representation)
         residual = residual + current_soh.reshape(-1, 1)
         gate_anchors = torch.sigmoid(self.gate_head(representation))
-        gate = F.interpolate(
-            gate_anchors.unsqueeze(1),
-            size=self.horizon,
-            mode="linear",
-            align_corners=True,
+        gate = deterministic_linear_interpolate(
+            gate_anchors.unsqueeze(1), self.horizon
         ).squeeze(1)
         return (1.0 - gate) * absolute + gate * residual, gate
 

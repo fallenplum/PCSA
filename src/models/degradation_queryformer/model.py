@@ -1,8 +1,46 @@
 from __future__ import annotations
 
 import torch
-import torch.nn.functional as F
 from torch import nn
+
+
+_DETERMINISTIC_INTERPOLATION_CACHE: dict[tuple[str, str, int, int], torch.Tensor] = {}
+
+
+def deterministic_linear_interpolate(
+    values: torch.Tensor,
+    size: int,
+) -> torch.Tensor:
+    """Linear interpolation written as a fixed matrix multiply.
+
+    CUDA's native ``upsample_linear1d_backward`` is not implemented for
+    ``torch.use_deterministic_algorithms(True)`` on the current PyTorch/CUDA
+    stack.  Building the interpolation matrix on CPU and applying it with a
+    deterministic GEMM keeps the same align-corners=True semantics while
+    allowing the strict reproducibility gate to run.
+    """
+    source = values.shape[-1]
+    if source == size:
+        return values
+    key = (str(values.device), str(values.dtype), source, size)
+    weights = _DETERMINISTIC_INTERPOLATION_CACHE.get(key)
+    if weights is None:
+        positions = torch.linspace(
+            0.0,
+            float(source - 1),
+            size,
+            dtype=torch.float64,
+        )
+        left = positions.floor().long()
+        right = positions.ceil().long()
+        fraction = positions - left.to(torch.float64)
+        cpu_weights = torch.zeros(size, source, dtype=torch.float32)
+        rows = torch.arange(size)
+        cpu_weights[rows, left] += (1.0 - fraction).to(torch.float32)
+        cpu_weights[rows, right] += fraction.to(torch.float32)
+        weights = cpu_weights.to(device=values.device, dtype=values.dtype)
+        _DETERMINISTIC_INTERPOLATION_CACHE[key] = weights
+    return torch.matmul(values, weights.transpose(0, 1))
 
 
 class ResidualFeedForward(nn.Module):
@@ -245,11 +283,8 @@ class TrajectoryHead(nn.Module):
     def forward(self, representation: torch.Tensor) -> torch.Tensor:
         trajectory = self.net(representation)
         if self.decoder == "anchor":
-            trajectory = F.interpolate(
-                trajectory.unsqueeze(1),
-                size=self.pred_len,
-                mode="linear",
-                align_corners=True,
+            trajectory = deterministic_linear_interpolate(
+                trajectory.unsqueeze(1), self.pred_len
             ).squeeze(1)
         return trajectory
 
