@@ -702,6 +702,8 @@ class MoiraiBatteryAdapter(nn.Module):
         state_mode: str = "true",
         state_summary_mode: str | None = None,
         state_summary_slot: bool | None = None,
+        stage_pooling: str = "pyramid",
+        latent_delta_mode: str = "both",
     ) -> None:
         super().__init__()
         if adapter_variant not in {
@@ -728,6 +730,10 @@ class MoiraiBatteryAdapter(nn.Module):
             "true", "off", "mean", "shuffled"
         }:
             raise ValueError(f"Unknown state_summary_mode: {state_summary_mode}")
+        if stage_pooling not in {"pyramid", "mean"}:
+            raise ValueError(f"Unknown stage_pooling: {stage_pooling}")
+        if latent_delta_mode not in {"absolute", "first", "previous", "both"}:
+            raise ValueError(f"Unknown latent_delta_mode: {latent_delta_mode}")
         if state_feature_mask is None:
             state_feature_mask = (True,) * 11
         if len(state_feature_mask) != 11:
@@ -735,6 +741,8 @@ class MoiraiBatteryAdapter(nn.Module):
         self.pattern_mode = pattern_mode
         self.state_modulation_scope = state_modulation_scope
         self.state_mode = state_mode
+        self.stage_pooling = stage_pooling
+        self.latent_delta_mode = latent_delta_mode
         self.state_summary_mode = state_summary_mode or (
             "true" if use_state_summary is not False else "off"
         )
@@ -800,9 +808,15 @@ class MoiraiBatteryAdapter(nn.Module):
         else:
             self.physical_projection = None
             self.physical_gate = None
+        delta_width = {
+            "absolute": 1,
+            "first": 2,
+            "previous": 2,
+            "both": 3,
+        }[latent_delta_mode]
         self.delta_projection = nn.Sequential(
-            nn.LayerNorm(hidden_dim * 3),
-            nn.Linear(hidden_dim * 3, hidden_dim),
+            nn.LayerNorm(hidden_dim * delta_width),
+            nn.Linear(hidden_dim * delta_width, hidden_dim),
             nn.GELU(),
             nn.Dropout(dropout),
         )
@@ -1181,16 +1195,12 @@ class MoiraiBatteryAdapter(nn.Module):
             [cycle_tokens[:, :1], cycle_tokens[:, :-1]],
             dim=1,
         )
-        tokens = self.delta_projection(
-            torch.cat(
-                [
-                    cycle_tokens,
-                    cycle_tokens - first,
-                    cycle_tokens - previous,
-                ],
-                dim=-1,
-            )
-        )
+        delta_parts = [cycle_tokens]
+        if self.latent_delta_mode in {"first", "both"}:
+            delta_parts.append(cycle_tokens - first)
+        if self.latent_delta_mode in {"previous", "both"}:
+            delta_parts.append(cycle_tokens - previous)
+        tokens = self.delta_projection(torch.cat(delta_parts, dim=-1))
         tokens = tokens + self.cycle_position[:, : tokens.shape[1]]
         tokens = tokens.masked_fill(~cycle_mask.unsqueeze(-1), 0.0)
         if self.adapter_variant in {"legacy", "feature_matched_generic"}:
@@ -1273,7 +1283,7 @@ class MoiraiBatteryAdapter(nn.Module):
                         cycle_mask,
                     )
         tokens = tokens.masked_fill(~cycle_mask.unsqueeze(-1), 0.0)
-        if self.functional_ablation == "no_stage":
+        if self.stage_pooling == "mean":
             denominator = cycle_mask.sum(dim=1, keepdim=True).clamp_min(1)
             identical_stage = tokens.sum(dim=1) / denominator.to(tokens)
             stages = identical_stage.unsqueeze(1).expand(

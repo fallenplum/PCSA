@@ -192,6 +192,18 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Remove the summary token slot; use for the primary no-summary comparison.",
     )
+    parser.add_argument(
+        "--stage-pooling",
+        choices=("pyramid", "mean"),
+        default="pyramid",
+        help="Stage token aggregation used by the adapter.",
+    )
+    parser.add_argument(
+        "--latent-delta-mode",
+        choices=("absolute", "first", "previous", "both"),
+        default="both",
+        help="Latent token construction audited by the F9 exploratory branch.",
+    )
     parser.add_argument("--eol-loss-weight", type=float, default=0.0)
     parser.add_argument(
         "--token-normalization",
@@ -708,6 +720,8 @@ def main() -> int:
         state_mode=args.state_mode,
         state_summary_mode=args.state_summary_mode,
         state_summary_slot=(False if args.no_state_summary_slot else None),
+        stage_pooling=args.stage_pooling,
+        latent_delta_mode=args.latent_delta_mode,
     ).to(device)
     if args.state_mode == "mean" or args.state_summary_mode == "mean":
         model.set_state_profile(
@@ -878,6 +892,9 @@ def main() -> int:
         "state_modulation_scope": args.state_modulation_scope,
         "state_mode": args.state_mode,
         "state_summary_mode": model.state_summary_mode,
+        "stage_pooling": model.stage_pooling,
+        "latent_delta_mode": model.latent_delta_mode,
+        "delta_projection_input_width": model.delta_projection[0].normalized_shape[0],
         "conditioned_state_dim": model._conditioned_state_dim,
         "state_profile_source": (
             "source_train_only" if model.state_profile is not None else None
