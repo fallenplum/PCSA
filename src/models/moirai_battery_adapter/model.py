@@ -1297,7 +1297,17 @@ class MoiraiBatteryAdapter(nn.Module):
                 if summary_state_override is not None:
                     summary_state = summary_state_override.to(state)
                 elif self.state_summary_mode == "mean":
-                    summary_state = self._profile_for_prefix(cycle_mask, state)
+                    # The summary control is independent of the modulation
+                    # control.  In particular, NoMod_M-Sum deliberately sets
+                    # state_mode="off" while retaining a source-train mean
+                    # summary.  Looking up the profile from ``state`` here
+                    # would silently turn that matched control into an all
+                    # zero summary.  Use the unmodified observable state as
+                    # the shape/device reference instead.
+                    summary_state = self._profile_for_prefix(
+                        cycle_mask,
+                        true_state,
+                    )
                 elif self.state_summary_mode == "shuffled":
                     summary_state = torch.roll(true_state, shifts=1, dims=0)
                 if summary_state.shape != state.shape:

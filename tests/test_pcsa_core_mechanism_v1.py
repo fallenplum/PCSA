@@ -141,3 +141,33 @@ def test_primary_no_summary_can_remove_fusion_slot():
         trajectory_baseline=baseline,
     )
     assert output.shape == (2, 32)
+
+
+def test_mean_summary_is_independent_of_modulation_state_mode():
+    """NoMod_M-Sum must retain a train-mean summary when modulation is off."""
+    model = make_adapter(
+        pattern_mode="off",
+        state_modulation_scope="none",
+        state_mode="off",
+        state_summary_mode="mean",
+        use_state_summary=True,
+    )
+    moirai, physical, baseline = inputs()
+    mask = torch.ones(2, 100, dtype=torch.bool)
+    profile = torch.zeros(100, 100, 11)
+    profile[..., 0] = 1.0
+    model.set_state_profile(profile)
+    with_profile = model(
+        moirai,
+        physical,
+        mask,
+        trajectory_baseline=baseline,
+    )
+    model.set_state_profile(torch.zeros_like(profile))
+    without_profile = model(
+        moirai,
+        physical,
+        mask,
+        trajectory_baseline=baseline,
+    )
+    assert not torch.allclose(with_profile, without_profile, atol=1e-6)

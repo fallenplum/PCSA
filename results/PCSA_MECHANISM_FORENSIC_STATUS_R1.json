@@ -1,20 +1,19 @@
 {
-  "phase": "F1.2",
-  "status": "COMPLETE",
+  "phase": "F6",
+  "status": "COMPLETE_GATED_NO_GO",
   "commit": "UNCOMMITTED_ISOLATED_REPAIR",
   "source_hashes": {
-    "src/models/moirai_battery_adapter/model.py": "745b3d37fdc7971db75a3ce24351516397425a3efe24e625b40733592c2e8d28",
-    "scripts/run_moirai_battery_adapter_probe.py": "ddf75048152ced636f4350977e93f9c4f6781b96a446d056e383043fe6ee1374",
-    "scripts/run_pcsa_core_mechanism_v1.py": "b822fddff830033ba9c5082740583403d98a48a845e85d64e9ed022580777943",
-    "scripts/audit_pcsa_core_validation_contexts_v1.py": "155a51dfe3e32ada17709ce4a8720f28cc10360e51beff53f33a5cac71ade0b6"
+    "src/models/moirai_battery_adapter/model.py": "72ed5d046655ff33ad71c2b3db5da1048c92938b4fff6372be4e3bbefd463341",
+    "scripts/run_moirai_battery_adapter_probe.py": "a1487a8632772899dc0afb885205eb1021c61dd23a4f3af8b663fdab77eeef04",
+    "scripts/run_pcsa_f4_matched_state_control_r1.py": "441e46fa1b864014eb2c18d77ce2b6955d745b9674858e201d7d933aad5d5796"
   },
   "tests": {
-    "mechanism_tests": "9 passed",
+    "mechanism_tests": "10 passed",
     "py_compile": "passed",
-    "mean_profile_forward": "passed",
+    "mean_summary_off_modulation_regression": "passed",
     "clean_cli_help": "all mechanism args present"
   },
-  "new_fits": 4,
+  "new_fits": 16,
   "key_findings": [
     "REPRODUCIBILITY FAILURE",
     "OLD EXECUTED SOURCE NOT FULLY RECOVERABLE",
@@ -26,7 +25,14 @@
     "F2 added K100 selection metric and source hashes to manifests",
     "F2 added source-train-only mean profile attachment and no-summary slot control",
     "same-source CALCE/MICH policy diagnostic complete; CALCE epoch 24 vs 40, MICH epoch 31 vs 24",
-    "first CALCE all-context run superseded because source hash changed during repair"
+    "first CALCE all-context run superseded because source hash changed during repair",
+    "fixed independent summary-mean path for NoMod_M-Sum; state_mode=off no longer zeroes train-mean summary",
+    "F4 CALCE/MICH 14-cell matrix started serially after repair",
+    "F4 repaired matched matrix complete: 16 cells, CALCE/MICH, seed2024, failures=0",
+    "primary modulation delta mean=-0.0949528296 pp; both folds negative, true state worse than mean control",
+    "summary delta mean=-0.0390361358 pp; both folds negative, true summary worse than mean control",
+    "F5 gate FAIL_OR_INCONCLUSIVE; F6 multi-seed and F8/F9 upstream conditional branches not run",
+    "final reports FINAL_DECISION_R1 and PCSA_MECHANISM_FINAL_R1 written"
   ],
-  "next_gate": "F4 CALCE/MICH matched controls: TrueState, TrainMeanState, NoExplicitODS; no 10-fold expansion before gate"
+  "next_gate": "Final decision complete; do not claim state mechanism or start conditional F5/F6/F8/F9 without a new positive matched-control gate"
 }
