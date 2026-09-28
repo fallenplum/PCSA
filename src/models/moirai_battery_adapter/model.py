@@ -699,6 +699,8 @@ class MoiraiBatteryAdapter(nn.Module):
         state_summary_slot: bool | None = None,
         stage_pooling: str = "pyramid",
         latent_delta_mode: str = "both",
+        first_delta_mode: str = "true",
+        previous_delta_mode: str = "true",
     ) -> None:
         super().__init__()
         if adapter_variant not in {
@@ -729,6 +731,12 @@ class MoiraiBatteryAdapter(nn.Module):
             raise ValueError(f"Unknown stage_pooling: {stage_pooling}")
         if latent_delta_mode not in {"absolute", "first", "previous", "both"}:
             raise ValueError(f"Unknown latent_delta_mode: {latent_delta_mode}")
+        if first_delta_mode not in {"true", "train_mean"}:
+            raise ValueError(f"Unknown first_delta_mode: {first_delta_mode}")
+        if previous_delta_mode not in {"true", "train_mean"}:
+            raise ValueError(
+                f"Unknown previous_delta_mode: {previous_delta_mode}"
+            )
         if state_feature_mask is None:
             state_feature_mask = (True,) * 11
         if len(state_feature_mask) != 11:
@@ -738,6 +746,10 @@ class MoiraiBatteryAdapter(nn.Module):
         self.state_mode = state_mode
         self.stage_pooling = stage_pooling
         self.latent_delta_mode = latent_delta_mode
+        self.first_delta_mode = first_delta_mode
+        self.previous_delta_mode = previous_delta_mode
+        self.first_delta_profile: torch.Tensor | None = None
+        self.previous_delta_profile: torch.Tensor | None = None
         self.state_summary_mode = state_summary_mode or (
             "true" if use_state_summary is not False else "off"
         )
@@ -1089,6 +1101,57 @@ class MoiraiBatteryAdapter(nn.Module):
             raise ValueError("state profile must contain 11 state features")
         self.state_profile = profile.detach().clone()
 
+    def set_latent_delta_profiles(
+        self,
+        first_profile: torch.Tensor | None,
+        previous_profile: torch.Tensor | None,
+    ) -> None:
+        """Attach source-train-only [context, cycle, hidden] delta profiles.
+
+        The profiles are controls for the matched-information R5 audit. They
+        are detached from the graph and therefore provide no gradient path.
+        Both profiles must keep the same [K, T, hidden] shape; the projection
+        input width remains the configured 384 for ``latent_delta_mode=both``.
+        """
+        profiles = [profile for profile in (first_profile, previous_profile) if profile is not None]
+        if not profiles:
+            self.first_delta_profile = None
+            self.previous_delta_profile = None
+            return
+        reference = profiles[0]
+        if reference.ndim != 3 or reference.shape[0] != reference.shape[1]:
+            raise ValueError(
+                "latent delta profiles must have shape [context, cycle, hidden]"
+            )
+        if reference.shape[-1] != self.delta_projection[0].normalized_shape[0] // 3:
+            raise ValueError("latent delta profile width must equal hidden_dim")
+        for profile in profiles[1:]:
+            if profile.shape != reference.shape:
+                raise ValueError("latent delta profiles must have identical shapes")
+        profile_device = next(self.parameters()).device
+        self.first_delta_profile = (
+            first_profile.detach().to(profile_device).clone()
+            if first_profile is not None
+            else None
+        )
+        self.previous_delta_profile = (
+            previous_profile.detach().to(profile_device).clone()
+            if previous_profile is not None
+            else None
+        )
+
+    def _latent_delta_profile_for_prefix(
+        self,
+        cycle_mask: torch.Tensor,
+        profile: torch.Tensor,
+    ) -> torch.Tensor:
+        context = cycle_mask.sum(dim=1).clamp_min(1).long() - 1
+        if profile.shape[1] != cycle_mask.shape[1]:
+            raise ValueError("latent delta profile cycle width does not match input")
+        return profile.to(dtype=torch.float32)[context].masked_fill(
+            ~cycle_mask.unsqueeze(-1), 0.0
+        )
+
     def _profile_for_prefix(self, cycle_mask: torch.Tensor, state: torch.Tensor) -> torch.Tensor:
         if self.state_profile is None:
             raise ValueError("mean state mode requires set_state_profile")
@@ -1192,9 +1255,29 @@ class MoiraiBatteryAdapter(nn.Module):
         )
         delta_parts = [cycle_tokens]
         if self.latent_delta_mode in {"first", "both"}:
-            delta_parts.append(cycle_tokens - first)
+            first_delta = cycle_tokens - first
+            if self.first_delta_mode == "train_mean":
+                if self.first_delta_profile is None:
+                    raise ValueError(
+                        "first_delta_mode=train_mean requires a source-train profile"
+                    )
+                first_delta = self._latent_delta_profile_for_prefix(
+                    cycle_mask,
+                    self.first_delta_profile,
+                ).to(cycle_tokens)
+            delta_parts.append(first_delta)
         if self.latent_delta_mode in {"previous", "both"}:
-            delta_parts.append(cycle_tokens - previous)
+            previous_delta = cycle_tokens - previous
+            if self.previous_delta_mode == "train_mean":
+                if self.previous_delta_profile is None:
+                    raise ValueError(
+                        "previous_delta_mode=train_mean requires a source-train profile"
+                    )
+                previous_delta = self._latent_delta_profile_for_prefix(
+                    cycle_mask,
+                    self.previous_delta_profile,
+                ).to(cycle_tokens)
+            delta_parts.append(previous_delta)
         tokens = self.delta_projection(torch.cat(delta_parts, dim=-1))
         tokens = tokens + self.cycle_position[:, : tokens.shape[1]]
         tokens = tokens.masked_fill(~cycle_mask.unsqueeze(-1), 0.0)

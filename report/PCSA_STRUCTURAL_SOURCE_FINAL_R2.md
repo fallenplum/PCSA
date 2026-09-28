@@ -1,8 +1,8 @@
-# PCSA Structural Source R2 — 36-cell mechanism report
+# PCSA Structural Source R2 — R0–R6 mechanism report
 
 ## Scope and claim boundary
 
-本报告汇总 R0–R4 的可审计结果，重点覆盖已完成的 36-cell `NoExplicitODS-Ref` development screening：
+本报告汇总 R0–R6 的可审计结果，覆盖 36-cell `NoExplicitODS-Ref` structural screening 和 24-cell latent-delta matched-information audit：
 
 - folds：`CALCE`, `MICH`
 - seeds：`42`, `2024`, `3407`
@@ -10,7 +10,7 @@
 - selection：validation `context_100_mape_percent`（K=100）
 - outer test：**sealed**，本阶段未读取 test labels 或 test metrics
 
-R5 latent-delta matched-information audit 尚未执行。因此本报告是 **R4 complete / structural-source screening complete**，不是完整 R2 protocol 的 architecture lock，也不构成论文正式机制结论。
+R5 已完成，但其 primary latent-delta effects 未通过 R6 正方向门槛；R6 Gate A、Gate B 和 R7 architecture lock 均未执行。因此本报告不是 architecture lock，也不构成论文正式机制结论。
 
 ## Gate summary
 
@@ -21,7 +21,9 @@ R5 latent-delta matched-information audit 尚未执行。因此本报告是 **R4
 | R2 strict deterministic mode | `PASS_STRICT` | 3 repeats, range `0 pp`, all fingerprints equal | 当前硬件/源码模式可严格复现 |
 | R3 NoExplicitODS reference | `PASS` | state invariance/no-gradient/unit audit | 结构 reference 干净；不是增益证明 |
 | R4 Stage×Decoder + matched anchor | `COMPLETE` | 36/36 cells, 0 failures | development-only structural evidence |
-| R5 matched latent deltas | `NOT_EXECUTED` | no `results/pcsa_latent_delta_matched_r2/` | latent delta source remains unresolved |
+| R5 matched latent deltas | `COMPLETE` | 24/24 cells; identical 1,411,015 total / 1,274,115 trainable parameters; 384-delta input; outer test sealed | primary cumulative/local effects are negative on the two development folds |
+| R6 screening → expansion gate | `BLOCKED_UNTIL_R5_EFFECT_GATE` | `results/pcsa_latent_delta_expansion_r6/R6_GATE_A_DECISION.json` | no primary comparison has positive macro mean and 2/3 positive seeds on both folds |
+| R7 architecture lock | `NOT_EXECUTED` | R6 gate failed; no candidate-lock file generated | no architecture claim is permitted |
 
 ## R4 aggregate validation results
 
@@ -39,6 +41,21 @@ Numbers below are validation K100 MAPE in percent; lower is better. Means and SD
 The complete per-cell values are in `results/pcsa_stage_decoder_r2/per_cell_k100.csv`; the machine-readable analysis is `results/pcsa_stage_decoder_r2/R4_ANALYSIS.json`.
 
 ## Mechanism comparisons
+
+### Matched latent-delta controls (R5)
+
+R5 固定 `latent_delta_mode=both`，四个变体均使用 384 维 delta projection 输入，参数量和 LayerNorm 宽度一致；`train_mean` profile 只由 source-train batteries 按 prefix context 计算。所有 24 个 CALCE/MICH × 4 variant × 3 seed 单元成功完成，outer test 保持 sealed。
+
+| Primary comparison | Mean effect (pp) | SD (pp) | Positive cells |
+|---|---:|---:|---:|
+| cumulative at local=true (`D01-D11`) | −0.111175 | 0.096533 | 1/6 |
+| cumulative at local=mean (`D00-D10`) | −0.099885 | 0.057261 | 0/6 |
+| local at cumulative=true (`D10-D11`) | −0.050439 | 0.064931 | 1/6 |
+| local at cumulative=mean (`D00-D01`) | −0.039148 | 0.075190 | 2/6 |
+
+正值才表示真实 battery-specific delta 有益。四个 primary comparison 均未达到正均值和每个 fold 至少 2/3 seed 同方向的 R6 Gate A 条件；因此当前两折 development evidence **不支持 latent cumulative/local delta 是独立增益来源**。interaction 的均值为 **+0.011290 pp**（4/6 正值，SD 0.076886 pp），但主效应没有通过门槛，interaction 仍只能标记为 `INCONCLUSIVE`，不能据此建立机制结论。
+
+R6 runner 已写出 `R6_GATE_A_DECISION.json` 和 `R6_STATUS.json`；由于 R5 gate 失败，没有启动 10-fold Gate A，更没有启动 Gate B 或 R7。这个停止是协议规定的失败闭环，不是训练中断。
 
 ### Stage aggregation
 
@@ -79,21 +96,21 @@ R2 strict mode passed three independent repeats with identical fingerprints and 
 5. StagePyramid has a small mixed-sign signal, not a stable cross-fold mechanism.
 6. DualCoordinate versus absolute-only is not parameter-matched; its structural separation cannot be treated as a clean causal decoder gain.
 7. The matched current-SOH anchor control supports battery-specific anchor information, but only on two development folds.
-8. Cumulative latent-delta value is unresolved.
-9. Local latent-delta value is unresolved.
-10. Delta interaction is unresolved.
+8. In the matched R5 audit, cumulative latent-delta replacement effects were negative on average in both controls (`−0.111175`, `−0.099885` pp); battery-specific cumulative delta is not supported as a positive source in this development audit.
+9. In the matched R5 audit, local latent-delta replacement effects were also negative on average (`−0.050439`, `−0.039148` pp); battery-specific local delta is not supported as a positive source in this development audit.
+10. The delta interaction is small relative to its cross-cell spread and lacks a supported primary effect; it remains unresolved/inconclusive.
 11. The old F9 width-varying ranking is not a clean information result and remains `HYPOTHESIS_ONLY`.
 12. The anchor effect is larger than the historical pre-fix repeat range, but the comparison crosses execution modes; no formal effect/noise claim is made.
 13. The strongest current candidate source is current-SOH anchor information; it is `SUPPORTED BUT NOT FINAL`.
 14. There is not enough evidence for a unified new network-centric principle.
-15. The key missing evidence is R5 matched latent-delta controls followed by the prompt’s R6 development expansion gate.
+15. The key remaining evidence is a different, prompt-authorized mechanism hypothesis after the R5 negative gate; the current protocol does not permit silently expanding R6 or locking an architecture.
 
 ## Final classification
 
-- **CONFIRMED:** R2 strict reproducibility gate; R3 NoExplicitODS structural reference; R4 36-cell completion and audit artifacts.
+- **CONFIRMED:** R2 strict reproducibility gate; R3 NoExplicitODS structural reference; R4 36-cell completion; R5 24-cell completion and audit artifacts.
 - **SUPPORTED BUT NOT FINAL:** battery-specific current-SOH anchor information in the matched control.
-- **INCONCLUSIVE:** stable StagePyramid mechanism; parameter-matched DualCoordinate mechanism.
-- **REFUTED:** none of the mechanism hypotheses is formally refuted by this 2-fold screen.
+- **INCONCLUSIVE / UNSUPPORTED IN THIS AUDIT:** stable StagePyramid mechanism; parameter-matched DualCoordinate mechanism; positive cumulative/local latent-delta information; delta interaction.
+- **REFUTED:** none of the mechanism hypotheses is formally refuted as a universal statement; R5 does directionally contradict a positive latent-delta gain on these two development folds.
 - **HYPOTHESIS_ONLY:** historical F8/F9 rankings and any latent-delta interpretation before R5.
 
-No `PCSA_STRUCTURAL_CANDIDATE_LOCK_R2.json` is generated because R5 and R6/R7 prerequisites remain incomplete.
+No `PCSA_STRUCTURAL_CANDIDATE_LOCK_R2.json` is generated because the R6 effect gate failed and R7 prerequisites are not met.

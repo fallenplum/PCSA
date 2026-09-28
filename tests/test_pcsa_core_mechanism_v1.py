@@ -228,3 +228,32 @@ def test_mean_summary_is_independent_of_modulation_state_mode():
         trajectory_baseline=baseline,
     )
     assert not torch.allclose(with_profile, without_profile, atol=1e-6)
+
+
+def test_matched_latent_delta_controls_keep_width_and_parameter_count():
+    models = [
+        make_adapter(first_delta_mode=first, previous_delta_mode=previous)
+        for first, previous in (
+            ("true", "true"),
+            ("true", "train_mean"),
+            ("train_mean", "true"),
+            ("train_mean", "train_mean"),
+        )
+    ]
+    assert all(
+        model.delta_projection[0].normalized_shape == (48,)
+        for model in models
+    )
+    assert len({sum(parameter.numel() for parameter in model.parameters()) for model in models}) == 1
+    profile = torch.zeros(100, 100, 16)
+    profile[..., 0] = 0.25
+    for model in models[1:]:
+        model.set_latent_delta_profiles(profile, profile)
+    moirai, physical, baseline = inputs()
+    mask = torch.ones(2, 100, dtype=torch.bool)
+    outputs = [
+        model(moirai, physical, mask, trajectory_baseline=baseline)
+        for model in models
+    ]
+    assert all(output.shape == (2, 32) for output in outputs)
+    assert not torch.allclose(outputs[0], outputs[-1], atol=1e-7)

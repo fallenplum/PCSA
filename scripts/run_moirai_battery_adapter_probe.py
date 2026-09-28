@@ -216,6 +216,18 @@ def parse_args() -> argparse.Namespace:
         default="both",
         help="Latent token construction audited by the F9 exploratory branch.",
     )
+    parser.add_argument(
+        "--first-delta-mode",
+        choices=("true", "train_mean"),
+        default="true",
+        help="Cumulative latent delta source for the matched R5 audit.",
+    )
+    parser.add_argument(
+        "--previous-delta-mode",
+        choices=("true", "train_mean"),
+        default="true",
+        help="Local latent delta source for the matched R5 audit.",
+    )
     parser.add_argument("--eol-loss-weight", type=float, default=0.0)
     parser.add_argument(
         "--token-normalization",
@@ -379,6 +391,51 @@ def source_train_state_profile(
                 / weights.sum(dim=0).clamp_min(1.0)
             )
     return torch.stack(profiles, dim=0)
+
+
+def source_train_latent_delta_profiles(
+    model: MoiraiBatteryAdapter,
+    moirai_features: np.ndarray,
+    cycle_mask: np.ndarray,
+    train_indices: np.ndarray,
+    device: torch.device,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Build [K, t, hidden] mean delta controls from source-train batteries.
+
+    The latent token is the frozen-backbone projection used by the structural
+    NoExplicitODS reference. Profiles are recomputed from source-train-only
+    batteries whenever the trainable projection changes (once per epoch).
+    """
+    was_training = model.training
+    model.eval()
+    with torch.no_grad():
+        tokens = model.moirai_projection(
+            torch.from_numpy(moirai_features[train_indices]).to(device).float()
+        )
+        masks = torch.from_numpy(cycle_mask[train_indices]).to(device).bool()
+        tokens = tokens.masked_fill(~masks.unsqueeze(-1), 0.0)
+        first = tokens[:, :1].expand_as(tokens)
+        previous = torch.cat([tokens[:, :1], tokens[:, :-1]], dim=1)
+        first_delta = tokens - first
+        previous_delta = tokens - previous
+        profiles_first = []
+        profiles_previous = []
+        positions = torch.arange(tokens.shape[1], device=device).view(1, -1)
+        for context in range(1, tokens.shape[1] + 1):
+            visible = masks & (positions < context)
+            weights = visible.unsqueeze(-1).to(tokens)
+            profiles_first.append(
+                first_delta.mul(weights).sum(dim=0)
+                / weights.sum(dim=0).clamp_min(1.0)
+            )
+            profiles_previous.append(
+                previous_delta.mul(weights).sum(dim=0)
+                / weights.sum(dim=0).clamp_min(1.0)
+            )
+        first_profile = torch.stack(profiles_first, dim=0).detach().cpu()
+        previous_profile = torch.stack(profiles_previous, dim=0).detach().cpu()
+    model.train(was_training)
+    return first_profile, previous_profile
 
 
 def set_seed(seed: int) -> None:
@@ -863,7 +920,40 @@ def main() -> int:
         state_summary_slot=(False if args.no_state_summary_slot else None),
         stage_pooling=args.stage_pooling,
         latent_delta_mode=args.latent_delta_mode,
+        first_delta_mode=args.first_delta_mode,
+        previous_delta_mode=args.previous_delta_mode,
     ).to(device)
+    latent_delta_profile_updates = 0
+    latent_delta_profile_hashes: dict[str, str | None] = {
+        "first": None,
+        "previous": None,
+    }
+
+    def refresh_latent_delta_profiles() -> None:
+        nonlocal latent_delta_profile_updates
+        if args.latent_delta_mode not in {"first", "previous", "both"}:
+            return
+        if (
+            args.first_delta_mode != "train_mean"
+            and args.previous_delta_mode != "train_mean"
+        ):
+            return
+        first_profile, previous_profile = source_train_latent_delta_profiles(
+            model,
+            moirai_features,
+            cycle_mask,
+            train_indices,
+            device,
+        )
+        model.set_latent_delta_profiles(
+            first_profile if args.first_delta_mode == "train_mean" else None,
+            previous_profile if args.previous_delta_mode == "train_mean" else None,
+        )
+        latent_delta_profile_updates += 1
+        if args.first_delta_mode == "train_mean":
+            latent_delta_profile_hashes["first"] = tensor_sha256(first_profile)
+        if args.previous_delta_mode == "train_mean":
+            latent_delta_profile_hashes["previous"] = tensor_sha256(previous_profile)
     if args.state_mode == "mean" or args.state_summary_mode == "mean":
         model.set_state_profile(
             source_train_state_profile(
@@ -1089,7 +1179,21 @@ def main() -> int:
         "state_summary_mode": model.state_summary_mode,
         "stage_pooling": model.stage_pooling,
         "latent_delta_mode": model.latent_delta_mode,
+        "first_delta_mode": model.first_delta_mode,
+        "previous_delta_mode": model.previous_delta_mode,
         "delta_projection_input_width": model.delta_projection[0].normalized_shape[0],
+        "latent_delta_profile_source": (
+            "source_train_only_per_context"
+            if args.first_delta_mode == "train_mean"
+            or args.previous_delta_mode == "train_mean"
+            else None
+        ),
+        "latent_delta_profile_train_count": (
+            int(len(train_indices))
+            if args.first_delta_mode == "train_mean"
+            or args.previous_delta_mode == "train_mean"
+            else None
+        ),
         "conditioned_state_dim": model._conditioned_state_dim,
         "state_profile_source": (
             "source_train_only" if model.state_profile is not None else None
@@ -1138,6 +1242,13 @@ def main() -> int:
             check=False,
         ).stdout.strip(),
     }
+    (output_root / "run_manifest.json").write_text(
+        json.dumps(manifest, indent=2),
+        encoding="utf-8",
+    )
+    refresh_latent_delta_profiles()
+    manifest["latent_delta_profile_updates"] = latent_delta_profile_updates
+    manifest["latent_delta_profile_hashes"] = dict(latent_delta_profile_hashes)
     (output_root / "run_manifest.json").write_text(
         json.dumps(manifest, indent=2),
         encoding="utf-8",
@@ -1386,6 +1497,13 @@ def main() -> int:
             )
             fingerprint["first_epoch_sampler_order_count"] = int(len(sampler_array))
             write_fingerprint()
+        refresh_latent_delta_profiles()
+        manifest["latent_delta_profile_updates"] = latent_delta_profile_updates
+        manifest["latent_delta_profile_hashes"] = dict(latent_delta_profile_hashes)
+        (output_root / "run_manifest.json").write_text(
+            json.dumps(manifest, indent=2),
+            encoding="utf-8",
+        )
         if args.family_loss_mode == "group_dro":
             with torch.no_grad():
                 seen_families = epoch_family_count > 0
@@ -1444,6 +1562,13 @@ def main() -> int:
             map_location=device,
             weights_only=True,
         )
+    )
+    refresh_latent_delta_profiles()
+    manifest["latent_delta_profile_updates"] = latent_delta_profile_updates
+    manifest["latent_delta_profile_hashes"] = dict(latent_delta_profile_hashes)
+    (output_root / "run_manifest.json").write_text(
+        json.dumps(manifest, indent=2),
+        encoding="utf-8",
     )
     test_metrics = (
         None
@@ -1514,6 +1639,14 @@ def main() -> int:
             and test_metrics["mape_percent"] < 2.395482547581196
         ),
         "selection_metric": args.selection_metric,
+        "latent_delta_mode": args.latent_delta_mode,
+        "first_delta_mode": args.first_delta_mode,
+        "previous_delta_mode": args.previous_delta_mode,
+        "delta_projection_input_width": int(
+            model.delta_projection[0].normalized_shape[0]
+        ),
+        "latent_delta_profile_updates": latent_delta_profile_updates,
+        "latent_delta_profile_hashes": dict(latent_delta_profile_hashes),
         "test_status": "sealed_not_evaluated" if args.skip_test else "evaluated",
         "seconds": seconds,
     }
