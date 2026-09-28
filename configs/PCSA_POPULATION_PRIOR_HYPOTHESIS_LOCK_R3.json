@@ -1,0 +1,48 @@
+{
+  "protocol": "PCSA_POPULATION_PRIOR_INDIVIDUAL_ANCHOR_R3",
+  "phase": "P0_HYPOTHESIS_LOCK",
+  "reference": "NoExplicitODS-Ref",
+  "status": "LOCKED",
+  "outer_test": "sealed",
+  "hypotheses": {
+    "H1_population_prior_specificity": "aligned_source_train_mean_better_than_zero_global_and_time_permuted_controls",
+    "H2_temporal_structure": "aligned_mean_better_than_time_permuted_mean",
+    "H3_context_specificity": "aligned_mean_better_than_global_mean",
+    "H4_dynamic_vs_frozen": "dynamic_aligned_mean_better_than_epoch0_frozen_aligned_mean",
+    "H5_prior_anchor_complementarity": "aligned_prior_plus_true_anchor_better_than_zero_prior_or_train_mean_anchor_controls"
+  },
+  "claim_boundary": "population_prior_is_a_candidate_mechanism_until_all_gates_pass",
+  "fixed_reference": {
+    "pattern_mode": "off",
+    "state_modulation_scope": "none",
+    "state_mode": "off",
+    "state_summary_mode": "off",
+    "state_summary_slot": false,
+    "trajectory_decoder": "dual_coordinate",
+    "trajectory_baseline": "last_soh",
+    "stage_pooling": "pyramid",
+    "latent_delta_mode": "both",
+    "selection_metric": "context_100_mape_percent",
+    "deterministic_strict": true,
+    "amp": "on"
+  },
+  "controls": [
+    "aligned_dynamic_mean",
+    "zero",
+    "global_mean",
+    "time_permuted_mean",
+    "aligned_frozen_mean"
+  ],
+  "population_profile_source": "source_train_only",
+  "permutation_seed": 20260928,
+  "required_projection_input_width": 384,
+  "forbidden": [
+    "backbone_change",
+    "loss_change",
+    "learning_rate_change",
+    "hidden_width_change",
+    "stage_pyramid_retuning",
+    "outer_test_access"
+  ]
+}
+

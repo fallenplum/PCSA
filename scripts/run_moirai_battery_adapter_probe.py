@@ -218,13 +218,27 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--first-delta-mode",
-        choices=("true", "train_mean"),
+        choices=(
+            "true",
+            "train_mean",
+            "zero",
+            "global_mean",
+            "time_permuted_mean",
+            "aligned_frozen_mean",
+        ),
         default="true",
         help="Cumulative latent delta source for the matched R5 audit.",
     )
     parser.add_argument(
         "--previous-delta-mode",
-        choices=("true", "train_mean"),
+        choices=(
+            "true",
+            "train_mean",
+            "zero",
+            "global_mean",
+            "time_permuted_mean",
+            "aligned_frozen_mean",
+        ),
         default="true",
         help="Local latent delta source for the matched R5 audit.",
     )
@@ -436,6 +450,39 @@ def source_train_latent_delta_profiles(
         previous_profile = torch.stack(profiles_previous, dim=0).detach().cpu()
     model.train(was_training)
     return first_profile, previous_profile
+
+
+def population_profile_control(
+    profile: torch.Tensor,
+    mode: str,
+    *,
+    permutation_seed: int = 20260928,
+) -> torch.Tensor:
+    """Apply an R3 population-profile control without changing tensor width.
+
+    ``profile`` is the source-train-only aligned [K, T, H] control.  Every
+    control keeps the exact [K, T, H] shape used by the 384-wide projection.
+    The permutation is deterministic and shared by cumulative/local profiles.
+    """
+    if mode in {"train_mean", "aligned_frozen_mean"}:
+        return profile
+    if mode == "zero":
+        return torch.zeros_like(profile)
+    if mode == "global_mean":
+        positions = torch.arange(profile.shape[1], device=profile.device)
+        contexts = torch.arange(profile.shape[0], device=profile.device)
+        visible = positions.unsqueeze(0) <= contexts.unsqueeze(1)
+        values = profile[visible]
+        mean = values.mean(dim=0)
+        return mean.view(1, 1, -1).expand_as(profile).clone()
+    if mode == "time_permuted_mean":
+        result = profile.detach().clone().cpu()
+        generator = np.random.default_rng(permutation_seed)
+        for context in range(result.shape[0]):
+            permutation = generator.permutation(context + 1)
+            result[context, : context + 1] = result[context, permutation]
+        return result.to(profile.device)
+    raise ValueError(f"Unknown population profile mode: {mode}")
 
 
 def set_seed(seed: int) -> None:
@@ -929,13 +976,27 @@ def main() -> int:
         "previous": None,
     }
 
+    population_modes = {
+        "train_mean",
+        "zero",
+        "global_mean",
+        "time_permuted_mean",
+        "aligned_frozen_mean",
+    }
+
     def refresh_latent_delta_profiles() -> None:
         nonlocal latent_delta_profile_updates
         if args.latent_delta_mode not in {"first", "previous", "both"}:
             return
         if (
-            args.first_delta_mode != "train_mean"
-            and args.previous_delta_mode != "train_mean"
+            args.first_delta_mode not in population_modes
+            and args.previous_delta_mode not in population_modes
+        ):
+            return
+        if (
+            latent_delta_profile_updates > 0
+            and args.first_delta_mode == "aligned_frozen_mean"
+            and args.previous_delta_mode == "aligned_frozen_mean"
         ):
             return
         first_profile, previous_profile = source_train_latent_delta_profiles(
@@ -945,14 +1006,13 @@ def main() -> int:
             train_indices,
             device,
         )
-        model.set_latent_delta_profiles(
-            first_profile if args.first_delta_mode == "train_mean" else None,
-            previous_profile if args.previous_delta_mode == "train_mean" else None,
-        )
+        first_profile = population_profile_control(first_profile, args.first_delta_mode)
+        previous_profile = population_profile_control(previous_profile, args.previous_delta_mode)
+        model.set_latent_delta_profiles(first_profile, previous_profile)
         latent_delta_profile_updates += 1
-        if args.first_delta_mode == "train_mean":
+        if args.first_delta_mode in population_modes:
             latent_delta_profile_hashes["first"] = tensor_sha256(first_profile)
-        if args.previous_delta_mode == "train_mean":
+        if args.previous_delta_mode in population_modes:
             latent_delta_profile_hashes["previous"] = tensor_sha256(previous_profile)
     if args.state_mode == "mean" or args.state_summary_mode == "mean":
         model.set_state_profile(
@@ -1184,14 +1244,29 @@ def main() -> int:
         "delta_projection_input_width": model.delta_projection[0].normalized_shape[0],
         "latent_delta_profile_source": (
             "source_train_only_per_context"
-            if args.first_delta_mode == "train_mean"
-            or args.previous_delta_mode == "train_mean"
+            if args.first_delta_mode != "true"
+            or args.previous_delta_mode != "true"
             else None
         ),
         "latent_delta_profile_train_count": (
             int(len(train_indices))
-            if args.first_delta_mode == "train_mean"
-            or args.previous_delta_mode == "train_mean"
+            if args.first_delta_mode != "true"
+            or args.previous_delta_mode != "true"
+            else None
+        ),
+        "latent_delta_profile_refresh_policy": (
+            "frozen_epoch0"
+            if args.first_delta_mode == "aligned_frozen_mean"
+            and args.previous_delta_mode == "aligned_frozen_mean"
+            else "dynamic_each_epoch"
+            if args.first_delta_mode != "true"
+            or args.previous_delta_mode != "true"
+            else None
+        ),
+        "latent_delta_profile_permutation_seed": (
+            20260928
+            if args.first_delta_mode == "time_permuted_mean"
+            or args.previous_delta_mode == "time_permuted_mean"
             else None
         ),
         "conditioned_state_dim": model._conditioned_state_dim,
@@ -1684,3 +1759,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
