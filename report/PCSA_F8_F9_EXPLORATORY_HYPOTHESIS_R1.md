@@ -37,3 +37,4 @@ F8 effects are MAPE reductions in percentage points (positive means the named op
 - 风险：只有一个 seed、两个 development folds，且上游 state 机制 gate 未通过；验证集差异可能来自初始化或训练噪声。不能外推到全 Li LODO、多 seed 或测试集。
 - 复现风险：F8 `S+D` 与 F9 三路 delta 的配置除输出目录外相同，CALCE 验证 K100 相差 0.234298 pp，MICH 相差 0.035612 pp；具体来源尚未定位。单 seed 变体排序不稳定。
 - 正式结论保持：F8/F9 未满足 prompt-gated 机制证据条件；本报告只提供假设线索。
+
