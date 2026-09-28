@@ -1,0 +1,19 @@
+{
+  "protocol": "PCSA_POPULATION_PRIOR_INDIVIDUAL_ANCHOR_R3",
+  "phase": "P1_POPULATION_PRIOR_SPECIFICITY",
+  "folds": ["CALCE", "MICH"],
+  "seeds": [42, 2024, 3407],
+  "variants": {
+    "ADM": {"first_delta_mode": "train_mean", "previous_delta_mode": "train_mean", "refresh_policy": "dynamic_each_epoch"},
+    "ZERO": {"first_delta_mode": "zero", "previous_delta_mode": "zero", "refresh_policy": "static_zero"},
+    "GLOBAL": {"first_delta_mode": "global_mean", "previous_delta_mode": "global_mean", "refresh_policy": "dynamic_each_epoch"},
+    "PERM": {"first_delta_mode": "time_permuted_mean", "previous_delta_mode": "time_permuted_mean", "refresh_policy": "dynamic_each_epoch", "permutation_seed": 20260928},
+    "FROZEN": {"first_delta_mode": "aligned_frozen_mean", "previous_delta_mode": "aligned_frozen_mean", "refresh_policy": "frozen_epoch0"}
+  },
+  "cells": 30,
+  "outer_test": "sealed",
+  "selection_metric": "context_100_mape_percent",
+  "effect_definition": "control_mape_minus_adm_mape",
+  "required_projection_input_width": 384,
+  "parameter_matching": true
+}

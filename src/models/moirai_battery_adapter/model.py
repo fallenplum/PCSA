@@ -731,9 +731,23 @@ class MoiraiBatteryAdapter(nn.Module):
             raise ValueError(f"Unknown stage_pooling: {stage_pooling}")
         if latent_delta_mode not in {"absolute", "first", "previous", "both"}:
             raise ValueError(f"Unknown latent_delta_mode: {latent_delta_mode}")
-        if first_delta_mode not in {"true", "train_mean"}:
+        if first_delta_mode not in {
+            "true",
+            "train_mean",
+            "zero",
+            "global_mean",
+            "time_permuted_mean",
+            "aligned_frozen_mean",
+        }:
             raise ValueError(f"Unknown first_delta_mode: {first_delta_mode}")
-        if previous_delta_mode not in {"true", "train_mean"}:
+        if previous_delta_mode not in {
+            "true",
+            "train_mean",
+            "zero",
+            "global_mean",
+            "time_permuted_mean",
+            "aligned_frozen_mean",
+        }:
             raise ValueError(
                 f"Unknown previous_delta_mode: {previous_delta_mode}"
             )
@@ -1256,10 +1270,10 @@ class MoiraiBatteryAdapter(nn.Module):
         delta_parts = [cycle_tokens]
         if self.latent_delta_mode in {"first", "both"}:
             first_delta = cycle_tokens - first
-            if self.first_delta_mode == "train_mean":
+            if self.first_delta_mode != "true":
                 if self.first_delta_profile is None:
                     raise ValueError(
-                        "first_delta_mode=train_mean requires a source-train profile"
+                        "non-true first_delta_mode requires a source-train profile"
                     )
                 first_delta = self._latent_delta_profile_for_prefix(
                     cycle_mask,
@@ -1268,7 +1282,7 @@ class MoiraiBatteryAdapter(nn.Module):
             delta_parts.append(first_delta)
         if self.latent_delta_mode in {"previous", "both"}:
             previous_delta = cycle_tokens - previous
-            if self.previous_delta_mode == "train_mean":
+            if self.previous_delta_mode != "true":
                 if self.previous_delta_profile is None:
                     raise ValueError(
                         "previous_delta_mode=train_mean requires a source-train profile"
