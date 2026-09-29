@@ -365,106 +365,33 @@ def is_oom_log(path: Path) -> bool:
     return any(token in text for token in ("out of memory", "cublas_status_alloc_failed", "cuda error", "winerror 1455", "pagefile"))
 
 
+
 def aggregate(caches: dict[str, dict[str, Any]]) -> dict[str, Any]:
     payloads: list[tuple[str, int, dict[str, Any]]] = []
     for fold in FOLDS:
         for seed in SEEDS:
             target = target_path(fold, seed)
             payload = json.loads((target / "outer_test_metrics.json").read_text(encoding="utf-8"))
+            if payload.get("feature_sha256") != caches[fold]["feature_sha256"]:
+                raise RuntimeError(f"Feature hash mismatch for {fold}/seed{seed}")
+            if "battery_metrics" not in payload:
+                raise RuntimeError(
+                    f"Cell {fold}/seed{seed} lacks per-battery metrics; refusing point-weighted fallback"
+                )
             payloads.append((fold, seed, payload))
-    if all("battery_metrics" in payload for _, _, payload in payloads):
-        result = aggregate_corrected_metric(payloads, OUT_ROOT)
-        write_corrected_report(result, OUT_ROOT)
-        result["protocol_sha256"] = sha256(PROTOCOL)
-        return result
-
-    rows: list[dict[str, Any]] = []
-    for fold in FOLDS:
-        for seed in SEEDS:
-            target = target_path(fold, seed)
-            payload = json.loads((target / "outer_test_metrics.json").read_text(encoding="utf-8"))
-            metrics = payload["test_metrics"]
-            rows.append({
-                "fold": fold,
-                "seed": seed,
-                "feature_cache_seed": 42,
-                "feature_sha256": caches[fold]["feature_sha256"],
-                "test_batteries": payload["test_batteries"],
-                "test_prefix_samples": payload["test_prefix_samples"],
-                "test_mape_percent": metrics.get("mape_percent"),
-                "test_context_100_mape_percent": metrics.get("context_100_mape_percent"),
-                "test_mae": metrics.get("mae"),
-                "test_rmse": metrics.get("rmse"),
-            })
-    by_context = np.array([row["test_context_100_mape_percent"] for row in rows], dtype=float)
-    by_mape = np.array([row["test_mape_percent"] for row in rows], dtype=float)
-    fold_summary = []
-    for fold in FOLDS:
-        values = np.array([row["test_context_100_mape_percent"] for row in rows if row["fold"] == fold], dtype=float)
-        fold_summary.append({"fold": fold, "n_seeds": int(values.size), "seed_macro_context_100_mape_percent": float(values.mean()), "seed_std_context_100_mape_percent": float(values.std(ddof=0))})
-    seed_summary = []
-    for seed in SEEDS:
-        values = np.array([row["test_context_100_mape_percent"] for row in rows if row["seed"] == seed], dtype=float)
-        seed_summary.append({"seed": seed, "n_folds": int(values.size), "fold_macro_context_100_mape_percent": float(values.mean()), "fold_std_context_100_mape_percent": float(values.std(ddof=0))})
-    result = {
-        "protocol": PROTOCOL_NAME,
-        "status": "COMPLETE",
-        "outer_test": "evaluated_once_after_validation_lock",
-        "fit_count": len(rows),
-        "fold_count": len(FOLDS),
-        "seed_count": len(SEEDS),
-        "feature_source": "original_frozen_moirai_no_lora",
-        "feature_cache_seed": 42,
-        "metrics": {
-            "cell_macro_context_100_mape_percent": float(by_context.mean()),
-            "cell_std_context_100_mape_percent": float(by_context.std(ddof=0)),
-            "cell_macro_mape_percent": float(by_mape.mean()),
-            "cell_std_mape_percent": float(by_mape.std(ddof=0)),
-        },
-        "fold_summary": fold_summary,
-        "seed_summary": seed_summary,
-        "rows": rows,
-        "protocol_sha256": sha256(PROTOCOL),
-        "completed_at": now(),
+    result = aggregate_corrected_metric(payloads, OUT_ROOT)
+    write_corrected_report(result, OUT_ROOT)
+    summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
+    summary["protocol_sha256"] = sha256(PROTOCOL)
+    summary["source_hashes"] = {
+        "evaluator.py": sha256(EVALUATOR),
+        "metric_recompute_script": sha256(
+            ROOT / "scripts" / "recompute_minimal_rel_true_no_lora_metric.py"
+        ),
     }
-    write_json(SUMMARY, result)
-    with PER_CELL.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-    report = [
-        f"# {PROTOCOL_NAME}",
-        "",
-        "- status: **COMPLETE**",
-        "- outer test: evaluated once after a validation lock for each cell",
-        "- folds: 10 Li-ion verified datasets",
-        "- downstream seeds: 42, 2024, 3407",
-        "- feature source: original frozen Moirai, Battery-adapter/LoRA OFF",
-        f"- feature cache root: `{FEATURE_ROOT}`",
-        "",
-        "## Macro outer-test results",
-        "",
-        "| Metric | Value |",
-        "|---|---:|",
-        f"| Cell macro K=100 MAPE (%) | {result['metrics']['cell_macro_context_100_mape_percent']:.6f} |",
-        f"| Cell std K=100 MAPE (pp) | {result['metrics']['cell_std_context_100_mape_percent']:.6f} |",
-        f"| Cell macro all-future MAPE (%) | {result['metrics']['cell_macro_mape_percent']:.6f} |",
-        f"| Completed cells | {len(rows)}/30 |",
-        "",
-        "## Fold macro K=100 MAPE",
-        "",
-        "| Fold | Seed macro MAPE (%) | Seed std (pp) |",
-        "|---|---:|---:|",
-    ]
-    report.extend(f"| {item['fold']} | {item['seed_macro_context_100_mape_percent']:.6f} | {item['seed_std_context_100_mape_percent']:.6f} |" for item in fold_summary)
-    report.extend([
-        "",
-        "The three downstream seeds quantify uncertainty in the minimal head training while the No-LoRA Moirai representation remains fixed at feature-cache seed 42.",
-        "The outer-test labels were not used for checkpoint selection; each cell has a `VALIDATION_LOCK.json` written before `outer_test_metrics.json`.",
-    ])
-    REPORT.write_text("\n".join(report) + "\n", encoding="utf-8")
+    write_json(SUMMARY, summary)
+    result["protocol_sha256"] = summary["protocol_sha256"]
     return result
-
 
 def run_matrix(workers: int) -> int:
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
