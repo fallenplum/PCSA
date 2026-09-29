@@ -99,6 +99,13 @@ def tasks(variants: dict[str, tuple[str, str, str, str]]) -> list[tuple[str, str
 
 
 def persistence_metrics(fold: str) -> dict[str, float]:
+    """Compute SOH_K persistence on future targets only.
+
+    ``context`` is one-based (context=100 means SOH_100 is visible), while
+    the stored arrays are zero-based.  The first future target is therefore
+    ``target[context]``; using ``context - 1`` would score the observed
+    anchor itself and make persistence look artificially better.
+    """
     data = np.load(feature_path(fold), allow_pickle=False)
     split = data["split"]
     val_indices = np.flatnonzero(split == "val")
@@ -112,11 +119,12 @@ def persistence_metrics(fold: str) -> dict[str, float]:
             continue
         eol = int(valid[-1]) + 1
         for context in range(1, 101):
-            start = context - 1
-            if start >= eol:
+            anchor_index = context - 1
+            future_start = context
+            if future_start >= eol:
                 continue
-            prediction = soh[battery, min(start, soh.shape[1] - 1)]
-            truth = target[battery, start:eol]
+            prediction = soh[battery, anchor_index]
+            truth = target[battery, future_start:eol]
             diff = np.abs((prediction - truth) * 0.2)
             denom = np.maximum(truth * 0.2 + 0.8, 0.01)
             value_sum = float((diff / denom).sum() * 100.0)
@@ -156,7 +164,12 @@ def command_for(fold: str, variant: str, target: Path, variants: dict[str, tuple
 def complete_cell(target: Path, fold: str, variant: str, variants: dict[str, tuple[str, str, str, str]]) -> bool:
     if variant == "PERSIST-TRUE":
         try:
-            return json.loads((target / "summary.json").read_text(encoding="utf-8")).get("test_status") == "sealed_not_evaluated"
+            summary = json.loads((target / "summary.json").read_text(encoding="utf-8"))
+            return (
+                summary.get("test_status") == "sealed_not_evaluated"
+                and summary.get("persistence_target_indexing")
+                == "target[context:eol], context is one-based"
+            )
         except (OSError, ValueError, json.JSONDecodeError):
             return False
     try:
@@ -171,8 +184,8 @@ def complete_cell(target: Path, fold: str, variant: str, variants: dict[str, tup
 def write_persistence_cell(fold: str, target: Path) -> None:
     target.mkdir(parents=True, exist_ok=True)
     metrics = persistence_metrics(fold)
-    manifest = {"status": "complete", "protocol": "PCSA_MINIMALITY_ATTRIBUTION_R4_M4", "fold": fold, "variant": "PERSIST-TRUE", "seed": SEED, "outer_test": "sealed", "feature_path": str(feature_path(fold)), "feature_sha256": sha256(feature_path(fold)), "val_only": True, "model_parameters": 0, "trainable_model_parameters": 0, "trajectory_baseline": "last_soh", "anchor_source": "current_visible_soh"}
-    summary = {"model": "persistence_current_soh", "protocol": "PCSA_MINIMALITY_ATTRIBUTION_R4_M4", "seed": SEED, "best_epoch": 0, "val_mape_percent": metrics["val_mape_percent"], "val_k100_mape_percent": metrics["val_k100_mape_percent"], "test_status": "sealed_not_evaluated", "outer_test": "sealed", "trajectory_baseline": "last_soh", "anchor_source": "current_visible_soh", "model_parameters": 0, "trainable_model_parameters": 0}
+    manifest = {"status": "complete", "protocol": "PCSA_MINIMALITY_ATTRIBUTION_R4_M4", "fold": fold, "variant": "PERSIST-TRUE", "seed": SEED, "outer_test": "sealed", "feature_path": str(feature_path(fold)), "feature_sha256": sha256(feature_path(fold)), "val_only": True, "model_parameters": 0, "trainable_model_parameters": 0, "trajectory_baseline": "last_soh", "anchor_source": "current_visible_soh", "persistence_target_indexing": "target[context:eol], context is one-based"}
+    summary = {"model": "persistence_current_soh", "protocol": "PCSA_MINIMALITY_ATTRIBUTION_R4_M4", "seed": SEED, "best_epoch": 0, "val_mape_percent": metrics["val_mape_percent"], "val_k100_mape_percent": metrics["val_k100_mape_percent"], "test_status": "sealed_not_evaluated", "outer_test": "sealed", "trajectory_baseline": "last_soh", "anchor_source": "current_visible_soh", "model_parameters": 0, "trainable_model_parameters": 0, "persistence_target_indexing": "target[context:eol], context is one-based"}
     (target / "run_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     (target / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     (target / "runner_status.json").write_text(json.dumps({"status": "complete", "returncode": 0, "oom_detected": False}, indent=2), encoding="utf-8")
@@ -272,13 +285,109 @@ def write_analysis(variants: dict[str, tuple[str, str, str, str]], decision: dic
     remaining = effects("FM-DUAL-TRUE", "NoExplicitODS-DUAL-TRUE")
     persistence = effects("PERSIST-TRUE", "FM-REL-TRUE")
     macro = lambda values: sum(x["effect_pp"] for x in values) / max(1, len(values))
-    analysis = {"protocol": "PCSA_MINIMALITY_ATTRIBUTION_R4_M4", "status": "COMPLETE" if len(rows) == len(FOLDS) * (len(variants) + 1) else "INCOMPLETE", "outer_test": "sealed", "decision": decision, "rows": rows, "effects": {"anchor_simple": anchor, "dual": dual, "remaining": remaining, "persistence_gap": persistence}, "gates": {"anchor_main": {"positive_folds": sum(x["effect_pp"] > 0 for x in anchor), "n": len(anchor), "macro_pp": macro(anchor), "pass": sum(x["effect_pp"] > 0 for x in anchor) >= 7 and macro(anchor) > 0.10}, "residual_package": {"positive_folds": sum(x["effect_pp"] > 0 for x in remaining), "n": len(remaining), "macro_pp": macro(remaining), "pass": sum(x["effect_pp"] > 0 for x in remaining) >= 7 and macro(remaining) > 0.10}}, "source_hashes": source_hashes()}
+    by = {(row["fold"], row["variant"]): row for row in rows}
+
+    def absolute_summary(variant: str) -> dict[str, Any]:
+        values = [by[(fold, variant)] for fold in FOLDS if (fold, variant) in by]
+        parameter_pairs = sorted({
+            (row.get("model_parameters"), row.get("trainable_model_parameters"))
+            for row in values
+        })
+        return {
+            "variant": variant,
+            "n_folds": len(values),
+            "macro_absolute_mape_pp": sum(row["val_k100_mape_percent"] for row in values) / max(1, len(values)),
+            "parameter_pairs_total_trainable": [
+                {"model_parameters": total, "trainable_model_parameters": trainable}
+                for total, trainable in parameter_pairs
+            ],
+            "per_fold": [
+                {
+                    "fold": row["fold"],
+                    "absolute_mape_pp": row["val_k100_mape_percent"],
+                    "model_parameters": row.get("model_parameters"),
+                    "trainable_model_parameters": row.get("trainable_model_parameters"),
+                }
+                for row in values
+            ],
+        }
+
+    def minimal_comparison(reference: str) -> dict[str, Any]:
+        per_fold = []
+        for fold in FOLDS:
+            minimal = by.get((fold, "MINIMAL-REL-TRUE"))
+            reference_row = by.get((fold, reference))
+            if minimal is None or reference_row is None:
+                continue
+            per_fold.append({
+                "fold": fold,
+                "minimal_absolute_mape_pp": minimal["val_k100_mape_percent"],
+                "reference_absolute_mape_pp": reference_row["val_k100_mape_percent"],
+                "gain_pp": reference_row["val_k100_mape_percent"] - minimal["val_k100_mape_percent"],
+                "minimal_model_parameters": minimal.get("model_parameters"),
+                "minimal_trainable_model_parameters": minimal.get("trainable_model_parameters"),
+                "reference_model_parameters": reference_row.get("model_parameters"),
+                "reference_trainable_model_parameters": reference_row.get("trainable_model_parameters"),
+            })
+        return {
+            "minimal_variant": "MINIMAL-REL-TRUE",
+            "reference_variant": reference,
+            "gain_definition": "reference_absolute_mape_minus_minimal_absolute_mape; positive means MINIMAL wins",
+            "n_folds": len(per_fold),
+            "macro_minimal_absolute_mape_pp": sum(row["minimal_absolute_mape_pp"] for row in per_fold) / max(1, len(per_fold)),
+            "macro_reference_absolute_mape_pp": sum(row["reference_absolute_mape_pp"] for row in per_fold) / max(1, len(per_fold)),
+            "macro_gain_pp": sum(row["gain_pp"] for row in per_fold) / max(1, len(per_fold)),
+            "minimal_wins": sum(row["gain_pp"] > 0 for row in per_fold),
+            "per_fold": per_fold,
+        }
+
+    minimal_comparisons = {
+        "MINIMAL-REL-TRUE_vs_FM-REL-TRUE": minimal_comparison("FM-REL-TRUE"),
+        "MINIMAL-REL-TRUE_vs_FM-DUAL-TRUE": minimal_comparison("FM-DUAL-TRUE"),
+        "MINIMAL-REL-TRUE_vs_NoExplicitODS-DUAL-TRUE": minimal_comparison("NoExplicitODS-DUAL-TRUE"),
+    }
+    absolute_mape = {
+        variant: absolute_summary(variant)
+        for variant in (*variants.keys(), "PERSIST-TRUE")
+    }
+    analysis = {
+        "protocol": "PCSA_MINIMALITY_ATTRIBUTION_R4_M4",
+        "status": "COMPLETE" if len(rows) == len(FOLDS) * (len(variants) + 1) else "INCOMPLETE",
+        "outer_test": "sealed",
+        "persistence_target_indexing": "target[context:eol], context is one-based",
+        "decision": decision,
+        "rows": rows,
+        "effects": {"anchor_simple": anchor, "dual": dual, "remaining": remaining, "persistence_gap": persistence},
+        "absolute_mape": absolute_mape,
+        "minimal_comparisons": minimal_comparisons,
+        "gates": {
+            "anchor_main": {"positive_folds": sum(x["effect_pp"] > 0 for x in anchor), "n": len(anchor), "macro_pp": macro(anchor), "pass": sum(x["effect_pp"] > 0 for x in anchor) >= 7 and macro(anchor) > 0.10},
+            "residual_package": {"positive_folds": sum(x["effect_pp"] > 0 for x in remaining), "n": len(remaining), "macro_pp": macro(remaining), "pass": sum(x["effect_pp"] > 0 for x in remaining) >= 7 and macro(remaining) > 0.10},
+        },
+        "source_hashes": source_hashes(),
+    }
     (OUT_ROOT / "M4_ANALYSIS.json").write_text(json.dumps(analysis, indent=2), encoding="utf-8")
-    report = ["# PCSA Minimality Attribution R4 M4", "", "- status: **COMPLETE**", "- outer test: **sealed**", f"- anchor-main: `{analysis['gates']['anchor_main']}`", f"- residual-package: `{analysis['gates']['residual_package']}`", "", "| Fold | Anchor simple | Dual | Remaining | Persistence gap |", "|---|---:|---:|---:|---:|"]
+    report = ["# PCSA Minimality Attribution R4 M4", "", "- status: **COMPLETE**", "- outer test: **sealed**", "- persistence target: `target[context:eol]` with one-based visible context", f"- anchor-main: `{analysis['gates']['anchor_main']}`", f"- residual-package: `{analysis['gates']['residual_package']}`", "", "## Existing decomposition", "", "| Fold | Anchor simple | Dual | Remaining | Persistence gap |", "|---|---:|---:|---:|---:|"]
     maps = [{x["fold"]: x["effect_pp"] for x in values} for values in (anchor, dual, remaining, persistence)]
     for fold in FOLDS:
         report.append(f"| {fold} | {maps[0].get(fold, float('nan')):.6f} | {maps[1].get(fold, float('nan')):.6f} | {maps[2].get(fold, float('nan')):.6f} | {maps[3].get(fold, float('nan')):.6f} |")
-    report += ["", "Positive effects are left MAPE minus right MAPE; outer-test labels remain sealed."]
+    report += ["", "Positive effects are left MAPE minus right MAPE; outer-test labels remain sealed.", "", "## Minimal model versus full variants", "", "Gain is reference absolute MAPE minus MINIMAL-REL-TRUE absolute MAPE; positive values mean the minimal model wins.", "", "| Comparison | Minimal macro MAPE | Reference macro MAPE | Gain (pp) | Minimal wins | Minimal params (total/trainable) | Reference params (total/trainable) |", "|---|---:|---:|---:|---:|---:|---:|"]
+    for comparison in minimal_comparisons.values():
+        minimal_params = comparison["per_fold"][0]["minimal_model_parameters"] if comparison["per_fold"] else None
+        minimal_trainable = comparison["per_fold"][0]["minimal_trainable_model_parameters"] if comparison["per_fold"] else None
+        reference_params = comparison["per_fold"][0]["reference_model_parameters"] if comparison["per_fold"] else None
+        reference_trainable = comparison["per_fold"][0]["reference_trainable_model_parameters"] if comparison["per_fold"] else None
+        report.append(f"| MINIMAL-REL-TRUE vs {comparison['reference_variant']} | {comparison['macro_minimal_absolute_mape_pp']:.6f} | {comparison['macro_reference_absolute_mape_pp']:.6f} | {comparison['macro_gain_pp']:.6f} | {comparison['minimal_wins']}/{comparison['n_folds']} | {minimal_params}/{minimal_trainable} | {reference_params}/{reference_trainable} |")
+    report += ["", "### Per-fold absolute MAPE and parameter counts", "", "| Fold | MINIMAL MAPE (P/T) | FM-REL MAPE (P/T) | Gain | FM-DUAL MAPE (P/T) | Gain | NoExplicitODS-DUAL MAPE (P/T) | Gain |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for fold in FOLDS:
+        values = []
+        for variant in ("MINIMAL-REL-TRUE", "FM-REL-TRUE", "FM-DUAL-TRUE", "NoExplicitODS-DUAL-TRUE"):
+            row = by.get((fold, variant), {})
+            values.append(f"{row.get('val_k100_mape_percent', float('nan')):.6f} ({row.get('model_parameters', 'NA')}/{row.get('trainable_model_parameters', 'NA')})")
+        gains = [minimal_comparisons[key]["per_fold"] for key in minimal_comparisons]
+        gain_by_reference = [{row["fold"]: row["gain_pp"] for row in rows_for_comparison}.get(fold, float('nan')) for rows_for_comparison in gains]
+        report.append(f"| {fold} | {values[0]} | {values[1]} | {gain_by_reference[0]:.6f} | {values[2]} | {gain_by_reference[1]:.6f} | {values[3]} | {gain_by_reference[2]:.6f} |")
+    report += ["", "P/T denotes total model parameters / trainable parameters. All absolute MAPE values are validation K=100 values; outer-test labels remain sealed."]
     (ROOT / "report/PCSA_MINIMALITY_M4_R4.md").write_text("\n".join(report) + "\n", encoding="utf-8")
     return analysis
 
