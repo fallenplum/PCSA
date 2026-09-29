@@ -1,0 +1,70 @@
+{
+  "protocol": "PCSA_MINIMALITY_ATTRIBUTION_R4",
+  "outer_test": "sealed",
+  "folds": [
+    "CALCE",
+    "MICH"
+  ],
+  "seeds": [
+    42,
+    2024,
+    3407
+  ],
+  "fixed_optimization": {
+    "epochs": 40,
+    "patience": 15,
+    "batch_size": 512,
+    "learning_rate": 0.0005
+  },
+  "fixed_model": {
+    "hidden_dim": 128,
+    "temporal_layers": 2,
+    "anchor_count": 128,
+    "dropout": 0.2
+  },
+  "selection_metric": "context_100_mape_percent",
+  "variants": {
+    "FM-ABS": {
+      "adapter_variant": "feature_matched_generic",
+      "trajectory_decoder": "anchor_mlp",
+      "trajectory_baseline": "none",
+      "stage_pooling": "pyramid",
+      "phase": "M1"
+    },
+    "FM-REL-TRUE": {
+      "adapter_variant": "feature_matched_generic",
+      "trajectory_decoder": "anchor_mlp",
+      "trajectory_baseline": "last_soh",
+      "stage_pooling": "pyramid",
+      "phase": "M1"
+    },
+    "FM-REL-MEAN": {
+      "adapter_variant": "feature_matched_generic",
+      "trajectory_decoder": "anchor_mlp",
+      "trajectory_baseline": "train_mean",
+      "stage_pooling": "pyramid",
+      "phase": "M1"
+    },
+    "FM-DUAL-TRUE": {
+      "adapter_variant": "feature_matched_generic",
+      "trajectory_decoder": "dual_coordinate",
+      "trajectory_baseline": "last_soh",
+      "stage_pooling": "pyramid",
+      "phase": "M1"
+    },
+    "FM-DUAL-MEAN": {
+      "adapter_variant": "feature_matched_generic",
+      "trajectory_decoder": "dual_coordinate",
+      "trajectory_baseline": "train_mean",
+      "stage_pooling": "pyramid",
+      "phase": "M1"
+    },
+    "NoExplicitODS-DUAL-TRUE": {
+      "adapter_variant": "stage_conditioned_pattern",
+      "trajectory_decoder": "dual_coordinate",
+      "trajectory_baseline": "last_soh",
+      "stage_pooling": "pyramid",
+      "phase": "M2"
+    }
+  }
+}

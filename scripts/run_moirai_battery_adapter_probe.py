@@ -499,8 +499,12 @@ def masked_mse(
     target: torch.Tensor,
     mask: torch.Tensor,
 ) -> torch.Tensor:
-    squared = (prediction - target).square() * mask.to(prediction)
-    return squared.sum() / mask.sum().clamp_min(1).to(prediction)
+    # Accumulate in float32 even when AMP autocast is active.  With the
+    # R4 batch/horizon (512 x 5000), a float16 mask sum exceeds 65504 and
+    # becomes inf, which silently turns a finite loss into zero.
+    squared = (prediction.float() - target.float()).square()
+    mask_f32 = mask.to(dtype=torch.float32)
+    return (squared * mask_f32).sum() / mask_f32.sum().clamp_min(1.0)
 
 
 def per_sample_masked_mse(
@@ -508,8 +512,9 @@ def per_sample_masked_mse(
     target: torch.Tensor,
     mask: torch.Tensor,
 ) -> torch.Tensor:
-    squared = (prediction - target).square() * mask.to(prediction)
-    return squared.sum(dim=1) / mask.sum(dim=1).clamp_min(1).to(prediction)
+    squared = (prediction.float() - target.float()).square()
+    mask_f32 = mask.to(dtype=torch.float32)
+    return (squared * mask_f32).sum(dim=1) / mask_f32.sum(dim=1).clamp_min(1.0)
 
 
 def target_eol_from_mask(mask: torch.Tensor) -> torch.Tensor:
