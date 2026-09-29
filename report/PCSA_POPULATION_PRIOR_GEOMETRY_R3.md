@@ -1,7 +1,7 @@
 # PCSA Population Prior Geometry R3
 
-## 状态：未执行
+## Status: NOT EXECUTED
 
-R3 prompt 要求先通过 P1 Gate A/B，再进入 profile semantics 和 geometry 审计。两个 Gate 均未通过，因此 geometry 阶段按协议停止。本文件仅记录停止边界，不包含未经执行的结果。
+The R3 protocol requires P1 Gate A and Gate B to pass before profile semantics and geometry audits. Both gates failed, so the geometry phase stopped by protocol. This file records the boundary and contains no unexecuted result.
 
-outer-test labels remain sealed。
+Outer-test labels remain sealed.
