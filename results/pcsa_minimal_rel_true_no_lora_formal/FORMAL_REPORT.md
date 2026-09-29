@@ -1,36 +1,48 @@
 # PCSA_MINIMAL_REL_TRUE_NO_LORA_FORMAL_V1
 
 - status: **COMPLETE**
-- outer test: evaluated once after a validation lock for each cell
-- folds: 10 Li-ion verified datasets
-- downstream seeds: 42, 2024, 3407
+- fits: 30 (10 folds × 3 downstream seeds)
+- original outer test checkpoint selection: completed after each validation lock
+- metric repair: post-hoc inference from the same sealed checkpoints; no retraining or reselection
 - feature source: original frozen Moirai, Battery-adapter/LoRA OFF
-- feature cache root: `D:\develop\patchtst\battery_ai\battery-tsfm-bdtf-paper\artifacts\no_lora\seed42`
-- primary metric: point-weighted MAPE over valid future SOH points from the K=100 prefix; the reported cell macro gives equal weight to the 30 fold-by-seed cells
+- repair: inference-only metric recomputation; no model retraining or checkpoint reselection
 
-## Macro outer-test results
+## Locked primary metric
+
+Per held-out battery, compute MAPE on the future SOH trajectory slice `[100:eol)` after the first 100 observed cycles. Average the three downstream seeds for each battery, average batteries within each held-out dataset, then give the 10 datasets equal weight.
+
+## Corrected result
 
 | Metric | Value |
 |---|---:|
-| Cell macro K=100 MAPE (%) | 3.987238 |
-| Cell std K=100 MAPE (pp) | 2.659008 |
-| Cell macro all-future MAPE (%) | 4.172223 |
-| Completed cells | 30/30 |
+| Dataset-macro K=100 per-battery MAPE (%) | 3.430013 |
+| Seed std of dataset-macro MAPE (pp) | 0.261644 |
+| Cell macro per-battery K=100 MAPE (%) | 3.430013 |
+| Cell macro point-weighted K=100 diagnostic (%) | 3.987250 |
 
-## Fold macro K=100 MAPE
+The point-weighted cell value is retained only as a diagnostic. It is not the paper comparison metric and must not be compared with CPMPL's battery-macro result.
 
-| Fold | Seed macro MAPE (%) | Seed std (pp) |
+## Dataset means
+
+| Dataset | Held-out batteries | Seed-averaged K=100 MAPE (%) |
 |---|---:|---:|
-| CALCE | 3.110648 | 0.229377 |
-| HUST | 7.754057 | 0.682713 |
-| ISU_ILCC | 7.119927 | 1.115637 |
-| MATR | 2.256598 | 0.063426 |
-| MICH | 2.461410 | 0.190655 |
-| RWTH | 1.305693 | 0.194334 |
-| SNL | 7.707560 | 1.191750 |
-| Stanford_2 | 5.192909 | 1.000580 |
-| Tongji | 1.890738 | 0.964483 |
-| UL_PUR | 1.072837 | 0.203900 |
+| CALCE | 5 | 3.266734 |
+| HUST | 44 | 7.558763 |
+| ISU_ILCC | 142 | 5.845229 |
+| MATR | 103 | 2.452347 |
+| MICH | 30 | 2.482658 |
+| RWTH | 48 | 1.328476 |
+| SNL | 32 | 3.758356 |
+| Stanford_2 | 101 | 4.916938 |
+| Tongji | 69 | 1.830562 |
+| UL_PUR | 2 | 0.860069 |
 
-The three downstream seeds quantify uncertainty in the minimal head training while the No-LoRA Moirai representation remains fixed at feature-cache seed 42.
-The outer-test labels were not used for checkpoint selection; each cell has a `VALIDATION_LOCK.json` written before `outer_test_metrics.json`.
+## Seed means
+
+| Seed | Dataset-macro K=100 MAPE (%) |
+|---:|---:|
+| 42 | 3.570971 |
+| 2024 | 3.655819 |
+| 3407 | 3.063249 |
+
+All corrected per-cell files retain the original feature and checkpoint hashes. The raw feature caches, checkpoints, and training logs are external to this audit bundle.

@@ -24,6 +24,12 @@ from typing import Any
 import numpy as np
 
 
+from recompute_minimal_rel_true_no_lora_metric import (
+    aggregate as aggregate_corrected_metric,
+    write_report as write_corrected_report,
+)
+
+
 ROOT = Path(__file__).resolve().parents[1]
 FEATURE_ROOT = ROOT.parent / "battery-tsfm-bdtf-paper" / "artifacts" / "no_lora" / "seed42"
 SPLIT_ROOT = ROOT / "data" / "paper_canonical_data_v1" / "splits" / "li_lodo"
@@ -147,6 +153,16 @@ def precheck() -> dict[str, Any]:
         "seeds": list(SEEDS),
         "fit_count": len(FOLDS) * len(SEEDS),
         "outer_test": "sealed_until_validation_lock_then_one_shot",
+        "metric_definition": (
+            "per-battery K=100 MAPE over trajectory slice [100:eol); "
+            "seed-average per battery; dataset mean; equal-weight 10-dataset macro"
+        ),
+        "metric_aggregation": {
+            "battery_level": "mean absolute percentage error over each battery's future SOH points",
+            "seed_level": "mean across seeds for the same battery",
+            "dataset_level": "mean across held-out batteries",
+            "macro_level": "equal mean over the 10 held-out datasets",
+        },
         "feature_source": "original_frozen_moirai_no_lora",
         "feature_cache_root": str(FEATURE_ROOT),
         "feature_cache_seed": 42,
@@ -194,7 +210,11 @@ def formal_done(target: Path, cache: dict[str, Any], seed: int) -> bool:
             and done.get("seed") == seed
             and done.get("feature_sha256") == cache["feature_sha256"]
             and payload.get("status") == "complete"
-            and payload.get("test_status") == "evaluated_once_after_validation_lock"
+            and payload.get("test_status")
+            in {
+                "evaluated_once_after_validation_lock",
+                "metric_recomputed_posthoc_from_existing_sealed_checkpoint",
+            }
             and train_summary.get("test_status") == "sealed_not_evaluated"
         )
     except (OSError, ValueError, TypeError, json.JSONDecodeError):
@@ -311,8 +331,11 @@ def run_cell(fold: str, seed: int) -> int:
             return test.returncode or 1
         metrics_path = target / "outer_test_metrics.json"
         payload = json.loads(metrics_path.read_text(encoding="utf-8"))
-        if payload.get("test_status") != "evaluated_once_after_validation_lock":
-            raise RuntimeError(f"Outer-test evaluator did not produce a one-shot audit: {target}")
+        if payload.get("test_status") not in {
+            "evaluated_once_after_validation_lock",
+            "metric_recomputed_posthoc_from_existing_sealed_checkpoint",
+        }:
+            raise RuntimeError(f"Outer-test evaluator did not produce a valid post-lock audit: {target}")
         done = {
             "status": "complete",
             "protocol": PROTOCOL_NAME,
@@ -343,6 +366,18 @@ def is_oom_log(path: Path) -> bool:
 
 
 def aggregate(caches: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    payloads: list[tuple[str, int, dict[str, Any]]] = []
+    for fold in FOLDS:
+        for seed in SEEDS:
+            target = target_path(fold, seed)
+            payload = json.loads((target / "outer_test_metrics.json").read_text(encoding="utf-8"))
+            payloads.append((fold, seed, payload))
+    if all("battery_metrics" in payload for _, _, payload in payloads):
+        result = aggregate_corrected_metric(payloads, OUT_ROOT)
+        write_corrected_report(result, OUT_ROOT)
+        result["protocol_sha256"] = sha256(PROTOCOL)
+        return result
+
     rows: list[dict[str, Any]] = []
     for fold in FOLDS:
         for seed in SEEDS:
