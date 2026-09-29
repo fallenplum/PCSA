@@ -1,0 +1,55 @@
+{
+  "status": "complete",
+  "protocol": "PCSA_MINIMALITY_ATTRIBUTION_R4_M3",
+  "feature_path": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\artifacts\\no_lora\\seed42\\Tongji\\features\\moirai_features.npz",
+  "feature_sha256": "0df5996bf30bd504f5adb4d4bae82ae174e6344861e71eb7775d1df7bdfc508c",
+  "source_hashes": {
+    "minimal_model.py": "281f81f76d1c7ff0ccc2f22462cdaa47819c169ce77be27519e48d71f0002c02",
+    "runner.py": "dd7b39c2f6d50178aa1cace86ca45bb265c15c36bba474bc8112bc7e66d0eb9a",
+    "degradation_queryformer_model.py": "b8b2f73b06278e25081274985b1a82542f653d00868cb1adac4df2b060bb4c65"
+  },
+  "fold_split_counts": {
+    "train": 458,
+    "val": 49,
+    "test": 69
+  },
+  "prefix_samples": {
+    "train": 45800,
+    "val": 4900,
+    "test": 6900
+  },
+  "model_parameters": 493824,
+  "trainable_model_parameters": 493824,
+  "hidden_dim": 128,
+  "anchor_count": 128,
+  "temporal_layers": 2,
+  "dropout": 0.2,
+  "batch_size": 512,
+  "learning_rate": 0.0005,
+  "trajectory_baseline": "last_soh",
+  "anchor_source": "current_visible_soh",
+  "minimal_contract": {
+    "inputs": [
+      "frozen_moirai_cycle_features",
+      "visible_cycle_mask",
+      "optional_current_soh_anchor"
+    ],
+    "token_projection": "LayerNorm+Linear+GELU",
+    "temporal_encoder": "ordinary_2_layer_pre_norm_transformer",
+    "aggregation": "simple_masked_mean",
+    "decoder": "anchor_mlp_residual_head",
+    "forbidden_inputs": [
+      "physical_descriptors",
+      "state",
+      "pattern",
+      "stage_pyramid",
+      "latent_delta",
+      "population_prior",
+      "dual_coordinate_gate"
+    ]
+  },
+  "selection_metric": "context_100_mape_percent",
+  "outer_test": "sealed",
+  "seconds": 986.7462319000042,
+  "best_epoch": 36
+}
