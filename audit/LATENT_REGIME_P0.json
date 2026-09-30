@@ -1,0 +1,165 @@
+{
+  "protocol": "B2_LATENT_REGIME_DISCOVERABILITY_V1_P0",
+  "status": "PASS",
+  "created_at": "2026-09-30T06:08:53.239351+00:00",
+  "prompt_sha256": "d8f10fd009fe0d33bf80a2f3fce9d62784794e850238073c4364255eb121e46e",
+  "feature_root": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\artifacts\\no_lora\\seed42",
+  "checkpoint_root": "D:\\develop\\patchtst\\battery_ai\\pcsa_metric_fix_push_worktree\\results\\rde_b1_dev\\B0",
+  "canonical_folds": [
+    "CALCE",
+    "HUST",
+    "ISU_ILCC",
+    "MATR",
+    "MICH",
+    "RWTH",
+    "SNL",
+    "Stanford_2",
+    "Tongji",
+    "UL_PUR"
+  ],
+  "p1_folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "checks": [
+    {
+      "name": "prompt_present",
+      "passed": true,
+      "detail": "D:\\develop\\patchtst\\battery_ai\\pcsa_metric_fix_push_worktree\\reports\\latent_regime\\B2_Latent_Regime_Discoverability_Audit_Prompt.md"
+    },
+    {
+      "name": "canonical_feature_caches_present",
+      "passed": true,
+      "detail": {
+        "CALCE": true,
+        "HUST": true,
+        "ISU_ILCC": true,
+        "MATR": true,
+        "MICH": true,
+        "RWTH": true,
+        "SNL": true,
+        "Stanford_2": true,
+        "Tongji": true,
+        "UL_PUR": true
+      }
+    },
+    {
+      "name": "required_source_b0_checkpoints_present",
+      "passed": true,
+      "detail": {
+        "HUST": "D:\\develop\\patchtst\\battery_ai\\pcsa_metric_fix_push_worktree\\results\\rde_b1_dev\\B0\\HUST\\seed2024\\best_model.pt",
+        "ISU_ILCC": "D:\\develop\\patchtst\\battery_ai\\pcsa_metric_fix_push_worktree\\results\\rde_b1_dev\\B0\\ISU_ILCC\\seed2024\\best_model.pt",
+        "RWTH": "D:\\develop\\patchtst\\battery_ai\\pcsa_metric_fix_push_worktree\\results\\rde_b1_dev\\B0\\RWTH\\seed2024\\best_model.pt",
+        "MATR": "D:\\develop\\patchtst\\battery_ai\\pcsa_metric_fix_push_worktree\\results\\rde_b1_dev\\B0\\MATR\\seed2024\\best_model.pt"
+      }
+    },
+    {
+      "name": "no_explicit_metadata_as_representation_input",
+      "passed": true,
+      "detail": "representation extraction uses frozen tokens, visible SOH prefix, and masks; dataset labels are analysis-only"
+    },
+    {
+      "name": "train_only_pca_and_cluster_structure_present",
+      "passed": true,
+      "detail": "PCA fit receives source-train rows; validation is assigned through fitted centroids"
+    },
+    {
+      "name": "cross_dataset_neighbor_filter_present",
+      "passed": true,
+      "detail": "cross-dataset candidate exclusion is explicit"
+    },
+    {
+      "name": "future_descriptors_not_model_inputs",
+      "passed": true,
+      "detail": "future trajectories are extracted after representations and never passed to the B0 encoder"
+    },
+    {
+      "name": "source_test_split_and_determinism",
+      "passed": true,
+      "detail": {
+        "HUST": {
+          "split_counts": {
+            "test": 44,
+            "train": 480,
+            "val": 52
+          },
+          "source_rows": 532,
+          "test_count": 44,
+          "source_test_disjoint": true,
+          "deterministic_repeat_equal": true,
+          "pca": {
+            "fit_rows": 480,
+            "input_dim": 1152,
+            "output_dim": 128,
+            "explained_variance_ratio_sum": 0.9995744655977701
+          },
+          "feature_sha256": "2dbe01e326b0133d2307e126058c443e328726539f939a286853ad8f972ddb98",
+          "checkpoint_sha256": "377432a6abcb0eed2eac0982057796e6b10f5cc9c743eef2a6544bb3b859f39f",
+          "no_test_rows_materialized": true
+        },
+        "ISU_ILCC": {
+          "split_counts": {
+            "test": 142,
+            "train": 392,
+            "val": 42
+          },
+          "source_rows": 434,
+          "test_count": 142,
+          "source_test_disjoint": true,
+          "deterministic_repeat_equal": true,
+          "pca": {
+            "fit_rows": 392,
+            "input_dim": 1152,
+            "output_dim": 128,
+            "explained_variance_ratio_sum": 0.9996938300709022
+          },
+          "feature_sha256": "63fddb796eb62c0446a844c0a12b6f12851ea9c38d6c465e3e44c31d43a15f51",
+          "checkpoint_sha256": "d2007df41c3c66d10570c70cdc34fbf102985a35b95996191879465869755f78",
+          "no_test_rows_materialized": true
+        },
+        "RWTH": {
+          "split_counts": {
+            "test": 48,
+            "train": 477,
+            "val": 51
+          },
+          "source_rows": 528,
+          "test_count": 48,
+          "source_test_disjoint": true,
+          "deterministic_repeat_equal": true,
+          "pca": {
+            "fit_rows": 477,
+            "input_dim": 1152,
+            "output_dim": 128,
+            "explained_variance_ratio_sum": 0.9991263642008927
+          },
+          "feature_sha256": "ee08d36ffece6f9bbdbd4a9a66ab472d8d4c8166f6d92f5e2648308a3c46a856",
+          "checkpoint_sha256": "1c64309a83f33385766429337ea9c5c71a1a3c9b374d5ec243e2916f6b1e4f8d",
+          "no_test_rows_materialized": true
+        },
+        "MATR": {
+          "split_counts": {
+            "test": 103,
+            "train": 427,
+            "val": 46
+          },
+          "source_rows": 473,
+          "test_count": 103,
+          "source_test_disjoint": true,
+          "deterministic_repeat_equal": true,
+          "pca": {
+            "fit_rows": 427,
+            "input_dim": 1152,
+            "output_dim": 128,
+            "explained_variance_ratio_sum": 0.9997312427379538
+          },
+          "feature_sha256": "463182516ba96e751b9d0afb40a2cb34ad75ce421466edc3924178ff28bcd92b",
+          "checkpoint_sha256": "912084afb4001f68fbbdbd9842aa03b08ca49a7ad50dd9238a8f637bce26cffd",
+          "no_test_rows_materialized": true
+        }
+      }
+    }
+  ]
+}
