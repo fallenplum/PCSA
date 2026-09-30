@@ -1,0 +1,76 @@
+{
+  "status": "complete",
+  "protocol": "B1_RDE_MOIRAI_ANCHOR_V1",
+  "feature_path": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\artifacts\\no_lora\\seed42\\HUST\\features\\moirai_features.npz",
+  "feature_sha256": "2dbe01e326b0133d2307e126058c443e328726539f939a286853ad8f972ddb98",
+  "source_hashes": {
+    "rde_model.py": "a37952f339dd9e40cb3a73160c239388581d075a9a4d4cf6b6a2edf443c5a51d",
+    "runner.py": "37284860e2d501fc1f327a8fb6626c2b0e0310dd91b7eb18d40c191e16c96899"
+  },
+  "fold_split_counts": {
+    "train": 480,
+    "val": 52,
+    "test": 44
+  },
+  "prefix_samples": {
+    "train": 48000,
+    "val": 5200,
+    "test": 4400
+  },
+  "model_parameters": 592768,
+  "trainable_model_parameters": 592768,
+  "hidden_dim": 128,
+  "anchor_count": 128,
+  "temporal_layers": 2,
+  "temporal_heads": 4,
+  "dropout": 0.2,
+  "batch_size": 512,
+  "learning_rate": 0.0005,
+  "epochs": 40,
+  "patience": 15,
+  "trajectory_baseline": "last_soh",
+  "anchor_source": "current_visible_soh",
+  "rde": {
+    "scales": [
+      1,
+      5,
+      20
+    ],
+    "scale_attention_dim": 32,
+    "prefix_normalization_eps": 1e-05,
+    "position_embedding": "same_b0_after_rde_fusion",
+    "fusion": "u=normalized_state+sigmoid(linear([state;dynamics]))*dynamics"
+  },
+  "inputs": [
+    "frozen_moirai_cycle_features",
+    "visible_cycle_mask",
+    "current_visible_soh_anchor"
+  ],
+  "forbidden_inputs": [
+    "physical_descriptors",
+    "CE_EE_handcrafted_descriptors",
+    "old_ODS_state",
+    "pattern_summary",
+    "StagePyramid",
+    "old_PCSA_latent_delta",
+    "population_prior",
+    "DualCoordinate_gate",
+    "domain_id",
+    "chemistry_id",
+    "protocol_id",
+    "manufacturer_metadata",
+    "target_domain_metadata",
+    "MMD",
+    "DANN_GRL",
+    "expert_bank",
+    "router",
+    "memory_prototype",
+    "pseudo_unseen_meta_training",
+    "auxiliary_loss",
+    "Battery-LoRA"
+  ],
+  "selection_metric": "context_100_mape_percent",
+  "outer_test": "sealed",
+  "seconds": 645.4055290999822,
+  "best_epoch": 26
+}
