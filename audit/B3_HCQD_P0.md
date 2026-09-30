@@ -1,0 +1,22 @@
+# B3 HCQD P0 Audit
+
+- status: **PASS**
+- protocol: `B3_HCQD_MOIRAI_ANCHOR_V1_P0`
+- prompt SHA-256: `419e6a4b46bd8d4c73066f768c9e10daa6d11338dbb212cac2623043a3316956`
+
+- PASS `prompt_present`: "D:\\develop\\patchtst\\battery_ai\\pcsa_metric_fix_push_worktree\\reports\\b3_hcqd\\B3_HCQD_Experiment_Prompt.md"
+- PASS `prompt_hash_recorded`: "419e6a4b46bd8d4c73066f768c9e10daa6d11338dbb212cac2623043a3316956"
+- PASS `matched_feature_caches`: {"HUST": {"path": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\artifacts\\no_lora\\seed42\\HUST\\features\\moirai_features.npz", "present": true, "sha256": "2dbe01e326b0133d2307e126058c443e328726539f939a286853ad8f972ddb98", "manifest_sha256": "cb8bae3a05570cb65a665e3757ed92c788c7dac1ac1ac38ae3ac211ecb73be73", "status": "complete", "frozen_original_moirai": true}, "ISU_ILCC": {"path": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\artifacts\\no_lora\\seed42\\ISU_ILCC\\features\\moirai_features.npz", "present": true, "sha256": "63fddb796eb62c0446a844c0a12b6f12851ea9c38d6c465e3e44c31d43a15f51", "manifest_sha256": "438fbfc9c516a9b5e72c7e631d040981cea8f32ff45290163e0280269febccd4", "status": "complete", "frozen_original_moirai": true}, "RWTH": {"path": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\artifacts\\no_lora\\seed42\\RWTH\\features\\moirai_features.npz", "present": true, "sha256": "ee08d36ffece6f9bbdbd4a9a66ab472d8d4c8166f6d92f5e2648308a3c46a856", "manifest_sha256": "b3f1907fceef56c8eb326d3552e3bd6fef67624b24f8b0ac790e4d18c42408f5", "status": "complete", "frozen_original_moirai": true}, "MATR": {"path": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\artifacts\\no_lora\\seed42\\MATR\\features\\moirai_features.npz", "present": true, "sha256": "463182516ba96e751b9d0afb40a2cb34ad75ce421466edc3924178ff28bcd92b", "manifest_sha256": "948987bd9b5526cdc278ab4439d16d57ad0be340089c75c10f78613fee2b1487", "status": "complete", "frozen_original_moirai": true}}
+- PASS `matched_b0_development_results`: {"HUST": {"root": "D:\\develop\\patchtst\\battery_ai\\pcsa_metric_fix_push_worktree\\results\\rde_b1_dev\\B0\\HUST\\seed2024", "present": true, "model": "pcsa_r4_minimal_anchored", "seed": 2024, "selection_metric": "context_100_mape_percent", "trajectory_baseline": "last_soh", "test_status": "sealed_not_evaluated", "outer_test": "sealed", "feature_sha256": "2dbe01e326b0133d2307e126058c443e328726539f939a286853ad8f972ddb98"}, "ISU_ILCC": {"root": "D:\\develop\\patchtst\\battery_ai\\pcsa_metric_fix_push_worktree\\results\\rde_b1_dev\\B0\\ISU_ILCC\\seed2024", "present": true, "model": "pcsa_r4_minimal_anchored", "seed": 2024, "selection_metric": "context_100_mape_percent", "trajectory_baseline": "last_soh", "test_status": "sealed_not_evaluated", "outer_test": "sealed", "feature_sha256": "63fddb796eb62c0446a844c0a12b6f12851ea9c38d6c465e3e44c31d43a15f51"}, "RWTH": {"root": "D:\\develop\\patchtst\\battery_ai\\pcsa_metric_fix_push_worktree\\results\\rde_b1_dev\\B0\\RWTH\\seed2024", "present": true, "model": "pcsa_r4_minimal_anchored", "seed": 2024, "selection_metric": "context_100_mape_percent", "trajectory_baseline": "last_soh", "test_status": "sealed_not_evaluated", "outer_test": "sealed", "feature_sha256": "ee08d36ffece6f9bbdbd4a9a66ab472d8d4c8166f6d92f5e2648308a3c46a856"}, "MATR": {"root": "D:\\develop\\patchtst\\battery_ai\\pcsa_metric_fix_push_worktree\\results\\rde_b1_dev\\B0\\MATR\\seed2024", "present": true, "model": "pcsa_r4_minimal_anchored", "seed": 2024, "selection_metric": "context_100_mape_percent", "trajectory_baseline": "last_soh", "test_status": "sealed_not_evaluated", "outer_test": "sealed", "feature_sha256": "463182516ba96e751b9d0afb40a2cb34ad75ce421466edc3924178ff28bcd92b"}}
+- PASS `encoder_matches_b0`: {"max_abs_error": 0.0}
+- PASS `output_shape_matches_b0`: {"shape": [2, 5000]}
+- PASS `invalid_prefix_tokens_do_not_change_output`: {"max_abs_error": 0.0}
+- PASS `query_coordinates_fixed_and_interpolation_aligned`: {"first": 0.0, "last": 1.0}
+- PASS `parameter_budget`: {"b0": 493824, "b3": 572929, "delta": 79105}
+- PASS `no_future_or_metadata_inputs_in_model`: []
+- PASS `cross_attention_only_no_query_self_attention`: {"cross_attention_layers": 1}
+- PASS `key_padding_mask_and_visible_mask_contract`: true
+- PASS `anchor_source_is_current_visible_soh`: "dataset uses current visible SOH at context-1"
+- PASS `outer_test_sealed_in_runner`: true
+- PASS `invalid_prefix_tokens_receive_zero_attention`: {"max_invalid_attention": 0.0}
+- PASS `strict_deterministic_repeat`: {"max_abs_error": 0.0}
