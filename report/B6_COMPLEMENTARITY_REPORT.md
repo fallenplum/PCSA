@@ -1,54 +1,28 @@
-# B6 DSAD P1 Complementarity Report
+# B6 P1 互补性与严格 OOF 审计
 
-## Scope
+## 结论
 
-This report uses only the four locked development validation folds (HUST,
-ISU_ILCC, RWTH, MATR), seed 2024, K=100. Outer test remains sealed.
+**P1 = PASS**。seed=2024，K=100；四个开发配置等权，折内电池等权 future MAPE。outer test 未评估。
 
-## Harmonized development metric
+B0 macro=1.608389%，B5 macro=1.605091%。B5 赢得 97/191 个验证电池；四折胜率均在 25%–75% 内。
 
-The primary metric is per-battery future MAPE, averaged within fold and then
-equally across the four folds. The recomputed macro values are B0 **1.608389%**,
-B4 **1.656864%**, and B5 **1.605091%**.
+Oracle-Hard 增益=+0.247833 pp；Oracle-Convex-MAPE 增益=+0.294082 pp。Gate A/B 通过。
 
-## Complementarity and post-hoc headroom
+## Gate C
 
-| Quantity | Macro value |
-|---|---:|
-| B0 | 1.608389% |
-| B5 ensemble | 1.605091% |
-| Oracle-Hard | 1.360556% |
-| Oracle-Convex-MAPE | 1.314307% |
-| Oracle-Hard gain vs B0 | +0.247833 pp |
-| Oracle-Convex-MAPE gain vs B0 | +0.294082 pp |
+| 配置 | 源训练 OOF 全局 alpha | GLOBAL-MIX MAPE (%) | Oracle 相对 GLOBAL-MIX 增益 (pp) |
+|---|---:|---:|---:|
+| HUST | 0.35 | 1.419389 | +0.219806 |
+| ISU_ILCC | 0.55 | 1.385611 | +0.165050 |
+| RWTH | 0.45 | 1.735750 | +0.182928 |
+| MATR | 0.45 | 1.538972 | +0.254710 |
 
-B5 wins 97 of 191 validation batteries overall. Its fold win fractions are
-HUST 0.5385, ISU_ILCC 0.5000, RWTH 0.6275, and MATR 0.3478. Gates A and B
-therefore pass: the branches are complementary in this validation audit and
-the post-hoc oracle has sufficient headroom.
+Gate C macro 增益=+0.205623 pp，门槛 0.08 pp。
 
-## Stop boundary
+每个配置分别执行 3×(1 B0+2 B5) 拟合。inner-fit 用于拟合基础均值、低秩基和分支；inner-meta 用于 checkpoint 选择；inner-heldout 只用于随后推理。完整 OOF 数组和每个拟合的 manifest/history 已保留。先前无效尝试见 audit/B6_INVALIDATED_RUNS.json，未用于本次结论。
 
-Gate C requires a global scalar mixture selected from valid source-train
-cross-fitted branch predictions. The available cross-fit attempt was
-invalidated because inner B5 basis fitting and checkpoint selection were not
-strictly held out from inner-heldout batteries. Its files are archived under
-outputs/b6_invalid_pre_audit and excluded from formal evidence.
+## 优势与劣势（风险）
 
-Therefore Gate C is **not evaluated**, P1 is **INCONCLUSIVE**, and the prompt
-does not authorize P2 gate training, P2B confirmation, or P3 outer testing.
+优势：同一固定预测支持、显式电池等权指标、完整 OOF 覆盖；全局 alpha 未使用 source-validation 选择。
 
-## Strengths and risks
-
-**Strengths:** metric harmonization is explicit; P1 uses complete fixed-horizon
-predictions; oracle diagnostics show real per-battery complementarity; all
-outer-test artifacts remain sealed.
-
-**Risks:** the adaptive routing mechanism has not been demonstrated; oracle
-headroom is post-hoc and not deployable; the invalidated cross-fit cannot be
-used to estimate gate predictability.
-
-## Confidence
-
-Confidence is **high** for the reported P1 validation numbers and their stop
-boundary, and **low** for any claim that B6 adaptive routing is deployable.
+风险：Oracle 依赖未来真值，仅作上界诊断；互补性并不证明 gate 可预测或正式外域泛化。置信度：当前单种子开发证据为高，推广结论尚未建立。

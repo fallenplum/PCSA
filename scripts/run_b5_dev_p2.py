@@ -48,6 +48,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--feature-path", required=True)
     parser.add_argument("--p1-fold-root", required=True)
+    parser.add_argument("--mean-residual-path", default="")
+    parser.add_argument("--b4-basis-path", default="")
     parser.add_argument("--output-root", required=True)
     parser.add_argument("--fold", required=True)
     parser.add_argument("--init", choices=INITS, required=True)
@@ -371,8 +373,10 @@ def main() -> int:
         ),
     }
 
-    mean_residual = np.load(B4_GEOMETRY_ROOT / args.fold / "mean_residual.npy").astype(np.float32)
-    b4_basis = np.load(B4_GEOMETRY_ROOT / args.fold / "basis.npy").astype(np.float32)
+    mean_residual_path = Path(args.mean_residual_path).resolve() if args.mean_residual_path else B4_GEOMETRY_ROOT / args.fold / "mean_residual.npy"
+    b4_basis_path = Path(args.b4_basis_path).resolve() if args.b4_basis_path else B4_GEOMETRY_ROOT / args.fold / "basis.npy"
+    mean_residual = np.load(mean_residual_path).astype(np.float32)
+    b4_basis = np.load(b4_basis_path).astype(np.float32)
     p1_arrays = np.load(p1_fold_root / "p1_arrays.npz", allow_pickle=False)
     spline_matrix = torch.from_numpy(build_cubic_spline_matrix(HMAX, CONTROL_POINTS))
     controls_key = "init1_controls" if args.init == "init1_b4_projection" else "init2_controls"
@@ -434,6 +438,8 @@ def main() -> int:
         "control_points": CONTROL_POINTS,
         "basis_joint_finetune": True,
         "basis_scope": "source_train_p1_initialization",
+        "mean_residual_path": str(mean_residual_path),
+        "b4_basis_path": str(b4_basis_path),
         "train_count": len(train_indices),
         "validation_count": len(val_indices),
         "model_parameters": sum(parameter.numel() for parameter in model.parameters()),

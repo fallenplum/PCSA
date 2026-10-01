@@ -1,0 +1,23 @@
+{
+  "seed": 2024,
+  "hash_seed": 20261001,
+  "architecture": "LayerNorm144-Linear32-GELU-Dropout0.10-Linear1-Sigmoid",
+  "optimizer": "AdamW",
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "explicit_l2": 0.0001,
+  "max_epochs": 200,
+  "early_stopping_patience": 30,
+  "checkpoint_selection": "source-train OOF meta MSE only",
+  "batch": "full battery batch",
+  "gate_meta_fraction": 0.2,
+  "disagreement_coordinates": "predicted residuals on all Hmax=5000 positions; no future mask",
+  "recovery_aggregation": "equal-fold mean of defined per-fold ratios; exclude denominator<=0",
+  "validation_inference": "reuse frozen full-source branch predictions from P1",
+  "device": "cpu",
+  "source_hashes": {
+    "scripts\\run_b6_gate_p2.py": "3bf3cca279048c3f04adb510f8ccd47303eb66f7610eb8ee8c75a3d637f55eae",
+    "src\\models\\b6_dsad\\gate.py": "e4d89463ad8cb7a8afc367dc6c0c60e2e619b3684b7485b0639846160e23101e",
+    "src\\analysis\\b6_complementarity\\gate_features.py": "e1f2e694bf1b3427063f03573f729ba976c4ac18763a69a91b0e27eb946398d3"
+  }
+}
