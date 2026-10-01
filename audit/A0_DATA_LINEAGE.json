@@ -1,0 +1,196 @@
+{
+  "allowed_configurations": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "allowed_splits": [
+    "train",
+    "val"
+  ],
+  "audited_repo_files": {
+    "audit\\BASELINE_DATA_DEPENDENCY_AUDIT.json": {
+      "exists": true,
+      "sha256": "b226568f8be706231547568045e556af7e5a2eb41b4db2eec59aec877890d7a5"
+    },
+    "baselines\\BatteryMFormer\\data_provider\\data_loader_soh_optimized.py": {
+      "exists": true,
+      "sha256": "51c59ba1f9d7324950c0030b2456b2d637d65590e9794d109bc12d1d67c1bf8a"
+    },
+    "baselines\\BatteryMFormer\\models\\BatteryMFormer.py": {
+      "exists": true,
+      "sha256": "738c908a79edc64ceea6d235a1adecb67c7e03f022bbe76a5594000521a4f394"
+    },
+    "research\\DATA_PROVENANCE.md": {
+      "exists": true,
+      "sha256": "8a337bb76a26bef5b27b2194e29a34fcc833734031f2c67a0c0542f1dff70840"
+    },
+    "scripts\\build_paper_canonical_corpus.py": {
+      "exists": true,
+      "sha256": "56eb564e895b1f2a5536b1bfcc73e1ea63879e18b185d98fac1ea8c535087cc5"
+    }
+  },
+  "canonical_manifest": {
+    "channel_order": [
+      "voltage",
+      "current",
+      "capacity",
+      "normalized_coordinate"
+    ],
+    "chemistry_counts": {
+      "Li-ion": 576,
+      "Na-ion": 31,
+      "Zn-ion": 94
+    },
+    "corpus": "corpus.npz",
+    "corpus_sha256": "431eedc5b6a93f1d43a3fe7671a2873a3469faa12cfcefa5cd34d282939c997d",
+    "eligible_batteries": 701,
+    "excluded_batteries": 1,
+    "future_soh_role": "label_only",
+    "integrity": {
+      "all_have_post100_label": true,
+      "all_visible_100": true,
+      "battery_count_matches": true,
+      "curve_shape": [
+        701,
+        100,
+        4,
+        300
+      ],
+      "raw_curves_after_cycle_100_retained": false,
+      "unique_battery_ids": true
+    },
+    "li_dataset_counts": {
+      "CALCE": 5,
+      "HUST": 44,
+      "ISU_ILCC": 142,
+      "MATR": 103,
+      "MICH": 30,
+      "RWTH": 48,
+      "SNL": 32,
+      "Stanford_2": 101,
+      "Tongji": 69,
+      "UL_PUR": 2
+    },
+    "source_artifacts": {
+      "Li-ion": {
+        "path": "D:\\develop\\patchtst\\battery_ai\\experiments\\tsfm_paperlock_v1\\pcsa_leakage_safe_mechanism_v1\\portable_data\\training_folds\\fold0\\corpus.npz",
+        "sha256": "4b41af27465bb562c931a4709a689796b93902c683c1e3952ed56ff4319b49b0"
+      },
+      "Na-ion": {
+        "path": "D:\\develop\\patchtst\\battery_ai\\experiments\\tsfm_paperlock_v1\\cross_chemistry_zero_shot_v1\\na_ion\\target_corpus.npz",
+        "sha256": "78cf2124d3a05e0b294b07822498094d440f33146cdb64b818faabc51f4c278f"
+      },
+      "Zn-ion": {
+        "path": "D:\\develop\\patchtst\\battery_ai\\experiments\\tsfm_paperlock_v1\\cross_chemistry_zero_shot_v1\\zn_ion\\target_corpus.npz",
+        "sha256": "7b2c2b6cb19c9b7ab311bfd24d58d6e054cb6a4b26f6e77d71d7b8a84d4c6c8f"
+      }
+    },
+    "status": "complete",
+    "version": "paper_canonical_data_v1"
+  },
+  "capacity_lineage": "capacity channel is preserved by the historical loader and is comparable within repeated cycles; cross-battery physical-unit comparability is not assumed for state semantics",
+  "ce_ee_lineage": {
+    "ce": "charge/discharge capacity ratio from historical loader; zero denotes invalid/bad cycle sentinel",
+    "ee": "discharge/charge energy ratio from historical loader; zero denotes invalid/bad cycle sentinel",
+    "valid_masks": "finite and nonzero, intersected with cycle_attn_mask"
+  },
+  "channel_order": [
+    "voltage",
+    "current",
+    "capacity",
+    "normalized_coordinate"
+  ],
+  "curve_semantics_by_fold": {
+    "HUST": {
+      "charge_discharge_sign_fraction": 0.9999436090225564,
+      "coord_half_increasing_fraction": 1.0,
+      "coord_increasing_fraction": 1.0,
+      "median_first_half_span": 0.498291015625,
+      "median_second_half_span": 0.49853515625,
+      "n_cycles_checked": 53200,
+      "x4_disable_reason": "No explicit pointwise charge/discharge coordinate correspondence is retained in the canonical manifest; sign and monotonicity sanity checks are insufficient.",
+      "x4_formally_verified": false
+    },
+    "ISU_ILCC": {
+      "charge_discharge_sign_fraction": 1.0,
+      "coord_half_increasing_fraction": 1.0,
+      "coord_increasing_fraction": 1.0,
+      "median_first_half_span": 0.498291015625,
+      "median_second_half_span": 0.49853515625,
+      "n_cycles_checked": 43400,
+      "x4_disable_reason": "No explicit pointwise charge/discharge coordinate correspondence is retained in the canonical manifest; sign and monotonicity sanity checks are insufficient.",
+      "x4_formally_verified": false
+    },
+    "MATR": {
+      "charge_discharge_sign_fraction": 0.9999365750528542,
+      "coord_half_increasing_fraction": 1.0,
+      "coord_increasing_fraction": 1.0,
+      "median_first_half_span": 0.498291015625,
+      "median_second_half_span": 0.49853515625,
+      "n_cycles_checked": 47300,
+      "x4_disable_reason": "No explicit pointwise charge/discharge coordinate correspondence is retained in the canonical manifest; sign and monotonicity sanity checks are insufficient.",
+      "x4_formally_verified": false
+    },
+    "RWTH": {
+      "charge_discharge_sign_fraction": 0.9999431818181819,
+      "coord_half_increasing_fraction": 1.0,
+      "coord_increasing_fraction": 1.0,
+      "median_first_half_span": 0.498291015625,
+      "median_second_half_span": 0.49853515625,
+      "n_cycles_checked": 52800,
+      "x4_disable_reason": "No explicit pointwise charge/discharge coordinate correspondence is retained in the canonical manifest; sign and monotonicity sanity checks are insufficient.",
+      "x4_formally_verified": false
+    }
+  },
+  "excluded_split": "test_not_materialized_into_outputs",
+  "fold_corpora": {
+    "HUST": {
+      "path": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\cache\\fold_corpora\\HUST.npz",
+      "sha256": "468294f3e4f65a8e0b23dd5951b185f2cbff15303c68e9d1797b3f3f508605ee"
+    },
+    "ISU_ILCC": {
+      "path": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\cache\\fold_corpora\\ISU_ILCC.npz",
+      "sha256": "afaf0b4e5c98528e43e730436a1fddaa4fe736a045881678f9cf7e68c3b23247"
+    },
+    "MATR": {
+      "path": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\cache\\fold_corpora\\MATR.npz",
+      "sha256": "25b40cbe556f334f97ea9249fa4601a7fed91d394f8d1fa600cc2141cdfde6b1"
+    },
+    "RWTH": {
+      "path": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper\\cache\\fold_corpora\\RWTH.npz",
+      "sha256": "0a4d8faa18fc94bb98336bab56445739ad5e3fedccba26e3f3f010db7d2a13f4"
+    }
+  },
+  "future_raw_curves_after_K": false,
+  "future_soh_role": "label_only",
+  "hysteresis_lineage": "X4 is disabled because the canonical manifest does not retain an explicit pointwise charge/discharge correspondence contract; current-sign and monotonicity checks alone are insufficient",
+  "normalized_coordinate_semantics": "dimensionless normalized within-cycle coordinate xi; SOC name rejected unless independently proved",
+  "protocol": "A0_PHYSICAL_STATE_IDENTIFIABILITY_AUDIT",
+  "seed": 20261001,
+  "soh_lineage": {
+    "a1_supervision_recommendation": "q_model; q_physical may be derived for interpretation but is not a separate observed input",
+    "canonical_fields": [
+      "soh_input",
+      "soh_trajectory"
+    ],
+    "eol_threshold_rule_for_selected_li": "0.8 because the loader special-cases only CALB at 0.9 and CALB is absent from the selected Li-ion configurations",
+    "historical_loader_formula": "tmp_soh_trajectory=(soh_trajectory-eol_threshold)/(1-eol_threshold)",
+    "q_model": "(raw SOH - 0.8) / 0.2, materialized in soh_input and soh_trajectory",
+    "q_physical": "0.8 + 0.2*q_model, deterministically recoverable for the selected Li-ion datasets from the loader rule",
+    "selected_li_datasets": [
+      "CALCE",
+      "HUST",
+      "ISU_ILCC",
+      "MATR",
+      "MICH",
+      "RWTH",
+      "SNL",
+      "Stanford_2",
+      "Tongji",
+      "UL_PUR"
+    ]
+  },
+  "source_root": "D:\\develop\\patchtst\\battery_ai\\battery-tsfm-bdtf-paper"
+}

@@ -1,0 +1,71 @@
+{
+  "protocol": "A0_PHYSICAL_STATE_IDENTIFIABILITY_AUDIT",
+  "protocol_version": "A0",
+  "seed": 20261001,
+  "primary_chemistry": "Li-ion",
+  "visible_cycle_horizon_K": 100,
+  "development_configurations": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "allowed_splits": ["train", "val"],
+  "excluded_split": "test",
+  "observable_state_order": ["q", "eta_C", "eta_E", "chi"],
+  "prefix_summary_features": [
+    "last",
+    "mean_last10",
+    "slope_last20",
+    "slope_full",
+    "std_last20",
+    "last_minus_first_valid"
+  ],
+  "feature_sets": {
+    "P0": ["q"],
+    "P1": ["q", "eta_C"],
+    "P2": ["q", "eta_E"],
+    "P3": ["q", "eta_C", "eta_E"],
+    "P4": ["q", "chi"],
+    "P5": ["q", "eta_C", "eta_E", "chi"]
+  },
+  "chi_reference_policies": ["first_valid", "median_first3", "median_first5", "median_first10"],
+  "primary_chi_reference_policy": "median_first5",
+  "chi_candidates": {
+    "X1_voltage_L1": {
+      "formula": "mean(abs(V_t(xi)-median(V_first5_valid(xi))))",
+      "semantic": "electrochemical curve-deformation coordinate",
+      "input_channel": "voltage",
+      "status": "pre_registered"
+    },
+    "X2_voltage_gradient": {
+      "formula": "mean(abs(diff(V_t)/diff(xi)-diff(V_ref)/diff(xi)))",
+      "semantic": "electrochemical curve-deformation coordinate",
+      "input_channel": "voltage",
+      "finite_difference": "deterministic forward difference",
+      "status": "pre_registered"
+    },
+    "X3_capacity_L1": {
+      "formula": "mean(abs(Q_t(xi)-median(Q_first5_valid(xi))))",
+      "semantic": "electrochemical curve-deformation coordinate",
+      "input_channel": "capacity",
+      "status": "pre_registered_but_requires_capacity_lineage_gate"
+    },
+    "X4_charge_discharge_hysteresis": {
+      "formula": "mean(abs(V_charge_t(xi)-V_discharge_t(xi)))",
+      "semantic": "electrochemical curve-deformation coordinate",
+      "input_channel": "voltage",
+      "status": "pre_registered_but_requires_formal_half_correspondence_gate"
+    }
+  },
+  "future_targets": {
+    "fixed_horizons_after_K": [50, 100, 200],
+    "rank": 8,
+    "future_trajectory_role": "ANALYSIS_LABEL_ONLY_NOT_MODEL_INPUT"
+  },
+  "ridge_alpha_grid": [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0],
+  "inner_cv_folds": 3,
+  "candidate_additions_after_lock": false,
+  "leakage_policy": {
+    "source_train_only_scaling": true,
+    "future_raw_curves": false,
+    "held_out_test_materialization": false,
+    "future_eol_normalization": false,
+    "future_statistics_as_features": false
+  }
+}
