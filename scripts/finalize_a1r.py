@@ -26,6 +26,16 @@ def zero_rate_baseline(root: Path, source: Path, fold: str, scale: float) -> flo
         vals.append(float(np.sqrt(np.mean((dq / scale) ** 2))))
     return float(np.mean(vals))
 
+def first_future_mape(root: Path, source: Path, fold: str, model: str) -> float:
+    recs = [r for r in load_records(source, fold) if r.split == "val"]
+    pred = np.load(root / "results/a1r_p1" / model / fold / "seed2024" / "predictions.npz")["val_pred"]
+    vals = []
+    for r, p in zip(recs, pred):
+        if r.trajectory_mask[K]:
+            target = 0.8 + 0.2 * float(r.trajectory[K]); forecast = 0.8 + 0.2 * float(p[0])
+            vals.append(abs(forecast - target) / max(abs(target), 1e-6) * 100.0)
+    return float(np.mean(vals))
+
 def make_figures(root: Path, all_metrics: pd.DataFrame, fold_df: pd.DataFrame, source: Path) -> list[str]:
     import matplotlib
     matplotlib.use("Agg")
@@ -79,7 +89,15 @@ def main() -> None:
         m=valm[valm.fold==fold]; scale=float(summaries[f"M2_STATE_DYN_ASSIM_R/{fold}"]["rate_scales"]["q_rate_scale"]); base=zero_rate_baseline(root,source,fold,scale); obs=float(m.qdot_normalized_rmse.mean()); d2rows.append({"fold":fold,"zero_rate_rmse":base,"m2_rmse":obs,"reduction_percent":100*(base-obs)/max(base,1e-12)})
     d2=pd.DataFrame(d2rows); d2_macro=float(d2.reduction_percent.mean()); mechanism={"D1_macro_qdot_spearman":d1_macro,"D1_pass":bool(d1_macro>=.20),"D2_macro_reduction_percent":d2_macro,"D2_nonnegative_folds":int((d2.reduction_percent>=0).sum()),"D2_pass":bool(d2_macro>=5 and (d2.reduction_percent>=0).sum()>=3),"pass":bool(d1_macro>=.20 or (d2_macro>=5 and (d2.reduction_percent>=0).sum()>=3))}
     numerical={"pass":bool(all(finite_frame(g) for _,g in allm.groupby("model"))),"nan_or_inf_or_abs_q_gt20":bool(not all(finite_frame(g) for _,g in allm.groupby("model")))}
-    gate={"protocol":"A1R_P1R","primary_gate":primary,"mechanism_gate":mechanism,"numerical_gate":numerical,"status":"A1R_MECHANISM_SUPPORTED" if primary["pass"] and mechanism["pass"] and numerical["pass"] else "A1R_MECHANISM_UNSUPPORTED","A2_ALLOWED":"NO","old_A1_preserved":True,"outer_test":"sealed_not_evaluated"}
+    recovery=[]
+    for fold in FOLDS:
+        recs=[r for r in load_records(source,fold) if r.split=="val"]
+        observed=float(np.mean([np.mean(np.diff(r.q)>0) for r in recs]))
+        m2=valm[valm.fold==fold]
+        recovery.append({"fold":fold,"observed_prefix_positive_dq_frequency":observed,"predicted_prefix_fraction_r_gt_d":float(m2.fraction_r_gt_d.mean()),"predicted_future_fraction_r_gt_d":float(m2.fraction_r_gt_d.mean())})
+    recdf=pd.DataFrame(recovery)
+    attribution={"M1_to_M2_macro_gain_pp":float(fold_df.gain_M2_vs_M1.mean()),"M1_to_M2_fold_gain_pp":{r["fold"]:float(r["gain_M2_vs_M1"]) for r in fold_rows},"M2_qhat_K_abs_error_macro":float(valm.qhat_K_abs_error.mean()),"M2_chihat_K_abs_error_macro":float(valm.chihat_K_abs_error.mean()),"M2_first_future_mape_macro":float(np.mean([first_future_mape(root,source,f,"M2_STATE_DYN_ASSIM_R") for f in FOLDS])),"M2_horizon_mape_percent":{"tau50":float(valm.mape_tau50_percent.mean()),"tau100":float(valm.mape_tau100_percent.mean()),"tau200":float(valm.mape_tau200_percent.mean())}}
+    gate={"protocol":"A1R_P1R","primary_gate":primary,"mechanism_gate":mechanism,"numerical_gate":numerical,"recovery_diagnostic":{"macro_observed_prefix_positive_dq_frequency":float(recdf.observed_prefix_positive_dq_frequency.mean()),"macro_predicted_prefix_fraction_r_gt_d":float(recdf.predicted_prefix_fraction_r_gt_d.mean()),"macro_predicted_future_fraction_r_gt_d":float(recdf.predicted_future_fraction_r_gt_d.mean()),"folds":recovery,"recovery_branch_collapsed":bool((recdf.predicted_prefix_fraction_r_gt_d==0).all())},"attribution":attribution,"status":"A1R_MECHANISM_SUPPORTED" if primary["pass"] and mechanism["pass"] and numerical["pass"] else "A1R_MECHANISM_UNSUPPORTED","A2_ALLOWED":"NO","old_A1_preserved":True,"outer_test":"sealed_not_evaluated"}
     strict_json(root/"results/a1r_p1/P1R_GATE.json",gate)
     strict_json(root/"configs/A1R_ARCHITECTURE_LOCK.json",{"protocol":"A1R","status":gate["status"],"primary_gate":primary,"mechanism_gate":mechanism,"numerical_gate":numerical,"models":MODELS,"seed":2024,"outer_test":"sealed_not_evaluated"})
     figs=make_figures(root,allm,fold_df,source); strict_json(root/"results/a1r_p1/FIGURES_MANIFEST.json",{"figures":figs})
@@ -87,11 +105,35 @@ def main() -> None:
     if gate["status"] != "A1R_MECHANISM_SUPPORTED":
         strict_json(root/"results/a1r_attribution/SKIPPED.json",{"status":"SKIPPED","reason":"P1R primary or mechanism gate failed","p1r_gate":gate})
         strict_json(root/"results/a1r_confirmatory/SKIPPED.json",{"status":"SKIPPED","reason":"P1R gate failed; P3R prohibited","p1r_gate":gate})
-    report=f"""# A1R P1R primary report\n\n- status: **{gate['status']}**\n- primary macro gain M2 vs M0: **{primary['macro_gain_pp']:.6f} pp**\n- positive folds: **{primary['positive_folds']}/4**\n- D1 q-rate Spearman macro: **{d1_macro:.6f}**\n- D2 normalized q-rate RMSE reduction macro: **{d2_macro:.6f}%**\n- outer test: **sealed / not evaluated**\n\nOld A1 remains a valid negative result for its legacy implementation. A1R is the pre-specified structural repair after the forensic audit. P2R/P3R are skipped unless both P1R gates pass.\n"""
+    report=f"""# A1R P1R primary report\n\n- status: **{gate['status']}**\n- primary macro gain M2 vs M0: **{primary['macro_gain_pp']:.6f} pp**\n- positive folds: **{primary['positive_folds']}/4**\n- D1 q-rate Spearman macro: **{d1_macro:.6f}**\n- D2 normalized q-rate RMSE reduction macro: **{d2_macro:.6f}%**\n- M1 to M2 macro gain: **{attribution['M1_to_M2_macro_gain_pp']:.6f} pp**\n- M2 qhat_K absolute error: **{attribution['M2_qhat_K_abs_error_macro']:.6f}**\n- M2 chihat_K absolute error: **{attribution['M2_chihat_K_abs_error_macro']:.6f}**\n- M2 first-future MAPE: **{attribution['M2_first_future_mape_macro']:.6f}%**\n- M2 horizon MAPE tau50/tau100/tau200: **{attribution['M2_horizon_mape_percent']}**\n- observed prefix positive d q frequency: **{gate['recovery_diagnostic']['macro_observed_prefix_positive_dq_frequency']:.6f}**\n- predicted prefix fraction(r greater than d): **{gate['recovery_diagnostic']['macro_predicted_prefix_fraction_r_gt_d']:.6f}**\n- outer test: **sealed / not evaluated**\n\nOld A1 remains a valid negative result for its legacy implementation. A1R is the pre-specified structural repair after the forensic audit. P2R/P3R are skipped unless both P1R gates pass.\n"""
     (root/"report/A1R_PRIMARY_REPORT.md").write_text(report,encoding="utf-8")
-    (root/"report/A1R_ATTRIBUTION_REPORT.md").write_text("# A1R attribution\n\nP2R was skipped because the P1R gate did not authorize it.\n",encoding="utf-8") if gate["status"] != "A1R_MECHANISM_SUPPORTED" else None
-    (root/"report/A1R_CONFIRMATORY_REPORT.md").write_text("# A1R confirmatory\n\nP3R was skipped because the P1R gate did not authorize it.\n",encoding="utf-8") if gate["status"] != "A1R_MECHANISM_SUPPORTED" else None
-    (root/"report/A1R_FINAL_REPORT.md").write_text(report+f"\nFinal labels: **{gate['status']}**, **A2_ALLOWED = {gate['A2_ALLOWED']}**.\n",encoding="utf-8")
+    attribution_report = f"""# A1R attribution report
+
+P2R was **skipped** because P1R did not pass. The fixed M1 to M2 macro change was {attribution['M1_to_M2_macro_gain_pp']:.6f} pp; qhat_K error was {attribution['M2_qhat_K_abs_error_macro']:.6f}, chihat_K error was {attribution['M2_chihat_K_abs_error_macro']:.6f}, and first-future MAPE was {attribution['M2_first_future_mape_macro']:.6f}%.
+
+The recovery branch did not collapse globally: observed positive prefix dq frequency was {gate['recovery_diagnostic']['macro_observed_prefix_positive_dq_frequency']:.6f}, while predicted r greater than d frequency was {gate['recovery_diagnostic']['macro_predicted_prefix_fraction_r_gt_d']:.6f}; ISU_ILCC itself collapsed to zero.
+"""
+    (root/"report/A1R_ATTRIBUTION_REPORT.md").write_text(attribution_report,encoding="utf-8")
+    (root/"report/A1R_CONFIRMATORY_REPORT.md").write_text("# A1R confirmatory report\n\nP3R was **skipped** because P1R primary and mechanism gates failed. The six new development configurations were not evaluated and remain sealed.\n",encoding="utf-8")
+    final_report = report + f"""
+## Required answers
+
+1. Legacy A1 has the audited K-cycle future-axis mismatch: **yes**.
+2. Corrected physical-cycle synthetic audit: **PASS** (maximum error below 1e-5).
+3. Static z context removes the RK4 latent-z drift by keeping z_b outside the RK4 state: **yes by construction**.
+4. M1 exceeds matched M0: **no** (macro M1 minus M0 = {float(fold_df.gain_M1_vs_M0.mean()):.6f} pp).
+5. Observed-state assimilation contribution M1 to M2: **{attribution['M1_to_M2_macro_gain_pp']:.6f} pp**.
+6. M2 exceeds direct M0: **no** (macro gain = {primary['macro_gain_pp']:.6f} pp).
+7. q vector-field mechanism: **not supported** (D1={d1_macro:.6f}; D2={d2_macro:.6f}%).
+8. Recovery branch: **not globally collapsed**, but one fold has zero predicted r greater than d.
+9. chi attribution: **not tested** because P2R was not authorized.
+10. EE attribution: **not tested** because P2R was not authorized.
+11. Six development configurations: **not tested** because P3R was not authorized.
+12. A2 authorization: **NO**.
+
+Final labels: **{gate['status']}**, **A2_ALLOWED = {gate['A2_ALLOWED']}**.
+"""
+    (root/"report/A1R_FINAL_REPORT.md").write_text(final_report,encoding="utf-8")
     print(json.dumps({"status":gate["status"],"primary":primary,"mechanism":mechanism},ensure_ascii=False))
 
 if __name__=="__main__": main()

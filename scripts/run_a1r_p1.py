@@ -3,22 +3,27 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import random
 import time
 from pathlib import Path
 
+# This must be set before CUDA creates the first cuBLAS handle.
+os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 import numpy as np
 import pandas as pd
 import torch
 from torch.utils.data import DataLoader
 
-from a1_common import FOLDS, K, SEED, TensorBatteryDataset, batch_inputs, fit_stats, load_records, physical_mape, seed_everything, strict_json, tensors
+from a1_common import FOLDS, K, SEED, TensorBatteryDataset, batch_inputs, fit_stats, load_records, physical_mape, seed_everything, sha256, strict_json, tensors
 from a1r_common import N_FUTURE, battery_equal_mse, fit_rate_scales, future_batch, last_valid_chi
 from src.models.a1r_state_dynamics import DirectStateAbsoluteR, StateDynamicsR
 
 
 def _spearman(a: np.ndarray, b: np.ndarray) -> float:
     if len(a) < 3 or np.std(a) < 1e-12 or np.std(b) < 1e-12: return float("nan")
-    ra = np.argsort(np.argsort(a)); rb = np.argsort(np.argsort(b));
+    # Average ranks are necessary for tied observed capacity transitions.
+    ra = pd.Series(a).rank(method="average").to_numpy(); rb = pd.Series(b).rank(method="average").to_numpy()
     return float(np.corrcoef(ra, rb)[0, 1])
 
 
@@ -86,6 +91,9 @@ def evaluate(model, loader, records, model_name: str, scales: dict[str, float], 
 def main() -> None:
     ap = argparse.ArgumentParser(); ap.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[1]); ap.add_argument("--source-root", type=Path, default=Path("..") / "battery-tsfm-bdtf-paper"); ap.add_argument("--fold", required=True, choices=FOLDS); ap.add_argument("--model", required=True, choices=["M0_DIRECT_STATE_ABS_R", "M1_STATE_DYN_PRED_R", "M2_STATE_DYN_ASSIM_R"]); ap.add_argument("--epochs", type=int, default=120); ap.add_argument("--patience", type=int, default=25); ap.add_argument("--batch-size", type=int, default=256); ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu"); args = ap.parse_args()
     root = args.repo_root.resolve(); source = (root / args.source_root).resolve() if not args.source_root.is_absolute() else args.source_root.resolve(); out = root / "results/a1r_p1" / args.model / args.fold / "seed2024"; out.mkdir(parents=True, exist_ok=True); seed_everything(SEED); device = torch.device(args.device)
+    torch.use_deterministic_algorithms(True, warn_only=False)
+    if device.type != "cuda":
+        raise RuntimeError("The locked A1R protocol requires CUDA + float16 AMP")
     if device.type == "cpu":
         # The vector field is intentionally small; one BLAS thread avoids
         # oversubscription and is materially faster than the default pool.
@@ -93,22 +101,56 @@ def main() -> None:
     recs = load_records(source, args.fold); train_recs = [r for r in recs if r.split == "train"]; val_recs = [r for r in recs if r.split == "val"]; stats = fit_stats(train_recs); scales = fit_rate_scales(train_recs, stats); data = tensors(recs, stats); tr_idx = np.asarray([i for i, r in enumerate(recs) if r.split == "train"], dtype=np.int64); va_idx = np.asarray([i for i, r in enumerate(recs) if r.split == "val"], dtype=np.int64); tr_ds = TensorBatteryDataset(data, tr_idx); va_ds = TensorBatteryDataset(data, va_idx); tr_loader = DataLoader(tr_ds, batch_size=min(args.batch_size, len(tr_ds)), shuffle=False, num_workers=0); va_loader = DataLoader(va_ds, batch_size=min(args.batch_size, len(va_ds)), shuffle=False, num_workers=0)
     if args.model == "M0_DIRECT_STATE_ABS_R": model = DirectStateAbsoluteR()
     else: model = StateDynamicsR(scales["q_rate_scale"], scales["chi_rate_scale"], init_mode="predicted" if args.model == "M1_STATE_DYN_PRED_R" else "observed", recovery=True)
+    if (args.epochs, args.patience, args.batch_size) != (120, 25, 256):
+        raise ValueError("A1R locks epochs=120, patience=25, batch_size=256")
     model.to(device); optim = torch.optim.AdamW(model.parameters(), lr=5e-4, weight_decay=1e-2); scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda"); best = float("inf"); best_epoch = -1; wait = 0; history = []; clip_count = 0; step_count = 0; start = time.time()
-    for epoch in range(args.epochs):
+    resume_path = out / "resume_training.pt"
+    start_epoch = 0
+    if resume_path.exists():
+        # Only this runner's locally written checkpoint is loaded here.
+        resume = torch.load(resume_path, map_location=device, weights_only=False)
+        model.load_state_dict(resume["model"]); optim.load_state_dict(resume["optimizer"]); scaler.load_state_dict(resume["scaler"])
+        start_epoch = resume["epoch"] + 1; history = resume["history"]; best = resume["best"]; best_epoch = resume["best_epoch"]; wait = resume["wait"]
+        clip_count = resume["clip_count"]; step_count = resume["step_count"]
+        torch.set_rng_state(resume["torch_rng"].cpu()); torch.cuda.set_rng_state_all([x.cpu() for x in resume["cuda_rng"]])
+        np.random.set_state(resume["numpy_rng"]); random.setstate(resume["python_rng"])
+    for epoch in range(start_epoch, args.epochs):
+        if wait >= args.patience:
+            break
         model.train(); agg = {k: 0.0 for k in ["total", "trajectory", "q", "chi", "rate", "separation"]}; n = 0
         for batch in tr_loader:
             obs, context = batch_inputs(batch, device); optim.zero_grad(set_to_none=True)
             chi_last = last_valid_chi(obs, batch["chi_mask"].to(device).bool())
             with torch.autocast(device_type=device.type, enabled=device.type == "cuda", dtype=torch.float16 if device.type == "cuda" else torch.float32): outv = model(obs, context, chi_last=chi_last); total, terms = loss_terms(model, outv, batch, args.model, scales, device)
+            if not torch.isfinite(total) or not torch.isfinite(outv["future_q"]).all() or outv["future_q"].abs().max() > 20:
+                strict_json(out / "NUMERICAL_FAILURE.json", {"epoch": epoch, "status": "FAIL", "reason": "nonfinite loss/prediction or abs(q)>20"})
+                raise FloatingPointError("A1R numerical failure")
             scaler.scale(total).backward(); scaler.unscale_(optim); norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); clip_count += int(float(norm) > 1.0); step_count += 1; scaler.step(optim); scaler.update(); agg["total"] += float(total.cpu());
             for k, v in terms.items(): agg[k] += float(v.cpu())
             n += 1
         val_df, _ = evaluate(model, va_loader, val_recs, args.model, scales, device); val_mape = float(val_df.mape_percent.mean()); history.append({"epoch": epoch, **{k: v / max(n, 1) for k, v in agg.items()}, "val_mape_percent": val_mape, "clip_frequency": clip_count / max(step_count, 1)})
         if val_mape < best - 1e-9: best = val_mape; best_epoch = epoch; wait = 0; torch.save(model.state_dict(), out / "best_model.pt")
         else: wait += 1
+        pd.DataFrame(history).to_csv(out / "training_history.csv", index=False)
+        strict_json(out / "progress.json", {"epoch": epoch, "best_epoch": best_epoch, "best_val_mape_percent": best, "patience_used": wait, "status": "RUNNING"})
+        resume_tmp = out / "resume_training.tmp.pt"
+        torch.save({"epoch": epoch, "model": model.state_dict(), "optimizer": optim.state_dict(), "scaler": scaler.state_dict(), "history": history,
+                    "best": best, "best_epoch": best_epoch, "wait": wait, "clip_count": clip_count, "step_count": step_count,
+                    "torch_rng": torch.get_rng_state(), "cuda_rng": torch.cuda.get_rng_state_all(),
+                    "numpy_rng": np.random.get_state(), "python_rng": random.getstate()}, resume_tmp)
+        resume_tmp.replace(resume_path)
+        print(json.dumps({"epoch": epoch, "val_mape_percent": val_mape, "best_epoch": best_epoch}, ensure_ascii=False), flush=True)
         if wait >= args.patience: break
     state = torch.load(out / "best_model.pt", map_location=device, weights_only=True); model.load_state_dict(state); tr_df, tr_pred = evaluate(model, tr_loader, train_recs, args.model, scales, device); va_df, va_pred = evaluate(model, va_loader, val_recs, args.model, scales, device); tr_df["evaluation_split"] = "train"; va_df["evaluation_split"] = "val"; metrics = pd.concat([tr_df, va_df], ignore_index=True); metrics.to_csv(out / "per_battery_metrics.csv", index=False); metrics[metrics.evaluation_split == "val"].to_csv(out / "dynamics_diagnostics.csv", index=False); np.savez_compressed(out / "predictions.npz", train_pred=tr_pred, val_pred=va_pred); pd.DataFrame(history).to_csv(out / "training_history.csv", index=False)
-    summary = {"protocol": "A1R_P1R", "model": args.model, "fold": args.fold, "seed": SEED, "best_epoch": best_epoch, "epochs_run": len(history), "train_mape_percent": float(tr_df.mape_percent.mean()), "val_mape_percent": float(va_df.mape_percent.mean()), "clip_frequency": clip_count / max(step_count, 1), "numerical_instability_warning": bool(clip_count / max(step_count, 1) > 0.5), "parameter_count": int(sum(p.numel() for p in model.parameters() if p.requires_grad)), "normalization": stats, "rate_scales": scales, "device": str(device), "future_axis": "tau=1..4900 written to full_q[:,100:5000]", "seconds": time.time() - start, "test_status": "sealed_not_evaluated", "outer_test": "sealed"}; strict_json(out / "summary.json", summary); strict_json(out / "run_manifest.json", {"protocol": "A1R_P1R", "model": args.model, "fold": args.fold, "seed": SEED, "K": K, "HMAX": 5000, "N_FUTURE": 4900, "anchors": 128, "max_rk4_substep_cycles": 10, "optimizer": "AdamW", "lr": 5e-4, "weight_decay": 1e-2, "epochs": args.epochs, "patience": args.patience, "batch_size": args.batch_size, "amp": device.type == "cuda", "strict_deterministic": True, "hard_soh_anchor": False, "source_splits": ["train", "val"], "outer_test": "sealed_not_evaluated"}); print(json.dumps({"status": "COMPLETE", "model": args.model, "fold": args.fold, "val_mape_percent": float(va_df.mape_percent.mean()), "best_epoch": best_epoch}, ensure_ascii=False), flush=True)
+    summary = {"protocol": "A1R_P1R", "model": args.model, "fold": args.fold, "seed": SEED, "best_epoch": best_epoch, "epochs_run": len(history), "train_mape_percent": float(tr_df.mape_percent.mean()), "val_mape_percent": float(va_df.mape_percent.mean()), "clip_frequency": clip_count / max(step_count, 1), "numerical_instability_warning": bool(clip_count / max(step_count, 1) > 0.5), "parameter_count": int(sum(p.numel() for p in model.parameters() if p.requires_grad)), "normalization": stats, "rate_scales": scales, "device": str(device), "future_axis": "tau=1..4900 written to full_q[:,100:5000]", "seconds": time.time() - start, "test_status": "sealed_not_evaluated", "outer_test": "sealed"}
+    strict_json(out / "summary.json", summary)
+    strict_json(out / "run_manifest.json", {"protocol": "A1R_P1R", "model": args.model, "fold": args.fold, "seed": SEED, "K": K, "HMAX": 5000, "N_FUTURE": 4900, "anchors": 128, "max_rk4_substep_cycles": 10, "optimizer": "AdamW", "lr": 5e-4, "weight_decay": 1e-2, "epochs": args.epochs, "patience": args.patience, "batch_size": args.batch_size, "amp": device.type == "cuda", "strict_deterministic": True,
+                "deterministic_warn_only": torch.is_deterministic_algorithms_warn_only_enabled(), "CUBLAS_WORKSPACE_CONFIG": os.environ["CUBLAS_WORKSPACE_CONFIG"],
+                "hard_soh_anchor": False, "source_splits": ["train", "val"], "outer_test": "sealed_not_evaluated"})
+    strict_json(out / "progress.json", {"status": "COMPLETE", "best_epoch": best_epoch, "epochs_run": len(history)})
+    strict_json(out / "DONE.json", {"status": "COMPLETE", "model": args.model, "fold": args.fold,
+                "artifacts": {name: sha256(out / name) for name in ["summary.json", "run_manifest.json", "training_history.csv", "per_battery_metrics.csv", "predictions.npz", "dynamics_diagnostics.csv"]}})
+    print(json.dumps({"status": "COMPLETE", "model": args.model, "fold": args.fold, "val_mape_percent": float(va_df.mape_percent.mean()), "best_epoch": best_epoch}, ensure_ascii=False), flush=True)
 
 
 if __name__ == "__main__": main()

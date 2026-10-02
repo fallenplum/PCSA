@@ -1,3 +1,3 @@
-# A1R confirmatory
+# A1R confirmatory report
 
-P3R was skipped because the P1R gate did not authorize it.
+P3R was **skipped** because P1R primary and mechanism gates failed. The six new development configurations were not evaluated and remain sealed.

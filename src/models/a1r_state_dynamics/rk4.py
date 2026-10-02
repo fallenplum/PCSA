@@ -7,8 +7,7 @@ import torch
 
 def rk4_step(vector_field, state: torch.Tensor, context: torch.Tensor, h_cycles: float) -> torch.Tensor:
     h = float(h_cycles)
-    # Evaluate the four RK stages in one batched vector-field call. This keeps
-    # the exact RK4 update while avoiding four small GPU kernel launches.
+    # The RK stages are sequential because each stage uses its predecessor.
     k1 = vector_field(state, context)
     k2_input = state + 0.5 * h * k1
     k2 = vector_field(k2_input, context)
