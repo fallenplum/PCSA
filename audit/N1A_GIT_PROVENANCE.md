@@ -8,6 +8,7 @@ This audit records the provenance boundary before the N1A C0 input attribution e
 | Local parent ref | `codex/finalize-pcsa` |
 | Local parent SHA | `423e308aaa97f5bbc8ed2cc848adbebc75a6c291` |
 | Previous N1 remote artifact SHA | `1165e154768d72a2e51c300a99c75fee7f4385af` |
+| PCSA push parent SHA | `16d142916426f24978bd7050f3dcf31d2cc35500` |
 | N1A result push remote | `pcsa` → `https://github.com/fallenplum/PCSA.git` |
 | N1A result branch | `codex/n1a-c0-input-attribution` |
 | Working tree before N1A | Dirty; 28 pre-existing entries were retained and not staged by this experiment |
