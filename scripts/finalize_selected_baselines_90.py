@@ -1,4 +1,4 @@
-"""Aggregate the first 90 completed local baseline cells.
+"""Aggregate the first 90 completed local baseline cells at the formal K=100 endpoint.
 
 Scope is deliberately fixed to the local Li-LODO matrix:
 10 datasets x 3 selected models x 3 seeds = 90 cells.
@@ -66,25 +66,33 @@ def validate_cell(dataset: str, model: str, seed: int) -> tuple[dict, Path]:
 
 
 def read_cell_rows(dataset: str, model: str, seed: int, path: Path) -> list[dict[str, object]]:
+    # ``per_cell.csv`` is a pooled summary over all 1..100 prefix contexts;
+    # its ``contexts=100`` field is a count, not the K=100 endpoint. The
+    # formal endpoint is the single ``context_cycles=100`` row in per_sample.csv.
+    endpoint = path.parent / "per_sample.csv"
+    if not endpoint.is_file():
+        raise RuntimeError(f"missing per-sample artifact for K=100: {endpoint}")
     rows = []
-    with path.open(encoding="utf-8-sig", newline="") as handle:
+    with endpoint.open(encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
-            if int(row["contexts"]) != CONTEXT:
-                raise RuntimeError(f"non-K100 row in {path}: {row['contexts']}")
+            if int(row["context_cycles"]) != CONTEXT:
+                continue
             rows.append({
                 "stage": STAGE,
                 "dataset": dataset,
                 "model": model,
                 "seed": seed,
                 "battery_id": row["file_name"],
-                "context_cycles": int(row["contexts"]),
+                "context_cycles": int(row["context_cycles"]),
                 "valid_points": int(row["valid_points"]),
                 "mape_percent": float(row["mape_percent"]),
                 "mae": float(row["mae"]),
                 "rmse": float(row["rmse"]),
             })
     if not rows:
-        raise RuntimeError(f"empty per-cell artifact: {path}")
+        raise RuntimeError(f"missing K=100 endpoint rows: {endpoint}")
+    if len({str(row["battery_id"]) for row in rows}) != len(rows):
+        raise RuntimeError(f"duplicate K=100 endpoint rows: {endpoint}")
     return rows
 
 
@@ -199,8 +207,9 @@ def main() -> int:
         "completed_cells": len(cell_records),
         "pending_cells_in_scope": 0,
         "excluded_scope": {"crosschem_completed_at_observation": 3, "crosschem_total": 18, "reason": "not part of the first 90 Li-LODO cells"},
-        "metric_definition": "K=100 per-battery future SOH MAPE; seed-average per battery; equal-dataset macro",
+        "metric_definition": "formal K=100 endpoint from per_sample.csv; seed-average per battery; equal-dataset macro",
         "test_access": "aggregation only; no test predictions reopened or recomputed",
+        "protocol_correction": "per_cell.csv contexts=100 is an all-context count; this revision reads context_cycles=100 from per_sample.csv",
         "model_summary": model_summary,
         "hierarchical_bootstrap": {"repeats": BOOTSTRAP_REPEATS, "seed": BOOTSTRAP_SEED, "estimates": bootstrap},
         "provenance": {
@@ -245,7 +254,7 @@ def main() -> int:
         "",
         "每个电池先在 3 个 seed 上取均值，再对每个数据集取电池宏平均，最后对 10 个数据集等权取宏平均。置信区间使用固定 seed 的 10,000 次层次 bootstrap。",
         "",
-        "所有 90 个 cell 的 DONE.json、主预测文件、数据哈希、切分哈希、配置哈希和 formal_table_eligible 均已核验。",
+        "所有 90 个 cell 的 DONE.json、主预测文件、数据哈希、切分哈希、配置哈希和 formal_table_eligible 均已核验；K=100 指标读取 per_sample.csv 的 context_cycles=100 单行，未使用 per_cell.csv 的 all-context 汇总。",
         "",
         "## Boundary",
         "",

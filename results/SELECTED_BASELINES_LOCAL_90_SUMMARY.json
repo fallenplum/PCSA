@@ -33,15 +33,16 @@
     "crosschem_total": 18,
     "reason": "not part of the first 90 Li-LODO cells"
   },
-  "metric_definition": "K=100 per-battery future SOH MAPE; seed-average per battery; equal-dataset macro",
+  "metric_definition": "formal K=100 endpoint from per_sample.csv; seed-average per battery; equal-dataset macro",
   "test_access": "aggregation only; no test predictions reopened or recomputed",
+  "protocol_correction": "per_cell.csv contexts=100 is an all-context count; this revision reads context_cycles=100 from per_sample.csv",
   "model_summary": [
     {
       "stage": "li_lodo",
       "model": "BatteryMFormer",
       "context_cycles": 100,
       "dataset_count": 10,
-      "mape_percent": 4.94292996521079,
+      "mape_percent": 4.852440370742519,
       "aggregation": "seed-average battery MAPE then equal-dataset macro"
     },
     {
@@ -49,7 +50,7 @@
       "model": "CPTransformer",
       "context_cycles": 100,
       "dataset_count": 10,
-      "mape_percent": 7.0125261846756475,
+      "mape_percent": 7.3259965467469765,
       "aggregation": "seed-average battery MAPE then equal-dataset macro"
     },
     {
@@ -57,7 +58,7 @@
       "model": "iTransformer",
       "context_cycles": 100,
       "dataset_count": 10,
-      "mape_percent": 8.253245298980584,
+      "mape_percent": 8.93029266111632,
       "aggregation": "seed-average battery MAPE then equal-dataset macro"
     }
   ],
@@ -66,23 +67,23 @@
     "seed": 20260908,
     "estimates": {
       "BatteryMFormer": {
-        "estimate": 4.94292996521079,
-        "ci95_low": 4.709603619574607,
-        "ci95_high": 5.171675126223767,
+        "estimate": 4.852440370742519,
+        "ci95_low": 4.628283992112313,
+        "ci95_high": 5.076726793993538,
         "repeats": 10000,
         "datasets": 10
       },
       "CPTransformer": {
-        "estimate": 7.0125261846756475,
-        "ci95_low": 6.689329094250663,
-        "ci95_high": 7.332659853346349,
+        "estimate": 7.3259965467469765,
+        "ci95_low": 7.004911850784592,
+        "ci95_high": 7.641299680380158,
         "repeats": 10000,
         "datasets": 10
       },
       "iTransformer": {
-        "estimate": 8.253245298980584,
-        "ci95_low": 7.763937294816999,
-        "ci95_high": 8.747929100480635,
+        "estimate": 8.93029266111632,
+        "ci95_low": 8.425902249074948,
+        "ci95_high": 9.440265615735246,
         "repeats": 10000,
         "datasets": 10
       }

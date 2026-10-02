@@ -11,15 +11,15 @@
 
 | Model | K=100 MAPE (%) | 95% bootstrap CI | Datasets |
 |---|---:|---:|---:|
-| BatteryMFormer | 4.942930 | [4.709604, 5.171675] | 10 |
-| CPTransformer | 7.012526 | [6.689329, 7.332660] | 10 |
-| iTransformer | 8.253245 | [7.763937, 8.747929] | 10 |
+| BatteryMFormer | 4.852440 | [4.628284, 5.076727] | 10 |
+| CPTransformer | 7.325997 | [7.004912, 7.641300] | 10 |
+| iTransformer | 8.930293 | [8.425902, 9.440266] | 10 |
 
 ## Aggregation
 
 每个电池先在 3 个 seed 上取均值，再对每个数据集取电池宏平均，最后对 10 个数据集等权取宏平均。置信区间使用固定 seed 的 10,000 次层次 bootstrap。
 
-所有 90 个 cell 的 DONE.json、主预测文件、数据哈希、切分哈希、配置哈希和 formal_table_eligible 均已核验。
+所有 90 个 cell 的 DONE.json、主预测文件、数据哈希、切分哈希、配置哈希和 formal_table_eligible 均已核验；K=100 指标读取 per_sample.csv 的 context_cycles=100 单行，未使用 per_cell.csv 的 all-context 汇总。
 
 ## Boundary
 

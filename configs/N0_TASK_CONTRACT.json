@@ -1,0 +1,65 @@
+{
+  "status": "PASS",
+  "corpus": "data/paper_canonical_data_v1/corpus.npz",
+  "corpus_sha256": "431eedc5b6a93f1d43a3fe7671a2873a3469faa12cfcefa5cd34d282939c997d",
+  "canonical_tensor_shape": [
+    701,
+    100,
+    4,
+    300
+  ],
+  "canonical_tensor_dtype": "float16",
+  "li_ion_batteries": 576,
+  "k": 100,
+  "channel_order": [
+    "voltage",
+    "current",
+    "capacity",
+    "normalized_coordinate"
+  ],
+  "channel_contract": {
+    "voltage": {
+      "index": 0,
+      "role": "raw cycle curve channel",
+      "unit": "source corpus unit; canonical source unit not rewritten here"
+    },
+    "current": {
+      "index": 1,
+      "role": "raw cycle curve channel",
+      "unit": "source corpus unit; canonical source unit not rewritten here"
+    },
+    "capacity": {
+      "index": 2,
+      "role": "raw cycle curve channel",
+      "unit": "source corpus unit; canonical source unit not rewritten here"
+    },
+    "normalized_coordinate": {
+      "index": 3,
+      "role": "fixed within-cycle coordinate",
+      "range": [
+        0.0,
+        1.0
+      ]
+    }
+  },
+  "legal_history_inputs": [
+    "soh_input[0:K]",
+    "cycle_features[0:K]",
+    "cycle_curve_data[0:K]"
+  ],
+  "future_soh_role": "label_only",
+  "target_real_conversion": "real_soh = 0.8 + 0.2 * encoded_soh (locked evaluator conversion)",
+  "eol_index": "label/mask metadata used to delimit target trajectory; never used as a future-query input",
+  "eol_after_k_required": true,
+  "normalization_fit_scope": "source-train-only for fold-derived physical features; no target-test statistics",
+  "split_rule": "verified-dataset LODO, K=100; source train/val and outer test identities from split manifests",
+  "raw_curves_after_k_retained": false,
+  "hard_anchor_contract": {
+    "forbidden": [
+      "q_K + residual",
+      "copy q_K to future",
+      "EOL-scaled future time"
+    ],
+    "N1_policy": "absolute trajectory head with global physical cycle offsets"
+  }
+}

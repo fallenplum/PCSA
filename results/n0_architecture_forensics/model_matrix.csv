@@ -1,0 +1,13 @@
+﻿model,input,tokenization,history_encoder,latent,decoder,hard_soh_anchor,domain_knowledge,core_gap
+CPMLP,SOH history,cycle scalar tokens,MLP,implicit,direct trajectory,False,none,weak raw curve use
+CPTransformer,raw voltage/current/capacity + masks,per-cycle curve tokens,Transformer,implicit,direct trajectory,False,cycle curve,global-vector long horizon
+iTransformer,raw cycle curves + masks,channel/temporal projection,Transformer,implicit,direct trajectory,False,none,generic long horizon
+PatchTST,raw cycle curves + masks,patch tokens,Transformer,implicit,direct trajectory,False,patching,generic patch representation
+BatteryMFormer,raw curves + legal SOH/CE/EE history,intra-cycle + SOC-informed cycle tokens,cross-attention + memory,memory/query embedding,trajectory extrapolation,False,aging condition and memory,training auxiliary uses future trajectory embedding; no query ablation
+PBT/CyclePatch/BatteryMoE,varies by implementation,cycle patches,specialized experts,learned,trajectory head,unknown,cycle structure,not a locked local formal implementation
+A1R M0 direct,prefix physical features,cycle/state features,direct head,rich/unspecified,direct trajectory,False,assimilated state,historical negative line; no ODE repair
+A1R M1/M2,low-dimensional state,state vector,autonomous dynamics,"[q,chi,z] bottleneck",ODE/RK4 rollout,risk,explicit dynamics,identifiability/autonomous rollout failure
+N1-C0_DIRECT,raw early cycles + legal SOH/CE/EE history,cycle encoder,matched compact Transformer fallback,rich history,direct trajectory head,False,legal history only,control for query/semantic additions
+N1-C1_FQD,same as C0,same cycle encoder,same history encoder,rich H_hist,future-cycle query cross-attention,False,physical global cycle offset,candidate; query gain must be tested
+N1-C2_DSFQD,same as C1,same cycle encoder,same history encoder,rich H_hist + q/chi/dq readouts,C1 decoder,False,auxiliary degradation semantics,interpretability may not improve forecasting
+N1-C3_MOE_DSFQD,same as C2,same cycle encoder,sparse top-2 MoE history blocks,rich H_hist + readouts,C1 decoder,False,learned specialization,router collapse / unstable gain
