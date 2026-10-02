@@ -1,0 +1,118 @@
+{
+  "status": "COMPLETE",
+  "scope": "first_90_local_formal_baseline_cells",
+  "stage": "li_lodo",
+  "context_cycles": 100,
+  "datasets": [
+    "CALCE",
+    "HUST",
+    "ISU_ILCC",
+    "MATR",
+    "MICH",
+    "RWTH",
+    "SNL",
+    "Stanford_2",
+    "Tongji",
+    "UL_PUR"
+  ],
+  "models": [
+    "BatteryMFormer",
+    "CPTransformer",
+    "iTransformer"
+  ],
+  "seeds": [
+    42,
+    2024,
+    3407
+  ],
+  "expected_cells": 90,
+  "completed_cells": 90,
+  "pending_cells_in_scope": 0,
+  "excluded_scope": {
+    "crosschem_completed_at_observation": 3,
+    "crosschem_total": 18,
+    "reason": "not part of the first 90 Li-LODO cells"
+  },
+  "metric_definition": "K=100 per-battery future SOH MAPE; seed-average per battery; equal-dataset macro",
+  "test_access": "aggregation only; no test predictions reopened or recomputed",
+  "model_summary": [
+    {
+      "stage": "li_lodo",
+      "model": "BatteryMFormer",
+      "context_cycles": 100,
+      "dataset_count": 10,
+      "mape_percent": 4.94292996521079,
+      "aggregation": "seed-average battery MAPE then equal-dataset macro"
+    },
+    {
+      "stage": "li_lodo",
+      "model": "CPTransformer",
+      "context_cycles": 100,
+      "dataset_count": 10,
+      "mape_percent": 7.0125261846756475,
+      "aggregation": "seed-average battery MAPE then equal-dataset macro"
+    },
+    {
+      "stage": "li_lodo",
+      "model": "iTransformer",
+      "context_cycles": 100,
+      "dataset_count": 10,
+      "mape_percent": 8.253245298980584,
+      "aggregation": "seed-average battery MAPE then equal-dataset macro"
+    }
+  ],
+  "hierarchical_bootstrap": {
+    "repeats": 10000,
+    "seed": 20260908,
+    "estimates": {
+      "BatteryMFormer": {
+        "estimate": 4.94292996521079,
+        "ci95_low": 4.709603619574607,
+        "ci95_high": 5.171675126223767,
+        "repeats": 10000,
+        "datasets": 10
+      },
+      "CPTransformer": {
+        "estimate": 7.0125261846756475,
+        "ci95_low": 6.689329094250663,
+        "ci95_high": 7.332659853346349,
+        "repeats": 10000,
+        "datasets": 10
+      },
+      "iTransformer": {
+        "estimate": 8.253245298980584,
+        "ci95_low": 7.763937294816999,
+        "ci95_high": 8.747929100480635,
+        "repeats": 10000,
+        "datasets": 10
+      }
+    }
+  },
+  "provenance": {
+    "config_sha256": "7c3a85d67ee706051e332c6cebda0819e2e5179aceccb8f1f33a50c0bc0b9dbd",
+    "protocol_sha256": "2d46a7f1da49a56f6ac720608bfae29f714e1810b543443eac6ddaf420d9b8a8",
+    "split_sha256": {
+      "CALCE": "8bf570e8a3a928913d8fa2c111694391b2637e68a03bdca6e1cdbb83f12274f9",
+      "HUST": "34a21b759c927f786484b3fb96aeda7d987759e2402657b8601832e56ab838c6",
+      "ISU_ILCC": "6f4493ab125507730101ccd23d70c28e3ab97f93a05446106441af1b47e59640",
+      "MATR": "603a654838cf6bd1f071e9853a9c7187b2a7913bcb69c34520d15574e82b8089",
+      "MICH": "d024c0e83600857dbb106f78d0a89100af07561c27f94f24dde48b7ae94a9d36",
+      "RWTH": "ab0a2aae6ff4d05b27f81587fa80d913714d5d9838e3932849b40be679b9731e",
+      "SNL": "f51330f1fa0a6be4236ecb0aea3ca852e94ff39543a386429526ffba10f859b4",
+      "Stanford_2": "6e8ed8a4375858d4eb0924c8a0315c9a7a2daeb8c27892302b9f4dac30f35f9c",
+      "Tongji": "72a0486f4db674c654225690f741eee237b13c181fa3cb2fb2ed25efb07ade85",
+      "UL_PUR": "c95ddf571977633c1d50193e81e6f5cda0643362906c4513a1c43c342c3afd8c"
+    },
+    "cell_manifest": "results/SELECTED_BASELINES_LOCAL_90_CELL_MANIFEST.csv"
+  },
+  "outputs": [
+    "results/SELECTED_BASELINES_LOCAL_90_PER_BATTERY_PER_SEED.csv",
+    "results/SELECTED_BASELINES_LOCAL_90_SEED_AVERAGED_PER_BATTERY.csv",
+    "results/SELECTED_BASELINES_LOCAL_90_PER_SEED.csv",
+    "results/SELECTED_BASELINES_LOCAL_90_DATASET_MACRO.csv",
+    "results/SELECTED_BASELINES_LOCAL_90_MODEL_SUMMARY.csv",
+    "results/SELECTED_BASELINES_LOCAL_90_CELL_MANIFEST.csv",
+    "results/SELECTED_BASELINES_LOCAL_90_SUMMARY.json",
+    "reports/SELECTED_BASELINES_LOCAL_90_REPORT.md"
+  ]
+}
