@@ -1,0 +1,67 @@
+{
+  "status": "N1_UNSUPPORTED",
+  "protocol": "N1_ARCHITECTURE_LOCK_AFTER_P1",
+  "selected_candidate": null,
+  "matched_control": "N1-C0_DIRECT",
+  "lock_reason": "C1 future-query decoder fails Gate Q; C2/C3 cannot be promoted to a locked architecture. C2 is reported as an interpretability/relative-to-C1 diagnostic only, and P2/P3 remain skipped.",
+  "git_sha_at_artifact_generation": "1165e154768d72a2e51c300a99c75fee7f4385af",
+  "config_sha256": "9645da68e46d802574000c51975d7eefa27a8bf3123d3de22ebbe693db458247",
+  "tensor_shapes": {
+    "cycle_curve_input": [
+      "B",
+      100,
+      4,
+      300
+    ],
+    "physical_input": [
+      "B",
+      100,
+      3
+    ],
+    "history_latent": [
+      "B",
+      100,
+      128
+    ],
+    "trajectory_queries": [
+      "B",
+      128
+    ],
+    "trajectory_output": [
+      "B",
+      5000
+    ]
+  },
+  "candidate_parameter_counts": {
+    "N1-C0_DIRECT": 807652,
+    "N1-C1_FQD": 807652,
+    "N1-C2_DSFQD": 807652,
+    "N1-C3_MOE_DSFQD": 1600756
+  },
+  "graph_contract": {
+    "cycle_encoder": "Conv1d(4→32→64)+AdaptiveAvgPool1d(8)+physical feature projection",
+    "history_encoder": "4-layer pre-norm multi-head self-attention + FFN; C3 replaces FFN with 4-expert top-2 sparse MoE",
+    "decoder": "C0 pooled direct trajectory head; C1-C3 global physical-cycle query cross-attention with 128 queries and linear interpolation",
+    "output": "absolute encoded SOH trajectory; evaluator real_soh=0.8+0.2*encoded",
+    "semantic_readouts": "C2/C3 q, chi, dq auxiliary heads from rich history; no bottleneck",
+    "hard_anchor": false,
+    "eol_or_lifetime_query": false
+  },
+  "loss_contract": {
+    "trajectory": "masked MSE on query points",
+    "q": 0.05,
+    "chi": 0.02,
+    "dq": 0.02,
+    "moe_balance": 0.01
+  },
+  "optimization": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "epochs": 40,
+    "patience": 10,
+    "seed": 2024
+  },
+  "normalization": "source_train_only per-curve-channel and physical-feature mean/std",
+  "p2_p3_status": "SKIPPED_UNSUPPORTED_P1"
+}

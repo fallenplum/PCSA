@@ -1,0 +1,33 @@
+{
+  "status": "LOCKED_SINGLE_SEED",
+  "protocol": "N1A_C0_INPUT_ATTRIBUTION",
+  "parent_candidate": "N1-C0_DIRECT",
+  "seed": 2024,
+  "development_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "context_cycles": 100,
+  "horizon": 5000,
+  "source_validation_metric": "equal-dataset battery-macro K=100 future trajectory MAPE",
+  "model_graph": "N1-C0_DIRECT unchanged",
+  "hyperparameter_source": "configs/N1_CANDIDATE_CONFIG.json",
+  "config_sha256": "9645da68e46d802574000c51975d7eefa27a8bf3123d3de22ebbe693db458247",
+  "architecture_lock_sha256": "b17f84449102f278a38b466ed5fb8f0f5c1e1d28a1c0ac01cda7618c78c25ee7",
+  "fold_corpus_sha256": {
+    "HUST": "468294f3e4f65a8e0b23dd5951b185f2cbff15303c68e9d1797b3f3f508605ee",
+    "ISU_ILCC": "afaf0b4e5c98528e43e730436a1fddaa4fe736a045881678f9cf7e68c3b23247",
+    "RWTH": "0a4d8faa18fc94bb98336bab56445739ad5e3fedccba26e3f3f010db7d2a13f4",
+    "MATR": "25b40cbe556f334f97ea9249fa4601a7fed91d394f8d1fa600cc2141cdfde6b1"
+  },
+  "physical_order": ["soh_input", "coulombic_efficiency", "energy_efficiency"],
+  "curve_order": ["voltage", "current", "capacity", "normalized_coordinate"],
+  "normalization": "source-train-only per-curve-channel and physical-feature mean/std",
+  "masking": "zero removed standardized modalities; keep coordinate channel and tensor dimensions",
+  "variants": [
+    {"name": "N1A-V0_FULL", "raw": true, "coord": true, "q": true, "cf": true},
+    {"name": "N1A-V1_SOH_ONLY", "raw": false, "coord": true, "q": true, "cf": false},
+    {"name": "N1A-V2_RAW_ONLY", "raw": true, "coord": true, "q": false, "cf": false},
+    {"name": "N1A-V3_SOH_CF", "raw": false, "coord": true, "q": true, "cf": true},
+    {"name": "N1A-V4_SOH_RAW", "raw": true, "coord": true, "q": true, "cf": false}
+  ],
+  "multi_seed_confirmatory": "deferred_until_single_seed_gate",
+  "outer_test_accessed": false
+}
