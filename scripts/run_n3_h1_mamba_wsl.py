@@ -57,7 +57,9 @@ def train_fold(fold: str, device: torch.device, epochs: int) -> dict[str, Any]:
         "config_sha256": base.sha256(ROOT / "configs/N3_BACKBONE_LOCK.json"),
         "outer_test_accessed": False, "total_instantiated_parameters": total,
         "trainable_parameters": trainable, "active_forward_path_parameters": trainable,
-        "history_backbone_parameters": hist, "history_backbone": "actual mamba_ssm Mamba2 x4",
+        "history_backbone_parameters": hist, "history_backbone": "official mamba_ssm Block wrapping Mamba2 x4",
+        "residual_normalization": "official Block residual carry and MixerModel final LayerNorm",
+        "dropout_on_mixer_output": True,
         "position_embedding_used": False, "device": str(device), "started_at": time.time(),
     }
     base.write_json(root / "run_manifest.json", manifest)

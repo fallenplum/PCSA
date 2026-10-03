@@ -46,7 +46,7 @@ class N3HistoryModel(nn.Module):
             self.history_blocks = None
             self.history_norm = None
             self.multiscale = None
-            self.mamba = Mamba2HistoryBackbone(d_model, layers=4)
+            self.mamba = Mamba2HistoryBackbone(d_model, layers=4, dropout=dropout)
             # Keep the inherited tensor only for checkpoint compatibility. It
             # is not part of H1's forward path and must not be optimized.
             self.position.requires_grad_(False)
