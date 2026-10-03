@@ -1,0 +1,48 @@
+{
+  "alignment_formula": "mean over domain pairs ||C_a-C_b||_F^2 / (4*d^2), unbiased covariance per source domain",
+  "alignment_representation": "masked mean over history tokens after history_norm; d=128",
+  "alignment_training_scope": "source-train batches only; batches with fewer than two domains with >=2 samples contribute zero alignment",
+  "backbone": "N1-C0 GlobalConv + 4-layer Transformer",
+  "cells": [
+    {
+      "cell": "D0_lambda_0",
+      "lambda_coral": 0.0
+    },
+    {
+      "cell": "D1_lambda_0p01",
+      "lambda_coral": 0.01
+    },
+    {
+      "cell": "D2_lambda_0p1",
+      "lambda_coral": 0.1
+    },
+    {
+      "cell": "D3_lambda_1p0",
+      "lambda_coral": 1.0
+    }
+  ],
+  "decoder": "direct trajectory decoder",
+  "folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "forbidden": "held-out target labels, target alignment, target normalization, post-hoc lambda selection on target",
+  "held_out_target_used_in_alignment": false,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "multi_seed": false,
+  "n1_config_sha256": "9645da68e46d802574000c51975d7eefa27a8bf3123d3de22ebbe693db458247",
+  "objective": "test whether source-domain representation covariance alignment improves zero-shot LODO held-out domains",
+  "positive_fold_rule": ">=3/4 folds with lower source-validation dataset-macro MAPE than D0",
+  "prediction_loss": "masked trajectory MSE on 128 fixed query positions from cycle 100 through 4999",
+  "protocol": "N8A_SOURCE_DOMAIN_ALIGNMENT_SCREENING",
+  "runner": "scripts/run_n8a_coral_screening.py",
+  "runner_sha256": "b983b28025cca8754143ab806680c1134f3225d881c2ddb1a2a2859b7fa3d715",
+  "seed": 2024,
+  "source_train_only_normalization": true,
+  "status": "LOCKED_FOR_N8A",
+  "stop_rule": "if no nonzero lambda reaches positive_fold_rule, do not run MMD or DANN",
+  "target_domain_labels_used_in_training": false,
+  "validation_selection": "source-validation dataset-macro MAPE; same 40 epoch / patience 10 protocol for every cell"
+}
