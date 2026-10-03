@@ -1,0 +1,65 @@
+{
+  "status": "complete",
+  "variant": "N2R-R3_GCONV_AMF",
+  "fold": "ISU_ILCC",
+  "seed": 2024,
+  "corpus_sha256": "afaf0b4e5c98528e43e730436a1fddaa4fe736a045881678f9cf7e68c3b23247",
+  "split_sha256": "6f4493ab125507730101ccd23d70c28e3ab97f93a05446106441af1b47e59640",
+  "source_train_count": 392,
+  "source_val_count": 42,
+  "outer_test_count": 142,
+  "outer_test_accessed": false,
+  "counts": {
+    "total_instantiated_parameters": 803812,
+    "trainable_parameters": 803812,
+    "active_forward_path_parameters": 686944
+  },
+  "hyperparameters": {
+    "status": "LOCKED_SINGLE_SEED_DEVELOPMENT",
+    "protocol": "N2R_GLOBALCONV_DEFORMATION_ADAPTIVE_FUSION",
+    "parent": "N2-C0_BASE",
+    "seed": 2024,
+    "development_folds": [
+      "HUST",
+      "ISU_ILCC",
+      "RWTH",
+      "MATR"
+    ],
+    "context_cycles": 100,
+    "horizon": 5000,
+    "curve_shape": [
+      100,
+      4,
+      300
+    ],
+    "conv_architecture": "Conv1d(4,32,kernel=9,stride=4,pad=4)-GELU-Conv1d(32,64,kernel=7,stride=4,pad=3)-GELU-AdaptiveAvgPool1d(8)",
+    "morphology_projection": "Linear(512,64)-GELU-LayerNorm(64)",
+    "fusion": "R1/R2 Linear(129,128)-LayerNorm; R3 feature gate 129->64->64 + Linear(129,128)-LayerNorm",
+    "history_backbone": "N1A/N2 four-layer pre-norm history Transformer",
+    "decoder": "N1A/N2 direct pooled-history 128-anchor MLP head",
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "epochs": 40,
+    "patience": 10,
+    "batch_size": 32,
+    "gradient_clip_norm": 1.0,
+    "variants": [
+      "N2R-R0_BASE",
+      "N2R-R1_GCONV_DUALABS",
+      "N2R-R2_GCONV_AD",
+      "N2R-R3_GCONV_AMF"
+    ],
+    "input_contract": "normalized RAW V/I/Q + coordinate + observed SOH history",
+    "delta_contract": "RAW channels subtract mean of cycles 1:5; coordinate copied unchanged",
+    "loss": "N1A masked trajectory MSE only",
+    "outer_test_accessed": false,
+    "multi_seed": "deferred",
+    "formal_outer_test": "deferred"
+  },
+  "best_epoch": 34,
+  "epochs_ran": 40,
+  "best_validation_dataset_macro_mape_percent": 1.7693571255662714,
+  "wall_time_seconds": 18.141776084899902,
+  "peak_vram_mb": 227
+}
