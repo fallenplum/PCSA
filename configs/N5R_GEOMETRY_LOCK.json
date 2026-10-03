@@ -1,0 +1,84 @@
+{
+  "context_cycles": 100,
+  "development_folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "horizon": 5000,
+  "multi_seed": "deferred",
+  "outer_test": "forbidden",
+  "parent_branch": "codex/n5-future-trajectory-geometry-audit",
+  "parent_sha": "8e11baf9276eee70263c92fa96be219019fcd5d8",
+  "protocol": "N5R_MASKED_AND_LIFETIME_NORMALIZED_TRAJECTORY_GEOMETRY",
+  "query_anchor_rule": "round(linspace(100,4999,128))",
+  "query_count": 128,
+  "seed": 2024,
+  "status": "LOCKED_SINGLE_SEED_N5R",
+  "target_source": "soh_trajectory and trajectory_mask through locked N1 extraction",
+  "target_transform": "encoded target -> absolute SOH = target*0.2+0.8",
+  "track_a": {
+    "initialization_replicates": 3,
+    "internal_cv": "5-fold battery-level source-train CV",
+    "lambdas": [
+      1e-06,
+      0.0001,
+      0.01
+    ],
+    "max_iterations": 100,
+    "min_anchor_support": 5,
+    "ranks": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "relative_objective_tolerance": 1e-06
+  },
+  "track_b": {
+    "epsilon": 1e-06,
+    "lifetime_endpoint_rule": "canonical eol_index one-past-last valid -> last valid endpoint",
+    "ranks": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "tau_grid": "linspace(0,1,64)",
+    "tau_grid_length": 64,
+    "views": [
+      "B-ABS-NORM",
+      "B-SHAPE",
+      "B-ENDPOINT-NORMALIZED-SHAPE"
+    ]
+  },
+  "track_c": {
+    "coverage_threshold": 0.5,
+    "name": "DENSE50_PREFIX",
+    "ranks": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ]
+  },
+  "track_d": {
+    "n_init": 20,
+    "pca_ranks": [
+      8,
+      16
+    ],
+    "prototype_counts": [
+      4,
+      8,
+      16,
+      32
+    ],
+    "random_state": 2024
+  }
+}
