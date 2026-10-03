@@ -1,9 +1,15 @@
-# N3 Mamba2 Report
+﻿# N3 Mamba2 Report
 
-The original Windows environment could not import Mamba2 because the CUDA build toolchain was unavailable. This dependency gap was repaired in WSL2 with the actual `mamba_ssm.modules.mamba2.Mamba2` implementation. The in-memory CUDA smoke output was `(2, 100, 128)` with finite values; no homemade substitute was used.
+## 实现修正
 
-The formal single-seed H1 run completed on all four development folds. Mean dataset-macro MAPE is **1.965823%**, compared with H0's **1.827311%**; all four H0→H1 fold gains are negative. H1 therefore fails the accuracy gate.
+上一版 H1 直接串联四个裸 `Mamba2` mixer，缺少官方多层模型的 residual carry 和逐层 normalization，因此其 1.965823% 结果不作为标准 residual Mamba2 证据。
 
-The order diagnostic also fails the proposed state-space signature: reversing the content improves H1 mean MAPE by 0.009303 pp and shuffling improves it by 0.002947 pp. H1 does not provide evidence that ordered degradation dynamics improve prediction in this protocol.
+本轮 H1 使用官方 `mamba_ssm.modules.block.Block` 包装 Mamba2，采用官方 Pre-Norm、residual carry、末端 residual 加和与 LayerNorm，并使用官方 output projection rescaling。H1 仍不加入 learned position embedding。
 
-Full environment details and file-level provenance are in [N3R_MAMBA_ENVIRONMENT.md](../audit/N3R_MAMBA_ENVIRONMENT.md) and [N3R_SUPPLEMENTARY_REPAIR_REPORT.md](N3R_SUPPLEMENTARY_REPAIR_REPORT.md).
+## 正式结果
+
+正确 residual H1 四折均值为 **1.925552%**，H0 Transformer 为 **1.827311%**；H0→H1 平均差为 **−0.098241 pp**，只有 RWTH 折提升。H1 未通过开发集准确率门槛。
+
+顺序诊断中 reverse content 平均改善 0.002536 pp，shuffle content 平均恶化 0.002600 pp，未形成 reverse/shuffle 都恶化的完整 ordered-degradation 证据。
+
+环境审计见 [N3R_MAMBA_ENVIRONMENT.md](../audit/N3R_MAMBA_ENVIRONMENT.md)，完整修正报告见 [N3R_RESIDUAL_MAMBA2_REPAIR_REPORT.md](N3R_RESIDUAL_MAMBA2_REPAIR_REPORT.md)。

@@ -1,9 +1,9 @@
-# N3 Decision
+﻿# N3 Decision
 
 **Final status: `N3_TRANSFORMER_REMAINS_BEST_ON_DEVELOPMENT`**
 
-H0 Transformer remains the retained single-seed development baseline with mean dataset-macro MAPE 1.827311%. The repaired H1 Mamba2 run is valid but reaches 1.965823% and improves on 0/4 folds. The capacity-matched H2R run reaches 1.952272% and improves on 1/4 folds. Neither candidate passes the mean accuracy gate.
+The prior bare-mixer H1 implementation was structurally incomplete and has been superseded. The corrected four-layer residual Mamba2 uses the official `Block` residual-normalization path and reaches 1.925552% mean development MAPE, compared with H0's 1.827311%; only 1/4 folds improve. H2R also remains below H0.
 
-H1 reverse-content and shuffle diagnostics improve rather than degrade mean MAPE, so this screen does not support the proposed ordered-degradation state-space signature. Full history remains best for H1 on the mean window diagnostic, but its margin over late windows is small.
+The corrected H1 reverse diagnostic improves mean MAPE by 0.002536 pp, while shuffle worsens it by 0.002600 pp. This does not establish the proposed ordered-degradation state-space signature.
 
-No multi-seed or formal outer-test result is claimed. The next evidence needed for publication-level selection is independent seed confirmation followed by a sealed outer evaluation.
+No multi-seed or formal outer-test result is claimed. H0 Transformer remains the retained development backbone.
