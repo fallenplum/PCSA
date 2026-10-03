@@ -67,10 +67,23 @@ def encode(model, batch: dict[str, Any], device: torch.device) -> torch.Tensor:
 
 
 def history_from_embeddings(model, encoded: torch.Tensor, cycle_mask: torch.Tensor | None = None, mode: str = "normal", permutation: np.ndarray | None = None):
+    if model.variant == "N3-H1_MAMBA2":
+        # H1 deliberately has no learned position embedding.  The ordered
+        # sequence itself is the only temporal input to the actual Mamba2.
+        if mode in {"normal", "no_position"}:
+            history_input = encoded
+        elif mode in {"reverse_content_fixed_position", "reverse_content_and_position"}:
+            history_input = encoded.flip(1)
+        elif mode in {"shuffle_content_fixed_position", "shuffle_content_and_position"}:
+            idx = torch.as_tensor(permutation, device=encoded.device)
+            history_input = encoded[:, idx]
+        else:
+            raise ValueError(mode)
+        return model.mamba(history_input, cycle_mask)
+
     position = model.position[:, :encoded.shape[1]]
     if mode == "normal":
-        sequence = encoded
-        history_input = sequence + position
+        history_input = encoded + position
     elif mode == "reverse_content_fixed_position":
         history_input = encoded.flip(1) + position
     elif mode == "reverse_content_and_position":
