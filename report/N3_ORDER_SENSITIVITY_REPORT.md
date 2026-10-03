@@ -1,0 +1,3 @@
+# N3 Order Sensitivity Report
+
+Diagnostics were inference-only, used each best checkpoint, and applied one global shuffle permutation generated with seed 3407 after the frozen cycle encoder. H0 is measurably order-sensitive under fixed positions: reverse-content increases MAPE by 0.022261 pp and shuffle-content increases it by 0.013570 pp on average. H2 changes are near zero (0.000035 and 0.000063 pp), but H2 is not a promoted model. Reversing both content and positions largely cancels the positional perturbation for both models. Removing H0 positions increases MAPE by 0.010472 pp; H2 has mixed fold directions and a near-zero mean change. These are representation perturbations, not causal proofs.
