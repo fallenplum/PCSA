@@ -1,0 +1,67 @@
+{
+  "status": "complete",
+  "variant": "N2S-S2_DELTA_RESID",
+  "fold": "ISU_ILCC",
+  "seed": 2024,
+  "corpus_sha256": "afaf0b4e5c98528e43e730436a1fddaa4fe736a045881678f9cf7e68c3b23247",
+  "split_sha256": "6f4493ab125507730101ccd23d70c28e3ab97f93a05446106441af1b47e59640",
+  "source_train_count": 392,
+  "source_val_count": 42,
+  "outer_test_count": 142,
+  "outer_test_accessed": false,
+  "counts": {
+    "total_instantiated_parameters": 848804,
+    "trainable_parameters": 848804,
+    "active_forward_path_parameters": 731936
+  },
+  "hyperparameters": {
+    "status": "LOCKED_SINGLE_SEED_DEVELOPMENT",
+    "protocol": "N2S_BASELINE_PRESERVING_DEFORMATION_RESIDUAL_ADAPTER",
+    "parent": "codex/n2r-globalconv-deformation-fusion",
+    "seed": 2024,
+    "development_folds": [
+      "HUST",
+      "ISU_ILCC",
+      "RWTH",
+      "MATR"
+    ],
+    "context_cycles": 100,
+    "horizon": 5000,
+    "curve_shape": [
+      100,
+      4,
+      300
+    ],
+    "physical_contract": "[q, CE, EE] with q retained and CE/EE zeroed after source-train normalization",
+    "base_path": "N1-C0 CycleEncoder Conv1D -> flatten 512 + physical 3 -> Linear(515,128)-LayerNorm-GELU",
+    "residual_adapter": "Linear(512,64)-GELU-Linear(64,128), final layer zero initialized",
+    "dynamic_gate": "Linear(193,64)-GELU-Linear(64,128)-Sigmoid",
+    "history_backbone": "N1A/N2 four-layer pre-norm history Transformer",
+    "decoder": "N1A/N2 direct pooled-history 128-anchor MLP head",
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "epochs": 40,
+    "patience": 10,
+    "batch_size": 32,
+    "gradient_clip_norm": 1.0,
+    "variants": [
+      "N2S-S0_BASE",
+      "N2S-S1_ABS_RESID",
+      "N2S-S2_DELTA_RESID",
+      "N2S-S3_STATIC_DELTA",
+      "N2S-S4_DYNAMIC_DELTA"
+    ],
+    "input_contract": "normalized RAW V/I/Q + coordinate + observed SOH history",
+    "delta_contract": "normalized affine equivalent of RAW channels subtracting mean cycles 1:5; coordinate copied unchanged",
+    "loss": "N1A masked trajectory MSE only",
+    "outer_test_accessed": false,
+    "multi_seed": "deferred",
+    "formal_outer_test": "deferred"
+  },
+  "best_epoch": 35,
+  "epochs_ran": 40,
+  "best_validation_dataset_macro_mape_percent": 1.7576580895997937,
+  "wall_time_seconds": 37.5985426902771,
+  "peak_vram_mb": 246
+}
