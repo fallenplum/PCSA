@@ -1,0 +1,72 @@
+{
+  "backbone": "GlobalConv + four-layer Transformer",
+  "decoder": "unchanged direct SOH trajectory",
+  "device": "cuda",
+  "encoder_sources": {
+    "HUST": {
+      "file_sha256": "0a363a2d69a957cc6933b4873d3f4aa3c69ac11e424177eb2408287a74d0fbc8",
+      "manifest_sha256": "157371f05e889aaae237154dc1d2bdcfcd48f0da2ebc47d45adf82839f206edf",
+      "path": "results/n7/pretraining/MCRM/HUST/encoder_state.pt",
+      "pretrain_epochs": 12,
+      "pretrain_validation_selection": false,
+      "state_sha256": "4e9ebfa7f3f232df6a5f58de1a92370ba80bf5bf62f01e2e7716348ab4e9ac40"
+    },
+    "ISU_ILCC": {
+      "file_sha256": "5d71b8db241b700398e2e3d96abd16b868a39bc00cfe12bcc887b2ff713c3a5c",
+      "manifest_sha256": "2a78989a9e23b6bb222dfe50e1d004ec27208e8f4253e05b5893a2969aae37bf",
+      "path": "results/n7/pretraining/MCRM/ISU_ILCC/encoder_state.pt",
+      "pretrain_epochs": 12,
+      "pretrain_validation_selection": false,
+      "state_sha256": "5b6e196d084a3782e88512a2e5a8053ecf8949eafd6a5a99e25f1bab1ed1c849"
+    },
+    "MATR": {
+      "file_sha256": "89b1eb05eabeb36c650a3c4c3a03534d32f800b3102cb18d55b758aebdce1f61",
+      "manifest_sha256": "5e432f6c78711a9371936cd68a8133af5c0e8356db4b31f96f7f5c8361395244",
+      "path": "results/n7/pretraining/MCRM/MATR/encoder_state.pt",
+      "pretrain_epochs": 12,
+      "pretrain_validation_selection": false,
+      "state_sha256": "863d7365cafd08ca83b43e2711604fda34989fd75df1ac918ca6ddb2cbd2e4bf"
+    },
+    "RWTH": {
+      "file_sha256": "f55b0ffa733e35e74a9c048a61b758219b6bc24877dd8ffed4cd01501684f6cc",
+      "manifest_sha256": "410b0ac082162fadea58e531455dc51b2ba21d8e885ffc996c3c7c061dd00722",
+      "path": "results/n7/pretraining/MCRM/RWTH/encoder_state.pt",
+      "pretrain_epochs": 12,
+      "pretrain_validation_selection": false,
+      "state_sha256": "aa2073cc4c9033d1af918b08f93cad43d5847aff79e08dd78ee2e70d5961081c"
+    }
+  },
+  "folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "input_variant": "N1A-V4_SOH_RAW",
+  "multi_seed": false,
+  "n4r_common_sha256": "e2787feef60abc1dfd2f971d1e33ac429ddae9e9a6084b02af97dff5d4364145",
+  "n7_runner_sha256": "bc7e8a03b3b78f5840995a9a90c5951d7f2424cecf9bbcf27bf1e7e28eac6b39",
+  "optimizer": "new AdamW per supervised stage",
+  "outer_test_accessed": false,
+  "parent_commit": "8ef2d32ef7c62865f972fe742ccf6178377c8c91",
+  "pretrain_validation_selection": false,
+  "pretraining": "reuse exact N7 fixed epoch 12, source-train only",
+  "protocol": "N7RR_FIXED_EPOCH_MCRM_PROTOCOL_REPAIR",
+  "python": "3.11.14",
+  "replay_tolerance": 1e-08,
+  "restart_train_function_sha256": "1972316963b2c8188cf643ff359b6b2a74fd41feac301da3142bbf9c6fbc09cd",
+  "restart_trainer": "n4r_common.train_cell",
+  "runner_sha256": "f102e0c5fb483a5c066a42a00e9ae0dba15d86faf643a250c565af82754277c5",
+  "seed": 2024,
+  "status": "LOCKED_BEFORE_RUN",
+  "supervised_hyperparameters": {
+    "batch_size": 32,
+    "epochs": 40,
+    "gradient_clip_norm": 1.0,
+    "learning_rate": 0.0003,
+    "patience": 10,
+    "weight_decay": 0.0001
+  },
+  "supervised_selection_stage_count_per_track": 2,
+  "torch": "2.4.1+cu121"
+}

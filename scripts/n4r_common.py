@@ -133,7 +133,7 @@ def param_account(model, optimizer_count=None):
     total=total_parameters(model); train=trainable_parameters(model); active=active_parameters(model)
     return {"total_instantiated_parameters":total,"active_forward_path_parameters":active,"trainable_parameters":train,"frozen_parameters":total-train,"optimizer_parameter_count":train if optimizer_count is None else optimizer_count}
 
-def train_cell(model, fold, cell, out_root, loaders, device, cfg, train_only_adapter=False):
+def train_cell(model, fold, cell, out_root, loaders, device, cfg, train_only_adapter=False, *, trace_protocol=False, save_checkpoint=False):
     _,_,_,_,_,_,train_loader,_,val_loader=loaders
     # Each paired cell receives the identical epoch-1 order and dropout RNG.
     train_loader.generator.manual_seed(SEED)
@@ -148,15 +148,19 @@ def train_cell(model, fold, cell, out_root, loaders, device, cfg, train_only_ada
     qidx=torch.from_numpy(np.rint(np.linspace(CONTEXT,HORIZON-1,QUERY_COUNT)).astype(np.int64)).long().to(device)
     max_epochs,patience_limit=40,10; best=math.inf; best_epoch=-1; wait=0; best_state=None; histories=[]; start=time.time()
     scaler=torch.amp.GradScaler("cuda",enabled=device.type=="cuda")
+    protocol_trace = {"initial_full_core_state_hash": state_hash(full_core_state(model)), "new_optimizer_state_entries": len(optimizer.state), "train_rng_cpu_sha256": hashlib.sha256(torch.get_rng_state().numpy().tobytes()).hexdigest(), "train_rng_cuda_sha256": hashlib.sha256(torch.cuda.get_rng_state(device).cpu().numpy().tobytes()).hexdigest() if device.type == "cuda" else None, "loader_generator_sha256": hashlib.sha256(train_loader.generator.get_state().numpy().tobytes()).hexdigest(), "epoch_orders": []} if trace_protocol else None
     for epoch in range(1,max_epochs+1):
         model.train(); loss_sum=0.0
+        epoch_batteries = [] if trace_protocol else None
         for raw in train_loader:
+            if trace_protocol: epoch_batteries.extend(str(value) for value in raw["battery_id"])
             b=move(raw,device); optimizer.zero_grad(set_to_none=True)
             with torch.autocast(device_type=device.type,dtype=torch.float16,enabled=device.type=="cuda"):
                 o=model(b["curves"],b["physical"],b["cycle_mask"]); loss=masked_mse(o.trajectory_queries,b["target"][:,qidx],b["target_mask"][:,qidx])
             scaler.scale(loss).backward(); scaler.unscale_(optimizer); nn.utils.clip_grad_norm_(opt_params,1.0); scaler.step(optimizer); scaler.update(); loss_sum+=float(loss.detach())
         _,vm,_=evaluate(model,val_loader,device,collect=False); cur=vm["dataset_macro_mape_percent"]
         histories.append({"cell":cell,"fold":fold,"epoch":epoch,"train_loss":loss_sum/max(len(train_loader),1),**vm}); print(json.dumps({"cell":cell,"fold":fold,"epoch":epoch,"val_mape":cur,"best_epoch":best_epoch},ensure_ascii=False),flush=True)
+        if trace_protocol: protocol_trace["epoch_orders"].append({"epoch": epoch, "battery_count": len(epoch_batteries), "battery_order_sha256": hashlib.sha256(json.dumps(epoch_batteries, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()})
         if cur<best: best=cur; best_epoch=epoch; wait=0; best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
         else: wait+=1
         if wait>=patience_limit: break
@@ -165,4 +169,6 @@ def train_cell(model, fold, cell, out_root, loaders, device, cfg, train_only_ada
     root=out_root/cell/fold/f"seed{SEED}"; save_eval(root,rows,metric,packed); write_csv(root/"training_history.csv",histories)
     account=param_account(model,sum(p.numel() for p in opt_params)); manifest={"status":"COMPLETE","cell":cell,"fold":fold,"seed":SEED,"best_epoch":best_epoch,"epochs_ran":len(histories),"best_validation_dataset_macro_mape_percent":best,"wall_time_seconds":time.time()-start,"peak_vram_mb":int(torch.cuda.max_memory_allocated(device)/(1024**2)) if device.type=="cuda" else None,"outer_test_accessed":False,**account,"core_hash_final":core_hash(model),"initial_train_rng_seed":SEED,"loader_generator_seed":SEED,"optimizer_ids_only_trainable":all(p.requires_grad for group in optimizer.param_groups for p in group["params"]),"corpus_sha256":sha256(loaders[0]),"split_sha256":sha256(loaders[2]),"config_sha256":sha256(ROOT/"configs/N4R_AUDIT_LOCK.json"),"source_train_count":len(loaders[3]),"source_val_count":len(loaders[4]),"hyperparameters":{k:cfg[k] for k in ("learning_rate","weight_decay","epochs","patience","batch_size","gradient_clip_norm")}}
     write_json(root/"run_manifest.json",manifest)
+    if trace_protocol: write_json(root/"protocol_trace.json", protocol_trace)
+    if save_checkpoint: torch.save(full_core_state(model), root/"best_model.pt")
     return {"cell":cell,"fold":fold,"seed":SEED,"status":"COMPLETE",**metric,"best_epoch":best_epoch,"epochs_ran":len(histories),"wall_time_seconds":manifest["wall_time_seconds"],"peak_vram_mb":manifest["peak_vram_mb"],**account,"run_root":str(root.relative_to(ROOT)).replace("\\","/")},packed,manifest,full_core_state(model)

@@ -1,14 +1,21 @@
-# N7R MCRM Optimization-Matched Confirmation
+# N7R MCRM Restart Confirmation — Superseded
 
-| Stage | Mean dataset-macro MAPE (%) | Relative to B0 |
-|---|---:|---:|
-| A0_RANDOM_SUPERVISED | 1.827311 | -8.4384% |
-| A1_MCRM_SUPERVISED | 1.800824 | -6.8666% |
-| B0_RANDOM_RESTART | 1.685114 | +0.0000% |
-| restart_ft | 1.629973 | +3.2723% |
+## Audit correction
 
-Status: **N7R_MCRM_RESTART_SUPPORTED**
+The original N7R run selected the MCRM pretraining checkpoint using the same source-validation split later used for supervised checkpoint selection and evaluation. This created a validation-exposure confound:
 
-B1 starts from the source-validation-selected MCRM encoder, runs direct supervised fine-tuning, then uses a fresh AdamW matched restart with the same learning rate, 40-epoch budget, patience, train order, and source-validation selection as B0.
+- B0: supervised source-validation selection + restart source-validation selection = 2 exposures.
+- Original B1: MCRM source-validation selection + supervised selection + restart selection = 3 exposures.
 
-This is a single-seed development-fold confirmation; multi-seed and outer-test evaluation remain deferred.
+This was not future-SOH/EOL label leakage, but it was not a strict optimization-matched comparison. The original result is retained as historical evidence only and is **not inference-eligible**.
+
+| Stage | Mean dataset-macro MAPE (%) |
+|---|---:|
+| A0_RANDOM_SUPERVISED | 1.827311 |
+| A1_MCRM_SUPERVISED | 1.800824 |
+| B0_RANDOM_RESTART | 1.685114 |
+| Original B1 with pretraining validation selection | 1.629973 |
+
+The repaired protocol is N7RR. It reuses the fixed 12-epoch, source-train-only MCRM encoder from N7 and performs exactly two supervised source-validation selections in B1. See [N7RR_MAIN_REPORT.md](N7RR_MAIN_REPORT.md).
+
+Status: **SUPERSEDED_CONFOUNDED_BY_PRETRAINING_VALIDATION_SELECTION**
