@@ -1,0 +1,387 @@
+{
+  "ledger_id": "CANONICAL_PROTOCOL_LEDGER_V1",
+  "status": "LOCKED_PROTOCOL_SCOPED",
+  "generated_at_utc": "2026-10-04T00:00:00Z",
+  "purpose": "Consolidate existing evidence while isolating protocol families and prohibiting cross-protocol numeric rankings.",
+  "source_policy": {
+    "repository_evidence_is_authoritative": true,
+    "user_attached_rows_are_retained_as_unverified_context": true,
+    "unverified_values_must_not_be_promoted_to_repo_verified": true,
+    "missing_value_marker": "not_verified_or_not_recorded"
+  },
+  "comparison_policy": {
+    "within_protocol_numeric_comparison": "allowed only when split, context, seed, selection window, metric and test policy match",
+    "cross_protocol_numeric_ranking": "FORBIDDEN",
+    "cross_protocol_claims": "descriptive_only",
+    "outer_test_access_rule": "held-out target labels and rows remain absent until one-shot evaluation after validation lock"
+  },
+  "protocols": {
+    "paper_lodo_v1": {
+      "status": "REPO_VERIFIED",
+      "context_cycles": 100,
+      "datasets": [
+        "CALCE",
+        "HUST",
+        "ISU_ILCC",
+        "MATR",
+        "MICH",
+        "RWTH",
+        "SNL",
+        "Stanford_2",
+        "Tongji",
+        "UL_PUR"
+      ],
+      "seeds": [
+        42,
+        2024,
+        3407
+      ],
+      "outer_lodo": true,
+      "selection": "source-validation-only, sealed one-shot target evaluation",
+      "formal_acceptance": "90/90 baseline cells PASS in audit/N0_FORMAL_BASELINE_ACCEPTANCE.json"
+    },
+    "canonical_crosschem_v1": {
+      "status": "REPO_VERIFIED_SEPARATE_SLICE",
+      "context_cycles": 100,
+      "chemistries": [
+        "Na-ion",
+        "Zn-ion"
+      ],
+      "seeds": [
+        42,
+        2024,
+        3407
+      ],
+      "models_with_complete_cells": [
+        "A0-PM",
+        "Full"
+      ],
+      "final_gru_status": "retired_not_run_for_this_slice",
+      "selection": "sealed one-shot target evaluation; fixed-K primary metric"
+    },
+    "canonical_dev_v1": {
+      "status": "USER_ATTACHED_CONTEXT_ONLY",
+      "context": "The attached ledger image labels this as canonical-dev; no matching repository artifact was found.",
+      "outer_lodo": false
+    },
+    "n_series_development_k100_v1": {
+      "status": "REPO_VERIFIED_DEVELOPMENT_ONLY",
+      "context_cycles": 100,
+      "horizon": 5000,
+      "folds": [
+        "HUST",
+        "ISU_ILCC",
+        "RWTH",
+        "MATR"
+      ],
+      "seed": 2024,
+      "outer_lodo": false,
+      "target_labels_used": false,
+      "selection": "source-validation dataset-macro MAPE"
+    },
+    "old_bdtf_v0": {
+      "status": "USER_ATTACHED_CONTEXT_ONLY",
+      "context": "The attached ledger image labels Candidate A with an old BDTF protocol; no matching repository artifact was found.",
+      "outer_lodo": "different_protocol_unverified"
+    }
+  },
+  "model_records": [
+    {
+      "model": "A0-PM",
+      "aliases": [
+        "A0-PM"
+      ],
+      "protocol_id": "paper_lodo_v1",
+      "evidence_status": "repo_verified",
+      "dev_metric": {
+        "value": null,
+        "unit": "MAPE_percent",
+        "scope": "not recorded as a canonical-dev value"
+      },
+      "seeds": [
+        42,
+        2024,
+        3407
+      ],
+      "outer_lodo": "verified_in_paper_lodo_family",
+      "na_zn": "verified_separate_canonical_crosschem_slice",
+      "params": {
+        "value": null,
+        "status": "not recorded in ledger source artifacts"
+      },
+      "mechanism_support": "baseline_reference",
+      "evidence_refs": [
+        "audit/N0_FORMAL_BASELINE_ACCEPTANCE.json",
+        "results/PAPER_GROUP_COMPLETE.json",
+        "results/CROSSCHEM_PAPER_K100.json",
+        "configs/matrix.json"
+      ]
+    },
+    {
+      "model": "Full PCSA",
+      "aliases": [
+        "Full"
+      ],
+      "protocol_id": "paper_lodo_v1",
+      "evidence_status": "repo_verified",
+      "dev_metric": {
+        "value": null,
+        "unit": "MAPE_percent",
+        "scope": "not recorded as a canonical-dev value"
+      },
+      "seeds": [
+        42,
+        2024,
+        3407
+      ],
+      "outer_lodo": "verified_in_paper_group_90_cells",
+      "na_zn": "verified_separate_canonical_crosschem_slice",
+      "params": {
+        "value": null,
+        "status": "parameter counts exist in mechanism reports but are not a single matched ledger value"
+      },
+      "mechanism_support": "crosschem_selected_candidate; mechanism_ablation_has_parameter_confound",
+      "evidence_refs": [
+        "results/PAPER_GROUP_COMPLETE.json",
+        "results/CROSSCHEM_PAPER_K100.json",
+        "report/MECHANISM_ABLATION_V1_K100_REPORT.md"
+      ]
+    },
+    {
+      "model": "Final PCSA+GRU",
+      "aliases": [
+        "Final"
+      ],
+      "protocol_id": "paper_lodo_v1",
+      "evidence_status": "repo_verified_but_retired_for_crosschem",
+      "dev_metric": {
+        "value": null,
+        "unit": "MAPE_percent",
+        "scope": "not promoted as a final crosschem candidate"
+      },
+      "seeds": [
+        42,
+        2024,
+        3407
+      ],
+      "outer_lodo": "paper_group_90_cells_complete",
+      "na_zn": "not_run_in_canonical_crosschem_slice",
+      "params": {
+        "value": null,
+        "status": "not recorded in ledger source artifacts"
+      },
+      "mechanism_support": "unstable_or_retired; do_not_use_as_global_winner",
+      "evidence_refs": [
+        "results/PAPER_GROUP_COMPLETE.json",
+        "results/CROSSCHEM_PAPER_K100.json",
+        "report/CROSSCHEM_REUSE_DECISION.md"
+      ]
+    },
+    {
+      "model": "MINIMAL-REL-TRUE",
+      "aliases": [],
+      "protocol_id": "canonical_dev_v1",
+      "evidence_status": "user_attached_context_only",
+      "dev_metric": {
+        "value": 1.8536,
+        "unit": "MAPE_percent",
+        "scope": "10-fold dev as shown in attached image; repository artifact not located"
+      },
+      "seeds": "limited_unspecified_in_attachment",
+      "outer_lodo": "not_formally_confirmed",
+      "na_zn": "not_run_in_attachment",
+      "params": {
+        "value": 493000,
+        "unit": "parameters",
+        "status": "attached image only"
+      },
+      "mechanism_support": "strong_anchor_evidence_as_claimed_in_attachment; pending repository provenance",
+      "evidence_refs": [
+        "user_attached_image:codex-clipboard-28826850-1afc-4524-a459-18b9e2c8be7e.png"
+      ]
+    },
+    {
+      "model": "N1-C0/H0",
+      "aliases": [
+        "N1-C0_DIRECT",
+        "N1-C0_DIRECT_H0"
+      ],
+      "protocol_id": "n_series_development_k100_v1",
+      "evidence_status": "repo_verified_development_only",
+      "dev_metric": {
+        "value": 1.82731099311123,
+        "unit": "MAPE_percent",
+        "scope": "N8A D0 and N8.1R R0, four development folds, seed 2024"
+      },
+      "seeds": [
+        2024
+      ],
+      "outer_lodo": "not_opened",
+      "na_zn": "not_run",
+      "params": {
+        "active_forward_path": 690784,
+        "active_forward_path_rounded": "691k",
+        "structural_audit_total": 807652,
+        "note": "The two counts refer to different accounting scopes."
+      },
+      "mechanism_support": "RAW_V/I/Q_plus_SOH_GlobalConv_plus_4_layer_Transformer_direct_decoder",
+      "evidence_refs": [
+        "configs/N1_CANDIDATE_CONFIG.json",
+        "audit/N1_P0_STRUCTURAL_AUDIT.json",
+        "audit/N8_0_PROTOCOL_AUDIT.json",
+        "audit/N8_1R_PROTOCOL_AUDIT.json",
+        "configs/N8_1R_DOMAIN_UNIFORM_SAMPLING_LOCK.json",
+        "results/n8a_coral/summary_by_cell.csv",
+        "results/n8_1r_domain_uniform_sampling/summary_by_cell.csv"
+      ]
+    },
+    {
+      "model": "Candidate A",
+      "aliases": [],
+      "protocol_id": "old_bdtf_v0",
+      "evidence_status": "user_attached_context_only",
+      "dev_metric": {
+        "value": null,
+        "unit": "MAPE_percent",
+        "scope": "not shown"
+      },
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "outer_lodo": "different_protocol_unverified",
+      "na_zn": "not_recorded",
+      "params": {
+        "value": 118000000,
+        "unit": "total_parameters",
+        "status": "attached image only"
+      },
+      "mechanism_support": "partial_as_claimed_in_attachment; not comparable to canonical protocols",
+      "evidence_refs": [
+        "user_attached_image:codex-clipboard-28826850-1afc-4524-a459-18b9e2c8be7e.png"
+      ]
+    },
+    {
+      "model": "BatteryMFormer",
+      "aliases": [],
+      "protocol_id": "paper_lodo_v1",
+      "evidence_status": "repo_verified_external_baseline",
+      "dev_metric": {
+        "value": null,
+        "unit": "MAPE_percent",
+        "scope": "no single canonical-dev value"
+      },
+      "seeds": [
+        42,
+        2024,
+        3407
+      ],
+      "outer_lodo": "verified_30_cells_in_N0_formal_baseline_acceptance",
+      "na_zn": "not_complete_in_crosschem_slice",
+      "params": {
+        "value": null,
+        "status": "not recorded in this ledger"
+      },
+      "mechanism_support": "external_baseline",
+      "evidence_refs": [
+        "audit/N0_FORMAL_BASELINE_ACCEPTANCE.json",
+        "configs/baselines.json",
+        "audit/BASELINE_CONFIG_LOCK.md"
+      ]
+    }
+  ],
+  "final_model_lock": {
+    "mode": "PROTOCOL_SCOPED_NO_GLOBAL_NUMERIC_WINNER",
+    "global_model": null,
+    "canonical_paper_reference": {
+      "model": "Full PCSA",
+      "status": "candidate_locked_for_canonical_crosschem_slice",
+      "reason": "CROSSCHEM_PAPER_K100 selects Full and retires Final for that slice; this does not rank against N-series development values."
+    },
+    "canonical_dev_anchor": {
+      "model": "MINIMAL-REL-TRUE",
+      "status": "attachment_only_pending_repo_provenance",
+      "reason": "The attached image calls it a strong anchor, but no matching repository artifact was found."
+    },
+    "n_series_development_anchor": {
+      "model": "N1-C0/H0",
+      "status": "locked_development_anchor",
+      "reason": "N8A D0 and N8.1R R0 reproduce 1.82731099311123% exactly; outer LODO is not opened."
+    },
+    "not_promoted": [
+      {
+        "model": "Final PCSA+GRU",
+        "reason": "retired for canonical crosschem slice and not a global winner"
+      },
+      {
+        "model": "R1_domain_uniform_sampling",
+        "reason": "same N-series protocol but worse than R0 at the screened seed/folds; no promotion"
+      },
+      {
+        "model": "N8A CORAL D3",
+        "reason": "only 2/4 development folds positive; N8A stop rule not met"
+      }
+    ]
+  },
+  "source_manifest": {
+    "audit/N0_FORMAL_BASELINE_ACCEPTANCE.json": {
+      "exists": true,
+      "sha256": "27fc8ed2f69ef41e88e5f3da1bd85817c50cb10f6a635daf3c145e97af8b2953"
+    },
+    "results/PAPER_GROUP_COMPLETE.json": {
+      "exists": true,
+      "sha256": "409795facb644efb192f748159fef17fb3f68dafcea087551681c56e36434e1d"
+    },
+    "results/CROSSCHEM_PAPER_K100.json": {
+      "exists": true,
+      "sha256": "2a07585cc8912f3878e08d66e9a922f461488c7cf0ab2d808ebdc8f546204218"
+    },
+    "configs/matrix.json": {
+      "exists": true,
+      "sha256": "6a4f334a1f943929910cf3f68ea228d739c40345d2cc942d3025ce95f87823fb"
+    },
+    "configs/N1_CANDIDATE_CONFIG.json": {
+      "exists": true,
+      "sha256": "9645da68e46d802574000c51975d7eefa27a8bf3123d3de22ebbe693db458247"
+    },
+    "audit/N1_P0_STRUCTURAL_AUDIT.json": {
+      "exists": true,
+      "sha256": "88150d983f6e7bac1d60d56d188a611a4245e2ff441e7e30ba50c5a36ccc8ab3"
+    },
+    "audit/N8_0_PROTOCOL_AUDIT.json": {
+      "exists": true,
+      "sha256": "f89503e09e6c13042d5b1bf41b88ae984803f82d3ef7d5b3deffda42e7e440b0"
+    },
+    "audit/N8_1_PROTOCOL_AUDIT.json": {
+      "exists": true,
+      "sha256": "1f32a7e648b4d149922620a19315cd831d114c1f03c6dd36090e255c94e9bf14"
+    },
+    "audit/N8_1R_PROTOCOL_AUDIT.json": {
+      "exists": true,
+      "sha256": "30ef6fa20af06e7bc7d17ebdfa20e2d82e6f8241a7f4d670f7a6d419a21fd8e1"
+    },
+    "configs/N8_1R_DOMAIN_UNIFORM_SAMPLING_LOCK.json": {
+      "exists": true,
+      "sha256": "0bddb517e4d1a0720f6c91d962ed37b5a512aa76641d1cd98f2c288268138fe0"
+    },
+    "results/n8a_coral/summary_by_cell.csv": {
+      "exists": true,
+      "sha256": "95182a7d5cbc18cb059310320a7f2cd52914d2128eb378639e093c92767d5826"
+    },
+    "results/n8_1_source_domain_optimization/summary_by_objective.csv": {
+      "exists": true,
+      "sha256": "e1991eed7c29ec257b128f92dfae7d310455e91be0c9aeb9737324b83dda896a"
+    },
+    "results/n8_1r_domain_uniform_sampling/summary_by_cell.csv": {
+      "exists": true,
+      "sha256": "51225f63e51bb95a46634e0d4cd85ac88cfc91f2ac7cb5d96928052c91802184"
+    },
+    "report/N8_1R_DOMAIN_UNIFORM_SAMPLING_REPORT.md": {
+      "exists": true,
+      "sha256": "7dea3efc66e96239b29ef29a45d117f4f8018e9a4810ef118818cba18cbbcba5"
+    }
+  }
+}
