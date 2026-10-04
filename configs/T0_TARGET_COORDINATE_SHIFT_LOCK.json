@@ -1,0 +1,60 @@
+{
+  "status": "LOCKED_AND_EXECUTED",
+  "protocol": "T0_TARGET_COORDINATE_SHIFT_AUDIT",
+  "context_cycles": 100,
+  "horizons": [
+    50,
+    100,
+    200
+  ],
+  "development_folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "source_only": true,
+  "coordinates": {
+    "C0_absolute": "trajectory[K+h]",
+    "C1_true_anchor": "trajectory[K+h] - soh_input[K-1]",
+    "C2_constant_anchor": "trajectory[K+h] - mean_source_train(soh_input[K-1])"
+  },
+  "eligibility": {
+    "primary_min_valid_batteries": 10,
+    "sensitivity_min_valid_batteries": 3,
+    "small_domains_reported_separately": true
+  },
+  "metrics": [
+    "between_domain_variance",
+    "pairwise_energy_distance",
+    "pairwise_wasserstein_1",
+    "multihorizon_domain_logistic_regression",
+    "state_decomposition"
+  ],
+  "classifier": {
+    "model": "StandardScaler + multinomial LogisticRegression",
+    "cv": "stratified_5fold",
+    "class_weight": "balanced",
+    "seed": 2024,
+    "hyperparameter_search": false
+  },
+  "bootstrap": {
+    "repeats": 10000,
+    "seed": 20261004,
+    "resampling": "within-source-domain with replacement"
+  },
+  "gates": {
+    "A": ">=3/4 folds; CR_B<0.80 at >=2/3 horizons; bootstrap upper CI<1",
+    "B": ">=3/4 folds; ED contraction>=15% at >=2/3 horizons; prevalence>=70%; C2 not comparable",
+    "C": "supportive only; anchor BA drop>=10pp in >=3/4 folds; C2 within 5pp of C0"
+  },
+  "forbidden": [
+    "target-domain rows/labels/statistics",
+    "Na/Zn labels",
+    "post-hoc coordinate variants",
+    "architecture training",
+    "metric tuning",
+    "hyperparameter search"
+  ],
+  "decision": "T0_STRONG_SUPPORT"
+}
