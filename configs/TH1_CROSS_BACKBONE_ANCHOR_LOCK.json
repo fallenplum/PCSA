@@ -1,0 +1,78 @@
+{
+  "status": "LOCKED_INITIAL_PANEL_ONLY",
+  "protocol": "TH1_CROSS_BACKBONE_STATE_ANCHOR_GENERALITY",
+  "context_cycles": 100,
+  "horizon": 5000,
+  "development_folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "seeds": [
+    42,
+    2024,
+    3407
+  ],
+  "requested_backbones": [
+    "MLP",
+    "Transformer",
+    "CPTransformer",
+    "BatteryMFormer"
+  ],
+  "coordinate_cells": [
+    "ABS",
+    "ANCHOR"
+  ],
+  "query_count": 128,
+  "query_contract": "global physical positions linspace(100,4999,128), no EOL/lifetime scaling",
+  "normalization": "source-train-only per-curve-channel and physical-feature mean/std",
+  "target_contract": "ABS=y_future; ANCHOR=y_future-encoded_SOH_K; deterministic reconstruction in evaluator",
+  "optimizer_policy": {
+    "MLP": {
+      "learning_rate": 0.0003,
+      "weight_decay": 0.0001,
+      "batch_size": 32,
+      "epochs": 40,
+      "patience": 10,
+      "gradient_clip_norm": 1.0
+    },
+    "Transformer": {
+      "learning_rate": 0.0003,
+      "weight_decay": 0.0001,
+      "batch_size": 32,
+      "epochs": 40,
+      "patience": 10,
+      "gradient_clip_norm": 1.0
+    },
+    "CPTransformer": {
+      "learning_rate": 5e-05,
+      "weight_decay": 0.01,
+      "batch_size": 16,
+      "epochs": 40,
+      "patience": 10,
+      "gradient_clip_norm": 1.0
+    },
+    "BatteryMFormer": {
+      "learning_rate": 0.00015,
+      "weight_decay": 0.0,
+      "batch_size": 4,
+      "epochs": 40,
+      "patience": 10,
+      "gradient_clip_norm": 1.0
+    }
+  },
+  "native_input_contract": {
+    "MLP": "N1A-V4 RAW+SOH common input",
+    "Transformer": "N1-C0 exact RAW+SOH common input",
+    "CPTransformer": "repository CPTransformer-FM implementation; native current_voltage curve path plus observed SOH/CE/EE physical inputs; first 3 curve channels; fixed K=100",
+    "BatteryMFormer": "native path; first 3 curve channels plus fourth channel as soc_input; canonical SOH/CE/EE physical features; zero aging-condition embedding"
+  },
+  "implementation_alias": {
+    "CPTransformer": "CPTransformer-FM"
+  },
+  "outer_test_accessed": false,
+  "checkpoint_artifacts_retained": false,
+  "runner": "scripts/run_th1_cross_backbone_anchor.py",
+  "runner_sha256": "51a404b2bf58a00fb0e23ff4315e1de66da77cbd337fdd9299d02e18e07f39f2"
+}
