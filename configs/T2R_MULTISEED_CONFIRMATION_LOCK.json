@@ -1,0 +1,38 @@
+{
+  "status": "LOCKED_BASELINE_PRESERVING_MULTI_SEED_CONFIRMATION",
+  "protocol": "T2R_BASELINE_PRESERVING_MULTI_SEED_CONFIRMATION",
+  "parent_protocol": "T2R_BASELINE_PRESERVING_STATE_CONDITIONED_RESIDUAL_FIELD",
+  "backbone": "N1-C0_DIRECT RAW V/I/Q + SOH -> GlobalConv -> 4-layer Transformer",
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "cells": ["R0_current_A1", "R1_history_horizon_residual_field", "R2_state_conditioned_residual_field"],
+  "reuse": {
+    "R0_seed2024": "results/t1_target_coordinate_matched/A1_true_anchor/*/seed2024",
+    "R0_seed42_3407": "results/t1_multiseed_within_domain/A1_true_anchor/*/seed42 and seed3407",
+    "R1_R2_seed2024": "results/t2r_baseline_preserving_correction/*/*/seed2024",
+    "new_fits": "R1/R2 for seeds 42 and 3407, four folds each: 16 fits"
+  },
+  "correction_branch": {
+    "main_path": "SOH_K + D0(masked_mean(history))",
+    "field": "e_p=E_p(p), e_h=E_h(h), (gamma,beta)=MLP([e_h,e_s]), delta=W_delta(tanh(gamma)*e_p+beta)",
+    "fusion": "SOH_K + r0 + alpha*delta",
+    "alpha_initial": 0.0,
+    "r1_state_input": "E_s(0)",
+    "r2_state_input": "E_s(same-battery encoded SOH_K)",
+    "r1_r2_same_parameter_structure": true
+  },
+  "matching": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "validation_selection": "source-validation dataset-macro MAPE",
+    "outer_test_accessed": false,
+    "checkpoint_artifacts_retained": false
+  },
+  "runner": "scripts/run_t2r_multiseed_confirmation.py",
+  "runner_sha256": "81fb4c7834ff004fb84ec21f396be4447a49dd820da86072656dfb777ff02a6b"
+}
