@@ -1,0 +1,62 @@
+{
+  "status": "LOCKED_BASELINE_PRESERVING_REPAIR",
+  "protocol": "T2R_BASELINE_PRESERVING_STATE_CONDITIONED_RESIDUAL_FIELD",
+  "parent_protocol": "T1_MULTISEED_TRUE_ANCHOR_AND_WITHIN_DOMAIN_CONTROL",
+  "backbone": "N1-C0_DIRECT RAW V/I/Q + SOH -> GlobalConv -> 4-layer Transformer",
+  "input_variant": "N1A-V4_SOH_RAW",
+  "folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "seed": 2024,
+  "cells": [
+    "R0_current_A1",
+    "R1_history_horizon_residual_field",
+    "R2_state_conditioned_residual_field"
+  ],
+  "reuse": {
+    "R0_current_A1": "results/t1_target_coordinate_matched/A1_true_anchor/*/seed2024; exact B0 artifacts are reused",
+    "R1_R2": "new correction-branch fits on the same four development folds"
+  },
+  "immutable_main_path": "base_model.forward -> r0 = D0(masked_mean(history)) -> encoded SOH_K + r0",
+  "correction_branch": {
+    "history_summary": "p = sum_k mask_k H_k / sum_k mask_k",
+    "history_embedding": "e_p = E_p(p)",
+    "horizon_embedding": "e_h = E_h([h/H, (h/H)^2])",
+    "state_embedding": "e_s = E_s(SOH_K)",
+    "field": "gamma_h, beta_h = MLP([e_h,e_s]); z_h = gamma_h * e_p + beta_h",
+    "output": "delta_h = W_delta z_h",
+    "fusion": "y_hat = SOH_K + r0 + alpha * delta",
+    "alpha_initial": 0.0,
+    "width": 64,
+    "r1_state_input": "E_s(0), no battery-specific state",
+    "r2_state_input": "E_s(same-battery encoded SOH_K)"
+  },
+  "matching": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "validation_selection": "source-validation dataset-macro MAPE",
+    "data_order": "seeded DataLoader shuffle, same as B0",
+    "outer_test_accessed": false,
+    "checkpoint_artifacts_retained": false
+  },
+  "exclusions": [
+    "cross-attention",
+    "multi-scale",
+    "MoE",
+    "Mamba",
+    "physics loss",
+    "auxiliary supervision",
+    "target-domain labels"
+  ],
+  "screening_rule": "R2 must beat R0 and R1 in four-fold mean source-validation MAPE to support state conditioning at matched correction capacity.",
+  "runner": "scripts/run_t2r_baseline_preserving_correction.py",
+  "runner_sha256": "502d2d20336cdd4322687f593eb5233e3141530ae362e02be0a3e9dea642454b"
+}
