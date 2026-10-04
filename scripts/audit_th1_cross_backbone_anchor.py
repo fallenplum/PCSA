@@ -407,13 +407,14 @@ def main() -> int:
         r = next(x for x in summary if x["backbone"] == b)
         strat.append({"backbone": b, "mean_abs_mape_percent": r["abs_mean_dataset_macro_mape_percent"], "relative_gain_percent": r["relative_improvement_percent"], "quality_stratum": "better_half" if b in better else "worse_half", "spearman_abs_mape_vs_relative_gain": spearman([x["abs_mean_dataset_macro_mape_percent"] for x in summary], [x["relative_improvement_percent"] for x in summary])})
     write_csv(OUT / "backbone_quality_stratification.csv", strat)
+    completed_families = sorted({families[b] for b in BACKBONES})
     family_rows = []
-    for f in sorted(set(families.values())):
+    for f in completed_families:
         members = [r for r in summary if families[r["backbone"]] == f]
         family_rows.append({"family": f, "backbones": ",".join(r["backbone"] for r in members), "backbone_count": len(members), "mean_relative_gain_percent": float(np.mean([r["relative_improvement_percent"] for r in members])) if members else float("nan"), "positive_backbone_fraction": float(np.mean(np.asarray([r["gain_pp_abs_minus_anchor"] for r in members]) > 0)) if members else float("nan")})
     write_csv(OUT / "family_summary.csv", family_rows)
     loo_rows = []
-    for removed in sorted(set(families.values())):
+    for removed in completed_families:
         keep = [r for r in summary if families[r["backbone"]] != removed]
         loo_rows.append({"removed_family": removed, "remaining_backbone_count": len(keep), "remaining_family_count": len(set(families[r["backbone"]] for r in keep)), "mean_relative_gain_percent": float(np.mean([r["relative_improvement_percent"] for r in keep])) if keep else float("nan"), "positive_backbone_fraction": float(np.mean(np.asarray([r["gain_pp_abs_minus_anchor"] for r in keep]) > 0)) if keep else float("nan")})
     write_csv(OUT / "leave_one_family_out.csv", loo_rows)
@@ -430,8 +431,8 @@ def main() -> int:
     # preliminary panel; positive evidence is therefore reported as moderate.
     seed_positive = [float(np.mean(np.asarray([r["gain_pp_abs_minus_anchor"] for r in seed_rows if r["backbone"] == b]) > 0)) >= (2/3) for b in BACKBONES]
     fold_positive = [float(np.mean(np.asarray([r["gain_pp_abs_minus_anchor"] for r in fold_rows if r["backbone"] == b]) > 0)) >= .75 for b in BACKBONES]
-    decision = "TH1_STRONG_GENERALITY" if len(summary) >= 8 and len(set(families.values())) >= 6 and np.mean(np.asarray([r["gain_pp_abs_minus_anchor"] for r in summary]) > 0) >= .75 and np.mean(seed_positive) >= .6 and np.median(rel) > 1 and aggregate_rows[0]["ci2_5_relative_gain_percent"] > 0 and all(r["positive_backbone_fraction"] > 0 for r in loo_rows) else ("TH1_MODERATE_GENERALITY" if np.mean(np.asarray([r["gain_pp_abs_minus_anchor"] for r in summary]) > 0) >= .5 and aggregate_rows[0]["mean_relative_gain_percent"] > 0 else "TH1_FAIL")
-    write_json(OUT / "TH1_DECISION.json", {"decision": decision, "coverage_gate": {"completed_backbones": len(summary), "distinct_families": len(set(families.values())), "strong_requires_backbones": 8, "strong_requires_families": 6}, "positive_backbone_fraction": float(np.mean(np.asarray([r["gain_pp_abs_minus_anchor"] for r in summary]) > 0)), "fraction_backbones_with_at_least_two_positive_seeds": float(np.mean(seed_positive)), "fraction_backbones_with_at_least_three_positive_folds": float(np.mean(fold_positive)), "median_relative_gain_percent": float(np.median([r["relative_improvement_percent"] for r in summary])), "aggregate_bootstrap": aggregate_rows[0]})
+    decision = "TH1_STRONG_GENERALITY" if len(summary) >= 8 and len(completed_families) >= 6 and np.mean(np.asarray([r["gain_pp_abs_minus_anchor"] for r in summary]) > 0) >= .75 and np.mean(seed_positive) >= .6 and np.median(rel) > 1 and aggregate_rows[0]["ci2_5_relative_gain_percent"] > 0 and all(r["positive_backbone_fraction"] > 0 for r in loo_rows) else ("TH1_MODERATE_GENERALITY" if np.mean(np.asarray([r["gain_pp_abs_minus_anchor"] for r in summary]) > 0) >= .5 and aggregate_rows[0]["mean_relative_gain_percent"] > 0 else "TH1_FAIL")
+    write_json(OUT / "TH1_DECISION.json", {"decision": decision, "coverage_gate": {"completed_backbones": len(summary), "distinct_families": len(completed_families), "strong_requires_backbones": 8, "strong_requires_families": 6}, "positive_backbone_fraction": float(np.mean(np.asarray([r["gain_pp_abs_minus_anchor"] for r in summary]) > 0)), "fraction_backbones_with_at_least_two_positive_seeds": float(np.mean(seed_positive)), "fraction_backbones_with_at_least_three_positive_folds": float(np.mean(fold_positive)), "median_relative_gain_percent": float(np.median([r["relative_improvement_percent"] for r in summary])), "aggregate_bootstrap": aggregate_rows[0]})
     # Place controls in the prompt-prescribed subdirectories as well as the
     # combined CSV used by the audit.
     write_csv(OUT / "controls" / "constant_anchor" / "summary.csv", [r for r in control_rows if r["control"].startswith("C1")])
