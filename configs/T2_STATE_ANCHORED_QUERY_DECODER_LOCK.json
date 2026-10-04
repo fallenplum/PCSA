@@ -1,0 +1,53 @@
+{
+  "status": "LOCKED_MATCHED_ARCHITECTURE_SCREENING",
+  "protocol": "T2_STATE_ANCHORED_QUERY_DECODER_SCREENING",
+  "parent_protocol": "T1_MULTISEED_TRUE_ANCHOR_AND_WITHIN_DOMAIN_CONTROL",
+  "backbone": "N1-C0_DIRECT RAW V/I/Q + SOH -> GlobalConv -> 4-layer Transformer",
+  "input_variant": "N1A-V4_SOH_RAW",
+  "folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "seed": 2024,
+  "cells": [
+    "B0_current_A1",
+    "B1_state_conditioned_query",
+    "B2_state_query_history_cross_attention"
+  ],
+  "reuse": {
+    "B0_current_A1": "results/t1_target_coordinate_matched/A1_true_anchor/*/seed2024; exact T1 A1 artifacts are reused",
+    "B1_B2": "new matched decoder fits on the same four development folds"
+  },
+  "coordinate": {
+    "B0_current_A1": "y_hat = encoded SOH_K + D_A1(H, q_h)",
+    "B1_state_conditioned_query": "e_h + e_s + FiLM(e_h,e_s) -> residual head; no token-level history cross-attention",
+    "B2_state_query_history_cross_attention": "B1 query -> multi-head cross-attention(query, H_1:K, H_1:K) -> residual head"
+  },
+  "state_anchor": "same-battery encoded SOH_K from source row; no target-domain anchor is used",
+  "matching": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "validation_selection": "source-validation dataset-macro MAPE",
+    "data_order": "seeded DataLoader shuffle, same as T1 A1",
+    "outer_test_accessed": false,
+    "checkpoint_artifacts_retained": false
+  },
+  "exclusions": [
+    "no multi-scale branch",
+    "no MoE",
+    "no Mamba",
+    "no physics loss",
+    "no auxiliary supervision",
+    "no target-domain labels"
+  ],
+  "screening_rule": "B2 must beat B0 and B1 in four-fold mean source-validation MAPE to claim independent cross-attention gain; B1 is retained only if it beats B0.",
+  "runner": "scripts/run_t2_state_anchored_query_decoder.py",
+  "runner_sha256": "dad28ebf824fed61cb6d6ea7e3dcd554fcabeafa3d38d75b6761c375f0939833"
+}
