@@ -1,0 +1,84 @@
+{
+  "anchor_contract": {
+    "a2_evaluation": "validation uses the same fixed permuted correspondence used to define A2",
+    "coordinate": "encoded SOH; real SOH = 0.8 + 0.2 * encoded SOH",
+    "permutation": "dedicated NumPy RNG, deterministic fixed derangement per split, no target split rows",
+    "permutation_hash": "recorded per split and cell manifest",
+    "source": "raw encoded soh_input[:,99], not normalized physical feature"
+  },
+  "artifact_policy": "Retain runner, lock, manifests, hashes, histories, validation per-battery metrics and aggregate report; do not retain model checkpoints or smoke outputs.",
+  "backbone": "N1-C0_DIRECT: RAW V/I/Q + SOH -> GlobalConv -> 4-layer Transformer -> direct trajectory head",
+  "cells": [
+    {
+      "anchor": "none",
+      "cell": "A0_absolute",
+      "coordinate": "y_hat = D(H,q)",
+      "loss": "original masked query MSE on encoded absolute SOH"
+    },
+    {
+      "anchor": "same-battery encoded SOH at cycle 100",
+      "cell": "A1_true_anchor",
+      "coordinate": "y_hat = encoded_SOH_K + D(H,q)",
+      "loss": "original masked query MSE on final anchored prediction"
+    },
+    {
+      "anchor": "fixed within-split derangement; train and validation use their own split permutation",
+      "cell": "A2_permuted_anchor",
+      "coordinate": "y_hat = permuted_encoded_SOH_K + D(H,q)",
+      "loss": "original masked query MSE on final permuted-anchor prediction"
+    }
+  ],
+  "checkpoint_artifacts_retained": false,
+  "context_cycles": 100,
+  "folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "forbidden": [
+    "Moirai or frozen external representation",
+    "architecture changes between cells",
+    "optimizer or budget changes",
+    "held-out target rows or labels",
+    "target statistics",
+    "additional anchor variants after seeing results"
+  ],
+  "horizon": 5000,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "matching": {
+    "batch_size": 32,
+    "data_order": "same seeded DataLoader order for all cells within each fold",
+    "epochs": 40,
+    "gradient_clip_norm": 1.0,
+    "initialization": "same seed and initial state hash for all cells within each fold",
+    "learning_rate": 0.0003,
+    "model_class": "N1HistoryQueryModel(N1-C0_DIRECT)",
+    "optimizer": "AdamW",
+    "parameters": "identical model class and parameter count",
+    "patience": 10,
+    "validation_selection": "source-validation dataset-macro MAPE; same patience and selection rule",
+    "weight_decay": 0.0001
+  },
+  "multi_seed": false,
+  "objective": "Separate target-coordinate contraction from architecture by comparing absolute, true-state-anchored, and permuted-anchor coordinates on the identical RAW+SOH backbone.",
+  "outer_test_accessed": false,
+  "protocol": "T1_TARGET_COORDINATE_MATCHED_SCREENING",
+  "reproduction_gate": {
+    "cell": "A0_absolute",
+    "expected_fold_dataset_macro_mape_percent": {
+      "HUST": 1.6144737415332473,
+      "ISU_ILCC": 1.7581679044785548,
+      "MATR": 1.8576988221786055,
+      "RWTH": 2.078903504254512
+    },
+    "expected_mean_dataset_macro_mape_percent": 1.82731099311123,
+    "tolerance_pp": 1e-09
+  },
+  "runner": "scripts/run_t1_target_coordinate_matched.py",
+  "runner_sha256": "57e599bc67cd5bc604b984ec2294acd40d678c1252e89fba91bec4d2690eaf68",
+  "screening_rule": "A1 is a coordinate-screening candidate only if it beats both A0 and A2 in mean and on at least 3/4 development folds; this does not authorize a new decoder without later review.",
+  "seed": 2024,
+  "status": "LOCKED_SINGLE_SEED_DEVELOPMENT_SCREENING",
+  "target_labels_used": false
+}
