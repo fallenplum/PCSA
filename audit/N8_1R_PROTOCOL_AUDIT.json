@@ -1,0 +1,57 @@
+{
+  "status": "PASS",
+  "protocol": "N8_1R_DOMAIN_UNIFORM_SAMPLING_REPAIR",
+  "seed": 2024,
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "cells": ["R0_sample_ERM", "R1_domain_uniform_sampling"],
+  "completed_cell_fold_runs": 8,
+  "all_run_manifests_complete": true,
+  "training_performed": true,
+  "outer_test_accessed": false,
+  "held_out_domain_absent_from_source_train_and_val": true,
+  "target_labels_used": false,
+  "source_train_only_normalization": true,
+  "source_validation_only_checkpoint_selection": true,
+  "r0_reproduction_gate": {
+    "status": "PASS",
+    "expected_mean_dataset_macro_mape_percent": 1.82731099311123,
+    "observed_mean_dataset_macro_mape_percent": 1.82731099311123,
+    "max_abs_fold_difference_pp": 0.0,
+    "tolerance_pp": 1e-9,
+    "reference": "N8A D0_lambda_0 / N7 P0_RANDOM direct baseline"
+  },
+  "r1_sampling_audit": {
+    "sampler": "WeightedRandomSampler(replacement=True, w_i=1/N_domain(i), num_samples=N_train)",
+    "expected_domain_fraction": 0.1111111111111111,
+    "mean_fraction_across_nine_domains": 0.11108034983165012,
+    "max_abs_mean_fraction_deviation": 0.003439093107161506,
+    "observed_mean_fraction_min": 0.10813944046876749,
+    "observed_mean_fraction_max": 0.11455020421827261,
+    "actual_epoch_domain_counts_retained": true
+  },
+  "observed_summary": {
+    "R0_sample_ERM": {
+      "mean_dataset_macro_mape_percent": 1.82731099311123,
+      "mean_source_domain_risk_std_percent": 0.6823117991375154,
+      "mean_source_domain_risk_max_percent": 2.72356117493473,
+      "mean_worst_quartile_mean_mape_percent": 2.582602773937175
+    },
+    "R1_domain_uniform_sampling": {
+      "mean_dataset_macro_mape_percent": 1.8425879298097954,
+      "mean_source_domain_risk_std_percent": 0.7069535724400118,
+      "mean_source_domain_risk_max_percent": 2.7433626842685044,
+      "mean_worst_quartile_mean_mape_percent": 2.669657752183931
+    }
+  },
+  "interpretation": {
+    "aggregate_mape": "R1 is 0.0152769367 pp worse than R0 on four-fold mean dataset-macro MAPE.",
+    "risk_profile": "R1 increases mean risk std by 0.0246417733 pp, mean maximum risk by 0.0198015093 pp and mean worst-quartile risk by 0.0870549782 pp.",
+    "mechanism_support": "The corrected domain-uniform sampling protocol does not support a benefit for this direct model at this seed and these folds."
+  },
+  "limitations": [
+    "single seed",
+    "WeightedRandomSampler uses replacement, so small domains are intentionally oversampled and individual batteries repeat within an epoch",
+    "source-validation checkpoint selection remains aggregate-MAPE based",
+    "no outer-test evaluation was used in this screening"
+  ]
+}
