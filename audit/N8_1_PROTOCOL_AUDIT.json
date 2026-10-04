@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "protocol": "N8_1_SOURCE_DOMAIN_OPTIMIZATION_SCREENING",
+  "seed": 2024,
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "cells": ["E0_sample_ERM", "E1_shrinkage_domain_balanced", "E2_domain_mean_ERM"],
+  "completed_cell_fold_runs": 12,
+  "all_run_manifests_complete": true,
+  "training_performed": true,
+  "outer_test_accessed": false,
+  "held_out_domain_absent_from_source_train_and_val": true,
+  "target_labels_used": false,
+  "source_train_only_normalization": true,
+  "source_validation_only_checkpoint_selection": true,
+  "e0_reproduction_gate": {
+    "status": "PASS",
+    "expected_mean_dataset_macro_mape_percent": 1.82731099311123,
+    "observed_mean_dataset_macro_mape_percent": 1.82731099311123,
+    "max_abs_fold_difference_pp": 0.0,
+    "tolerance_pp": 1e-9,
+    "reference": "N8A D0_lambda_0 / N7 P0_RANDOM direct baseline"
+  },
+  "observed_summary": {
+    "E0_sample_ERM": {
+      "mean_dataset_macro_mape_percent": 1.82731099311123,
+      "mean_source_domain_risk_std_percent": 0.6823117991375154,
+      "mean_source_domain_risk_max_percent": 2.72356117493473,
+      "mean_worst_quartile_mean_mape_percent": 2.582602773937175
+    },
+    "E1_shrinkage_domain_balanced": {
+      "mean_dataset_macro_mape_percent": 1.8034760300529373,
+      "mean_source_domain_risk_std_percent": 0.7346437276179599,
+      "mean_source_domain_risk_max_percent": 2.8345822589471936,
+      "mean_worst_quartile_mean_mape_percent": 2.672027391215254
+    },
+    "E2_domain_mean_ERM": {
+      "mean_dataset_macro_mape_percent": 1.795877396377741,
+      "mean_source_domain_risk_std_percent": 0.7469747163050708,
+      "mean_source_domain_risk_max_percent": 2.8558332985267043,
+      "mean_worst_quartile_mean_mape_percent": 2.680759085425442
+    }
+  },
+  "interpretation": {
+    "aggregate_mape": "E1 and E2 lower the four-fold mean dataset-macro MAPE versus E0.",
+    "risk_profile": "Both E1 and E2 increase mean source-domain risk dispersion, mean maximum risk and mean worst-quartile risk versus E0.",
+    "mechanism_support": "The aggregate improvement is not accompanied by the predicted equalization of source-domain risks in this single-seed screening."
+  },
+  "limitations": [
+    "single seed",
+    "domain loss is a mixed-batch stochastic estimator rather than a full-dataset all-domain loss",
+    "source-validation checkpoint selection can favor the aggregate metric; risk metrics are reported at that same selected checkpoint",
+    "no outer-test evaluation was used in this screening"
+  ]
+}
