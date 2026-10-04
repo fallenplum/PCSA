@@ -1,0 +1,37 @@
+{
+  "status": "LOCKED_SINGLE_SEED_AUDIT",
+  "protocol": "N8_0_SOURCE_DOMAIN_GRADIENT_CONFLICT_AUDIT",
+  "objective": "Audit whether source-domain ERM gradients conflict at the locked N1-C0 direct H0 checkpoint, and localize conflicts to encoder, history, or decoder blocks and short/mid/long horizons.",
+  "model_cell": "N1-C0_DIRECT_H0",
+  "input_variant": "N1A-V4_SOH_RAW",
+  "backbone": "RAW V/I/Q + SOH -> GlobalConv -> 4-layer Transformer -> direct trajectory decoder",
+  "checkpoint_source": "results/n8a_coral/D0_lambda_0/<fold>/seed2024/best_model.pt",
+  "checkpoint_selection": "reused locked D0/H0 validation-selected checkpoint; no checkpoint selection or training in N8.0",
+  "seed": 2024,
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "source_only": true,
+  "outer_test_accessed": false,
+  "target_domain_labels_used": false,
+  "normalization": "source-train-only per-curve-channel and physical-feature mean/std, inherited from locked H0 checkpoint protocol",
+  "gradient_definition": "For each source domain d, exact gradient of the mean masked query MSE over that domain's source-train rows; batch numerators are accumulated and divided by the exact valid query count.",
+  "cosine_definition": "C_ij = dot(g_i,g_j)/(||g_i||*||g_j||); finite C_ij < 0 is classified as a conflicting domain-pair gradient.",
+  "parameter_blocks": {
+    "encoder": {"prefixes": ["position", "cycle_encoder"], "parameter_count": 94688},
+    "history": {"prefixes": ["history_blocks", "history_norm"], "parameter_count": 530176},
+    "decoder": {"prefixes": ["direct_head"], "parameter_count": 65920}
+  },
+  "horizon_windows": {
+    "short": {"left_cycle": 100, "right_cycle_exclusive": 500, "query_count": 11},
+    "mid": {"left_cycle": 500, "right_cycle_exclusive": 2000, "query_count": 39},
+    "long": {"left_cycle": 2000, "right_cycle_exclusive": 5000, "query_count": 78}
+  },
+  "runner": "scripts/run_n8_0_source_gradient_conflict.py",
+  "runner_sha256": "89870ee5199a88b66fa9f85681bb886775d38479f15216b3b93970f14d0d32e6",
+  "n1_architecture_config_sha256": "9645da68e46d802574000c51975d7eefa27a8bf3123d3de22ebbe693db458247",
+  "multi_seed": false,
+  "raw_gradient_vectors_retained": false,
+  "interpretation_limit": "This is a local optimization diagnostic at fixed checkpoints; it is not a causal proof that reweighting or alignment will improve held-out performance.",
+  "long_horizon_limit": "The long window has fewer finite domain-pair observations because not every source battery supplies valid queries through cycle 2000.",
+  "forbidden": ["training any parameters", "using held-out target rows or labels", "using target statistics", "post-hoc method selection from N8.0"],
+  "artifact_policy": "Retain exact pairwise cosines, norms, losses, manifests and hashes; omit large raw gradient-vector archives to conserve disk."
+}
