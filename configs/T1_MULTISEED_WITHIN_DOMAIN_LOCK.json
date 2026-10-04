@@ -1,0 +1,70 @@
+{
+  "status": "LOCKED_SINGLE_PROTOCOL_MULTI_SEED_CONFIRMATION",
+  "protocol": "T1_MULTISEED_TRUE_ANCHOR_AND_WITHIN_DOMAIN_CONTROL",
+  "parent_protocol": "T1_TARGET_COORDINATE_MATCHED_SCREENING",
+  "backbone": "N1-C0_DIRECT RAW V/I/Q + SOH -> GlobalConv -> 4-layer Transformer -> direct trajectory head",
+  "input_variant": "N1A-V4_SOH_RAW",
+  "folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "seeds": [
+    42,
+    2024,
+    3407
+  ],
+  "cells": [
+    "A0_absolute",
+    "A1_true_anchor",
+    "A2_within_domain_permuted_anchor"
+  ],
+  "reuse": {
+    "seed_2024_A0_A1": "results/t1_target_coordinate_matched; exact prior T1 artifacts are reused",
+    "seed_2024_A2": "rerun because the control changes from global to within-domain permutation"
+  },
+  "new_fit_count": {
+    "A0_A1_seed_42_3407": 16,
+    "A2_within_domain_all_three_seeds": 12,
+    "total": 28
+  },
+  "coordinate": {
+    "A0_absolute": "y_hat = D(H,q)",
+    "A1_true_anchor": "y_hat = same-battery encoded SOH_K + D(H,q)",
+    "A2_within_domain_permuted_anchor": "y_hat = encoded SOH_{pi_d(i),K} + D(H,q), pi_d maps each dataset domain to itself"
+  },
+  "within_domain_permutation": {
+    "scope": "canonical_dataset_id within each source train or source validation split",
+    "distribution": "P(permuted anchor | dataset d) = P(anchor | dataset d)",
+    "fixed_point_policy": "derangement where domain size >= 2; singleton domains are recorded and left unchanged because no alternative exists",
+    "train_validation_maps": "separate deterministic maps",
+    "target_domain": "never used"
+  },
+  "matching": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "validation_selection": "source-validation dataset-macro MAPE",
+    "outer_test_accessed": false,
+    "multi_seed": true,
+    "checkpoint_artifacts_retained": false
+  },
+  "runner": "scripts/run_t1_multiseed_within_domain.py",
+  "screening_scope": "A0/A1 seed confirmation and a specificity control repair; no new decoder is trained in this protocol.",
+  "runner_sha256": "96b28f8b00a18e13e96ac7c6d3af89f1fb6856862c2df1e5bc9e5646faac635c",
+  "post_training_finalization": {
+    "training_protocol_unchanged": true,
+    "changes": [
+      "completion count: 36 result rows, 28 new fits, 8 reused fits",
+      "aggregate-only entrypoint",
+      "finalized protocol hash metadata"
+    ],
+    "execution_lock_archive": "audit/T1_MULTISEED_EXECUTION_LOCK.json",
+    "execution_lock_sha256": "e9a480da0a020c573b6392a0ecb8a4f14d3e65b490e982694cdb0f52248ba5c4"
+  }
+}
