@@ -1,6 +1,8 @@
-"""TH1 initial cross-backbone ABS versus state-anchored coordinate panel.
+"""TH1 cross-backbone ABS versus state-anchored coordinate panel.
 
-This runner intentionally implements only the four user-requested backbones.
+The runner keeps ABS/ANCHOR matched and supports the initial panel plus the
+incremental GRU, ConvTimeNet, DLinear, and (when the real dependency exists)
+Mamba2 candidates.  Mamba2 is never replaced with a homemade fallback.
 ABS and ANCHOR share data, optimizer, order, initialization, and selection; the
 only training distinction is the encoded target coordinate and deterministic
 anchor reconstruction. Smoke mode does not write artifacts.
@@ -33,6 +35,7 @@ import run_n6_factorized_decoder as n6
 import run_n7_pretraining_audit as n7
 import run_t1_target_coordinate_matched as t1
 from src.models.n1_history_query.model import CycleEncoder, N1HistoryQueryModel, interpolate_queries
+from src.models.n3_history.model import N3HistoryModel
 
 # Native Panel-B implementations are retained as native classes. Their import
 # path is explicit so this script cannot accidentally import a different model.
@@ -41,6 +44,9 @@ if str(VENDOR) not in sys.path:
     sys.path.insert(0, str(VENDOR))
 from models.BatteryMFormer import Model as BatteryMFormerModel  # noqa: E402
 from models.CPTransformerFM import Model as CPTransformerFMModel  # noqa: E402
+from models.ConvTimeNet import Model as ConvTimeNetModel  # noqa: E402
+from models.DLinear import Model as DLinearModel  # noqa: E402
+from src.models.n3_history.mamba2_backbone import audit_mamba_environment
 
 LOCK = ROOT / "configs/TH1_CROSS_BACKBONE_ANCHOR_LOCK.json"
 CONFIG = json.loads(LOCK.read_text(encoding="utf-8"))
@@ -109,6 +115,23 @@ class PoolMLP(nn.Module):
         return self.head(pooled)
 
 
+class GRUHistoryModel(nn.Module):
+    """Panel-A recurrent backbone over the shared cycle-token contract."""
+    def __init__(self) -> None:
+        super().__init__()
+        self.cycle_encoder = CycleEncoder(in_channels=4, physical_dim=3, d_model=128)
+        self.gru = nn.GRU(128, 128, num_layers=2, batch_first=True, dropout=0.1)
+        self.norm = nn.LayerNorm(128)
+        self.head = nn.Sequential(nn.Linear(128, 256), nn.GELU(), nn.Dropout(0.1), nn.Linear(256, int(CONFIG["query_count"])))
+
+    def forward(self, curves: torch.Tensor, physical: torch.Tensor, cycle_mask: torch.Tensor) -> torch.Tensor:
+        history = self.cycle_encoder(curves, physical)
+        history, _ = self.gru(history)
+        weights = cycle_mask.to(history.dtype).unsqueeze(-1)
+        pooled = (self.norm(history) * weights).sum(dim=1) / weights.sum(dim=1).clamp_min(1.0)
+        return self.head(pooled)
+
+
 def native_config(name: str) -> SimpleNamespace:
     if name == "CPTransformer":
         # The released class computes num_visible_cycles as early_cycle_threshold
@@ -124,14 +147,28 @@ def native_config(name: str) -> SimpleNamespace:
             e_layers2=3, d_layers=4, dropout=0.2, kernel_size=10, activation="gelu", factor=1,
             charge_discharge_length=300, k_dim=512, enc_in=3, num_query=8, cnn_channels=16, stride=5,
             num_slots=64, temperature=1.0, num_segments=50, phase4_trajectory_only=True)
+    if name in {"ConvTimeNet", "DLinear"}:
+        common = dict(task_name="long_term_forecast", input_mode="current_voltage", seq_len=1,
+                      pred_len=int(CONFIG["query_count"]), enc_in=3, d_model=128, d_ff=256, e_layers=4,
+                      d_layers=1, dropout=0.2, moving_avg=25, charge_discharge_length=300,
+                      early_cycle_threshold=100)
+        if name == "ConvTimeNet":
+            common.update(patch_ks=300, patch_sd=300, dw_ks="11,15,21,29", head_dropout=0.0,
+                          padding_patch="end", revin=0, affine=0, subtract_last=0,
+                          deformable=1, re_param=1, re_param_kernel=3, enable_res_param=1)
+        return SimpleNamespace(**common)
     raise ValueError(name)
 
 
 def build_model(name: str, device: torch.device) -> nn.Module:
     if name == "MLP": model = PoolMLP()
+    elif name == "GRU": model = GRUHistoryModel()
     elif name == "Transformer": model = n7.build_base(device).cpu()
+    elif name == "Mamba2": model = N3HistoryModel("N3-H1_MAMBA2", d_model=128, dropout=0.1, context_cycles=CONTEXT, horizon=HORIZON, query_count=int(CONFIG["query_count"]))
     elif name == "CPTransformer": model = CPTransformerFMModel(native_config(name))
     elif name == "BatteryMFormer": model = BatteryMFormerModel(native_config(name))
+    elif name == "ConvTimeNet": model = ConvTimeNetModel(native_config(name))
+    elif name == "DLinear": model = DLinearModel(native_config(name))
     else: raise ValueError(name)
     return model.to(device)
 
@@ -147,7 +184,7 @@ def make_loaders(fold: str, seed: int, name: str):
 
 def raw_output(name: str, model: nn.Module, batch: dict[str, Any]) -> torch.Tensor:
     curves, physical, mask = batch["curves"], batch["physical"], batch["cycle_mask"]
-    if name in {"MLP", "Transformer"}:
+    if name in {"MLP", "GRU", "Transformer", "Mamba2"}:
         out = model(curves, physical, mask)
         return out.trajectory_queries if hasattr(out, "trajectory_queries") else out
     if name == "CPTransformer":
@@ -165,6 +202,13 @@ def raw_output(name: str, model: nn.Module, batch: dict[str, Any]) -> torch.Tens
                     cycle_level_features=physical[:, :, 1:])
         if isinstance(out, tuple): out = out[0]
         return out[:, torch.as_tensor(QUERY_INDICES, device=out.device)]
+    if name in {"ConvTimeNet", "DLinear"}:
+        out = model(cycle_curve_data=curves[:, :, :3, :], curve_attn_mask=mask,
+                    soh_input=physical[:, :, 0:1], cycle_level_features=physical[:, :, 1:])
+        if isinstance(out, tuple): out = out[0]
+        if out.shape[1] != int(CONFIG["query_count"]):
+            return out[:, torch.as_tensor(QUERY_INDICES, device=out.device)]
+        return out
     raise ValueError(name)
 
 
@@ -244,8 +288,13 @@ def fit_cell(name: str, cell: str, fold: str, seed: int, device: torch.device, e
     return result
 
 
-def smoke(device: torch.device) -> None:
-    for name in BACKBONES:
+def smoke(device: torch.device, names: tuple[str, ...] = BACKBONES) -> None:
+    for name in names:
+        if name == "Mamba2":
+            audit = audit_mamba_environment()
+            if not audit["available"]:
+                print(json.dumps({"smoke": "NOT_RUN_DEPENDENCY_FAILURE", "backbone": name, "audit": audit}, ensure_ascii=False), flush=True)
+                continue
         for cell in CELLS:
             set_seed(SEEDS[0]); result = fit_cell(name, cell, FOLDS[0], SEEDS[0], device, epochs_override=2, save=False)
             if result["parameter_count"] <= 0: raise RuntimeError("invalid parameter count")
@@ -266,16 +315,22 @@ def load_existing_result(name: str, cell: str, fold: str, seed: int) -> dict[str
 
 def main() -> int:
     parser = argparse.ArgumentParser(); parser.add_argument("--smoke", action="store_true"); parser.add_argument("--epochs", type=int, default=None); parser.add_argument("--backbones", nargs="*", choices=BACKBONES, default=list(BACKBONES)); args = parser.parse_args(); device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    if args.smoke: smoke(device); return 0
+    if args.smoke: smoke(device, tuple(args.backbones)); return 0
     rows = []
+    incompatible: list[dict[str, Any]] = []
     for name in args.backbones:
+        if name == "Mamba2":
+            audit = audit_mamba_environment()
+            if not audit["available"]:
+                incompatible.append({"backbone": name, "status": "INCOMPATIBLE_NO_RUN", "reason": audit})
+                continue
         for fold in FOLDS:
             for seed in SEEDS:
                 for cell in CELLS:
                     existing = load_existing_result(name, cell, fold, seed)
                     rows.append(existing if existing is not None else fit_cell(name, cell, fold, seed, device, args.epochs, save=True))
     write_csv(OUT / "summary_per_backbone_fold_seed.csv", rows)
-    write_json(OUT / "execution_manifest.json", {"status": "COMPLETE", "backbones": list(args.backbones), "folds": list(FOLDS), "seeds": list(SEEDS), "cells": list(CELLS), "row_count": len(rows), "outer_test_accessed": False, "checkpoint_artifacts_retained": False, "device": str(device), "resume_supported": True})
+    write_json(OUT / "execution_manifest.json", {"status": "COMPLETE", "requested_backbones": list(args.backbones), "completed_backbones": sorted({str(r["backbone"]) for r in rows}), "incompatible_backbones": incompatible, "folds": list(FOLDS), "seeds": list(SEEDS), "cells": list(CELLS), "row_count": len(rows), "outer_test_accessed": False, "checkpoint_artifacts_retained": False, "device": str(device), "resume_supported": True})
     print(json.dumps({"status": "COMPLETE", "rows": len(rows)}, ensure_ascii=False, indent=2), flush=True); return 0
 
 

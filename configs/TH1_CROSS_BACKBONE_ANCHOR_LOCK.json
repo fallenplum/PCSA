@@ -1,5 +1,5 @@
 {
-  "status": "LOCKED_INITIAL_PANEL_ONLY",
+  "status": "LOCKED_INCREMENTAL_PANEL",
   "protocol": "TH1_CROSS_BACKBONE_STATE_ANCHOR_GENERALITY",
   "context_cycles": 100,
   "horizon": 5000,
@@ -16,9 +16,13 @@
   ],
   "requested_backbones": [
     "MLP",
+    "GRU",
     "Transformer",
+    "Mamba2",
     "CPTransformer",
-    "BatteryMFormer"
+    "BatteryMFormer",
+    "ConvTimeNet",
+    "DLinear"
   ],
   "coordinate_cells": [
     "ABS",
@@ -60,16 +64,56 @@
       "epochs": 40,
       "patience": 10,
       "gradient_clip_norm": 1.0
+    },
+    "GRU": {
+      "learning_rate": 0.0003,
+      "weight_decay": 0.0001,
+      "batch_size": 32,
+      "epochs": 40,
+      "patience": 10,
+      "gradient_clip_norm": 1.0
+    },
+    "Mamba2": {
+      "learning_rate": 0.0003,
+      "weight_decay": 0.0001,
+      "batch_size": 16,
+      "epochs": 40,
+      "patience": 10,
+      "gradient_clip_norm": 1.0
+    },
+    "ConvTimeNet": {
+      "learning_rate": 0.0001,
+      "weight_decay": 0.0001,
+      "batch_size": 1,
+      "epochs": 40,
+      "patience": 10,
+      "gradient_clip_norm": 1.0
+    },
+    "DLinear": {
+      "learning_rate": 0.0001,
+      "weight_decay": 0.0,
+      "batch_size": 1,
+      "epochs": 40,
+      "patience": 10,
+      "gradient_clip_norm": 1.0
     }
   },
   "native_input_contract": {
     "MLP": "N1A-V4 RAW+SOH common input",
     "Transformer": "N1-C0 exact RAW+SOH common input",
     "CPTransformer": "repository CPTransformer-FM implementation; native current_voltage curve path plus observed SOH/CE/EE physical inputs; first 3 curve channels; fixed K=100",
-    "BatteryMFormer": "native path; first 3 curve channels plus fourth channel as soc_input; canonical SOH/CE/EE physical features; zero aging-condition embedding"
+    "BatteryMFormer": "native path; first 3 curve channels plus fourth channel as soc_input; canonical SOH/CE/EE physical features; zero aging-condition embedding",
+    "GRU": "Panel-A shared CycleEncoder RAW+SOH+cycle features; 2-layer GRU over 100 cycle tokens",
+    "Mamba2": "N3-H1 actual mamba_ssm Mamba2 over shared CycleEncoder RAW+SOH+cycle features; no fallback",
+    "ConvTimeNet": "repository native ConvTimeNet current_voltage path; first 3 curve channels; K=100; fixed curve length 300; native pred_len=128 locked query trajectory",
+    "DLinear": "repository native DLinear current_voltage path; first 3 curve channels; K=100; fixed curve length 300; native pred_len=128 locked query trajectory"
   },
   "implementation_alias": {
-    "CPTransformer": "CPTransformer-FM"
+    "CPTransformer": "CPTransformer-FM",
+    "GRU": "TH1 Panel-A GRUHistoryModel",
+    "Mamba2": "N3-H1_MAMBA2",
+    "ConvTimeNet": "baselines/BatteryMFormer/models/ConvTimeNet.py",
+    "DLinear": "baselines/BatteryMFormer/models/DLinear.py"
   },
   "outer_test_accessed": false,
   "checkpoint_artifacts_retained": false,

@@ -1,4 +1,4 @@
-"""Audit and aggregate the TH1 initial four-backbone panel.
+"""Audit and aggregate the TH1 cross-backbone panel.
 
 The audit is deliberately artifact based: it never opens outer-test data and
 it only consumes the validation artifacts written by the TH1 runner.  The
@@ -23,7 +23,12 @@ REPORT = ROOT / "report/TH1_CROSS_BACKBONE_ANCHOR_REPORT.md"
 AUDIT = ROOT / "audit/TH1_CROSS_BACKBONE_ANCHOR_AUDIT.json"
 FOLDS = ("HUST", "ISU_ILCC", "RWTH", "MATR")
 SEEDS = (42, 2024, 3407)
-BACKBONES = ("MLP", "Transformer", "CPTransformer", "BatteryMFormer")
+LOCK_CONFIG = json.loads(LOCK.read_text(encoding="utf-8"))
+REQUESTED_BACKBONES = tuple(LOCK_CONFIG["requested_backbones"])
+# A dependency-blocked candidate (currently Mamba2 when the host cannot invoke
+# the pre-existing WSL environment) has no run directory and is excluded from
+# numeric aggregation while remaining visible in compatibility_audit.csv.
+BACKBONES = tuple(b for b in REQUESTED_BACKBONES if (OUT / b).is_dir())
 CELLS = ("ABS", "ANCHOR")
 BOOTSTRAP_N = 10_000
 BOOTSTRAP_SEED = 20261004
@@ -288,11 +293,12 @@ def canonical_metrics(prediction, target, target_mask, battery_ids, datasets):
 
 def write_report(summary: list[dict[str, Any]], boots: list[dict[str, Any]], problems: list[dict[str, Any]], runs: list[dict[str, Any]]) -> None:
     REPORT.parent.mkdir(parents=True, exist_ok=True)
-    lines = ["# TH1 Cross-Backbone State-Anchor Generality (initial four-backbone panel)", "", f"Completed artifacts: {len(runs)}/96 runs.", "", "## Panel summary", "", "| Backbone | ABS dataset-macro MAPE (%) | ANCHOR (%) | Gain (pp) | Positive pair fraction |", "|---|---:|---:|---:|---:|"]
+    expected = len(BACKBONES) * len(FOLDS) * len(SEEDS) * len(CELLS)
+    lines = ["# TH1 Cross-Backbone State-Anchor Generality", "", f"Completed artifacts: {len(runs)}/{expected} compatible-run slots.", "", "## Panel summary", "", "| Backbone | ABS dataset-macro MAPE (%) | ANCHOR (%) | Gain (pp) | Positive pair fraction |", "|---|---:|---:|---:|---:|"]
     for r in summary: lines.append(f"| {r['backbone']} | {r['abs_mean_dataset_macro_mape_percent']:.4f} | {r['anchor_mean_dataset_macro_mape_percent']:.4f} | {r['gain_pp_abs_minus_anchor']:.4f} | {r['positive_pair_fraction']:.3f} |")
     lines += ["", "## Hierarchical bootstrap", "", "Bootstrap seed is 20261004; each replicate samples source datasets uniformly and batteries with replacement within dataset.", "", "| Backbone | Mean gain (pp) | 95% interval (pp) | P(gain>0) |", "|---|---:|---:|---:|"]
     for r in boots: lines.append(f"| {r['backbone']} | {r['mean_gain_pp']:.4f} | [{r['ci2_5_gain_pp']:.4f}, {r['ci97_5_gain_pp']:.4f}] | {r['prob_gain_gt_zero']:.4f} |")
-    lines += ["", "## Boundary and risks", "", "- This is the requested first panel only (four backbones, three implementation families); it is preliminary and cannot satisfy the prompt's final >=8-backbone / >=6-family strong-generality gate.", "- CPTransformer is explicitly the repository CPTransformer-FM implementation with the same observed SOH/CE/EE inputs in both coordinate cells.", "- C1/C2 controls are analytical no-retrain diagnostics and are not substitutes for trained control cells.", f"- Protocol problems recorded by the audit: {len(problems)}.", ""]
+    lines += ["", "## Boundary and risks", "", f"- Completed compatible panel: {len(BACKBONES)} backbones; it remains below the prompt's final >=8-backbone / >=6-family strong-generality gate because Mamba2 was blocked by host WSL invocation.", "- CPTransformer is explicitly the repository CPTransformer-FM implementation with the same observed SOH/CE/EE inputs in both coordinate cells.", "- C1/C2 controls are analytical no-retrain diagnostics and are not substitutes for trained control cells.", f"- Protocol problems recorded by the audit: {len(problems)}.", ""]
     REPORT.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -302,11 +308,11 @@ def write_report_full(summary, boots, problems, runs, family_rows, aggregate_row
         "# TH1 Cross-Backbone State-Anchor Generality", "",
         "## 1. Research question", "",
         "Does the state-anchored target coordinate improve forecasting across backbone families under a matched source-only protocol?", "",
-        f"Completed artifacts: {len(runs)}/96 runs. Final preliminary-panel decision: **{decision}**.", "",
+        f"Completed artifacts: {len(runs)}/{len(BACKBONES) * len(FOLDS) * len(SEEDS) * len(CELLS)} compatible-run slots. Final incremental-panel decision: **{decision}**.", "",
         "## 2. Compatibility and provenance", "",
-        "The requested first panel contains MLP, Transformer, CPTransformer-FM (recorded under CPTransformer), and BatteryMFormer. All four passed smoke and full-run compatibility checks. No outer-test labels were accessed and no checkpoint artifacts were retained.", "",
+        f"The requested extension contains {len(REQUESTED_BACKBONES)} candidates. Completed compatible backbones are {', '.join(BACKBONES)}. Mamba2 remains in the compatibility ledger and is not numerically aggregated when the host cannot invoke the pre-existing WSL2 environment; no fallback is used. No outer-test labels were accessed and no checkpoint artifacts were retained.", "",
         "## 3. Controlled common-input / native panel", "",
-        "The first two models use the common RAW+SOH path. CPTransformer uses the repository CPTransformer-FM implementation with observed SOH/CE/EE in both cells. BatteryMFormer uses its native curve plus physical-feature contract.", "",
+        "GRU uses the shared CycleEncoder token contract. CPTransformer uses CPTransformer-FM with observed SOH/CE/EE in both cells. ConvTimeNet and DLinear use their native current_voltage contract with a locked 128-query output, and BatteryMFormer uses its native curve plus physical-feature contract.", "",
         "## 4. Per-backbone paired effects", "",
         "| Backbone | ABS dataset-macro MAPE (%) | ANCHOR (%) | Gain (pp) | Relative gain (%) | Positive pair fraction |", "|---|---:|---:|---:|---:|---:|",
     ]
@@ -315,7 +321,7 @@ def write_report_full(summary, boots, problems, runs, family_rows, aggregate_row
     lines += ["", "## 5. Multi-seed / multi-fold consistency", "", "Seed and fold summaries are in the corresponding CSV artifacts; no negative cells were hidden.", "", "## 6. Hierarchical bootstrap", "", "Bootstrap seed is 20261004; each replicate samples source-validation datasets uniformly and batteries with replacement within dataset.", "", "| Backbone | Mean gain (pp) | 95% interval (pp) | P(gain>0) |", "|---|---:|---:|---:|"]
     for r in boots:
         lines.append(f"| {r['backbone']} | {r['mean_gain_pp']:.4f} | [{r['ci2_5_gain_pp']:.4f}, {r['ci97_5_gain_pp']:.4f}] | {r['prob_gain_gt_zero']:.4f} |")
-    lines += ["", "## 7. Cross-backbone aggregate", "", f"Equal-backbone aggregate relative-gain bootstrap: {aggregate_rows[0]['mean_relative_gain_percent']:.3f}% with 95% CI [{aggregate_rows[0]['ci2_5_relative_gain_percent']:.3f}%, {aggregate_rows[0]['ci97_5_relative_gain_percent']:.3f}%], P>0={aggregate_rows[0]['prob_relative_gain_gt_zero']:.4f}.", "", "## 8. Family sensitivity", "", "Family-level and leave-one-family-out CSVs are stored under results/th1_cross_backbone_anchor/.", "", "## 9. Horizon analysis", "", "Horizon-specific gains at tau50/tau100/tau200 are stored in horizon_effects.csv; these are descriptive and are not a monotonicity gate.", "", "## 10. Specificity controls", "", "C1 constant-anchor and C2 within-domain-permuted-anchor results are analytical no-retrain diagnostics under controls/.", "", "## 11. Failure cases", "", "Negative backbone/fold/seed cells remain in summary_per_backbone_fold_seed.csv; no cells were dropped for quality.", "", "## 12. Decision", "", f"**{decision}**. The panel is positive, but it contains only four completed backbones and three distinct families, so it cannot satisfy the locked strong-generality coverage gate.", "", "## 13. Claim boundary", "", "The evidence supports a positive result across this tested preliminary panel. It does not establish improvement for every architecture and does not replace the prompt's required >=8-backbone, >=6-family final generality panel.", "", f"Protocol problems recorded by the audit: {len(problems)}.", ""]
+    lines += ["", "## 7. Cross-backbone aggregate", "", f"Equal-backbone aggregate relative-gain bootstrap: {aggregate_rows[0]['mean_relative_gain_percent']:.3f}% with 95% CI [{aggregate_rows[0]['ci2_5_relative_gain_percent']:.3f}%, {aggregate_rows[0]['ci97_5_relative_gain_percent']:.3f}%], P>0={aggregate_rows[0]['prob_relative_gain_gt_zero']:.4f}.", "", "## 8. Family sensitivity", "", "Family-level and leave-one-family-out CSVs are stored under results/th1_cross_backbone_anchor/.", "", "## 9. Horizon analysis", "", "Horizon-specific gains at tau50/tau100/tau200 are stored in horizon_effects.csv; these are descriptive and are not a monotonicity gate.", "", "## 10. Specificity controls", "", "C1 constant-anchor and C2 within-domain-permuted-anchor results are analytical no-retrain diagnostics under controls/.", "", "## 11. Failure cases", "", "Negative backbone/fold/seed cells remain in summary_per_backbone_fold_seed.csv; no cells were dropped for quality.", "", "## 12. Decision", "", f"**{decision}**. The completed panel contains {len(BACKBONES)} backbones; it remains below the locked strong-generality coverage gate because Mamba2 could not be invoked in this host session.", "", "## 13. Claim boundary", "", "The evidence supports a positive result across the completed compatible panel. It does not establish improvement for every architecture and does not replace the prompt's required >=8-backbone, >=6-family final generality panel.", "", f"Protocol problems recorded by the audit: {len(problems)}.", ""]
     REPORT.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -364,11 +370,14 @@ def main() -> int:
     write_csv(OUT / "summary_by_backbone.csv", summary)
     write_csv(OUT / "bootstrap_by_backbone.csv", boots)
     write_csv(OUT / "controls" / "analytical_controls.csv", control_rows)
-    families = {"MLP": "MLP", "Transformer": "Transformer", "CPTransformer": "Transformer", "BatteryMFormer": "battery_specific_hybrid"}
+    families = {"MLP": "MLP", "GRU": "recurrent", "Transformer": "Transformer", "Mamba2": "state_space", "CPTransformer": "Transformer", "BatteryMFormer": "battery_specific_hybrid", "ConvTimeNet": "convolutional", "DLinear": "linear"}
     # Required compatibility ledger and stratified summaries.
     compatibility = []
-    for b in BACKBONES:
-        compatibility.append({"backbone": b, "implementation_path": lock.get("implementation_alias", {}).get(b, b), "family": families[b], "input_contract": lock["native_input_contract"][b], "uses_future_information": False, "uses_eol": False, "exact_k100_split": True, "matched_abs_anchor": True, "parameter_count": next((x["manifest"]["parameter_count"] for x in runs if x["backbone"] == b), None), "hyperparameter_provenance": "TH1 lock / repository native contract", "final_status": "CONFIRMATORY_READY"})
+    execution_manifest = json.loads((OUT / "execution_manifest.json").read_text(encoding="utf-8")) if (OUT / "execution_manifest.json").is_file() else {}
+    incompatible = {str(x.get("backbone")): x for x in execution_manifest.get("incompatible_backbones", [])}
+    for b in REQUESTED_BACKBONES:
+        ready = b in BACKBONES
+        compatibility.append({"backbone": b, "implementation_path": lock.get("implementation_alias", {}).get(b, b), "family": families[b], "input_contract": lock["native_input_contract"][b], "uses_future_information": False, "uses_eol": False, "exact_k100_split": True, "matched_abs_anchor": ready, "parameter_count": next((x["manifest"]["parameter_count"] for x in runs if x["backbone"] == b), None), "hyperparameter_provenance": "TH1 lock / repository native contract", "final_status": "CONFIRMATORY_READY" if ready else incompatible.get(b, {}).get("status", "INCOMPATIBLE_NO_RUN")})
     write_csv(OUT / "compatibility_audit.csv", compatibility)
     seed_rows = []
     for b in BACKBONES:
@@ -431,7 +440,8 @@ def main() -> int:
     figure_result = make_figures(pair_rows, summary, boots, family_rows, horizon_rows, strat)
     runner_hash = sha256_file(ROOT / "scripts/run_th1_cross_backbone_anchor.py")
     lock_hash = sha256_file(LOCK)
-    audit = {"status": "PASS" if not problems and len(runs) == 96 else "INCOMPLETE_OR_FAILED", "protocol": lock["protocol"], "decision": decision, "expected_runs": 96, "completed_runs": len(runs), "problem_count": len(problems), "problems": problems, "runner_sha256": runner_hash, "lock_sha256": lock_hash, "bootstrap_seed": BOOTSTRAP_SEED, "bootstrap_n": BOOTSTRAP_N, "cptransformer_implementation": lock.get("implementation_alias", {}).get("CPTransformer", "CPTransformer"), "checkpoint_files_retained": False, "figures": figure_result}
+    expected_runs = len(BACKBONES) * len(FOLDS) * len(SEEDS) * len(CELLS)
+    audit = {"status": "PASS" if not problems and len(runs) == expected_runs else "INCOMPLETE_OR_FAILED", "protocol": lock["protocol"], "decision": decision, "requested_backbones": list(REQUESTED_BACKBONES), "completed_backbones": list(BACKBONES), "expected_runs": expected_runs, "completed_runs": len(runs), "problem_count": len(problems), "problems": problems, "runner_sha256": runner_hash, "lock_sha256": lock_hash, "bootstrap_seed": BOOTSTRAP_SEED, "bootstrap_n": BOOTSTRAP_N, "cptransformer_implementation": lock.get("implementation_alias", {}).get("CPTransformer", "CPTransformer"), "checkpoint_files_retained": False, "figures": figure_result}
     write_json(AUDIT, audit); write_json(OUT / "audit" / "TH1_CROSS_BACKBONE_ANCHOR_AUDIT.json", audit)
     print(json.dumps({"status": audit["status"], "completed_runs": len(runs), "problems": len(problems), "runner_sha256": runner_hash, "lock_sha256": lock_hash}, ensure_ascii=False, indent=2)); return 0 if audit["status"] == "PASS" else 2
 
