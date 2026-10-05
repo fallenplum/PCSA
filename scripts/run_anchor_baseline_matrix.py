@@ -107,13 +107,12 @@ def command(task: tuple[str, str, int], *, smoke: bool = False, smoke_root: Path
         "--dataset", dataset,
         "--model", model,
         "--seed", str(seed),
-        # Runtime-only throughput settings.  The fold-local worker cache is
-        # immutable and the sampler order remains controlled by the locked
-        # seed, so these do not change model/data/selection semantics.
-        "--num-workers", "2",
-        "--prefetch-factor", "2",
+        # Keep the formal Windows run single-process: worker-spawned sklearn /
+        # scipy imports can exhaust the local page file.  Pinned batches are
+        # safe without workers and improve host-to-device transfer overlap.
+        "--num-workers", "0",
         "--pin-memory",
-        "--persistent-workers",
+        "--no-persistent-workers",
     ]
     if smoke:
         cmd += ["--epochs", "1", "--output-root", str(smoke_root)]
