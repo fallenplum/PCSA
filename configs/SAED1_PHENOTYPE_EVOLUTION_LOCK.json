@@ -1,0 +1,22 @@
+{
+  "protocol": "SAED1_PHENOTYPE_EVOLUTION_DECOMPOSITION_AUDIT",
+  "prompt": "SAED1_phenotype_evolution_decomposition_prompt.md",
+  "expected_parent_sha": "69b542daecb01ac0db42a3499fcd0cdc37544647",
+  "development_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "screening_seed": 2024,
+  "confirmation_seeds": [42, 3407],
+  "visible_cycles": 100,
+  "reference_cycles": 5,
+  "horizon": 5000,
+  "query_count": 128,
+  "cells": ["P0_RAW_AUX_CONTROL", "P1_GLOBAL_CENTERED_CONTROL", "P2_SELF_RELATIVE_CONTROL", "P3_PHENOTYPE_EVOLUTION"],
+  "canonical_channels": ["voltage", "current", "capacity", "normalized_coordinate"],
+  "auxiliary_arithmetic_channels": ["voltage", "current", "capacity"],
+  "temporal_encoder": "2-layer GRU without dropout",
+  "optimizer": {"family": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0, "amp": "cuda_fp16_only"},
+  "bootstrap_seed": 20261006,
+  "screen_gate": {"p3_vs_a0_gain_pp": 0.05, "p3_vs_a0_positive_folds": 3, "p3_vs_best_control_gain_pp": 0.02, "p3_vs_best_control_positive_folds": 3, "max_p3_regression_vs_p1_or_p2_pp": 0.03, "max_p3_regression_vs_a0_pp": 0.10},
+  "outer_test_accessed": false,
+  "formal_outer_lodo_authorized": false,
+  "status": "LOCKED_FOR_SCREEN"
+}
