@@ -107,9 +107,13 @@ def command(task: tuple[str, str, int], *, smoke: bool = False, smoke_root: Path
         "--dataset", dataset,
         "--model", model,
         "--seed", str(seed),
-        "--num-workers", "0",
-        "--no-pin-memory",
-        "--no-persistent-workers",
+        # Runtime-only throughput settings.  The fold-local worker cache is
+        # immutable and the sampler order remains controlled by the locked
+        # seed, so these do not change model/data/selection semantics.
+        "--num-workers", "2",
+        "--prefetch-factor", "2",
+        "--pin-memory",
+        "--persistent-workers",
     ]
     if smoke:
         cmd += ["--epochs", "1", "--output-root", str(smoke_root)]
