@@ -286,6 +286,33 @@ def masked_mse_loss(pred, target, mask):
     return loss
 
 
+def anchor_coordinate_tensors(outputs, target, trajectory_mask, soh_input,
+                              curve_attn_mask, args):
+    """Return training target and metric-space prediction for anchor runs.
+
+    The formal anchor protocol changes only the prediction coordinate.  The
+    model predicts ``SOH_future - SOH_last_visible`` in the same normalized
+    coordinates used by the native loader.  Metrics and exported arrays are
+    always reconstructed in the original absolute normalized coordinate.
+    ``curve_attn_mask`` identifies the last visible prefix for every sample;
+    this is necessary because the formal loader contains prefixes 1..100.
+    """
+    if getattr(args, "target_coordinate", "absolute") != "anchor":
+        return target, outputs, None
+    if soh_input is None:
+        raise RuntimeError("Anchor coordinate requires soh_input")
+    if curve_attn_mask is not None:
+        visible = curve_attn_mask.to(dtype=torch.long).sum(dim=1).clamp_min(1) - 1
+    else:
+        visible = (soh_input.abs().sum(dim=-1) > 0).to(dtype=torch.long).sum(dim=1).clamp_min(1) - 1
+    visible = visible.to(device=soh_input.device)
+    anchor = soh_input[:, :, 0].gather(1, visible.unsqueeze(1)).squeeze(1)
+    anchor_column = anchor.unsqueeze(1).to(dtype=outputs.dtype)
+    residual_target = target - anchor_column
+    absolute_output = outputs + anchor_column
+    return residual_target, absolute_output, anchor
+
+
 def get_eol_threshold_for_dataset(dataset_name):
     """Get EOL threshold based on dataset name. CALB uses 0.9, others use 0.8."""
     return 0.9 if dataset_name == 'CALB' else 0.8
@@ -353,21 +380,29 @@ def vali_model(loader, model, criterion, accelerator, args, print_progress=False
     with torch.no_grad():
         for batch_idx, batch in enumerate(loader):
             cycle_curve_data, curve_attn_mask, soh_input, soh_trajectory, trajectory_mask, aging_condition_embedding, soc_curves, cycle_level_features, life_labels, file_names = batch
+            model_target, metric_output_placeholder, _ = anchor_coordinate_tensors(
+                torch.zeros_like(soh_trajectory), soh_trajectory, trajectory_mask,
+                soh_input, curve_attn_mask, args
+            )
 
             if args.input_mode == 'current_voltage':
                 model_kwargs = {'file_names': file_names} if args.model == 'HDHFormer' else {}
-                outputs = model(cycle_curve_data=cycle_curve_data, curve_attn_mask=curve_attn_mask, aging_condition_embedding=aging_condition_embedding, soh_trajectory=soh_trajectory, trajectory_mask=trajectory_mask, soc_input=soc_curves, soh_input=soh_input, cycle_level_features=cycle_level_features, **model_kwargs)
+                outputs = model(cycle_curve_data=cycle_curve_data, curve_attn_mask=curve_attn_mask, aging_condition_embedding=aging_condition_embedding, soh_trajectory=model_target, trajectory_mask=trajectory_mask, soc_input=soc_curves, soh_input=soh_input, cycle_level_features=cycle_level_features, **model_kwargs)
             elif args.input_mode == 'capacity_increment':
                 soh, outputs, RUL = model(capacity_increment=cycle_curve_data, capacity_mask=curve_attn_mask)
             else:
                 outputs = model(soh_input=soh_input)
 
-            loss = criterion(outputs, soh_trajectory, trajectory_mask)
+            loss_target, metric_output, _ = anchor_coordinate_tensors(
+                outputs, soh_trajectory, trajectory_mask, soh_input,
+                curve_attn_mask, args
+            )
+            loss = criterion(outputs, loss_target, trajectory_mask)
             total_loss += loss.detach().to(dtype=torch.float64)
             count += 1
 
             batch_statistics = masked_metric_batch_statistics(
-                outputs, soh_trajectory, trajectory_mask, eol_threshold
+                metric_output, soh_trajectory, trajectory_mask, eol_threshold
             )
             if accelerator.num_processes > 1:
                 # Gather five values per sample instead of three full 5000-step
@@ -407,13 +442,17 @@ def evaluate_detailed(loader, model, criterion, accelerator, args, output_dir):
     with torch.no_grad():
         for batch in loader:
             cycle_curve_data, curve_attn_mask, soh_input, soh_trajectory, trajectory_mask, aging_condition_embedding, soc_curves, cycle_level_features, life_labels, file_names = batch
+            model_target, _, _ = anchor_coordinate_tensors(
+                torch.zeros_like(soh_trajectory), soh_trajectory, trajectory_mask,
+                soh_input, curve_attn_mask, args
+            )
             if args.input_mode == 'current_voltage':
                 model_kwargs = {'file_names': file_names} if args.model == 'HDHFormer' else {}
                 outputs = model(
                     cycle_curve_data=cycle_curve_data,
                     curve_attn_mask=curve_attn_mask,
                     aging_condition_embedding=aging_condition_embedding,
-                    soh_trajectory=soh_trajectory,
+                    soh_trajectory=model_target,
                     trajectory_mask=trajectory_mask,
                     soc_input=soc_curves,
                     soh_input=soh_input,
@@ -425,9 +464,13 @@ def evaluate_detailed(loader, model, criterion, accelerator, args, output_dir):
             else:
                 outputs = model(soh_input=soh_input)
 
-            total_loss += float(criterion(outputs, soh_trajectory, trajectory_mask).item())
+            loss_target, metric_output, _ = anchor_coordinate_tensors(
+                outputs, soh_trajectory, trajectory_mask, soh_input,
+                curve_attn_mask, args
+            )
+            total_loss += float(criterion(outputs, loss_target, trajectory_mask).item())
             batch_count += 1
-            pred = outputs.detach().cpu().numpy()
+            pred = metric_output.detach().cpu().numpy()
             target = soh_trajectory.detach().cpu().numpy()
             mask = trajectory_mask.detach().cpu().numpy()
             all_preds.append(pred)
@@ -614,6 +657,10 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
         preserve_legacy_dataloader_rng(train_loader)
         for batch_idx, batch in enumerate(train_loader):
             cycle_curve_data, curve_attn_mask, soh_input, soh_trajectory, trajectory_mask, aging_condition_embedding, soc_curves, cycle_level_features, life_labels, file_names = batch[:10]
+            model_target, _, _ = anchor_coordinate_tensors(
+                torch.zeros_like(soh_trajectory), soh_trajectory, trajectory_mask,
+                soh_input, curve_attn_mask, args
+            )
             long_prefix_kwargs = {}
             if len(batch) > 10:
                 teacher_curves, teacher_mask, teacher_soc, teacher_soh, teacher_features = batch[10:]
@@ -628,23 +675,23 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
             with accelerator.accumulate(model):
                 if args.input_mode == 'current_voltage':
                     model_kwargs = {'file_names': file_names} if args.model == 'HDHFormer' else {}
-                    outputs, recovery_loss, life_pred_loss, embedding_alignment_loss, aug_loss = model(cycle_curve_data=cycle_curve_data, curve_attn_mask=curve_attn_mask, aging_condition_embedding=aging_condition_embedding, soh_trajectory=soh_trajectory, trajectory_mask=trajectory_mask, soc_input=soc_curves, soh_input=soh_input, cycle_level_features=cycle_level_features, life_labels=life_labels, **model_kwargs, **long_prefix_kwargs)
+                    outputs, recovery_loss, life_pred_loss, embedding_alignment_loss, aug_loss = model(cycle_curve_data=cycle_curve_data, curve_attn_mask=curve_attn_mask, aging_condition_embedding=aging_condition_embedding, soh_trajectory=model_target, trajectory_mask=trajectory_mask, soc_input=soc_curves, soh_input=soh_input, cycle_level_features=cycle_level_features, life_labels=life_labels, **model_kwargs, **long_prefix_kwargs)
                 elif args.input_mode == 'capacity_increment':
                     soh, outputs, RUL = model(capacity_increment=cycle_curve_data, capacity_mask=curve_attn_mask)
                 else:
                     outputs, recovery_loss, life_pred_loss, embedding_alignment_loss, aug_loss = model(soh_input=soh_input)
 
                 if args.model in {'BatteryMFormer', 'HMSBatteryMFormer', 'HyperDegradationBatteryMFormer'}:
-                    loss = criterion(outputs, soh_trajectory, trajectory_mask) + args.lambda_recovery * recovery_loss + args.lambda_mem * embedding_alignment_loss
+                    loss = criterion(outputs, model_target, trajectory_mask) + args.lambda_recovery * recovery_loss + args.lambda_mem * embedding_alignment_loss
                 elif args.model in {'PrefixTrajectoryConsistentBatteryMFormer', 'ShapePrefixConsistentBatteryMFormer', 'LongPrefixConsistentBatteryMFormer', 'RawShapeAdaptedBatteryMFormer'}:
                     loss = (
-                        criterion(outputs, soh_trajectory, trajectory_mask)
+                        criterion(outputs, model_target, trajectory_mask)
                         + args.lambda_prefix_latent * recovery_loss
                         + args.lambda_prefix_relation * life_pred_loss
                     )
                 elif args.model == 'PDETFormer':
                     loss = (
-                        criterion(outputs, soh_trajectory, trajectory_mask)
+                        criterion(outputs, model_target, trajectory_mask)
                         + args.lambda_shape * recovery_loss
                         + args.lambda_eol * life_pred_loss
                         + args.lambda_event * embedding_alignment_loss
@@ -652,7 +699,7 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
                     )
                 elif args.model == 'PDETFormerV2':
                     loss = (
-                        criterion(outputs, soh_trajectory, trajectory_mask)
+                        criterion(outputs, model_target, trajectory_mask)
                         + args.lambda_coefficient * recovery_loss
                         + args.lambda_reliability * life_pred_loss
                         + args.lambda_projection * embedding_alignment_loss
@@ -660,14 +707,14 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
                     )
                 elif args.model == 'HDHFormer':
                     loss = (
-                        criterion(outputs, soh_trajectory, trajectory_mask)
+                        criterion(outputs, model_target, trajectory_mask)
                         + args.lambda_hdh_correction * recovery_loss
                         + args.lambda_hdh_event * life_pred_loss
                         + args.lambda_hdh_smoothness * embedding_alignment_loss
                         + args.lambda_hdh_magnitude * aug_loss
                     )
                 else:
-                    loss = criterion(outputs, soh_trajectory, trajectory_mask)
+                    loss = criterion(outputs, model_target, trajectory_mask)
                 accelerator.backward(loss)
 
                 # AcceleratedOptimizer skips intermediate step/zero_grad calls
@@ -678,8 +725,12 @@ def train(model, train_loader, val_loader, test_loader, optimizer, criterion, ac
             train_loss += loss.detach().to(dtype=torch.float64)
             train_count += 1
 
+            _, metric_output, _ = anchor_coordinate_tensors(
+                outputs, soh_trajectory, trajectory_mask, soh_input,
+                curve_attn_mask, args
+            )
             batch_statistics = masked_metric_batch_statistics(
-                outputs, soh_trajectory, trajectory_mask, eol_threshold
+                metric_output, soh_trajectory, trajectory_mask, eol_threshold
             )
             if accelerator.num_processes > 1:
                 batch_statistics = accelerator.gather_for_metrics(batch_statistics)
@@ -887,6 +938,9 @@ def main():
     parser.add_argument('--input_mode', type=str, default='current_voltage',
                         choices=['current_voltage', 'soh_to_soh', 'capacity_increment'],
                         help='Input mode for model')
+    parser.add_argument('--target_coordinate', type=str, default='absolute',
+                        choices=['absolute', 'anchor'],
+                        help='Prediction coordinate. Anchor predicts future normalized SOH relative to the last visible SOH.')
     parser.add_argument('--split_json_path', type=str, default='',
                         help='Explicit split json path. Overrides dataset/seed-based split lookup.')
     parser.add_argument('--corpus_path', type=str, default='',

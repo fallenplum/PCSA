@@ -1,0 +1,27 @@
+{
+  "protocol": "paper_lodo_anchor_v1",
+  "base_protocol": "paper_lodo_v1",
+  "datasets": [
+    "CALCE",
+    "HUST",
+    "ISU_ILCC",
+    "MATR",
+    "MICH",
+    "RWTH",
+    "SNL",
+    "Stanford_2",
+    "Tongji",
+    "UL_PUR"
+  ],
+  "seeds": [42, 2024, 3407],
+  "models": ["BatteryMFormer", "CPTransformer"],
+  "visible_cycles": 100,
+  "coordinate": "future_normalized_soh_minus_last_visible_normalized_soh",
+  "reconstruction": "prediction_plus_last_visible_normalized_soh",
+  "architecture_change": "none",
+  "optimizer_change": "none",
+  "selection": "same_source_validation_mape_as_absolute_baseline",
+  "test_policy": "sealed_until_validation_lock_then_one_shot",
+  "primary_endpoint": "context_cycles_100_per_battery_mape_then_equal_dataset_macro",
+  "smoke_policy": "one_epoch_two_cells_in_temporary_directory_then_delete"
+}
