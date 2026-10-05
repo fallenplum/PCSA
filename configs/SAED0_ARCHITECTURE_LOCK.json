@@ -1,0 +1,57 @@
+{
+  "protocol": "SAED0_PHYSICS_GUIDED_END_TO_END_DEVELOPMENT",
+  "prompt": "SAED0_physics_guided_end_to_end_architecture_prompt.md",
+  "prompt_parent_sha256_expected": "3ca5a965c016b5fde6c0e525add738be21d054d9",
+  "actual_parent_sha": "3ca5a965c016b5fde6c0e525add738be21d054d9",
+  "development_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "screening_seed": 2024,
+  "visible_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "a0": {
+    "cell": "A0_ANCHOR_BASE",
+    "backbone": "T1 A1 true-anchor N1-C0 RAW V/I/Q/normalized-coordinate + SOH -> GlobalConv + 4-layer Transformer + direct head",
+    "reuse_protocol": "T1 matched seed2024 screen; T1 multi-seed within-domain for seeds 42 and 3407",
+    "result_roots": ["results/t1_target_coordinate_matched/A1_true_anchor", "results/t1_multiseed_within_domain/A1_true_anchor"],
+    "seed2024_mean_dataset_macro_mape_percent": 1.7578611098907788,
+    "seed2024_fold_mape_percent": {
+      "HUST": 1.687502513075767,
+      "ISU_ILCC": 1.7002940701232068,
+      "MATR": 1.6704963123565224,
+      "RWTH": 1.9731515440076184
+    }
+  },
+  "m1": {
+    "cells": ["A1_SELF_REFERENCE", "A1_GLOBAL_REFERENCE_CONTROL"],
+    "reference_cycles": 5,
+    "reference_mode_self": "mean of cycles 1-5 per battery",
+    "reference_mode_global": "mean of source-train battery references only",
+    "derivative_channels": "not used in M1; dQ/dV is unstable in source-train audit; canonical [V,I,Q,normalized-coordinate] retained",
+    "branch": "cycle-local convolution + 2-layer temporal Transformer + linear projection",
+    "fusion": "H_abs + alpha_rel P(H_rel)",
+    "gate_initialization": 0.0,
+    "target_coordinate": "encoded SOH_future - encoded SOH_cycle100, reconstructed before MAPE",
+    "promotion_gate": {
+      "screen_mean_gain_vs_a0_pp": 0.03,
+      "screen_positive_folds_vs_a0": 3,
+      "screen_mean_gain_vs_global_pp": 0.02,
+      "screen_positive_folds_vs_global": 3,
+      "screen_max_fold_regression_vs_a0_pp": 0.1
+    }
+  },
+  "optimizer": {
+    "family": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "epochs": 40,
+    "patience": 10,
+    "batch_size": 32,
+    "gradient_clip_norm": 1.0,
+    "amp": "cuda_fp16_only"
+  },
+  "selection": "source-validation equal-dataset battery-macro MAPE",
+  "outer_test_accessed": false,
+  "formal_outer_lodo_authorized": false,
+  "status": "LOCKED_FOR_M1_SCREEN"
+}
