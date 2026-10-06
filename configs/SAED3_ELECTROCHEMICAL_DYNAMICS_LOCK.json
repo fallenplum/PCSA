@@ -1,0 +1,58 @@
+{
+  "protocol": "SAED3_ELECTROCHEMICAL_DEGRADATION_DYNAMICS_AUDIT",
+  "parent_protocol": "SAED0_M1_SCREEN_FAILED; independent dynamics architecture audit",
+  "development_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "screening_seed": 2024,
+  "visible_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "input_contract": "[V,I,Q,normalized_within_cycle_coordinate] plus source-train standardized [SOH,cycle_features]",
+  "r0": {
+    "cell": "R0_A0_ANCHOR_BASE",
+    "architecture": "T1 A1 true-anchor N1-C0 GlobalConv + 4-layer Transformer + direct residual trajectory",
+    "reuse_roots": [
+      "results/t1_target_coordinate_matched/A1_true_anchor",
+      "results/t1_multiseed_within_domain/A1_true_anchor"
+    ],
+    "reused_without_retraining": true
+  },
+  "r1": {
+    "cell": "R1_ELECTROCHEMICAL_DYNAMICS",
+    "within_cycle": "Conv1d local curve encoder with 8 learned curve-region tokens",
+    "cross_cycle": "separate thermodynamic-oriented and kinetic-oriented temporal Transformer streams with explicit first-difference input",
+    "mechanism_routing": "soft two-way learned router over local curve-region tokens; no dataset ID or target labels",
+    "future_operator": "one shared latent transition operator over global future query positions",
+    "output": "nonnegative encoded-SOH degradation rate integrated from cycle-100 encoded SOH anchor",
+    "rate_scale_encoded_soh_per_cycle": 0.002,
+    "rate_initial_logit_bias": -4.0
+  },
+  "optimizer": {
+    "family": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "amp": "cuda_fp16_only"
+  },
+  "selection": "source-validation equal-dataset macro MAPE after canonical SOH decode",
+  "screen_gate": {
+    "mean_gain_vs_r0_pp": 0.03,
+    "positive_folds_vs_r0": 3,
+    "maximum_fold_regression_vs_r0_pp": 0.1,
+    "follow_up": "only if screen passes, run seeds 42 and 3407"
+  },
+  "leakage_contract": {
+    "outer_test_accessed": false,
+    "target_labels_used": false,
+    "eol_or_lifetime_input": false,
+    "future_soh_input": false,
+    "target_domain_statistics": false,
+    "dataset_id_input": false
+  },
+  "risk_contract": "strictly nonnegative degradation rate may underfit non-monotone SOH recovery; report this as a design limitation",
+  "status": "LOCKED_FOR_SEED2024_SCREEN"
+}
