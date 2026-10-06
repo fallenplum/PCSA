@@ -1,0 +1,46 @@
+{
+  "protocol": "SAED2A_INITIAL_STATE_CONDITIONING_AUDIT",
+  "objective": "Audit same-battery correspondence and early-versus-late reference specificity without changing the SAED1 architecture or optimization protocol.",
+  "cells": {
+    "C0_ZERO_ZERO": {
+      "phenotype": "zero electrochemical stream; fixed within-cycle coordinate retained",
+      "evolution": "zero electrochemical history stream"
+    },
+    "C3_R_X": {
+      "phenotype": "same battery cycles 1-5 mean of standardized V/I/Q",
+      "evolution": "same battery standardized V/I/Q cycles 1-100"
+    },
+    "C4_PERMUTED_R_X": {
+      "phenotype": "within-dataset no-fixed-point donor cycles 1-5 mean of standardized V/I/Q",
+      "evolution": "current battery standardized V/I/Q cycles 1-100"
+    },
+    "C5_LATE_R_X": {
+      "phenotype": "same battery cycles 96-100 mean of standardized V/I/Q",
+      "evolution": "same battery standardized V/I/Q cycles 1-100"
+    }
+  },
+  "backbone": "SAED1 exact 1,416,230-parameter model",
+  "optimizer": {
+    "family": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0
+  },
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [2024, 42, 3407],
+  "reuse": {
+    "C0_ZERO_ZERO/seed2024": "results/saed1_causal/C0_ZERO_ZERO",
+    "C3_R_X/seed2024": "results/saed1_causal/C3_R_X"
+  },
+  "data_rules": {
+    "outer_lodo": false,
+    "target_labels_used": false,
+    "permutation_scope": "within dataset and within train/validation split",
+    "permutation_fixed_points": false,
+    "late_reference_cycles_zero_based": [95, 99]
+  },
+  "decision_rule": "Report paired C3 versus C4 and C3 versus C5 differences per seed and fold; call a relation stable only if all three seed means and at least three of four paired folds per seed agree."
+}
