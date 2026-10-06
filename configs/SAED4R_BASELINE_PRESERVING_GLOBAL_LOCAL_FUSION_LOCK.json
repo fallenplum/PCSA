@@ -1,0 +1,56 @@
+{
+  "protocol": "SAED4R_BASELINE_PRESERVING_GLOBAL_LOCAL_FUSION",
+  "parent_protocol": "SAED4_HORIZON_ADAPTIVE_GLOBAL_LOCAL_FUSION",
+  "development_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "visible_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "cells": {
+    "B0": "exact H0D0 direct anchored result reused from locked T1 A1 true-anchor artifacts",
+    "B1": "exact H0 direct path plus generic summary-only zero-start correction",
+    "B2": "exact H0 direct path plus electrochemical local zero-start correction",
+    "B3": "exact H0 direct path plus electrochemical local zero-start correction and learned horizon gate"
+  },
+  "architecture": {
+    "h0": "N1-C0 GlobalConv + 4-layer Transformer + masked mean + original direct_head",
+    "baseline": "Y_B0(h) = SOH_100 + D0(z_G)_h",
+    "generic_branch": "matched GenericAuxiliaryCapacity reads z_G only",
+    "local_branch": "SAED3 within-cycle curve regions plus dual cross-cycle electrochemical streams",
+    "correction": "delta_h = C(z_G,z_aux,e_h), final projection zero initialized",
+    "b1_b2": "gate locked to one; gate module remains instantiated only to equalize total active parameter count",
+    "b3": "Y_B3 = Y_B0 + sigmoid(G(z_G,z_aux,e_h))*delta_h",
+    "gate_audit": "selected checkpoint mean/std gate at future offsets 50,100,200 and correlation with horizon"
+  },
+  "parameter_matching": {
+    "h0_active": 690784,
+    "auxiliary_active": 722850,
+    "correction_and_gate_active": 165634,
+    "total_active": 1579268,
+    "all_trained_cells_equal": true,
+    "b1_b2_gate": "disabled by exact ones in forward; gate parameters retained as a locked capacity control"
+  },
+  "optimizer": {
+    "family": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "amp": "cuda_fp16_only"
+  },
+  "selection": "source-validation equal-dataset macro MAPE after canonical SOH decode",
+  "leakage_contract": {
+    "outer_test_accessed": false,
+    "target_domain_labels_used": false,
+    "source_validation_labels_used": true,
+    "eol_or_lifetime_input": false,
+    "future_soh_input": false,
+    "target_domain_statistics": false,
+    "dataset_id_input": false
+  },
+  "screen_scope": "4 development folds x 3 seeds x 3 new fits = 36 trained fits, with 12 B0 exact result reuses; no checkpoints or prediction arrays retained",
+  "status": "LOCKED"
+}
