@@ -1,0 +1,57 @@
+{
+  "protocol": "SAED4_HORIZON_ADAPTIVE_GLOBAL_LOCAL_FUSION",
+  "parent_protocol": "SAED3R_H1D0_PARAMETER_MATCHED_MULTI_SEED",
+  "development_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "visible_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "cells": {
+    "F0": "exact H0 global history plus generic summary-only auxiliary capacity branch; static fusion gate",
+    "F1": "exact H0 global history plus H1 electrochemical dual-axis local branch; static fusion gate",
+    "F2": "exact H0 global history plus H1 electrochemical dual-axis local branch; horizon-conditioned fusion gate"
+  },
+  "architecture": {
+    "global": "N1-C0 GlobalConv + 4-layer Transformer summary over cycles 1-100",
+    "local": "SAED3 within-cycle local curve regions plus dual cross-cycle learned streams",
+    "f0_control": "generic MLP reads only the H0 summary and has exactly the H1 local parameter count",
+    "fusion": "z_h = z_G + sigmoid(G(z_G,z_L,e_h)) * P(z_L)",
+    "static_gate": "F1 receives zero horizon features in the fusion gate; direct decoder still receives physical horizon features",
+    "adaptive_gate": "F2 receives normalized physical horizon and squared-horizon features in the fusion gate",
+    "decoder": "Y_hat_h = SOH_100 + D(z_h,h), direct anchored residual readout",
+    "forbidden": ["D1 dynamics decoder", "mechanism loss", "reference subtraction", "anchor change", "target-domain labels", "outer-test access"]
+  },
+  "parameter_matching": {
+    "global_active": 624864,
+    "local_or_generic_active": 722850,
+    "fusion_active": 49793,
+    "decoder_active": 82945,
+    "total_active": 1480452,
+    "all_cells_equal": true,
+    "generic_branch_reads": "global summary only",
+    "local_branch_reads": "raw V/I/Q plus physical cycle features and cycle mask"
+  },
+  "optimizer": {
+    "family": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "amp": "cuda_fp16_only"
+  },
+  "selection": "source-validation equal-dataset macro MAPE after canonical SOH decode",
+  "leakage_contract": {
+    "outer_test_accessed": false,
+    "target_domain_labels_used": false,
+    "source_validation_labels_used": true,
+    "eol_or_lifetime_input": false,
+    "future_soh_input": false,
+    "target_domain_statistics": false,
+    "dataset_id_input": false
+  },
+  "screen_scope": "4 development folds x 3 seeds x 3 cells = 36 fits; no checkpoints or prediction arrays retained",
+  "status": "LOCKED"
+}
