@@ -1,0 +1,60 @@
+{
+  "protocol": "SAED3R_H1D0_PARAMETER_MATCHED_MULTI_SEED",
+  "parent_protocol": "SAED3R_2X2_HISTORY_DECODER_ATTRIBUTION",
+  "development_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "visible_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "cells": {
+    "H0D0": "T1 A1 exact true-anchor baseline, reused from locked T1 multi-seed artifacts",
+    "H0PM_D0": "original H0 Transformer plus zero-start generic capacity adapter, matched to H1D0 active parameter count",
+    "H1D0": "SAED3 dual-axis history encoder plus original direct anchored head"
+  },
+  "h0_baseline_contract": {
+    "seed_42_3407_source": "results/t1_multiseed_within_domain/A1_true_anchor",
+    "seed_2024_source": "results/t1_target_coordinate_matched/A1_true_anchor",
+    "protocol": "T1_TARGET_COORDINATE_MATCHED_SCREENING",
+    "outer_test_accessed": false,
+    "target_domain_labels_used": false
+  },
+  "parameter_match_contract": {
+    "h0d0_active_parameter_count": 690784,
+    "h1d0_active_parameter_count": 788770,
+    "h0pm_active_parameter_count": 788770,
+    "adapter_extra_parameter_count": 97986,
+    "adapter": "CapacityMatchedH0Adapter: Linear(128,381,bias=True) + Linear(381,128,bias=False) + 69-vector fixed-basis residual",
+    "adapter_initialization": "final projection and extra vector zero initialized; initial output equals H0D0",
+    "adapter_input": "original H0 pooled history summary only",
+    "new_signal_or_label": false
+  },
+  "optimizer": {
+    "family": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "amp": "cuda_fp16_only"
+  },
+  "selection": "source-validation equal-dataset macro MAPE after canonical SOH decode",
+  "leakage_contract": {
+    "outer_test_accessed": false,
+    "target_domain_labels_used": false,
+    "source_validation_labels_used": true,
+    "eol_or_lifetime_input": false,
+    "future_soh_input": false,
+    "target_domain_statistics": false,
+    "dataset_id_input": false
+  },
+  "completion_gate": {
+    "expected_seeds": [42, 2024, 3407],
+    "expected_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+    "expected_h1d0_new_fits": 8,
+    "expected_h0pm_new_fits": 12,
+    "multi_seed_confirmation": true
+  },
+  "status": "LOCKED"
+}

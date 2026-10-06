@@ -84,6 +84,43 @@ class ElectrochemicalDualAxisEncoder(nn.Module):
         return summary, weights
 
 
+class CapacityMatchedH0Adapter(nn.Module):
+    """Generic zero-start capacity branch used for H1D0 parameter matching.
+
+    The branch sees only the original H0 pooled summary.  It does not add a
+    second view of the battery signal or a new target.  Its parameter count is
+    exactly 97,986, which is the active-parameter gap between H1D0 and H0D0 in
+    the locked SAED3R screen.  The final projection and the small extra bias
+    vector are zero initialized, so the initial forward pass is exactly the
+    original H0 path.  The fixed basis only embeds the 69 extra scalar
+    parameters into the 128-dimensional summary and has no trainable state.
+    """
+
+    EXTRA_PARAMETER_COUNT = 97_986
+
+    def __init__(self, d_model: int = 128, hidden_dim: int = 381) -> None:
+        super().__init__()
+        self.up = nn.Linear(d_model, hidden_dim, bias=True)
+        self.down = nn.Linear(hidden_dim, d_model, bias=False)
+        # 257*381 + 69 = 97,986; the 257 factor is the parameter count per
+        # hidden unit for Linear(128,381,bias=True)+Linear(381,128,bias=False).
+        extra_count = self.EXTRA_PARAMETER_COUNT - sum(p.numel() for p in self.up.parameters()) - sum(p.numel() for p in self.down.parameters())
+        if extra_count != 69:
+            raise AssertionError(f"unexpected parameter-match remainder: {extra_count}")
+        self.extra_bias = nn.Parameter(torch.zeros(extra_count))
+        basis = torch.zeros(extra_count, d_model)
+        basis[:, :extra_count] = torch.eye(extra_count, dtype=basis.dtype)
+        self.register_buffer("extra_basis", basis, persistent=True)
+        nn.init.zeros_(self.down.weight)
+        if sum(p.numel() for p in self.parameters()) != self.EXTRA_PARAMETER_COUNT:
+            raise AssertionError("capacity adapter parameter count drift")
+
+    def forward(self, summary: torch.Tensor) -> torch.Tensor:
+        correction = self.down(F.gelu(self.up(summary)))
+        correction = correction + torch.matmul(self.extra_bias, self.extra_basis).unsqueeze(0)
+        return summary + correction
+
+
 class SignedDynamicsDecoder(nn.Module):
     """Signed degradation operator: SOH = anchor - L_irr + R_rev."""
 
@@ -138,11 +175,12 @@ class AttributionModel(nn.Module):
 
     H1_INIT_SEED = 170911
     D1_INIT_SEED = 170912
+    H0PM_INIT_SEED = 170913
 
     def __init__(self, history: str, decoder: str, *, base: N1HistoryQueryModel | None = None, context_cycles: int = 100, horizon: int = 5000, query_count: int = 128, device: torch.device | None = None) -> None:
         super().__init__()
-        if history not in {"H0", "H1"} or decoder not in {"D0", "D1"}:
-            raise ValueError("history must be H0/H1 and decoder must be D0/D1")
+        if history not in {"H0", "H0PM", "H1"} or decoder not in {"D0", "D1"}:
+            raise ValueError("history must be H0/H0PM/H1 and decoder must be D0/D1")
         self.history = history
         self.decoder = decoder
         self.context_cycles = int(context_cycles)
@@ -152,6 +190,7 @@ class AttributionModel(nn.Module):
             base = N1HistoryQueryModel("N1-C0_DIRECT", query_count=query_count, context_cycles=context_cycles, horizon=horizon)
         self.base = base
         self.h0_encoder = ExactN1HistoryEncoder(base)
+        self.h0_capacity_adapter = None
         if history == "H1":
             # Isolate H1's initialization so H1D0 and H1D1 share it exactly.
             with torch.random.fork_rng(devices=[]):
@@ -161,6 +200,13 @@ class AttributionModel(nn.Module):
         else:
             self.h1_encoder = None
             self.direct_head = base.direct_head
+            if history == "H0PM":
+                # Isolate the generic capacity branch so its initialization is
+                # shared across seeds while H0's original path remains seed-
+                # controlled by the ordinary N1 construction.
+                with torch.random.fork_rng(devices=[]):
+                    torch.manual_seed(self.H0PM_INIT_SEED)
+                    self.h0_capacity_adapter = CapacityMatchedH0Adapter()
         if decoder == "D1":
             with torch.random.fork_rng(devices=[]):
                 torch.manual_seed(self.D1_INIT_SEED)
@@ -169,8 +215,12 @@ class AttributionModel(nn.Module):
             self.future_decoder = None
 
     def history_summary(self, curves: torch.Tensor, physical: torch.Tensor, cycle_mask: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor | None]:
-        if self.history == "H0":
-            return self.h0_encoder(curves, physical, cycle_mask), None
+        if self.history in {"H0", "H0PM"}:
+            summary = self.h0_encoder(curves, physical, cycle_mask)
+            if self.history == "H0PM":
+                assert self.h0_capacity_adapter is not None
+                summary = self.h0_capacity_adapter(summary)
+            return summary, None
         assert self.h1_encoder is not None
         return self.h1_encoder(curves, physical, cycle_mask)
 

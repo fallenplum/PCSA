@@ -90,8 +90,10 @@ def tensor_state_hash(module: nn.Module) -> str:
 
 def active_parameter_count(model: AttributionModel) -> int:
     """Count unique trainable graph parameters; base N1 extras are dead in H1."""
-    if model.history == "H0":
+    if model.history in {"H0", "H0PM"}:
         modules = [model.base.cycle_encoder, model.base.history_blocks, model.base.history_norm, model.base.position, model.base.direct_head]
+        if model.history == "H0PM":
+            modules.append(model.h0_capacity_adapter)
     else:
         modules = [model.h1_encoder, model.direct_head]
     if model.decoder == "D1":
