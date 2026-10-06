@@ -162,7 +162,7 @@ def metric_eval(model: SAED3ElectrochemicalDynamicsModel, loader: DataLoader, de
     return rows, domain_rows, metric, diagnostics, representation
 
 
-def train_cell(fold: str, seed: int, device: torch.device, epochs_override: int | None = None) -> dict[str, Any]:
+def train_cell(fold: str, seed: int, device: torch.device, epochs_override: int | None = None, selected_model_callback: Any | None = None) -> dict[str, Any]:
     set_seed(seed)
     corpus, data, split_path, train_idx, val_idx, stats, _global_reference = saed0.fold_setup(fold)
     train_ds = saed0.SAEDDataset(data, train_idx, stats, "N1A-V4_SOH_RAW")
@@ -249,6 +249,8 @@ def train_cell(fold: str, seed: int, device: torch.device, epochs_override: int 
     if best_state is None:
         raise RuntimeError(f"no selected state for {CELL}/{fold}/seed{seed}")
     model.load_state_dict(best_state, strict=True)
+    if selected_model_callback is not None:
+        selected_model_callback(model=model, data=data, train_idx=train_idx, val_idx=val_idx, stats=stats, train_ds=train_ds, val_ds=val_ds, train_loader=train_loader, val_loader=val_loader, device=device, fold=fold, seed=seed, best_epoch=best_epoch, selected_metric=best_metric, initial_model_state_hash=manifest["initial_model_state_hash"])
     rows, domain_rows, val_metric, diagnostics, representation = metric_eval(model, val_loader, device, collect=True)
     write_csv(output / "training_history.csv", history)
     write_json(output / "training_order_hashes.json", {"epochs": orders, "loader_seed": seed})

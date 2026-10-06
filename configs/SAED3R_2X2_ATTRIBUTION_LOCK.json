@@ -1,0 +1,64 @@
+{
+  "protocol": "SAED3R_2X2_HISTORY_DECODER_ATTRIBUTION",
+  "parent_protocol": "SAED3_ELECTROCHEMICAL_DEGRADATION_DYNAMICS_AUDIT",
+  "development_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "screening_seed": 2024,
+  "seeds": [42, 2024, 3407],
+  "visible_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "cells": {
+    "H0D0": "exact T1 A1 true-anchor N1-C0 GlobalConv + 4-layer Transformer + direct residual head; reuse only",
+    "H1D0": "SAED3 within-cycle local regions + dual cross-cycle encoder + matched direct anchored head",
+    "H0D1": "exact H0 history + signed irreversible-loss/bounded-recovery dynamics decoder",
+    "H1D1": "H1 history + the same signed dynamics decoder initialization and formula"
+  },
+  "h0_contract": {
+    "initialization": "N1-C0 object constructed through the T1 RNG path; initial state hash must equal the T1 A1 artifact",
+    "direct_head": "raw N1 direct_head weights; output is added to the same-battery encoded SOH cycle-100 anchor",
+    "reuse": "H0D0 is the four-fold seed-2024 T1 A1 result and is not retrained"
+  },
+  "h1_contract": {
+    "within_cycle": "Conv1d local curve regions with 8 tokens",
+    "cross_cycle": "separate thermodynamic and kinetic oriented streams with first-difference inputs",
+    "initialization": "isolated fixed seed 170911 shared by H1D0 and H1D1",
+    "caveat": "thermodynamic and kinetic names denote learned partitions, not identified microscopic mechanisms"
+  },
+  "d0_contract": {
+    "formula": "Y_hat_h = SOH_K + D0(p)_h",
+    "initialization": "same direct-head weights in H0 and H1; no additional query or attention module"
+  },
+  "d1_contract": {
+    "formula": "Y_hat_h = SOH_K - L_h^irr + R_h^rev",
+    "irreversible": "L_{q+1}=L_q+softplus(r_q^irr)*delta_h*0.002",
+    "recovery": "R_h^rev=0.05*tanh(r_h^rev) in encoded SOH; no horizon ramp",
+    "integration_boundary": "observed cycle 100 (input index 99)",
+    "first_future_query": "cycle 101 (target index 100), first delta_h=1",
+    "initialization": "isolated fixed seed 170912 shared by H0D1 and H1D1",
+    "recovery_epsilon_encoded_soh": 0.05,
+    "irreversible_scale_encoded_soh_per_cycle": 0.002
+  },
+  "optimizer": {
+    "family": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "amp": "cuda_fp16_only"
+  },
+  "selection": "source-validation equal-dataset macro MAPE after canonical SOH decode",
+  "leakage_contract": {
+    "outer_test_accessed": false,
+    "target_domain_labels_used": false,
+    "source_validation_labels_used": true,
+    "eol_or_lifetime_input": false,
+    "future_soh_input": false,
+    "target_domain_statistics": false,
+    "dataset_id_input": false
+  },
+  "screen_scope": "seed-2024 four-fold attribution; multi-seed confirmation remains separate",
+  "status": "LOCKED"
+}
