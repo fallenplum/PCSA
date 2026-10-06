@@ -1,9 +1,9 @@
 # SAED1 phenotype/evolution decomposition screen
 
 - Protocol: seed2024, 4 development folds, 4 cells, 16 corrected fits.
-- Prompt SHA-256: `FCC1F9037526FA2006126B8D4C1ADC37F78869D2AA34589B7E47FF26EC5C5D78`.
 - Base input contract: exact N1A-V4_SOH_RAW (`[SOH,0,0]` physical stream after shared standardization).
 - The earlier CE/EE-input batch is invalidated and excluded; see `audit/SAED1_REPAIR_HISTORY.json`.
+- `horizon_effects.csv` uses decoded real SOH (`0.2 * encoded + 0.8`); see `audit/SAED1_HORIZON_AUDIT.json`.
 
 ## Corrected screen
 

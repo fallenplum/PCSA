@@ -1,0 +1,22 @@
+{
+  "protocol": "SAED1_CAUSAL_ABLATION",
+  "parent_sha": "8f6899e3f1c554287c491e8e61de4cccc4ac0426",
+  "development_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "screening_seed": 2024,
+  "context_cycles": 100,
+  "reference_cycles": 5,
+  "horizon": 5000,
+  "query_count": 128,
+  "model_parameter_count": 1416230,
+  "cells": {
+    "C0_ZERO_ZERO": {"phenotype": "zero electrochemical profile; fixed coordinate retained", "evolution": "zero electrochemical profiles; fixed coordinate retained"},
+    "C1_R_ZERO": {"phenotype": "R_i = first-five-cycle mean V/I/Q", "evolution": "zero electrochemical profiles; fixed coordinate retained"},
+    "C2_ZERO_X": {"phenotype": "zero electrochemical profile; fixed coordinate retained", "evolution": "raw standardized X_1:100 V/I/Q"},
+    "C3_R_X": {"phenotype": "R_i = first-five-cycle mean V/I/Q", "evolution": "raw standardized X_1:100 V/I/Q"}
+  },
+  "optimizer": {"family": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0, "amp": "cuda_fp16_only"},
+  "same_initialization_and_order": true,
+  "outer_test_accessed": false,
+  "formal_outer_lodo_authorized": false,
+  "status": "LOCKED_FOR_SCREEN"
+}

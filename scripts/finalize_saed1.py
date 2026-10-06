@@ -11,7 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results/saed1"
 CELLS = ["A0_ANCHOR_BASE", "P0_RAW_AUX_CONTROL", "P1_GLOBAL_CENTERED_CONTROL", "P2_SELF_RELATIVE_CONTROL", "P3_PHENOTYPE_EVOLUTION"]
 FOLDS = ["HUST", "ISU_ILCC", "RWTH", "MATR"]
-INTERVALS = [(101, 200), (200, 500), (500, 1000), (1000, 2000), (2000, 5000)]
+# Encoded trajectory index 100 is the first future cycle (cycle 101).  These
+# windows therefore correspond to the same 50/100/200-cycle horizons used by
+# the locked metric_rows implementation.
+INTERVALS = [(100, 150), (100, 200), (100, 300)]
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -55,8 +58,10 @@ def main() -> int:
             pred, target, mask = archive["prediction"].astype(float), archive["target"].astype(float), archive["target_mask"].astype(bool)
             for start, stop in INTERVALS:
                 valid = mask[:, start:stop]
-                error = np.abs(pred[:, start:stop] - target[:, start:stop]) / np.maximum(np.abs(target[:, start:stop]), 1e-6) * 100.0
-                horizon_rows.append({"cell":cell, "fold":fold, "seed":2024, "horizon_start_cycle":start + 1, "horizon_end_cycle":stop, "valid_points":int(valid.sum()), "mape_percent":float(error[valid].mean()) if valid.any() else float("nan"), "source":"validation_predictions.npz"})
+                real_target = target[:, start:stop] * 0.2 + 0.8
+                real_prediction = pred[:, start:stop] * 0.2 + 0.8
+                error = np.abs(real_prediction - real_target) / np.maximum(real_target, 0.01) * 100.0
+                horizon_rows.append({"cell":cell, "fold":fold, "seed":2024, "horizon_start_cycle":start + 1, "horizon_end_cycle":stop, "valid_points":int(valid.sum()), "mape_percent":float(error[valid].mean()) if valid.any() else float("nan"), "source":"validation_predictions.npz_decoded_real_soh"})
             for name in ("phenotype", "evolution", "interaction"):
                 values = archive[name].astype(float)
                 discrepancy_rows.append({"cell":cell,"fold":fold,"seed":2024,"representation":name,"mean_l2_norm":float(np.linalg.norm(values,axis=1).mean()),"mean_abs":float(np.abs(values).mean()),"n_batteries":int(values.shape[0])})
