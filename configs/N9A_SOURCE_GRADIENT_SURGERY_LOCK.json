@@ -1,0 +1,31 @@
+{
+  "protocol": "N9A_SOURCE_GRADIENT_SURGERY_SCREENING",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "parent": "N8_0_SOURCE_DOMAIN_GRADIENT_CONFLICT_AUDIT",
+  "objective": "test whether source-domain encoder/history gradient conflict is an optimization bottleneck without changing the H0 architecture",
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "cells": {
+    "C0_H0_REUSE": "exact T1 A1 true-anchor H0 direct baseline reuse",
+    "C1_ENCODER_HISTORY_PCGRAD": "same H0 model and loader; project conflicting per-domain gradients only for position/cycle_encoder/history_blocks/history_norm; direct_head uses ordinary mean gradient",
+    "C2_ALL_BLOCK_PCGRAD": "same H0 model and loader; project conflicting per-domain gradients for encoder/history/direct_head"
+  },
+  "architecture": "N1-C0 RAW+SOH GlobalConv + 4-layer Transformer + masked mean + direct 128-output anchored head",
+  "coordinate": "encoded future SOH residual plus same-battery encoded SOH cycle 100 anchor",
+  "parameter_count": 807652,
+  "optimizer": {"name": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0, "amp": "same CUDA fp16 path as T1"},
+  "matching": {"input_variant": "N1A-V4_SOH_RAW", "loader": "same torch Generator seed and shuffle order as T1", "query_grid": "exact T1 QUERY_INDICES", "selection": "source-validation dataset-macro MAPE after canonical SOH decode", "outer_test_accessed": false, "target_domain_labels_used": false, "new_parameters": false},
+  "gradient_surgery": {
+    "method": "PCGrad / gradient surgery",
+    "domain_loss": "mean masked query MSE for each source dataset represented in the current batch",
+    "projection": "for each ordered domain pair, if dot(g_i,g_j)<0, g_i <- g_i - dot(g_i,g_j)/||g_j||^2 * g_j",
+    "aggregation": "mean of projected domain gradients",
+    "random_order": "fixed lexicographic domain order; no extra RNG draw",
+    "C1_scope": ["position", "cycle_encoder", "history_blocks", "history_norm"],
+    "C2_scope": ["position", "cycle_encoder", "history_blocks", "history_norm", "direct_head"],
+    "decoder_control": "C1 uses ordinary mean domain gradient for direct_head"
+  },
+  "diagnostics": ["batch_conflict_fraction", "projected_norm_ratio", "per_domain_gradient_norms", "training_order_hashes", "initial_state_hash", "selected_state_hash"],
+  "retention": "no checkpoints or prediction arrays; keep manifests, metrics, contrasts, compact diagnostics and logs",
+  "stop_rules": {"screen_pass": "mean MAPE gain >=0.03 pp vs C0, >=2/3 seed means positive, >=3/4 fold means positive", "otherwise": "stop PCGrad branch and do not add it to final network"}
+}
