@@ -1,0 +1,56 @@
+{
+  "protocol": "N11_BASELINE_PRESERVING_RECENT_GLOBAL_READOUT_REVALIDATION",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "parent": "N4 recent/global readout screening; corrected to current H0/T1 protocol",
+  "objective": "retest whether recent/global history summaries improve the current three-seed H0 baseline under exact input, split, optimizer, and source-validation selection",
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "cells": {
+    "R0_H0_REUSE": "exact H0D0 rows reused from SAED3R parameter-matched multiseed control",
+    "R1_GLOBAL_CTRL": "zero-start adapter reads [s_global,s_global,s_global,s_global]",
+    "R2_RECENT_SUMMARY": "zero-start adapter reads [s_global,s_50,s_25,s_K]",
+    "R3_RECENT_GLOBAL_CONTRAST": "zero-start adapter reads [s_global,s_50-s_global,s_25-s_global,s_K-s_global]"
+  },
+  "architecture": "N1-C0 RAW+SOH GlobalConv + four-layer pre-norm Transformer + masked mean direct head, with a 512->64->128 zero-output residual readout adapter",
+  "input_variant": "N1A-V4_SOH_RAW",
+  "coordinate": "same H0 direct encoded-SOH anchor contract; readout-only change",
+  "parameters": {
+    "h0": 807652,
+    "adapter": 41152,
+    "candidate_total": 848804,
+    "d_model": 128,
+    "history_layers": 4,
+    "n_heads": 8,
+    "hidden_dim": 256,
+    "query_count": 128,
+    "context_cycles": 100,
+    "horizon": 5000
+  },
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "amp": "CUDA fp16 only"
+  },
+  "matching": {
+    "loader": "torch Generator seeded by the paired fit seed, shuffle=True, num_workers=0",
+    "selection": "source-validation dataset-macro MAPE after canonical SOH decode",
+    "zero_start": "adapter out_proj weight and bias are zero; candidate initial output must equal core H0 output",
+    "initial_core_hash": "must equal exact H0D0 initial_model_state_hash for every fold/seed",
+    "outer_test_accessed": false,
+    "target_domain_labels_used": false,
+    "checkpoint_artifact_retained": false
+  },
+  "promotion_gate": {
+    "mean_gain_pp_at_least": 0.03,
+    "positive_pairs_at_least": 9,
+    "positive_seed_means_at_least": 2,
+    "positive_fold_means_at_least": 3,
+    "R2_vs_R1_required": true,
+    "R3_vs_R2_required": false
+  }
+}
