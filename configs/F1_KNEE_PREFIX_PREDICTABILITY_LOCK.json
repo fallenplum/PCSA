@@ -1,0 +1,182 @@
+{
+  "status": "LOCKED_AFTER_F0_SUPPORT_AUDIT_BEFORE_ANY_F1_PROBE_FIT",
+  "protocol": "F1_FUTURE_KNEE_PREFIX_PREDICTABILITY_AUDIT",
+  "parent_commit": "bfeb898b60466da0c19bae9cc28c7d43e62bbaac",
+  "f0_lock_sha256": "4776b4091b8066013dc8183c0ce74cc89c0fbd10eac2820a12dfea67fca63834",
+  "f0_regimes_sha256": "2c770515ae8bf461a53b8c9a8e637318eab55cf279d5f10e933cd0a47e71a27b",
+  "f0_label_function_sha256": "bb88366cda06d206e3cdd5b1668609b56693500b6d1b603543a989a0b0f45c5e",
+  "knee_definition_exact_copy": {
+    "role": "retrospective operational future acceleration proxy, not physical mechanism identification or deployable knee predictor",
+    "minimum_future_valid_points": 200,
+    "minimum_coverage": 0.9,
+    "minimum_net_soh_drop": 0.02,
+    "resample_points": 101,
+    "median_filter_points": 5,
+    "hinge_candidates_normalized_future": [
+      0.15,
+      0.17,
+      0.19,
+      0.21,
+      0.23,
+      0.25,
+      0.27,
+      0.29,
+      0.31,
+      0.33,
+      0.35,
+      0.37,
+      0.39,
+      0.41,
+      0.43,
+      0.45,
+      0.47,
+      0.49,
+      0.51,
+      0.53,
+      0.55,
+      0.57,
+      0.59,
+      0.61,
+      0.63,
+      0.65,
+      0.67,
+      0.69,
+      0.71,
+      0.73,
+      0.75,
+      0.77,
+      0.79,
+      0.81,
+      0.83,
+      0.85
+    ],
+    "primary_slope_ratio": 2.0,
+    "sensitivity_slope_ratios": [
+      1.5,
+      3.0
+    ],
+    "minimum_early_fitted_loss_per_future_span": 0.005,
+    "minimum_acceleration_per_future_span": 0.03,
+    "minimum_hinge_sse_improvement_fraction": 0.25,
+    "minimum_additional_post_hinge_loss": 0.02,
+    "minimum_segment_cycles": 30
+  },
+  "only_label": "future_knee at ratio=2.0; F0 eligibility and all thresholds unchanged",
+  "cohort": {
+    "source_asset_fold": "HUST",
+    "allowed_splits": [
+      "train",
+      "val"
+    ],
+    "forbidden_split": "test",
+    "domains_with_minimum_5_train_batteries_in_each_class": [
+      "ISU_ILCC"
+    ],
+    "known_ISU_train_class_counts": [
+      83,
+      38
+    ],
+    "known_ISU_validation_class_counts": [
+      9,
+      5
+    ],
+    "support_design": "eligibility follows frozen F0; support planned from known counts before probes, not model performance",
+    "probe_train_group_guard": "Primary probes remove original source-train ISU rows whose filename G number appears in source-validation; conservative dependence guard, not a claim that G has a particular physical meaning",
+    "known_group_disjoint_train_class_counts": [
+      63,
+      30
+    ]
+  },
+  "primary_context": {
+    "encoder_fold": "ISU_ILCC",
+    "purpose": "existing H0 never trained or selected on any ISU forecasting labels; binary probe train/validation ISU rows remain already-opened HUST source assets, not newly opened sealed outer-test rows"
+  },
+  "in_source_contexts": [
+    "HUST",
+    "RWTH",
+    "MATR"
+  ],
+  "seeds": [
+    42,
+    2024,
+    3407
+  ],
+  "feature_levels": {
+    "SOH100": "real SOH at position99",
+    "SOH_prefix": "all100 real SOH observations",
+    "RAW_native": "native100 x V/I/Q x300 pixels, 90000 dimensions; no future-derived feature",
+    "H0_pooled": "exact masked-mean128-dimensional selected H0 history; forecasting decoder input"
+  },
+  "diagnostic_readout": "H0_tokens: all100x128 frozen history tokens, padding zeroed; tests pooling/readout ambiguity, no architecture modification",
+  "probe_families": [
+    "RidgeClassifier",
+    "LogisticRegression"
+  ],
+  "feature_maps": [
+    "FULL_LINEAR_SPAN",
+    "PCA32_LINEAR_SPAN"
+  ],
+  "scaling": "per-feature source probe-train mean/std only, std floor1e-6, normalized by sqrt(feature count); exact Gram eigenspace preserves the linear train span; PCA32 is a capacity sensitivity, fit separately in every inner split",
+  "regularization_grid": [
+    0.01,
+    0.1,
+    1.0,
+    10.0,
+    100.0
+  ],
+  "logistic_C": "1/lambda; ridge alpha=lambda; same five-point budget",
+  "inner_selection": {
+    "folds": 5,
+    "type": "StratifiedGroupKFold within each dataset; filename G groups; fixed seed1729",
+    "seed": 1729,
+    "primary": "mean inner-split AUROC",
+    "tie_break": "strongest regularization, larger lambda",
+    "all_preprocessing_fit_inner_train_only": true,
+    "validation_labels_never_used_to_select_probe": true
+  },
+  "class_weight": "balanced within probe train only",
+  "dataset_control": "each primary probe is fit/evaluated within a single dataset; identity is constant, cannot rank; additionally report source-train Laplace-smoothed dataset-only prior on existing F0 source-validation cohorts",
+  "incremental_sensitivity": "PCA32 RAW/H0 readout plus an explicit SOH100 scalar; both blocks normalized equally; compare against SOH100 alone",
+  "metrics": [
+    "within-dataset AUROC",
+    "average precision",
+    "balanced accuracy",
+    "Brier score from sigmoid(ridge score) or logistic probability; ridge Brier descriptive only"
+  ],
+  "bootstrap": {
+    "repetitions": 2048,
+    "seed": 20241008,
+    "unit": "validation filename G group, class-stratified where groups have a single class; otherwise unstratified group draws, reject draws lacking either class; all encoder seeds share each sampled group multiplicity",
+    "primary_statistic": "mean of paired AUROC differences over original frozen encoder seeds, not duplicated battery observations",
+    "secondary": "battery-level paired stratified interval also reported; primary grouped uncertainty is conservative for filename-related units"
+  },
+  "local_predictability_gate": {
+    "minimum_train_per_class": 5,
+    "minimum_validation_per_class": 5,
+    "prefix_AUROC_at_least": 0.7,
+    "gain_vs_SOH100_at_least": 0.05,
+    "paired_bootstrap95_lower_gain_above_zero": true,
+    "AP_gain_positive": true,
+    "inner_OOF_AUROC_gain_positive": true,
+    "both_probe_families_same_sign": true,
+    "PCA32_plus_SOH100_gain_positive": true
+  },
+  "broad_architecture_gate": {
+    "minimum_independent_mixed_validation_domains": 3,
+    "minimum_distinct_positive_batteries_in_comparable_domains": 15,
+    "local_predictability_gate_passes": true,
+    "raw_beats_pooled_H0_in_both_probe_families": true,
+    "raw_minus_H0_paired_CI_lower_above_zero": true,
+    "raw_minus_H0_positive_all_three_encoder_seeds": true,
+    "capacity_sensitivity_same_sign": true
+  },
+  "interpretation": "A linear probe gap is linear-readout evidence; neither failure nor a RAW-latent gap proves information-theoretic loss. Full-token readout checks whether pooling is implicated.",
+  "retention": {
+    "new_forecasting_architecture": false,
+    "new_forecasting_budget_or_epoch_selection": false,
+    "model_checkpoints": false,
+    "native_RAW_or_full_token_arrays": false,
+    "retain": "pooled128 features, labels/splits, probe predictions, hyperparameter CV traces, selected-state and feature hashes, formal reports"
+  },
+  "runner": "scripts/run_f1_knee_prefix_predictability.py"
+}
