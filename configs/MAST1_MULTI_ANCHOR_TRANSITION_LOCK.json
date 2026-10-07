@@ -1,0 +1,40 @@
+{
+  "protocol": "MAST1_MULTI_ANCHOR_STATE_TRANSITION",
+  "parent_protocol": "MAST0_CROSS_ANCHOR_ORACLE_AUDIT",
+  "backbone": "N1-C0 RAW V/I/Q + SOH -> GlobalConv + 4-layer Transformer",
+  "cells": [
+    "D0_direct_anchored",
+    "D1_anchored_basis",
+    "D2_anchored_basis_consistency"
+  ],
+  "cutoffs": [25, 50, 75, 100],
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "basis_rank": 4,
+  "basis": "phi_r(u)=u^(r+1), u=(query_cycle-K)/(HORIZON-K), phi_r(0)=0",
+  "consistency": {
+    "pairs": [[25, 50], [25, 75], [25, 100], [50, 75], [50, 100], [75, 100]],
+    "weight": 0.1,
+    "loss": "masked MSE of delta(Ka,t)-(S_Kb-S_Ka)-delta(Kb,t)"
+  },
+  "optimizer": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_groups": 8,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0
+  },
+  "selection": "source-validation mean dataset-macro MAPE averaged equally over the four cutoffs",
+  "development_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "source_split": "source-train optimization and source-validation selection only",
+  "target_coordinate": "decoded real SOH for metrics; encoded SOH for training loss",
+  "leakage_contract": {
+    "outer_test_accessed": false,
+    "target_domain_labels_used": false,
+    "future_labels_used_in_consistency_loss": false
+  },
+  "status": "LOCKED"
+}
