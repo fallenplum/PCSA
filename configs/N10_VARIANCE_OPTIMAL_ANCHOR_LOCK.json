@@ -1,0 +1,38 @@
+{
+  "protocol": "N10_VARIANCE_OPTIMAL_ANCHOR_SCREEN",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "parent": "T0R_STATE_ALIGNMENT_LAMBDA_AUDIT",
+  "objective": "test whether the source-domain variance-optimal linear state anchor improves the exact H0 direct anchored forecaster",
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "cells": {
+    "L0_H0_REUSE": "exact H0D0/A1 true-anchor control reuse",
+    "L1_LAMBDA_1P10": "same raw residual head with query coordinate raw_output + 1.10 * same-battery encoded SOH100"
+  },
+  "architecture": "N1-C0 RAW+SOH GlobalConv + 4-layer Transformer + masked mean + direct 128-output head",
+  "parameter_count": 807652,
+  "lambda": 1.1,
+  "coordinate": "encoded target residual around lambda times the same-battery encoded SOH at cycle 100",
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "amp": "same CUDA fp16 path as T1"
+  },
+  "matching": {
+    "input_variant": "N1A-V4_SOH_RAW",
+    "loader": "same torch Generator seed and shuffle order as T1",
+    "query_grid": "exact T1 QUERY_INDICES",
+    "selection": "source-validation dataset-macro MAPE after canonical SOH decode",
+    "outer_test_accessed": false,
+    "target_domain_labels_used": false,
+    "new_parameters": false
+  },
+  "source_only_motivation": "T0R source-train domain means; no validation or held-out target labels used to choose 1.10",
+  "screen_gate": "L1 must beat reused H0 on mean and at least 9/12 fold-seed pairs; no seed mean or fold mean may be negative",
+  "retention": "no checkpoints or prediction arrays; keep manifests, metrics, compact risks and logs"
+}
