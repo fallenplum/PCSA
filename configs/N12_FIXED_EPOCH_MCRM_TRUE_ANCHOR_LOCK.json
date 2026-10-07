@@ -1,0 +1,54 @@
+{
+  "protocol": "N12_FIXED_EPOCH_MCRM_TRUE_ANCHOR_REVALIDATION",
+  "status": "LOCKED_BEFORE_RUN",
+  "parent": "N7 fixed-epoch MCRM single-seed screening plus T1 true-anchor multiseed H0",
+  "objective": "test whether source-train-only battery-specific masked cycle representation pretraining adds stable value to the current true-state-anchored direct forecaster",
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "cells": {
+    "R0_H0_REUSE": "exact H0D0 rows reused from SAED3R H1D0 parameter-match multiseed artifacts",
+    "R1_MCRM_ANCHORED": "12 fixed source-train-only MCRM epochs, then the exact T1 true-anchor direct fine-tuning path"
+  },
+  "architecture": "N1-C0 RAW+SOH GlobalConv + four-layer pre-norm Transformer + masked mean direct head",
+  "input_variant": "N1A-V4_SOH_RAW",
+  "coordinate": "same-battery encoded SOH at cycle 100 added to direct trajectory queries",
+  "mcrm": {
+    "name": "Masked Cycle Representation Modeling",
+    "epochs": 12,
+    "mask_ratio": 0.2,
+    "source_split": "source_train_only",
+    "targets": "deterministic observable raw curve summaries plus normalized q",
+    "validation_selection": false,
+    "future_soh_or_eol_labels": false,
+    "encoder_prefixes": ["cycle_encoder.", "position", "history_blocks.", "history_norm."]
+  },
+  "supervised": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "validation_selection": "source-validation dataset-macro MAPE after true-anchor SOH decode"
+  },
+  "matching": {
+    "same_model_class": true,
+    "same_direct_head_initialization_seed": true,
+    "same_supervised_loader_generator_seed": true,
+    "same_supervised_budget": true,
+    "same_anchor_contract": true,
+    "outer_test_accessed": false,
+    "target_domain_labels_used": false,
+    "checkpoint_artifact_retained": false,
+    "pretraining_encoder_checkpoint_retained": false
+  },
+  "promotion_gate": {
+    "mean_gain_pp_at_least": 0.03,
+    "positive_pairs_at_least": 9,
+    "positive_seed_means_at_least": 2,
+    "positive_fold_means_at_least": 3,
+    "initial_random_hash_match_all": true,
+    "pretrain_validation_selection_count": 0
+  }
+}
