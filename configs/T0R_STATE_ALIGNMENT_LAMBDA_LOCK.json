@@ -1,0 +1,24 @@
+{
+  "protocol": "T0R_STATE_ALIGNMENT_LAMBDA_AUDIT",
+  "parent_protocol": "T0_TARGET_COORDINATE_SHIFT_AUDIT",
+  "context_cycles": 100,
+  "horizons": [50, 100, 200, 500, 1000],
+  "development_folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "source_split": "source-train rows only within each LODO development fold",
+  "coordinate": "decoded real SOH; Y=0.8+0.2*soh_trajectory and S_K=0.8+0.2*soh_input[K-1]",
+  "domain_estimator": "equal-domain variance over domains with at least 10 valid source-train batteries; >=3 sensitivity rows also reported",
+  "formula": {
+    "B_lambda": "Var_d(mu_Y - lambda*mu_K)",
+    "V_K": "Var_d(mu_K)",
+    "C_YK": "Cov_d(mu_Y,mu_K)",
+    "lambda_star": "C_YK/V_K"
+  },
+  "no_training": true,
+  "leakage_contract": {
+    "outer_test_accessed": false,
+    "target_domain_labels_used": false,
+    "target_domain_statistics": false,
+    "future_model_predictions_used": false
+  },
+  "status": "LOCKED"
+}
