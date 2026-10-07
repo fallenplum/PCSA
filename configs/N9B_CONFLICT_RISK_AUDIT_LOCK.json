@@ -1,0 +1,32 @@
+{
+  "protocol": "N9B_CONFLICT_RISK_AUDIT",
+  "status": "LOCKED_BEFORE_ANALYSIS",
+  "objective": "test whether the N8 source-domain gradient conflict signal explains the N9A encoder/history PCGrad gain and domain-level validation-risk changes without any new training",
+  "inputs": {
+    "gradient_audit": "results/n8_0_gradient_conflict/cosine_pairs_all_folds.csv",
+    "n9a_summary": "results/n9a_source_gradient_surgery/summary_per_fold_seed.csv",
+    "n9a_validation": "results/n9a_source_gradient_surgery/C1_ENCODER_HISTORY_PCGRAD/<fold>/seed<seed>/validation_per_battery.csv",
+    "h0_summary": "results/saed3r_h1d0_parammatch_multiseed/summary_per_cell_fold_seed.csv",
+    "h0_validation": "H0 row run_root/validation_per_battery.csv"
+  },
+  "fixed": {
+    "gradient_seed": 2024,
+    "cell": "C1_ENCODER_HISTORY_PCGRAD",
+    "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+    "seeds": [42, 2024, 3407],
+    "no_training": true,
+    "outer_test_accessed": false,
+    "no_target_labels": true
+  },
+  "estimators": {
+    "pair_conflict": "negative_fraction and mean max(0,-cosine) across valid N8 domain-pair rows, pooled over short/mid/long horizons and encoder/history/decoder blocks",
+    "domain_conflict_burden": "for each source domain, mean max(0,-cosine) over all valid pairs involving that domain in its outer fold",
+    "pcgrad_gain": "H0D0 dataset-macro MAPE minus N9A C1 dataset-macro MAPE, in percentage points",
+    "domain_risk_change": "N9A C1 source-validation domain MAPE minus exact H0D0 source-validation domain MAPE, in percentage points"
+  },
+  "interpretation": {
+    "descriptive_only": "N8 has one diagnostic seed and four outer folds; correlations are mechanism diagnostics, not causal estimates",
+    "continue_optimization_route_only_if": "fold and domain associations are directionally coherent and not driven by one fold; otherwise stop further PCGrad/risk-weighting variants",
+    "no_architecture_claim": "this audit cannot establish a forecasting gain or justify a final network by itself"
+  }
+}
