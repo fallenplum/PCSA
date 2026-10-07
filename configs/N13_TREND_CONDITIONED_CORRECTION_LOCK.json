@@ -1,0 +1,46 @@
+{
+  "protocol": "N13_TREND_CONDITIONED_ANCHORED_CORRECTION_SCREENING",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "backbone": "exact H0 N1-C0 GlobalConv + 4-layer Transformer + masked mean + direct head",
+  "anchor": "same-battery encoded SOH at cycle 100, applied after correction",
+  "cells": {
+    "R1_GENERIC_CORRECTION": "H0 + zero-start query-conditioned correction with slope inputs zeroed",
+    "R2_TREND_CONDITIONED": "H0 + zero-start query-conditioned correction using observable SOH slopes"
+  },
+  "correction": {
+    "features": ["slope_20_encoded_x1000", "slope_50_encoded_x1000", "slope_change_20_encoded_x1000", "tau", "tau_squared"],
+    "slope_windows": {"recent": [80, 100], "medium": [50, 100], "previous": [60, 80]},
+    "hidden_dim": 32,
+    "dropout": 0.1,
+    "output": "one encoded-coordinate residual per query",
+    "last_layer_initialization": "all zeros",
+    "generic_control": "same architecture and parameter count; first three inputs fixed to zero"
+  },
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0
+  },
+  "selection": "source-validation dataset-macro MAPE; same as H0",
+  "data_contract": "source train/validation only; no outer-test indexing; target labels only in supervised loss",
+  "promotion_gate": {
+    "trend_mean_gain_pp_vs_h0_min": 0.03,
+    "trend_positive_pairs_min": 9,
+    "trend_positive_seed_means_min": 2,
+    "trend_positive_fold_means_min": 3,
+    "trend_beats_generic_mean": true,
+    "trend_beats_generic_folds_min": 3,
+    "initial_core_hash_exact": true,
+    "zero_start_max_abs_diff_max": 1e-7
+  }
+}
