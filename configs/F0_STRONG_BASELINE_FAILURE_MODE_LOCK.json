@@ -1,0 +1,93 @@
+{
+  "status": "LOCKED_BEFORE_FAILURE_OUTCOME_ANALYSIS",
+  "protocol": "F0_STRONG_BASELINE_FAILURE_MODE_AUDIT_K100",
+  "context_cycles": 100,
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "primary_baseline": "T1 A1 true anchor / H0D0, confirmed clean RAW+SOH GlobalConv + 4-layer Transformer + original direct head",
+  "stronger_optimization_sensitivity": "N4R-C1_H0_RESTART_FT, seed2024 only; same source-validation scope, absolute coordinate and extra restart budget; not a three-seed winner",
+  "absolute_coordinate_sensitivity": "T1 A0_absolute, same four folds and three seeds; existing metrics only",
+  "boundary": {
+    "evaluation_split": "source-validation only; four development folds, not four held-out target tests",
+    "outer_test_evaluated": false,
+    "regime_fit_and_thresholds": "source-train only or fixed operational rules; never choose thresholds from validation prediction error",
+    "future_labels": "source-train future labels for neighborhood reference/oracle fit, source-validation future labels only for retrospective outcome characterization",
+    "neural_architecture_changes": false,
+    "new_hyperparameter_search": false,
+    "checkpoints_retained": false
+  },
+  "prediction_recovery": {
+    "method": "original T1 runner replay only through the already-selected epoch; identical initialization, optimizer, loader and per-epoch validation calls; no new checkpoint selection",
+    "fail_closed": "original initial and selected state hashes, selected epoch, per-battery metrics and epoch training-order hashes must match",
+    "metric_tolerance_pp": 1e-8,
+    "retain": "selected validation predictions, replay provenance and logs only"
+  },
+  "knee": {
+    "role": "retrospective operational future acceleration proxy, not physical mechanism identification or deployable knee predictor",
+    "minimum_future_valid_points": 200,
+    "minimum_coverage": 0.9,
+    "minimum_net_soh_drop": 0.02,
+    "resample_points": 101,
+    "median_filter_points": 5,
+    "hinge_candidates_normalized_future": [0.15, 0.17, 0.19, 0.21, 0.23, 0.25, 0.27, 0.29, 0.31, 0.33, 0.35, 0.37, 0.39, 0.41, 0.43, 0.45, 0.47, 0.49, 0.51, 0.53, 0.55, 0.57, 0.59, 0.61, 0.63, 0.65, 0.67, 0.69, 0.71, 0.73, 0.75, 0.77, 0.79, 0.81, 0.83, 0.85],
+    "primary_slope_ratio": 2.0,
+    "sensitivity_slope_ratios": [1.5, 3.0],
+    "minimum_early_fitted_loss_per_future_span": 0.005,
+    "minimum_acceleration_per_future_span": 0.03,
+    "minimum_hinge_sse_improvement_fraction": 0.25,
+    "minimum_additional_post_hinge_loss": 0.02,
+    "minimum_segment_cycles": 30
+  },
+  "neighborhood": {
+    "streams": ["SOH_only", "RAW_plus_SOH"],
+    "domain_scope": "same canonical dataset, source-train references only; leave-one-out for threshold fitting",
+    "neighbor_count": 5,
+    "minimum_domain_train_count": 12,
+    "horizons_after_cycle100": [50, 100, 200, 400, 800],
+    "minimum_references_per_horizon": 3,
+    "minimum_common_horizons": 3,
+    "raw_signature": "10 cycle bins x V/I/Q x 10 within-cycle regions; each scalar standardized on source-train only",
+    "raw_soh_distance": "sqrt(0.5*mean(zRAW difference squared)+0.5*mean(zSOH difference squared))",
+    "similarity_radius_quantile_from_domain_train_loo": 0.5,
+    "SOH_only_max_neighbor_prefix_rms_soh": 0.005,
+    "state_anchor_difference_caliper": 0.01,
+    "ambiguity_score": "RMS neighbor standard deviation of future anchored SOH increments, in SOH percentage points; no validation future labels used in this score",
+    "high_ambiguity_quantile_from_domain_train_loo": 0.75,
+    "primary_candidate": "RAW_plus_SOH ambiguity, because the audited baseline already reads RAW and SOH",
+    "secondary_candidate": "SOH-only ambiguity; cannot justify replacing the RAW encoder by itself"
+  },
+  "shape_oracle": {
+    "horizons": [50, 100, 200, 400, 800],
+    "ranks": [2, 4],
+    "fit": "source-train complete-case anchored increments only; evaluate source-validation complete cases",
+    "interpretation": "small oracle error/low rank is not proof that history can predict coefficients or that a manifold decoder is needed"
+  },
+  "contrasts": {
+    "minimum_batteries_per_regime_per_domain_for_domain_contrast": 3,
+    "matching": "same domain nearest control on SOH100/0.02 and log(future_valid_points)/log(1.5); only prefix state and observation-length nuisance variables, no forecast-error selection",
+    "matching_calipers": {"absolute_soh100": 0.02, "future_point_count_ratio": 1.5},
+    "matched_control_reuse": true,
+    "minimum_matched_cases_per_fold": 5,
+    "bootstrap": "2048 stratified unique-battery resamples of seed/fold-averaged error with domain fixed effects + log future length + SOH100; repeated seed/fold appearances are not independent observations",
+    "bootstrap_seed": 20241007,
+    "bootstrap_repetitions": 2048
+  },
+  "failure_gate": {
+    "large_mean_same_domain_excess_mape_pp": 0.5,
+    "large_mean_same_domain_risk_ratio": 1.5,
+    "minimum_positive_primary_fold_means": 3,
+    "minimum_positive_primary_seed_means": 3,
+    "minimum_distinct_exposed_batteries": 15,
+    "minimum_comparable_distinct_domains": 3,
+    "minimum_positive_matched_fold_means": 3,
+    "adjusted_bootstrap_95pct_lower_bound_above_zero": true,
+    "strong_restart_sensitivity_must_be_positive": true,
+    "structural_gap": "explicit absence of a knee/regime or neighborhood-discrimination mechanism in the active forward path; does not prove the existing representation lacks implicit information",
+    "action": "a pass permits only designing a subsequent matched test; this audit does not validate any proposed module"
+  },
+  "method_sources": [
+    "https://arxiv.org/abs/2201.02891",
+    "https://arxiv.org/abs/2304.11671"
+  ],
+  "runner": "scripts/run_f0_strong_baseline_failure_audit.py"
+}
