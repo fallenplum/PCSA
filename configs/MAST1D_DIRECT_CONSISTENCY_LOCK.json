@@ -1,0 +1,32 @@
+{
+  "protocol": "MAST1D_DIRECT_ANCHORED_CONSISTENCY",
+  "parent_protocol": "MAST1_MULTI_ANCHOR_STATE_TRANSITION",
+  "cell": "D3_direct_anchored_consistency",
+  "seed": 2024,
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "backbone": "exact D0 direct anchored N1-C0 GlobalConv + 4-layer Transformer",
+  "cutoffs": [25, 50, 75, 100],
+  "query_count": 128,
+  "optimizer": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_groups": 8,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0
+  },
+  "loss": "original masked query MSE + 0.1 * cross-anchor consistency masked MSE",
+  "consistency": {
+    "pairs": [[25, 50], [25, 75], [25, 100], [50, 75], [50, 100], [75, 100]],
+    "weight": 0.1,
+    "future_labels_used_in_consistency_loss": false
+  },
+  "selection": "source-validation dataset-macro MAPE averaged equally over four cutoffs",
+  "source_validation_only": true,
+  "target_domain_labels_used": false,
+  "outer_test_accessed": false,
+  "initialization": "same seed and exact D0 architecture; initial state hash must match D0 formal run per fold",
+  "parameter_match": "exact D0 parameter count required",
+  "status": "LOCKED"
+}

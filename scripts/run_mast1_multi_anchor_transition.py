@@ -45,6 +45,8 @@ if PRIMARY_DATA.is_dir():
 
 FOLDS = ("HUST", "ISU_ILCC", "RWTH", "MATR")
 CELLS = ("D0_direct_anchored", "D1_anchored_basis", "D2_anchored_basis_consistency")
+EXTRA_CELLS = ("D3_direct_anchored_consistency",)
+ALL_CELLS = CELLS + EXTRA_CELLS
 CUTOFFS = (25, 50, 75, 100)
 PAIRS = ((25, 50), (25, 75), (25, 100), (50, 75), (50, 100), (75, 100))
 CONTEXT = 100
@@ -221,7 +223,7 @@ class BasisMAST(nn.Module):
 
 
 def build_model(cell: str, device: torch.device) -> nn.Module:
-    if cell == "D0_direct_anchored":
+    if cell in {"D0_direct_anchored", "D3_direct_anchored_consistency"}:
         return DirectMAST(device).to(device)
     if cell in {"D1_anchored_basis", "D2_anchored_basis_consistency"}:
         return BasisMAST(device).to(device)
@@ -302,7 +304,17 @@ def risk_profile(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def train_cell(fold: str, cell: str, seed: int, device: torch.device, output_root: Path, epochs: int | None = None) -> dict[str, Any]:
+def train_cell(
+    fold: str,
+    cell: str,
+    seed: int,
+    device: torch.device,
+    output_root: Path,
+    epochs: int | None = None,
+    post_select_callback: Any = None,
+    lock_path: Path = LOCK,
+    protocol: str = "MAST1_MULTI_ANCHOR_STATE_TRANSITION",
+) -> dict[str, Any]:
     set_seed(seed)
     _, data, split_path = n1.fold_data(fold)
     split = data["split"].astype(str)
@@ -324,7 +336,7 @@ def train_cell(fold: str, cell: str, seed: int, device: torch.device, output_roo
     run_root.mkdir(parents=True, exist_ok=True)
     manifest: dict[str, Any] = {
         "status": "RUNNING",
-        "protocol": "MAST1_MULTI_ANCHOR_STATE_TRANSITION",
+        "protocol": protocol,
         "cell": cell,
         "fold": fold,
         "seed": seed,
@@ -332,15 +344,15 @@ def train_cell(fold: str, cell: str, seed: int, device: torch.device, output_roo
         "cutoffs": list(CUTOFFS),
         "coordinate": "encoded SOH anchor + state-relative transition delta",
         "input_variant": INPUT_VARIANT,
-        "loss": "masked query MSE; D2 adds cross-anchor consistency",
-        "consistency_weight": CONSISTENCY_WEIGHT if cell == "D2_anchored_basis_consistency" else 0.0,
+        "loss": "masked query MSE; D2/D3 add cross-anchor consistency",
+        "consistency_weight": CONSISTENCY_WEIGHT if cell in {"D2_anchored_basis_consistency", "D3_direct_anchored_consistency"} else 0.0,
         "source_train_count": int(len(train_idx)),
         "source_val_count": int(len(val_idx)),
         "outer_test_accessed": False,
         "target_domain_labels_used": False,
         "future_labels_used_in_consistency_loss": False,
         "split_sha256": sha256_file(split_path),
-        "lock_sha256": sha256_file(LOCK),
+        "lock_sha256": sha256_file(lock_path),
         "hyperparameters": {"batch_groups": BATCH_GROUPS, "learning_rate": LR, "weight_decay": WEIGHT_DECAY, "epochs": run_epochs, "patience": patience, "gradient_clip_norm": GRAD_CLIP, "basis_rank": BASIS_RANK},
         "parameter_count": int(sum(p.numel() for p in model.parameters())),
         "trainable_parameter_count": int(sum(p.numel() for p in model.parameters() if p.requires_grad)),
@@ -369,7 +381,7 @@ def train_cell(fold: str, cell: str, seed: int, device: torch.device, output_roo
                 target_q, mask_q = n1a.query_targets(batch["target"], batch["target_mask"], query_indices)
                 pred_q = delta + batch["anchor_soh"].to(delta.dtype).unsqueeze(-1)
                 mse = masked_mse(pred_q, target_q, mask_q)
-                trans = consistency_loss(delta, batch["anchor_soh"], batch["cutoff"], mask_q, query_indices) if cell == "D2_anchored_basis_consistency" else delta.new_zeros(())
+                trans = consistency_loss(delta, batch["anchor_soh"], batch["cutoff"], mask_q, query_indices) if cell in {"D2_anchored_basis_consistency", "D3_direct_anchored_consistency"} else delta.new_zeros(())
                 loss = mse + CONSISTENCY_WEIGHT * trans
             scaler.scale(loss).backward()
             scaler.unscale_(optimizer)
@@ -398,6 +410,17 @@ def train_cell(fold: str, cell: str, seed: int, device: torch.device, output_roo
     model.load_state_dict(best_state, strict=True)
     val_rows, val_metric = evaluate(model, val_loader, device)
     risk = risk_profile(val_rows)
+    if post_select_callback is not None:
+        post_select_callback(
+            fold=fold,
+            cell=cell,
+            seed=seed,
+            model=model,
+            val_loader=val_loader,
+            device=device,
+            selected_model_state_hash=tensor_state_hash(model),
+            val_metric=val_metric,
+        )
     write_csv(run_root / "training_history.csv", history)
     write_csv(run_root / "validation_per_battery.csv", val_rows)
     write_json(run_root / "validation_metrics.json", val_metric)
@@ -429,7 +452,7 @@ def aggregate(rows: list[dict[str, Any]], output_root: Path, seed: int) -> dict[
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--fold", choices=FOLDS, action="append")
-    parser.add_argument("--cell", choices=CELLS, action="append")
+    parser.add_argument("--cell", choices=ALL_CELLS, action="append")
     parser.add_argument("--seed", type=int, default=2024)
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--output-root", type=Path, default=OUT)
