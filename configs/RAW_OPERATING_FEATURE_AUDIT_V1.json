@@ -1,0 +1,27 @@
+{
+  "protocol": "RAW_OPERATING_FEATURE_AUDIT_V1",
+  "status": "LOCKED_BEFORE_READ",
+  "question": "Are temperature, cycle duration and operating-condition signals available and well-defined in the first 100 observed cycles?",
+  "corpus": "battery-tsfm-bdtf-paper/data/paper_canonical_data_v1/corpus.npz",
+  "raw_root": "D:/develop/patchtst/BatteryLife/dataset",
+  "prefix_boundary": "Only cycle_data[:100] values are summarized; future SOH, trajectory masks and cycle_data[100:] values are never read as features.",
+  "sampling": {
+    "design": "deterministic three-point domain stratification",
+    "per_domain": ["lexicographically first canonical battery", "middle canonical battery", "lexicographically last canonical battery"],
+    "max_batteries": 36,
+    "reason": "screen availability without reading and retaining the approximately 70 GB raw tree"
+  },
+  "fields": {
+    "temperature_in_C": "first-100-cycle finite coverage, scalar/vector form, within-cycle variation",
+    "time_in_s": "first-100-cycle finite coverage and max-min duration in seconds",
+    "current_in_A": "first-100-cycle finite coverage and nominal-capacity-normalized C-rate summaries",
+    "static_protocol_metadata": "presence/type only; values are not used as model inputs"
+  },
+  "future_label_access": false,
+  "decision_rule": {
+    "temperature": "Do not propose as a universal input when prefix coverage is not near-complete or is only a constant/NaN placeholder.",
+    "duration": "Consider only if positive-duration coverage is complete enough and units are internally consistent.",
+    "current": "Treat as already represented by the canonical current curve; a summary alone is not a novelty claim.",
+    "new_training": "No training is permitted until this audit establishes a semantically valid, prefix-observable field."
+  }
+}
