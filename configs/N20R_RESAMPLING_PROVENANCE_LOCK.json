@@ -1,0 +1,23 @@
+{
+  "protocol": "N20R_READ_ONLY_RESAMPLING_PROVENANCE_V1",
+  "status": "LOCKED_BEFORE_RECONSTRUCTION",
+  "purpose": "Localize the N20 raw-to-canonical mismatch; this is a provenance investigation, not model or resampler selection by forecast performance.",
+  "batteries": [
+    "CALCE_CS2_33.pkl",
+    "MATR_b4c7.pkl",
+    "SNL_18650_LFP_25C_0-100_0.5-3C_a.pkl",
+    "Tongji1_CY35-05_1--1.pkl",
+    "Tongji2_CY25-05_1--8.pkl",
+    "Tongji3_CY25-05_2--3.pkl"
+  ],
+  "sampling_reason": "All five below-gate N20 cases plus the lexicographically first passing N20 control; all are source-train.",
+  "modes": ["existing SOC-aligned BatteryMFormer branch", "existing capacity-aligned non-BatteryMFormer branch"],
+  "controlled_variables": "same raw files and content hashes, first100 raw cycles, nominal capacity, SOC interval, existing loader and all cleaning operations; only resampling branch changes",
+  "metrics": "float16 canonical exact equality and channel/charge-discharge-phase RMS/max mismatches; no forecast labels or future-cycle values",
+  "cache_key_check": "compare actual _get_cache_key output under BatteryMFormer versus CPTransformer with all other arguments identical",
+  "reconstruction_gate": "99.9 percent exact equality per sampled battery",
+  "raw_access": "cycle_data[:100] plus unused sentinel; no label access or model training",
+  "storage": "scalar reports only; no reconstructed arrays saved",
+  "historical_results": "immutable; N20's failed numerical gate cannot be relabeled as passing by this follow-up",
+  "next_action": "Document an identified resampling branch and fail closed on future feature builders unless reconstruction and branch identity are verified; do not rebuild the canonical corpus automatically."
+}
