@@ -28,17 +28,19 @@ def test_full_control_matches_original_official_reset():
 
 
 def test_shared_initialization_rng_and_capacity():
-    shared, rng, counts = [], [], []
+    shared, rng, cuda_rng, counts = [], [], [], []
     for v in VARIANTS:
         set_seed(2024)
         m = M4Model(v)
         shared.append((module_hash(m.base.core.cycle_encoder), module_hash(m.base.core.direct_head),
                        m.base.core.position.detach().clone()))
         rng.append(torch.get_rng_state())
+        cuda_rng.append(torch.cuda.get_rng_state_all())
         counts.append(sum(p.numel() for p in m.parameters() if p.requires_grad))
     for item in shared:
         assert item[:2] == shared[0][:2] and torch.equal(item[2], shared[0][2])
     assert all(torch.equal(r, rng[0]) for r in rng)
+    assert all(all(torch.equal(a, b) for a, b in zip(r, cuda_rng[0])) for r in cuda_rng)
     assert max(abs(c / counts[0] - 1) for c in counts) < .01
 
 

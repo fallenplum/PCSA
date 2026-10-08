@@ -6,6 +6,7 @@ see THIRD_PARTY_M1.md and licenses/MAMBA_APACHE_2_0.txt.
 """
 from __future__ import annotations
 import copy
+import math
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -30,9 +31,14 @@ def spec(variant):
 def compensator(hidden, seed):
     # Component-specific RNG preserves common compensators across the factorial.
     with torch.random.fork_rng(devices=[]):
-        torch.manual_seed(seed)
-        return nn.Sequential(nn.Linear(128, hidden, bias=False), nn.SiLU(),
-                             nn.Linear(hidden, 128, bias=False))
+        mlp = nn.Sequential(nn.Linear(128, hidden, bias=False), nn.SiLU(),
+                            nn.Linear(hidden, 128, bias=False))
+        # A local CPU generator never reseeds CUDA training dropout. This also
+        # reproduces the V1 CPU weight draws without its global manual_seed.
+        generator = torch.Generator(device="cpu").manual_seed(seed)
+        for layer in (mlp[0], mlp[2]):
+            nn.init.kaiming_uniform_(layer.weight, a=math.sqrt(5), generator=generator)
+        return mlp
 
 
 class LocalSelectiveMixer(nn.Module):
