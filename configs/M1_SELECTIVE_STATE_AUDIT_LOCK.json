@@ -1,0 +1,138 @@
+{
+  "Na_Zn": "NOT_RUN",
+  "P0_gate": {
+    "all_comparisons_must_pass": true,
+    "comparators": [
+      "TOKEN_MLP",
+      "LOCAL_CONV",
+      "R2_NO_SSM"
+    ],
+    "interpretation": "research allocation criterion, not universal logical necessity or significance",
+    "maximum_fold_mean_regression_pp": 0.15,
+    "minimum_mean_gain_pp": 0.03,
+    "minimum_positive_fold_means": 3,
+    "minimum_positive_pairs": 9,
+    "minimum_positive_seed_means": 2
+  },
+  "P0_variants": [
+    "R2_SPLIT",
+    "TOKEN_MLP",
+    "LOCAL_CONV",
+    "R2_NO_SSM"
+  ],
+  "P1_descriptor_policy": "deterministic observable SOH summary at K100, injected only after pooling; no new observations and no SSM transition modification",
+  "P1_diagnostics": [
+    "ZERO_ALL",
+    "REMOVE_RECENT",
+    "REMOVE_MEDIUM",
+    "REMOVE_CHANGE",
+    "DOMAIN_PERMUTE"
+  ],
+  "P1_gate": {
+    "P1_is_readout_only": true,
+    "P1_runs_after_P0_even_if_recurrence_gate_fails": true,
+    "all_comparisons_must_pass": true,
+    "comparisons": [
+      [
+        "ADD_FULL",
+        "ADD_ZERO"
+      ],
+      [
+        "FILM_FULL",
+        "FILM_ZERO"
+      ],
+      [
+        "FILM_FULL",
+        "ADD_FULL"
+      ]
+    ],
+    "maximum_fold_mean_regression_pp": 0.15,
+    "minimum_mean_gain_pp": 0.03,
+    "minimum_positive_fold_means": 3,
+    "minimum_positive_pairs": 9,
+    "minimum_positive_seed_means": 2
+  },
+  "P1_variants": [
+    "ADD_ZERO",
+    "ADD_FULL",
+    "FILM_ZERO",
+    "FILM_FULL"
+  ],
+  "P2": {
+    "authorization": "only if P0 and P1 gates both PASS and all integrity audits PASS",
+    "delta_conditioning": "add same adapter outputs to 4 pre-softplus dt coordinates, retaining official SSD scan",
+    "feature_policy": "per-cycle causal rolling recent20, medium50, recent20-minus-previous20; unavailable windows zero",
+    "matched_adapter": "3->16->4 per official block, zero output initialization; 528 total parameters",
+    "maximum_additional_fits": 48,
+    "no_implementation_or_training_before_gates": true,
+    "otherwise": "NOT_RUN_UPSTREAM_GATE_FAILED",
+    "reserved_variants": [
+      "TOKEN_ADD_ZERO",
+      "TOKEN_ADD_FULL",
+      "DELTA_ZERO",
+      "DELTA_FULL"
+    ],
+    "token_add": "head channels broadcast over 32 features of d_model128 before each block"
+  },
+  "batch_size": 32,
+  "budget": {
+    "P0_fits": 48,
+    "P1_fits": 48,
+    "P2_max_fits_if_authorized": 48,
+    "gpu_concurrency": 1
+  },
+  "capacity": {
+    "LOCAL_CONV": 456,
+    "TOKEN_MLP": 456
+  },
+  "capacity_grid_hidden": {
+    "maximum_relative_error": 0.01,
+    "start": 128,
+    "step": 8,
+    "stop": 768
+  },
+  "context_cycles": 100,
+  "folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "gradient_clip": 1.0,
+  "horizon": 5000,
+  "lr": 0.0003,
+  "max_epochs": 40,
+  "outer_test": "SEALED_NOT_RUN",
+  "parent_m0_commit": "a3cff324d1bc07863b98978151e3a6b9036fc5c5",
+  "patience": 10,
+  "precision": "amp_float16_with_fp32_loss_and_fp32_evaluation",
+  "pretraining": false,
+  "protocol": "M1.0_SELECTIVE_STATE_NECESSITY_AND_DEGRADATION_INFORMATION_AUDIT_V1",
+  "query_count": 128,
+  "restart": false,
+  "seeds": [
+    2024,
+    42,
+    3407
+  ],
+  "selection": "source-validation dataset-macro future-only MAPE",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "stock_M0_R2": "historical context and same-weight FP32 forward equivalence; all P0 split/reset controls retrained in matched runner",
+  "threshold_basis": "ex ante reuse of N13 0.03pp resource margin and paired consistency rules; no M1 validation outcome viewed",
+  "trend_windows": {
+    "encoded_scale": 1000,
+    "medium": [
+      50,
+      100
+    ],
+    "previous": [
+      60,
+      80
+    ],
+    "recent": [
+      80,
+      100
+    ]
+  },
+  "weight_decay": 0.0001
+}

@@ -1,0 +1,1995 @@
+...FF..FFFFFF..FFFFFFFF                                                  [100%]
+=================================== FAILURES ===================================
+_______________ test_shapes_finite_amp_backward_anchor[R2_SPLIT] _______________
+
+variant = 'R2_SPLIT'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_shapes_finite_amp_backward_anchor(variant):
+        m=M1Model(variant,CAP).cuda(); x=inputs()
+>       with torch.autocast("cuda",dtype=torch.float16): y=m(*x); loss=y.trajectory_queries.float().square().mean()
+                                                           ^^^^^
+
+tests/test_m1_state_audit.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:108: in forward
+    history = self.encode_history(curves, physical, mask)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3682, -0.7998,  0.0142,  ..., -1.1436, -0.2213,  0.4250],
+         [ 0.3748, -0.4102,  0.6016,  ...,  0.9...-0.9478,  ..., -0.4954, -0.4663, -1.0361]]],
+       device='cuda:0', dtype=torch.float16, grad_fn=<TransposeBackward0>)
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       grad_fn=<ViewBackward0>)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[0., 0., 0.,  ..., 0., 0., 0.],
+         [0., 0., 0.,  ..., 0., 0., 0.],
+         [0., 0., 0.,  ..., 0., 0., ...[0., 0., 0.,  ..., 0., 0., 0.],
+         [0., 0., 0.,  ..., 0., 0., 0.]]], device='cuda:0',
+       dtype=torch.float16)
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+______________ test_shapes_finite_amp_backward_anchor[R2_NO_SSM] _______________
+
+variant = 'R2_NO_SSM'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_shapes_finite_amp_backward_anchor(variant):
+        m=M1Model(variant,CAP).cuda(); x=inputs()
+>       with torch.autocast("cuda",dtype=torch.float16): y=m(*x); loss=y.trajectory_queries.float().square().mean()
+                                                           ^^^^^
+
+tests/test_m1_state_audit.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:108: in forward
+    history = self.encode_history(curves, physical, mask)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ResetOnlyMamba2(
+  (in_proj): Linear(in_features=128, out_features=644, bias=False)
+  (conv1d): Conv1d(384, 384, kerne..., groups=384)
+  (act): SiLU()
+  (norm): RMSNorm()
+  (out_proj): Linear(in_features=256, out_features=128, bias=False)
+)
+u = tensor([[[ 1.3967, -0.7336, -0.1053,  ..., -0.6251,  1.2073,  1.3440],
+         [-0.4977, -0.7954,  2.5251,  ..., -0.4...0744, -0.7930,  0.8537,  ..., -0.7729, -0.6082, -0.7385]]],
+       device='cuda:0', grad_fn=<NativeLayerNormBackward0>)
+kwargs = {'inference_params': None}
+
+    def forward(self, u, **kwargs):
+>       if kwargs or self.process_group is not None: raise ValueError("M1 supports ordinary full-prefix audit only")
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: M1 supports ordinary full-prefix audit only
+
+src/models/m1_state_audit/model.py:34: ValueError
+_______________ test_shapes_finite_amp_backward_anchor[ADD_ZERO] _______________
+
+variant = 'ADD_ZERO'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_shapes_finite_amp_backward_anchor(variant):
+        m=M1Model(variant,CAP).cuda(); x=inputs()
+>       with torch.autocast("cuda",dtype=torch.float16): y=m(*x); loss=y.trajectory_queries.float().square().mean()
+                                                           ^^^^^
+
+tests/test_m1_state_audit.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:108: in forward
+    history = self.encode_history(curves, physical, mask)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3682, -0.7998,  0.0142,  ..., -1.1436, -0.2213,  0.4250],
+         [ 0.3748, -0.4102,  0.6016,  ...,  0.9...-0.9478,  ..., -0.4954, -0.4663, -1.0361]]],
+       device='cuda:0', dtype=torch.float16, grad_fn=<TransposeBackward0>)
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       grad_fn=<ViewBackward0>)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[ 2.0000e+00, -5.1200e+02,  2.0000e+00,  ...,  2.0000e+00,
+           2.0000e+00,  5.1200e+02],
+         [-5.....9355e-01,  7.0361e-01,  ...,  1.5318e-05,
+           1.5318e-05,  1.5318e-05]]], device='cuda:0', dtype=torch.float16)
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+_______________ test_shapes_finite_amp_backward_anchor[ADD_FULL] _______________
+
+variant = 'ADD_FULL'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_shapes_finite_amp_backward_anchor(variant):
+        m=M1Model(variant,CAP).cuda(); x=inputs()
+>       with torch.autocast("cuda",dtype=torch.float16): y=m(*x); loss=y.trajectory_queries.float().square().mean()
+                                                           ^^^^^
+
+tests/test_m1_state_audit.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:108: in forward
+    history = self.encode_history(curves, physical, mask)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3682, -0.7998,  0.0142,  ..., -1.1436, -0.2213,  0.4250],
+         [ 0.3748, -0.4102,  0.6016,  ...,  0.9...-0.9478,  ..., -0.4954, -0.4663, -1.0361]]],
+       device='cuda:0', dtype=torch.float16, grad_fn=<TransposeBackward0>)
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       grad_fn=<ViewBackward0>)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[ 0.0012,  0.0007, -0.0090,  ..., -0.0007,  0.0021,  0.0019],
+         [-0.0290, -0.0141, -0.0094,  ..., -0.0...,
+         [-0.0331, -0.0053,  0.0066,  ...,  0.0000,  0.0000,  0.0000]]],
+       device='cuda:0', dtype=torch.float16)
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+______________ test_shapes_finite_amp_backward_anchor[FILM_ZERO] _______________
+
+variant = 'FILM_ZERO'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_shapes_finite_amp_backward_anchor(variant):
+        m=M1Model(variant,CAP).cuda(); x=inputs()
+>       with torch.autocast("cuda",dtype=torch.float16): y=m(*x); loss=y.trajectory_queries.float().square().mean()
+                                                           ^^^^^
+
+tests/test_m1_state_audit.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:108: in forward
+    history = self.encode_history(curves, physical, mask)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3682, -0.7998,  0.0142,  ..., -1.1436, -0.2213,  0.4250],
+         [ 0.3748, -0.4102,  0.6016,  ...,  0.9...-0.9478,  ..., -0.4954, -0.4663, -1.0361]]],
+       device='cuda:0', dtype=torch.float16, grad_fn=<TransposeBackward0>)
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       grad_fn=<ViewBackward0>)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[-2.0000e+00,  5.1200e+02,  7.8125e-03,  ..., -2.0000e+00,
+           5.1200e+02,  5.1200e+02],
+         [-1.....2695e+00,  1.5420e+00,  ...,  0.0000e+00,
+           0.0000e+00,  0.0000e+00]]], device='cuda:0', dtype=torch.float16)
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+______________ test_shapes_finite_amp_backward_anchor[FILM_FULL] _______________
+
+variant = 'FILM_FULL'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_shapes_finite_amp_backward_anchor(variant):
+        m=M1Model(variant,CAP).cuda(); x=inputs()
+>       with torch.autocast("cuda",dtype=torch.float16): y=m(*x); loss=y.trajectory_queries.float().square().mean()
+                                                           ^^^^^
+
+tests/test_m1_state_audit.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:108: in forward
+    history = self.encode_history(curves, physical, mask)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3682, -0.7998,  0.0142,  ..., -1.1436, -0.2213,  0.4250],
+         [ 0.3748, -0.4102,  0.6016,  ...,  0.9...-0.9478,  ..., -0.4954, -0.4663, -1.0361]]],
+       device='cuda:0', dtype=torch.float16, grad_fn=<TransposeBackward0>)
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       grad_fn=<ViewBackward0>)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[0., 0., 0.,  ..., 0., 0., 0.],
+         [0., 0., 0.,  ..., 0., 0., 0.],
+         [0., 0., 0.,  ..., 0., 0., ...[0., 0., 0.,  ..., 0., 0., 0.],
+         [0., 0., 0.,  ..., 0., 0., 0.]]], device='cuda:0',
+       dtype=torch.float16)
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+________________ test_padding_invariance_and_gap_fail[R2_SPLIT] ________________
+
+variant = 'R2_SPLIT'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_padding_invariance_and_gap_fail(variant):
+        m=M1Model(variant,CAP).cuda().eval(); x=inputs(); x[2][:,75:]=False
+        with torch.no_grad():
+>           a=m.encode_history(*x[:3])[:,:75]
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_m1_state_audit.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3684, -0.7997,  0.0145,  ...,  0.0000,  0.0000,  0.0000],
+         [ 0.3746, -0.4110,  0.6012,  ...,  0.0...00,  0.0000,  0.0000],
+         [-0.8631, -0.9063, -0.9485,  ...,  0.0000,  0.0000,  0.0000]]],
+       device='cuda:0')
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...  0.3009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       requires_grad=True)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[ 0.4590, -0.1908,  0.1158,  ..., -0.0416, -0.0861,  0.0403],
+         [-0.2645,  0.0562,  0.5199,  ..., -0.1...81, -0.0883, -0.0193],
+         [ 0.3143, -0.2549, -0.0426,  ...,  0.0832, -0.0883, -0.0193]]],
+       device='cuda:0')
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+_______________ test_padding_invariance_and_gap_fail[R2_NO_SSM] ________________
+
+variant = 'R2_NO_SSM'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_padding_invariance_and_gap_fail(variant):
+        m=M1Model(variant,CAP).cuda().eval(); x=inputs(); x[2][:,75:]=False
+        with torch.no_grad():
+>           a=m.encode_history(*x[:3])[:,:75]
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_m1_state_audit.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ResetOnlyMamba2(
+  (in_proj): Linear(in_features=128, out_features=644, bias=False)
+  (conv1d): Conv1d(384, 384, kerne..., groups=384)
+  (act): SiLU()
+  (norm): RMSNorm()
+  (out_proj): Linear(in_features=256, out_features=128, bias=False)
+)
+u = tensor([[[ 1.3974, -0.7335, -0.1058,  ..., -0.6251,  1.2090,  1.3407],
+         [-0.4975, -0.7954,  2.5235,  ..., -0.4...00,  0.0000,  0.0000],
+         [ 0.0000,  0.0000,  0.0000,  ...,  0.0000,  0.0000,  0.0000]]],
+       device='cuda:0')
+kwargs = {'inference_params': None}
+
+    def forward(self, u, **kwargs):
+>       if kwargs or self.process_group is not None: raise ValueError("M1 supports ordinary full-prefix audit only")
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: M1 supports ordinary full-prefix audit only
+
+src/models/m1_state_audit/model.py:34: ValueError
+________________ test_padding_invariance_and_gap_fail[ADD_ZERO] ________________
+
+variant = 'ADD_ZERO'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_padding_invariance_and_gap_fail(variant):
+        m=M1Model(variant,CAP).cuda().eval(); x=inputs(); x[2][:,75:]=False
+        with torch.no_grad():
+>           a=m.encode_history(*x[:3])[:,:75]
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_m1_state_audit.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3684, -0.7997,  0.0145,  ...,  0.0000,  0.0000,  0.0000],
+         [ 0.3746, -0.4110,  0.6012,  ...,  0.0...00,  0.0000,  0.0000],
+         [-0.8631, -0.9063, -0.9485,  ...,  0.0000,  0.0000,  0.0000]]],
+       device='cuda:0')
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...  0.3009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       requires_grad=True)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[ 0.0076, -0.0424,  0.0248,  ..., -0.0861,  0.0068, -0.0563],
+         [-0.0895, -0.0590, -0.0374,  ..., -0.0...01, -0.3101, -0.3101],
+         [-0.0058, -0.0103, -0.0093,  ..., -0.8174, -0.8174, -0.8174]]],
+       device='cuda:0')
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+________________ test_padding_invariance_and_gap_fail[ADD_FULL] ________________
+
+variant = 'ADD_FULL'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_padding_invariance_and_gap_fail(variant):
+        m=M1Model(variant,CAP).cuda().eval(); x=inputs(); x[2][:,75:]=False
+        with torch.no_grad():
+>           a=m.encode_history(*x[:3])[:,:75]
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_m1_state_audit.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3684, -0.7997,  0.0145,  ...,  0.0000,  0.0000,  0.0000],
+         [ 0.3746, -0.4110,  0.6012,  ...,  0.0...00,  0.0000,  0.0000],
+         [-0.8631, -0.9063, -0.9485,  ...,  0.0000,  0.0000,  0.0000]]],
+       device='cuda:0')
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...  0.3009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       requires_grad=True)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[ 0.2313,  0.0163, -0.1713,  ..., -0.0183,  0.0476,  0.0173],
+         [-0.0852,  0.0620, -0.2124,  ..., -0.0...92, -0.0028, -0.0022],
+         [-0.0124,  0.0059, -0.0380,  ...,  0.0221, -0.0557,  0.0492]]],
+       device='cuda:0')
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+_______________ test_padding_invariance_and_gap_fail[FILM_ZERO] ________________
+
+variant = 'FILM_ZERO'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_padding_invariance_and_gap_fail(variant):
+        m=M1Model(variant,CAP).cuda().eval(); x=inputs(); x[2][:,75:]=False
+        with torch.no_grad():
+>           a=m.encode_history(*x[:3])[:,:75]
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_m1_state_audit.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3684, -0.7997,  0.0145,  ...,  0.0000,  0.0000,  0.0000],
+         [ 0.3746, -0.4110,  0.6012,  ...,  0.0...00,  0.0000,  0.0000],
+         [-0.8631, -0.9063, -0.9485,  ...,  0.0000,  0.0000,  0.0000]]],
+       device='cuda:0')
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...  0.3009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       requires_grad=True)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[-0.3509,  0.4432, -0.4061,  ...,  0.1440,  0.1667,  0.0913],
+         [-0.1175, -0.2267,  0.0590,  ...,  0.1...84, -0.0710, -0.1316],
+         [-0.1703, -0.3457, -0.3720,  ..., -0.0276, -0.1480, -0.0727]]],
+       device='cuda:0')
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+_______________ test_padding_invariance_and_gap_fail[FILM_FULL] ________________
+
+variant = 'FILM_FULL'
+
+    @pytest.mark.parametrize("variant", VARIANTS)
+    def test_padding_invariance_and_gap_fail(variant):
+        m=M1Model(variant,CAP).cuda().eval(); x=inputs(); x[2][:,75:]=False
+        with torch.no_grad():
+>           a=m.encode_history(*x[:3])[:,:75]
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_m1_state_audit.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3684, -0.7997,  0.0145,  ...,  0.0000,  0.0000,  0.0000],
+         [ 0.3746, -0.4110,  0.6012,  ...,  0.0...00,  0.0000,  0.0000],
+         [-0.8631, -0.9063, -0.9485,  ...,  0.0000,  0.0000,  0.0000]]],
+       device='cuda:0')
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...  0.3009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       requires_grad=True)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[-0.3509,  0.4432, -0.4061,  ...,  0.1440,  0.1667,  0.0913],
+         [-0.1175, -0.2267,  0.0590,  ...,  0.1...84, -0.0710, -0.1316],
+         [-0.1703, -0.3457, -0.3720,  ..., -0.0276, -0.1480, -0.0727]]],
+       device='cuda:0')
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+__________________ test_official_split_reference_equivalence ___________________
+
+    def test_official_split_reference_equivalence():
+        set_seed(2024); a=M0Model("R2").cuda().eval()
+        set_seed(2024); b=M1Model("R2_SPLIT",CAP).cuda().eval(); x=inputs()
+>       with torch.no_grad(): aa=a(*x).trajectory_queries; bb=b(*x).trajectory_queries
+                                                              ^^^^^
+
+tests/test_m1_state_audit.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:108: in forward
+    history = self.encode_history(curves, physical, mask)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3684, -0.7997,  0.0145,  ..., -1.1435, -0.2214,  0.4249],
+         [ 0.3746, -0.4110,  0.6012,  ...,  0.9...16, -0.1425, -0.0541],
+         [-0.8631, -0.9063, -0.9485,  ..., -0.4954, -0.4656, -1.0358]]],
+       device='cuda:0')
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...  0.3009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       requires_grad=True)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[ 1.2422e+00, -4.0282e-01,  9.6792e-01,  ...,  2.4689e-02,
+           2.8352e-02,  5.0179e-02],
+         [-5....     [-2.8324e-02,  4.7489e-03, -1.3319e-02,  ...,  5.6617e-03,
+           5.0634e-02, -1.4936e-02]]], device='cuda:0')
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+________________ test_reset_keeps_conv_and_equals_diagonal_ssd _________________
+
+    def test_reset_keeps_conv_and_equals_diagonal_ssd():
+        m=M1Model("R2_NO_SSM",CAP).cuda().eval().base.mamba.blocks[0].mixer
+        u=torch.randn(2,100,128,device="cuda")
+        with torch.no_grad():
+            z,xbc,dt=torch.split(m.in_proj(u),[m.d_ssm,m.d_ssm+2*m.d_state,m.nheads],-1)
+>           xbc=causal_conv1d_fn(xbc.transpose(1,2),rearrange(m.conv1d.weight,"d 1 w -> d w"),bias=m.conv1d.bias,activation="silu").transpose(1,2)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_m1_state_audit.py:94: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[ 1.0011e-01, -2.7154e-01, -5.2768e-01,  ..., -1.2707e+00,
+          -8.3409e-01, -4.6377e-01],
+         [-5....     [-8.8506e-01, -4.0079e-01,  8.0019e-01,  ...,  1.7314e-01,
+          -1.0839e+00,  1.0591e-01]]], device='cuda:0')
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...  0.3009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       requires_grad=True)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[ 0.0265, -0.0494, -0.0580,  ..., -0.0528, -0.0559, -0.0275],
+         [-0.0518, -0.0654, -0.0028,  ..., -0.0...82, -0.0682,  0.0642],
+         [-0.0567, -0.0569, -0.0579,  ...,  0.0708,  0.0241, -0.0712]]],
+       device='cuda:0')
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+_________ test_reset_no_distant_dependency_preserves_local_dependency __________
+
+    def test_reset_no_distant_dependency_preserves_local_dependency():
+        a=M1Model("R2_NO_SSM",CAP).cuda().eval().base.mamba.blocks[0].mixer
+        x=torch.randn(2,100,128,device="cuda")
+        with torch.no_grad():
+>           base=a(x); y=x.clone(); y[:,20]+=20
+                 ^^^^
+
+tests/test_m1_state_audit.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:39: in forward
+    xbc = causal_conv1d_fn(xbc.transpose(1, 2), rearrange(self.conv1d.weight, "d 1 w -> d w"),
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[ 1.0011e-01, -2.7154e-01, -5.2768e-01,  ..., -1.2707e+00,
+          -8.3409e-01, -4.6377e-01],
+         [-5....     [-8.8506e-01, -4.0079e-01,  8.0019e-01,  ...,  1.7314e-01,
+          -1.0839e+00,  1.0591e-01]]], device='cuda:0')
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...  0.3009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       requires_grad=True)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[ 0.0265, -0.0494, -0.0580,  ..., -0.0528, -0.0559, -0.0275],
+         [-0.0518, -0.0654, -0.0028,  ..., -0.0...82, -0.0682,  0.0642],
+         [-0.0567, -0.0569, -0.0579,  ...,  0.0708,  0.0241, -0.0712]]],
+       device='cuda:0')
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+_________ test_zero_start_readout_matches_reference_and_equal_capacity _________
+
+    def test_zero_start_readout_matches_reference_and_equal_capacity():
+        x=inputs(); out=[]; counts=[]
+        for variant in ("R2_SPLIT","ADD_ZERO","ADD_FULL","FILM_ZERO","FILM_FULL"):
+            set_seed(2024); m=M1Model(variant,CAP).cuda().eval()
+>           with torch.no_grad(): out.append(m(*x).trajectory_queries)
+                                             ^^^^^
+
+tests/test_m1_state_audit.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:108: in forward
+    history = self.encode_history(curves, physical, mask)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m1_state_audit/model.py:104: in encode_history
+    def encode_history(self, *args): return self.base.encode_history(*args)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:134: in encode_history
+    return self.mamba(x, mask)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/models/m0_anchored_mamba2/model.py:64: in forward
+    x, residual = block(x, residual=residual)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py:67: in forward
+    hidden_states = self.mixer(hidden_states, inference_params=inference_params, **mixer_kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1773: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/nn/modules/module.py:1784: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py:236: in forward
+    xBC = causal_conv1d_fn(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:117: in causal_conv1d_fn
+    return CausalConv1dFn.apply(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:576: in apply
+    return super().apply(*args, **kwargs)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/causal_conv1d_interface.py:53: in forward
+    out = causal_conv1d_fwd_function(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:104: in causal_conv1d_fwd_function
+    _causal_conv1d_fwd_cpp(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:681: in __call__
+    return self._opoverload(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:829: in __call__
+    return self._op(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:111: in autograd_impl
+    result = forward_no_grad(*args, Metadata(keyset, keyword_only_args))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/autograd.py:40: in forward_no_grad
+    result = op.redispatch(keyset & _C._after_autograd_keyset, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:649: in adinplaceorview_impl
+    return self._opoverload.redispatch(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_ops.py:836: in redispatch
+    return self._handle.redispatch_boxed(keyset, *args, **kwargs)  # type: ignore[return-value]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:344: in backend_impl
+    result = self._backend_fns[device_type](*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_compile.py:53: in inner
+    return disable_fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_dynamo/eval_frame.py:929: in _fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_library/custom_ops.py:377: in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+x = tensor([[[-0.3684, -0.7997,  0.0145,  ..., -1.1435, -0.2214,  0.4249],
+         [ 0.3746, -0.4110,  0.6012,  ...,  0.9...16, -0.1425, -0.0541],
+         [-0.8631, -0.9063, -0.9485,  ..., -0.4954, -0.4656, -1.0358]]],
+       device='cuda:0')
+weight = tensor([[-0.1334, -0.4304, -0.0696,  0.2995],
+        [ 0.3074,  0.4156,  0.0697, -0.0602],
+        [-0.4415, -0.1478,...  0.3009, -0.1138,  0.2116],
+        [-0.3141, -0.1673,  0.0016, -0.2217]], device='cuda:0',
+       requires_grad=True)
+bias = Parameter containing:
+tensor([-0.1014, -0.3002,  0.2030, -0.3701, -0.3074,  0.1034, -0.1199, -0.2733,
+         0.2319,...    0.0384, -0.3224, -0.1747,  0.1356, -0.0434,  0.3921, -0.2142, -0.3320],
+       device='cuda:0', requires_grad=True)
+seq_idx = None, initial_states = None
+out = tensor([[[ 0.2313,  0.0163, -0.1713,  ...,  0.1113,  0.2275, -0.0153],
+         [-0.0852,  0.0620, -0.2124,  ..., -0.2...94,  0.0333,  1.1161],
+         [ 0.1326,  0.1488, -0.0661,  ...,  2.3731,  0.4234,  1.4326]]],
+       device='cuda:0')
+final_states_out = None, silu_activation = True
+
+    @torch.library.custom_op(f"{LIBRARY_NAME}::_causal_conv1d_fwd_cpp", mutates_args={"out", "final_states_out"})
+    def _causal_conv1d_fwd_cpp(
+        x: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        seq_idx: torch.Tensor | None,
+        initial_states: torch.Tensor | None,
+        out: torch.Tensor,
+        final_states_out: torch.Tensor | None,
+        silu_activation: bool,
+    ) -> None:
+>       causal_conv1d_cuda.causal_conv1d_fwd(
+            x,
+            weight,
+            bias,
+            seq_idx,
+            initial_states,
+            out,
+            final_states_out,
+            silu_activation,
+        )
+E       RuntimeError: causal_conv1d with channel last layout requires strides (x.stride(0) and x.stride(2)) to be multiples of 8
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/causal_conv1d/cpp_functions.py:22: RuntimeError
+- generated xml file: /mnt/d/develop/patchtst/battery_ai/_m1_selective_state_audit_worktree/audit/M1_TEST_RESULTS.xml -
+=========================== short test summary info ============================
+FAILED tests/test_m1_state_audit.py::test_shapes_finite_amp_backward_anchor[R2_SPLIT]
+FAILED tests/test_m1_state_audit.py::test_shapes_finite_amp_backward_anchor[R2_NO_SSM]
+FAILED tests/test_m1_state_audit.py::test_shapes_finite_amp_backward_anchor[ADD_ZERO]
+FAILED tests/test_m1_state_audit.py::test_shapes_finite_amp_backward_anchor[ADD_FULL]
+FAILED tests/test_m1_state_audit.py::test_shapes_finite_amp_backward_anchor[FILM_ZERO]
+FAILED tests/test_m1_state_audit.py::test_shapes_finite_amp_backward_anchor[FILM_FULL]
+FAILED tests/test_m1_state_audit.py::test_padding_invariance_and_gap_fail[R2_SPLIT]
+FAILED tests/test_m1_state_audit.py::test_padding_invariance_and_gap_fail[R2_NO_SSM]
+FAILED tests/test_m1_state_audit.py::test_padding_invariance_and_gap_fail[ADD_ZERO]
+FAILED tests/test_m1_state_audit.py::test_padding_invariance_and_gap_fail[ADD_FULL]
+FAILED tests/test_m1_state_audit.py::test_padding_invariance_and_gap_fail[FILM_ZERO]
+FAILED tests/test_m1_state_audit.py::test_padding_invariance_and_gap_fail[FILM_FULL]
+FAILED tests/test_m1_state_audit.py::test_official_split_reference_equivalence
+FAILED tests/test_m1_state_audit.py::test_reset_keeps_conv_and_equals_diagonal_ssd
+FAILED tests/test_m1_state_audit.py::test_reset_no_distant_dependency_preserves_local_dependency
+FAILED tests/test_m1_state_audit.py::test_zero_start_readout_matches_reference_and_equal_capacity
+16 failed, 7 passed in 39.87s
