@@ -1,0 +1,48 @@
+{
+  "protocol": "N13_OUTER_LODO_V1",
+  "status": "LOCKED_BEFORE_OUTER_EVALUATION",
+  "parent_protocol": "paper_lodo_v1",
+  "selection_contract": "source-train and source-validation only; selected checkpoint is frozen before target-fold test access",
+  "test_policy": "one-shot target-fold evaluation after source-validation selection",
+  "folds": ["CALCE", "HUST", "ISU_ILCC", "MATR", "MICH", "RWTH", "SNL", "Stanford_2", "Tongji", "UL_PUR"],
+  "seeds": [42, 2024, 3407],
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "backbone": "exact H0 N1-C0 GlobalConv + 4-layer Transformer + masked mean + direct head",
+  "anchor": "same-battery encoded SOH at cycle 100, applied after raw query output",
+  "cells": {
+    "H0_DIRECT": "exact H0 direct anchored baseline",
+    "SATF_TREND": "H0 plus the locked N13 full trend-conditioned zero-start correction field"
+  },
+  "correction": {
+    "features": ["slope_20_encoded_x1000", "slope_50_encoded_x1000", "slope_change_20_encoded_x1000", "tau", "tau_squared"],
+    "slope_windows": {"recent": [80, 100], "medium": [50, 100], "previous": [60, 80]},
+    "hidden_dim": 32,
+    "dropout": 0.1,
+    "last_layer_initialization": "all zeros",
+    "total_parameters": {"H0_DIRECT": 807652, "SATF_TREND": 807877}
+  },
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0
+  },
+  "metric": "per-battery MAPE, seeds averaged per battery, then equal-dataset macro MAPE",
+  "data_contract": "locked cache/fold_corpora NPZ and li_lodo splits; target labels are absent from fitting and validation selection",
+  "outer_test_access": "forbidden before selected source-validation state; exactly one test evaluation per cell/fold/seed",
+  "promotion_gate": {
+    "all_expected_fits_complete": true,
+    "all_test_artifacts_present": true,
+    "all_zero_start_differences_leq": 1e-7,
+    "source_validation_selection_sealed": true,
+    "satf_positive_dataset_count_min": 6,
+    "satf_mean_gain_pp_min": 0.02,
+    "bootstrap_ci_lower_gt_zero": false
+  }
+}
