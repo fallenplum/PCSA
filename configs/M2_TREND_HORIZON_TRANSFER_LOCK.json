@@ -1,0 +1,116 @@
+{
+  "B3_interpretation": "diagnostic only; cannot rescue failed B2 gate. Optional audited full-direct context allows descriptive difference-in-differences, not complete factorial interaction proof.",
+  "M20_gate": {
+    "comparisons": [
+      [
+        "B2",
+        "B1",
+        0.01
+      ],
+      [
+        "B2",
+        "B0",
+        0.03
+      ]
+    ],
+    "maximum_fold_mean_regression_pp": 0.15,
+    "minimum_positive_fold_means": 3,
+    "minimum_unique_battery_improvement_ratio": 0.5,
+    "minimum_unique_battery_median_gain_exclusive_pp": 0.0,
+    "tie_tolerance_pp": 1e-09
+  },
+  "M21_gate": {
+    "comparisons": [
+      [
+        "B2",
+        "B1",
+        0.01
+      ],
+      [
+        "B2",
+        "B0",
+        0.03
+      ]
+    ],
+    "maximum_fold_mean_regression_pp": 0.15,
+    "minimum_positive_fold_means": 3,
+    "minimum_positive_pairs": 9,
+    "minimum_positive_seed_means": 2,
+    "minimum_unique_battery_improvement_ratio": 0.5,
+    "minimum_unique_battery_median_gain_exclusive_pp": 0.0,
+    "tie_tolerance_pp": 1e-09
+  },
+  "Na_Zn": "NOT_RUN",
+  "baseline": "B0",
+  "baseline_policy": "reuse completed M1 P0 without warm-starting candidates, after hashes, source-only replay, initialization, optimizer and RNG path audits; no B0 retraining",
+  "batch_size": 32,
+  "battery_aggregation": "within battery equal seed and fold means, then one vote per unique battery; unweighted median. Primary metric equal domain within fold, equal folds and seeds.",
+  "budget": {
+    "M20_new_fits": 12,
+    "M21_additional_fits_only_if_M20_PASS": 24,
+    "gpu_concurrency": 1
+  },
+  "confirm_additional_seeds": [
+    42,
+    3407
+  ],
+  "context_cycles": 100,
+  "correction": {
+    "addition": "residual added after immutable M1 anchored queries; SOH100 anchor applied once",
+    "dropout": 0.1,
+    "features": "recent,medium,recent-minus-previous,tau,tau_squared; B1 first three exactly zero",
+    "hidden_dim": 32,
+    "input_dim": 5,
+    "output_dim": 1,
+    "parameters": 225,
+    "rng": "native nn.Dropout in independent CUDA fork_rng stream seeded seed+13000; checkpointed; base global CPU/CUDA RNG unchanged",
+    "tau": "linspace(0,1,128), original N13, not EOL-normalized",
+    "zero_output_init": true
+  },
+  "folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "full_direct_context": "R2_DIRECT_CONTEXT",
+  "gradient_clip": 1.0,
+  "horizon": 5000,
+  "lr": 0.0003,
+  "max_epochs": 40,
+  "no_result_adaptive_trend_windows_losses_or_modules": true,
+  "outer_test": "SEALED_NOT_RUN",
+  "parent_m1_commit": "50a619a7136e8fb76cd90f51f116b5afbb531c03",
+  "patience": 10,
+  "precision": "amp_float16_with_fp32_loss_and_fp32_evaluation",
+  "pretraining": false,
+  "protocol": "M2_ANCHORED_MAMBA2_TREND_HORIZON_TRANSFER_V1",
+  "query_count": 128,
+  "screen_seeds": [
+    2024
+  ],
+  "selection": "source-validation dataset-macro future-only MAPE",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "threshold_basis": "ex ante allocation: trend incremental 0.01pp is below historical N13 0.024892pp; total vs B0 retains 0.03pp margin; consistency and unique-battery safeguards mandatory. Not significance thresholds.",
+  "trend_windows": {
+    "encoded_scale": 1000,
+    "medium": [
+      50,
+      100
+    ],
+    "previous": [
+      60,
+      80
+    ],
+    "recent": [
+      80,
+      100
+    ]
+  },
+  "variants": [
+    "B1",
+    "B2",
+    "B3"
+  ],
+  "weight_decay": 0.0001
+}
