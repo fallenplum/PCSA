@@ -75,6 +75,9 @@ def package():
     for pattern in ("scripts/*m0*.py", "tests/test_m0_anchored_mamba2.py", "src/models/m0_anchored_mamba2/*.py",
                     "src/models/n1_history_query/*.py", "configs/M0_ANCHORED_MAMBA2_LOCK.json", ".gitattributes"):
         paths.update(ROOT.glob(pattern))
+    # P0 consults this single historical initialization-identity reference.
+    # It is a dependency, never a reused M0 metric or fitted checkpoint.
+    paths.add(ROOT / "results/t1_target_coordinate_matched/A1_true_anchor/HUST/seed2024/run_manifest.json")
     entries = {str(p.relative_to(ROOT)).replace("\\", "/"): {"sha256": sha(p), "bytes": p.stat().st_size} for p in sorted(paths)}
     assert all(not name.startswith(("data/", "cache/")) for name in entries)
     manifest = {"status": "PACKAGED_LIGHTWEIGHT_EVIDENCE", "files": entries,

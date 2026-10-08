@@ -54,9 +54,14 @@ P2入口会先校验P1门槛；不会进入outer test。训练/推理资源测�
 ## 权重、轻量包与验证边界
 
 selected_model.pt 与 resume.pt 保留在本机每个正式cell目录，Git与ZIP不包含权重。
+ZIP额外包含一个原T1 HUST/2024 manifest，供P0的历史初始化身份探针读取；
+该历史引用的指标不作为M0主结果。原N1模型源码亦作为必要依赖纳入。
 COMPLETE与manifest记录selected权重SHA；本机完整审计验证了实际权重。
 ZIP中的CSV/JSON/log/图和源码足以复算已保存指标、核验协议与文件身份；
 从ZIP重新执行推理需要对应权重，重新训练需要外部canonical数据与官方CUDA依赖。
+新环境运行pytest需要pytest8.4.2；原机器局部test cache不打包。
+`check_m0_final_safety.py` 的Git变更/历史材料检查面向完整仓库checkout，
+轻量ZIP的独立证据核验使用下面的 `--evidence-only`。
 不要把轻量证据检查称为模型推理复现。
 
 ```bash
