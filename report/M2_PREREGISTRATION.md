@@ -23,3 +23,9 @@ Paired architecture/initialization/batch order, original N13 features and networ
 ## Risks and limits
 
 Repeated source-validation reuse creates selection bias; four configurations share 56 physical batteries. One screening seed does not establish optimization stability. Equal nominal parameters do not equal functional capacity when inputs are zero. Adding a trainable correction changes joint gradient clipping and optimization as intended; preserving backbone RNG does not make trained trajectories identical. Future intervals have conditional unequal support. Full-Mamba versus reset comparisons alone cannot establish SSM/trend interaction or physical degradation-state mechanisms. No outer generalization or significance claims are authorized.
+
+## Baseline numerical replay amendment, before new formal fits
+
+Existing complete-Mamba Direct Head context replay differed by 1.600891748054778e-7pp in a per-battery metric. The initial 1e-9 tolerance was too strict for this FP32 replay. Three failed attempts are retained. No new formal fit occurred. All baseline numerical metrics must match within 1e-5 absolute tolerance (1000 times below the smallest gate margin). Historical baseline CSV/metrics and all research gates are unchanged. The actual maximum discrepancy is retained for every replayed cell.
+
+The original B0/HUST replay had zero difference. Its old-protocol copied record was archived before final audit rather than mutating its provenance. The stale-record hash rejection is retained; it also occurred before any new formal fit.
