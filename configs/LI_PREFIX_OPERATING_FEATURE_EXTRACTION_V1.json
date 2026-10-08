@@ -1,0 +1,18 @@
+{
+  "protocol": "LI_PREFIX_OPERATING_FEATURE_EXTRACTION_V1",
+  "status": "LOCKED_BEFORE_READ",
+  "scope": "576 Li-ion batteries in paper_canonical_data_v1",
+  "prefix_boundary": "For each raw pickle only cycle_data[:100] is summarized; no future SOH, trajectory mask, EOL or cycle_data[100:] value is copied.",
+  "features": {
+    "cycle_duration_seconds": "max(time_in_s[:]) - min(time_in_s[:]) per observed cycle",
+    "duration_valid": "at least two finite time samples",
+    "time_nondecreasing": "fraction of adjacent finite timestamps with nonnegative difference",
+    "temperature_prefix_summary": "finite/nonconstant coverage only; not proposed as universal input",
+    "current_c_rate_summary": "absolute current divided by raw nominal capacity; diagnostic only"
+  },
+  "raw_root": "D:/develop/patchtst/BatteryLife/dataset",
+  "corpus": "battery-tsfm-bdtf-paper/data/paper_canonical_data_v1/corpus.npz",
+  "storage": "small feature-only NPZ plus provenance; no raw arrays, labels or model states",
+  "fail_closed": ["missing or duplicate raw path", "fewer than 100 cycles", "non-finite nominal capacity", "inconsistent feature shape"],
+  "next_gate": "Do not train a duration-augmented model unless all 576 records pass and duration units/coverage are internally coherent."
+}

@@ -1,0 +1,40 @@
+{
+  "protocol": "N19_SOURCE_HOLDOUT_ELAPSED_TIME_COORDINATE_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "parent_protocol": "N14_SOURCE_HOLDOUT_COORDINATE_V1",
+  "baseline": "reuse completed N14 I0_ABSOLUTE_PREFIX H0 controls",
+  "cells": [
+    "T1_ABSOLUTE_LOG_DURATION",
+    "T2_RELATIVE_LOG_DURATION",
+    "T3_SHUFFLED_RELATIVE_CONTROL"
+  ],
+  "parameters_all_cells": 807652,
+  "architecture": "unchanged H0 GlobalConv + four pre-norm Transformer blocks + masked mean + direct anchored head; only existing zero physical slot 1 receives a prefix duration coordinate",
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "duration_source": "raw BatteryLife cycle_data[:100].time_in_s, reduced as max-minus-min per cycle",
+  "T1": "source-train-standardized log1p absolute cycle duration in seconds",
+  "T2": "source-train-standardized log1p(cycle duration / same-battery first-100-cycle median duration)",
+  "T3": "T2 values deterministically permuted within each battery; same marginal and same parameter count, temporal correspondence destroyed",
+  "temperature": "not used because full Li-ion prefix temperature coverage is sparse",
+  "data_order": "same sample-uniform seeded DataLoader as N14",
+  "optimizer": {"name": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0},
+  "loss": "original point-normalized masked query MSE",
+  "epoch_selection": "seen-source validation equal-dataset MAPE, exactly N14",
+  "seeds": [42, 2024, 3407],
+  "development_tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "promotion_gate": {"mean_gain_pp_min": 0.03, "positive_tasks_min": 3, "positive_seeds_min": 3, "positive_pairs_min": 9, "worst_task_gain_pp_min": -0.15},
+  "candidate_promotion": "T2 must pass versus T0 H0 and T3 shuffled control; T1 is an absolute-duration reference.",
+  "expected_new_fits": 36,
+  "outer_target_access": "forbidden",
+  "inner_holdout": "not used for training, feature statistics or checkpoint selection; evaluated once after selection",
+  "storage": "no saved checkpoints or dense predictions; smoke artifacts automatically deleted",
+  "stopping_rule": "If T2 fails both H0 and shuffled controls, stop duration-coordinate tuning and do not add temperature or duration-conditioned modules.",
+  "novelty_boundary": "This is a matched prefix-input attribution screen, not a final architecture claim. A positive result would motivate a separate time-conditioned dynamics module and its ablations."
+}
