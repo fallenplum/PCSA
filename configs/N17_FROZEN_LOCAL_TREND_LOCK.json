@@ -1,0 +1,42 @@
+{
+  "protocol": "N17_FROZEN_H0_LOCAL_TREND_DIAGNOSTIC_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "hypothesis": "Earlier source residual evidence associated observable recent SOH trends with errors within 200 cycles. Test localized predictive utility while preventing any alteration of H0 long-horizon forecasts.",
+  "parent": "exact selected I0_ABSOLUTE_PREFIX states from N14, deterministically replayed in memory and required to match recorded selected_model_sha256",
+  "baseline": "reused N14 I0 predictions/metrics; exact byte hash and validation reproduction gates before correction fitting",
+  "cells": ["L1_GENERIC_LOCAL_FIELD", "L2_TREND_LOCAL_FIELD"],
+  "base_parameters": 807652,
+  "extra_parameters_both_cells": 225,
+  "trainable_parameters_both_cells": 225,
+  "model": "frozen original H0 direct anchored forecast + zero-start local MLP correction",
+  "correction": {
+    "mlp": "5 -> 32 GELU dropout 0.1 -> 1; last layer zero initialized",
+    "weight": "max(0, 1-h/200), with h=physical cycle index-99; multiplied AFTER raw correction interpolation for dense evaluation",
+    "generic_features": "tau^3, tau^4, tau^5, tau, tau^2, where tau=clip(h/200,0,1); all five input columns active",
+    "trend_features": "recent20 slope, recent50 slope, recent20-minus-previous20 slope, tau, tau^2; slope statistics on encoded SOH multiplied by 1000",
+    "backbone": "fully frozen and always eval; source predictions cached only in memory",
+    "hard_boundary": "dense future predictions at h>=200 must be exactly identical to selected H0"
+  },
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "seeds": [42, 2024, 3407],
+  "development_tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "stage2_optimizer": {"name": "new AdamW over correction only", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0},
+  "prediction_loss": "unchanged full original point-normalized query MSE; frozen long-horizon terms have zero correction gradients",
+  "selection": "same seen-source validation dataset-macro MAPE; include the zero-correction epoch0 as a candidate, and use strict improvement; additional stage2 validation exposure is identical in L1 and L2",
+  "outer_target_access": "forbidden",
+  "inner_domain": "no training/statistics/epoch selection; evaluated after both correction states are selected",
+  "promotion_gate": {"mean_gain_pp_min": 0.03, "positive_tasks_min": 3, "positive_seeds_min": 3, "positive_pairs_min": 9, "worst_task_gain_pp_min": -0.15},
+  "candidate_promotion": "L2 must pass versus both reused H0 and same-capacity L1; h>=200 equality gate must pass for every run",
+  "expected_base_replays": 12,
+  "expected_correction_fits": 24,
+  "storage": "only hashes/manifests/metrics; no retained weights or dense predictions; smoke output automatically removed",
+  "novelty_boundary": "Frozen diagnostic is not a final novel end-to-end architecture. Positive findings would justify a separate preregistered trainable module study; no outer sweep from this probe alone.",
+  "stopping_rule": "Failure stops local trend repair; do not tune the 200-cycle boundary or MLP size after inner evaluation."
+}
