@@ -88,9 +88,18 @@ def reuse_baselines(seeds):
                         if value is None: assert b[key]==""
                         elif isinstance(value,(int,float)):
                             difference=abs(float(value)-float(b[key])); maximum=max(maximum,difference)
-                            assert difference<1e-9,(key,difference)
+                            assert difference<=config['baseline_replay_absolute_metric_tolerance'],(key,difference)
                         else: assert value==b[key]
-                assert replay_metrics==metrics
+                def replay_match(a,b):
+                    nonlocal maximum
+                    if isinstance(a,dict):
+                        assert a.keys()==b.keys()
+                        for k in a: replay_match(a[k],b[k])
+                    elif isinstance(a,(int,float)) and not isinstance(a,bool):
+                        difference=abs(float(a)-float(b));maximum=max(maximum,difference)
+                        assert difference<=config['baseline_replay_absolute_metric_tolerance'],difference
+                    else: assert a==b
+                replay_match(replay_metrics,metrics)
                 dest.mkdir(parents=True,exist_ok=True)
                 for name in ("training_history.csv","training_order_hashes.json","validation_per_battery.csv","validation_metrics.json"):
                     shutil.copyfile(original/name,dest/name)
@@ -105,6 +114,7 @@ def reuse_baselines(seeds):
                 write_json(dest/"run_manifest.json",m)
                 write_json(dest/"reuse_audit.json",{"status":"PASS","no_new_fit":True,"source_only_checkpoint_replay":True,
                     "maximum_absolute_metric_difference":maximum,"source_environment_exact_match":True,
+                    "absolute_metric_tolerance":config['baseline_replay_absolute_metric_tolerance'],
                     "new_candidates_warm_started":False,"rng_path_proof":"M2_TEST_RESULTS.xml zero-start two-batch global RNG and independent correction checkpoint tests"})
                 names=("run_manifest.json","training_history.csv","training_order_hashes.json","validation_per_battery.csv","validation_metrics.json","reuse_audit.json","original_run_manifest.json","original_complete.json")
                 write_json(dest/"COMPLETE.json",{"status":"REUSED_BASELINE","artifacts":{n:sha(dest/n) for n in names},

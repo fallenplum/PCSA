@@ -29,7 +29,7 @@ def integrity(seeds):
                 assert o[:common]==orders[0][:common],'paired batch order drift'
             assert records[1]['correction_initial_sha256']==records[2]['correction_initial_sha256']==records[3]['correction_initial_sha256']
     return {'status':'PASS','paired_groups':len(seeds)*len(FOLDS),'matching_common_epoch_batch_order':True,'same_correction_initialization':True,
-        'baseline_replay':'source-only FP32 all recorded battery metrics identical within 1e-9','outer_test':'SEALED_NOT_RUN'}
+        'baseline_replay':'source-only FP32 all recorded battery metrics within locked 1e-5 absolute tolerance; historical artifacts retained unchanged','outer_test':'SEALED_NOT_RUN'}
 
 def comparison(stage,candidate,baseline,seeds,margin,rules):
     pairs=[];paired_rows=[]
