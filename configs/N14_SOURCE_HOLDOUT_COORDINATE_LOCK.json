@@ -1,0 +1,46 @@
+{
+  "protocol": "N14_SOURCE_HOLDOUT_COORDINATE_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "question": "Does centering the observable SOH history improve unseen-source-domain forecasting beyond generic instance centering?",
+  "development_tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "inner_domain_choice": "Four large source domains, fixed before training; no inner-domain labels or performance used for the choice.",
+  "seeds": [42, 2024, 3407],
+  "cells": ["I0_ABSOLUTE_PREFIX", "I1_MEAN_CENTERED_PREFIX", "I2_STATE_CENTERED_PREFIX"],
+  "parameter_count_all_cells": 807652,
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "architecture": "exact H0 GlobalConv + 4-layer Transformer + masked mean + 128-query direct head",
+  "prediction": "raw_queries + same-battery encoded SOH100, in all three cells",
+  "soh_input_transforms": {
+    "I0_ABSOLUTE_PREFIX": "(encoded_soh - source_train_physical_mean[0]) / source_train_physical_std[0]",
+    "I1_MEAN_CENTERED_PREFIX": "(encoded_soh - masked_prefix_mean_encoded_soh) / source_train_physical_std[0]",
+    "I2_STATE_CENTERED_PREFIX": "(encoded_soh - same_battery_encoded_soh100) / source_train_physical_std[0]"
+  },
+  "raw_inputs": "unchanged normalized V/I/Q and within-cycle coordinate; auxiliary physical channels remain zero",
+  "data_boundary": "Remove all outer-test batteries; remove inner-domain train and val batteries from both fitting and epoch selection. Fit normalization on remaining source-train only.",
+  "epoch_selection": "equal-dataset source-validation MAPE on the remaining seen source domains",
+  "inner_holdout_evaluation": "once after checkpoint selection, on the inner domain's original source-train plus source-validation batteries",
+  "outer_target_access": "forbidden",
+  "optimizer": {"name": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0},
+  "matching": "same H0 initial hash and loader generator for all cells within task/seed; no added modules or dropout operations",
+  "diagnostics": "selected-model source-validation SOH-channel translation sensitivity; feature translation invariance; source-domain risk profile",
+  "storage": "no retained checkpoints, no dense prediction arrays; retain small metrics, manifests, training logs, hashes",
+  "promotion_gate": {
+    "expected_fits": 36,
+    "inner_mean_gain_pp_min": 0.03,
+    "positive_inner_task_means_min": 3,
+    "positive_seed_means_min": 3,
+    "positive_pairs_min": 9,
+    "latest_vs_mean_narrative_requires_positive_gain": true,
+    "do_not_use_outer_target_for_promotion": true
+  },
+  "novelty_boundary": "Input centering is known prior art; success alone does not establish a novel final architecture.",
+  "outer_confirmation_boundary": "These outer domains have been evaluated in N13. Any later outer rerun is exploratory confirmation, not an untouched final test. Final publication needs locked independent confirmation."
+}
