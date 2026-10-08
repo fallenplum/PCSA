@@ -2,6 +2,20 @@
 
 这是论文专用、泄漏安全、可恢复的服务器实验仓库。正式任务固定为：用前 100 个循环预测第 101 个循环至 EOL 的 SOH 轨迹；锂电采用真实数据集身份的 LODO，随机种子固定为 `42, 2024, 3407`。
 
+## 当前 Mamba 研究分支：M3.0
+
+本分支 `codex/m3-zero-training-diagnostic` 延续 M0/M1/M2，已完成固定 seed 2024 的 B0/B1/B2 零训练诊断。B2 起点误差劣化在 source-train held-in 与 source-validation replay 上复现，但未建立支持起点抑制约束的机制证据，**M3.1 未运行**。没有可核验的 B0/B1/B2 source-train OOF 预测；held-in 结果不作为交叉验证证据。
+
+完整结果见 [M3 诊断报告](report/M3_ZERO_TRAINING_DIAGNOSTIC_REPORT.md)、[条件判定](results/m3_zero_training/M3_DECISION.json) 和 [发布清单](results/m3_zero_training/M3_RELEASE.json)。Git 保留只含模型输出的 128-query 预测文件、逐电池指标、趋势分组、时距曲线和 SVG/PDF/PNG/TIFF 图；原始输入、target 和权重保持本地。
+
+在普通 NumPy 环境中复核已发布证据：
+
+```bash
+python scripts/verify_m3_release.py
+```
+
+对原标签独立重算需要 canonical corpus 和本地完整预测文件，使用 `python scripts/audit_m3_zero_training.py --audit-only`；重新前向推理还需要原 M1/M2 检查点与官方 Mamba2 CUDA 环境。以下 PCSA 范围和服务器流程为继承的历史协议，不表示 M3 已运行 outer-test 或确认了新机制。
+
 ## 当前锁定范围
 
 - 锂电 K=100 合格语料：576 个物理电池，10 个真实数据集。

@@ -1,0 +1,43 @@
+{
+  "protocol": "M3_ZERO_TRAINING_DIAGNOSTIC_V1",
+  "status": "LOCKED_BEFORE_M3_PREDICTIONS",
+  "parent_m2_commit": "54393f97f9ac5148c1b16806101a5ecd9b4b13fb",
+  "models": ["B0", "B1", "B2"],
+  "seed": 2024,
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "training_steps": 0,
+  "selection_steps": 0,
+  "outer_test": "SEALED_NOT_RUN",
+  "roles": {
+    "source_train_held_in": "batteries used to fit that checkpoint; descriptive replication, not OOF",
+    "source_validation_replay": "existing model-selection split; fixed diagnostic replay, no model selection"
+  },
+  "oof_policy": "Use only verifiable existing B0/B1/B2 OOF files. No new fits. If absent, report unavailable; never rename held-in replay OOF.",
+  "precision": "FP32 evaluation matching M2",
+  "batch_size": 32,
+  "num_workers": 0,
+  "gpu_concurrency": 1,
+  "cycle_convention": "zero-based canonical array index; observed indices 0..99; index 100 is first forecast (physical cycle 101), future offset 0",
+  "windows": {"startup": [100, 110], "short": [100, 150], "middle": [150, 500], "long": [500, 5000]},
+  "curve_grid": "indices 100..199 at step 1, 200..4999 at step 50, plus 4999; include origin 100",
+  "trend_transform": "unchanged N13 recent 80:100, medium 50:100, recent-minus-previous 60:80, encoded slope x1000",
+  "trend_groups": "recent-slope tertiles fitted from each fold source-train prefixes only and applied unchanged to both roles; supplementary slope sign",
+  "within_checkpoint_intervention": "set correction output to zero at inference; retain selected backbone weights. Not a separately fitted Direct Head and not proof of generalization.",
+  "correction_units": "decoded SOH percentage points: encoded residual x0.2x100",
+  "battery_aggregation": "equal fold appearances within each physical battery and role, then one vote per battery; fold/domain macro means also retained",
+  "M31_criterion": {
+    "pattern": "correction-induced startup harm with longer-horizon benefit",
+    "minimum_matching_folds_per_role": 3,
+    "minimum_startup_head_zero_mape_gain_pp": 0.02,
+    "minimum_B1_over_B2_startup_mape_gain_pp": 0.02,
+    "minimum_head_zero_long_mape_gain_exclusive_pp": 0.0,
+    "minimum_unique_battery_short_harm_long_benefit_fraction": 0.5,
+    "require_both_roles": true,
+    "require_mechanistic_within_checkpoint_test": true,
+    "gate_description": "Startup gains refer to error reduction by head removal and B1 versus B2; long head-removal gain must be negative. The same >=3 folds must satisfy all conditions. Unique-battery quadrant uses startup harm and long benefit of B2 correction.",
+    "basis": "Allocation rule frozen before new M3 inference, informed by known M2 short-horizon regression. Not a significance test; held-in/replay and one-seed limitations remain.",
+    "if_fail": "Do not design or train M3.1 constraints; retain descriptive findings and evidence limits. Other exploratory patterns cannot authorize result-adaptive architecture search."
+  },
+  "no_adaptive_trend_windows_losses_models": true,
+  "no_hyperparameter_or_checkpoint_selection": true
+}
