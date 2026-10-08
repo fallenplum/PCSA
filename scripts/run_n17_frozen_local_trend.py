@@ -28,6 +28,7 @@ LOCK = json.loads(LOCK_PATH.read_text())
 LOCK_HASH = shared.sha256_file(LOCK_PATH)
 SCRIPT_HASH = shared.sha256_file(Path(__file__))
 PARENT_HASH = shared.sha256_file(ROOT / "scripts" / "run_n14_source_holdout_coordinates.py")
+CORRECTION_IMPLEMENTATION_HASH = shared.sha256_file(Path(n13.__file__))
 OUT = ROOT / "results" / "n17_frozen_local_trend"
 BASE_CELL = "I0_ABSOLUTE_PREFIX"
 CELLS = tuple(LOCK["cells"])
@@ -256,7 +257,7 @@ def fit_fields(task: dict[str, str], seed: int, device: torch.device, out: Path,
                "inner_near200_mape_percent": inner_metric["near200_dataset_macro_mape_percent"],
                "baseline_inner_holdout_mape_percent": original["summary_row"]["inner_holdout_mape_percent"],
                "gain_pp": original["summary_row"]["inner_holdout_mape_percent"] - inner_metric["dataset_macro_mape_percent"],
-               "best_epoch": info["best_epoch"], "epochs_ran": len(info["history"]), "wall_time_seconds": time.time() - started}
+               "best_epoch": info["best_epoch"], "epochs_ran": len(info["history"]) - 1, "wall_time_seconds": time.time() - started}
         shared.write_csv(run / "training_history.csv", info["history"])
         shared.write_csv(run / "source_validation_per_battery.csv", val_rows)
         shared.write_csv(run / "inner_holdout_per_battery.csv", inner_rows)
@@ -265,10 +266,11 @@ def fit_fields(task: dict[str, str], seed: int, device: torch.device, out: Path,
         shared.write_json(run / "locality_diagnostics.json", {"source_validation": val_diag, "inner_holdout": inner_diag})
         manifest = {"status": "COMPLETE", "protocol": LOCK["protocol"], "cell": cell, "task": task, "seed": seed,
                     "runner_sha256": SCRIPT_HASH, "lock_sha256": LOCK_HASH, "parent_runner_sha256": PARENT_HASH,
+                    "correction_implementation_sha256": CORRECTION_IMPLEMENTATION_HASH,
                     "baseline_manifest": str(base_path.relative_to(ROOT)).replace("\\", "/"), "recovery": recovery,
                     "initial_field_sha256": info["initial_field_hash"], "selected_field_sha256": shared.tensor_state_hash(field),
                     "base_parameters": 807652, "trainable_parameters": 225, "total_parameters": 807877,
-                    "best_epoch": info["best_epoch"], "epochs_ran": len(info["history"]), "checkpoint_retained": False,
+                    "best_epoch": info["best_epoch"], "epochs_ran": len(info["history"]) - 1, "checkpoint_retained": False,
                     "outer_target_accessed": False, "inner_holdout_used_for_training": False,
                     "inner_holdout_used_for_epoch_selection": False, "inner_evaluated_after_both_selections": True,
                     "frozen_core_unchanged": True, "zero_start_max_difference": 0.0, "summary_row": row}
