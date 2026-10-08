@@ -36,11 +36,16 @@ def main():
             records.append({"variant": variant, "fold": fold, "manifest": manifest, "metrics": metrics,
                 "profile": read_json(run / "runtime_profile.json")})
     if not records: raise SystemExit("NOT_RUN_NO_VERIFIED_RESULTS")
+    matched = read_json(ROOT / "audit/M0_MATCHED_INPUT_RUNTIME_PROFILE.json")
+    if matched["status"] != "PASS": raise RuntimeError("matched-input resource audit required")
+    for r in records:
+        r["matched_profile"] = [p for p in matched["records"] if p["variant"] == r["variant"] and p["fold"] == r["fold"]]
     write_json(FIG / "FIGURE_CONTRACT.json", {"backend": "Python/matplotlib", "archetype": "quantitative grid, separate figures",
         "conclusion": "observed fold consistency, available-horizon risk and measured K100 resources determine the M0 development decision",
         "scope": "development_source_validation", "seed": 2024, "fold_count": 4,
         "statistical_unit": "configuration; physical batteries overlap across configurations",
-        "intervals": "inference timing IQR only; no independent-fold inference or significance claims",
+        "intervals": "no confidence intervals or independent-fold inference; timing median across four profiles, each with 30 technical repeats",
+        "resource_inputs": "identical synthetic input bytes across variants; FP32 full 5000-step trajectory including interpolation",
         "exports": ["editable SVG", "PDF", "PNG 300dpi"], "dimensions_mm": [183, 90],
         "review_risks": ["validation selection", "repeated batteries", "conditional horizon missingness", "capacity-state confounding"]})
     gains = []
@@ -56,7 +61,7 @@ def main():
         ax.plot(x, y, marker="o", label=v, color=COLORS[v])
     ax.axhline(0, color="#606060", lw=0.8); ax.axhline(-0.2, color="#A8A8A8", lw=0.6, ls="--")
     ax.set(xticks=range(4), xticklabels=FOLDS, ylabel="R0 - candidate MAPE (percentage points)", title="Four development source-validation configurations; seed 2024")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.02), ncol=3); save(fig, "fold_gain")
+    ax.legend(loc="lower right", bbox_to_anchor=(1, 0.10), ncol=3); save(fig, "fold_gain")
     write_csv(FIG / "fold_gain_source_data.csv", gains)
     horizon_rows = []; names = ("h50", "h100", "h200", "h400", "long")
     fig, ax = plt.subplots(figsize=(7.2, 3.5), layout="constrained")
@@ -80,15 +85,20 @@ def main():
     for v in config["variants"]:
         rs = [r for r in records if r["variant"] == v]
         if not rs: continue
-        profile = [next(p for p in r["profile"] if p["batch_size"] == 32) for r in rs]
+        profile = [next(p for p in r["matched_profile"] if p["batch_size"] == 32 and p["mode"] == "trajectory5000") for r in rs]
         x = config["variants"].index(v)
         median = float(np.median([p["median_ms"] for p in profile]))
         vram = float(np.max([r["manifest"]["peak_allocated_bytes"] for r in rs])) / 1024**3
         axes[0].bar(x, median, color=COLORS[v]); axes[1].bar(x, vram, color=COLORS[v])
         resource_rows.append({"variant": v, "B32_median_inference_ms_across_fold_profiles": median, "max_training_allocated_GiB": vram,
-            "fold_profiles": len(rs), "precision": "FP32 inference; locked precision training"})
+            "fold_profiles": len(rs), "precision": "FP32 inference; AMP FP16 training with FP32 loss",
+            "inference_mode": "full trajectory5000 including interpolation", "identical_input_bytes": True})
     for ax in axes: ax.set(xticks=range(len(config["variants"])), xticklabels=config["variants"])
-    axes[0].set_ylabel("B32 forward latency (ms), FP32"); axes[1].set_ylabel("Peak allocated training VRAM (GiB)")
+    axes[0].set_ylabel("B32 full-trajectory latency (ms), FP32"); axes[1].set_ylabel("Peak allocated training VRAM (GiB)")
+    axes[0].set_xlabel("Median across four profiles; seed 2024")
+    axes[1].set_xlabel("Includes first-fit compilation peak")
+    for label, ax in zip(("a", "b"), axes):
+        ax.text(-0.11, 1.01, label, transform=ax.transAxes, fontweight="bold", fontsize=9)
     save(fig, "time_memory"); write_csv(FIG / "resource_source_data.csv", resource_rows)
     write_json(FIG / "QA.json", {"status": "GENERATED_PENDING_VISUAL_REVIEW", "verified_cells": len(records),
         "target_test_content": False, "source_data_csv": True, "legend_outside_dense_data": True, "editable_svg_text": True})

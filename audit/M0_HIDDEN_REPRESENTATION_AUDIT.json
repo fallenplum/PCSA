@@ -1,0 +1,50 @@
+{
+  "definitions": {
+    "adjacent_token_difference_rms": "representation difference, not recurrent-state identification",
+    "history_rms": "post final norm, over 100 valid tokens and 128 features",
+    "mamba_block_output_rms": "pre terminal norm branch + carried residual",
+    "mamba_branch_or_update_rms": "official Block mixer branch output",
+    "pooled_l2_norm": "masked-mean representation; all canonical tokens valid",
+    "residual_carry_rms": "official Mamba Block residual; no counterpart measured for Transformer",
+    "transformer_branch_or_update_rms": "whole attention+MLP block output minus block input"
+  },
+  "environment": {
+    "CC": "/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc",
+    "CC_wrapper_sha256": "08231bfcdd45a0298d30a8dc4828b86b38e1ca3bfb515216a40956236b556bcd",
+    "compiler_audit_sha256": "4b14b05a570403f01da0af1cbe6d3f69a6c1294adbbb5dcfc0a8198c57b6e172",
+    "cpu_only": false,
+    "cuda": "12.6",
+    "executable": "/home/polaris/.venvs/tirex2/bin/python",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "official_mamba_source": {
+      "mamba_ssm.models.mixer_seq_simple": {
+        "path": "/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/models/mixer_seq_simple.py",
+        "sha256": "13409d7044e930ea3271e4b8ddceaf8155ec49b8e5ac299fba7bb0df6d80cb21"
+      },
+      "mamba_ssm.modules.block": {
+        "path": "/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/block.py",
+        "sha256": "b62e755195c277a027c5d9cc8d576a8ae4a1d1317143b91370b2f8ce683b4cc1"
+      },
+      "mamba_ssm.modules.mamba2": {
+        "path": "/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/modules/mamba2.py",
+        "sha256": "605e4439ff0baec8d8acaf4a191d9f0570eea9900065a065909124c472b08707"
+      }
+    },
+    "python": "3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]",
+    "torch_threads": 4,
+    "versions": {
+      "causal-conv1d": "1.7.0",
+      "mamba-ssm": "2.3.2.post1",
+      "numpy": "2.1.3",
+      "torch": "2.8.0+cu126",
+      "transformers": "4.53.3",
+      "triton": "3.4.0"
+    }
+  },
+  "interpretation": "different branch definitions; no direct cross-backbone branch-norm causal comparison; no claim of SEI/LLI/LAM/knee",
+  "mechanism_specific_failure_mode": "NOT_ESTABLISHED",
+  "padding_invariance": "synthetic CUDA P0 test; real canonical inputs have no invalid history tokens",
+  "source_validation_battery_appearances": 1528,
+  "status": "DESCRIPTIVE_ONLY",
+  "training_or_tuning": false
+}

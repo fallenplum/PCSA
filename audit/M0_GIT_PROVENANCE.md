@@ -15,7 +15,9 @@ GitHub connector 的 read-only branch GET 在2026-10-08确认：
 
 完整 `git remote -v`、`git branch -a`、`git rev-parse HEAD`、`git status --short`、
 任务书来源代码 SHA256 保存在 `M0_GIT_PROVENANCE.json`。
-新 M0 未提交源码由 P0 与各 fit 的 `source_sha256` 独立锁定，正式执行前生成实现 commit。
+新 M0 源码由 P0 与各 fit 的 `source_sha256` 独立锁定。
+实现commit为 `73840cd`；P0 PASS证据commit为 `ca8de0290770587d5aa0880126558da5d74a8c61`，
+全部正式fit启动于后一commit之后。后续交付脚本不更改冻结训练源码。
 
 ## 环境与修复
 
@@ -29,7 +31,12 @@ WSL缺pytest：仅将pytest8.4.2与测试依赖装到M0自己的 `cache/m0_test_
 真实首次完整测试18PASS/5FAIL，5个FAIL均为官方Triton反向路径找不到C compiler。
 完整失败证据保存在 `M0_TEST_RESULTS_ATTEMPT1_COMPILER_FAIL.log/xml`。
 安装gcc及C开发头文件前，apt旧索引的libc-dev/linux-libc-dev下载404；
-刷新索引后仅补必需编译环境。所有后续修复和最终测试以实际日志为准。
+刷新索引后仅安装gcc及其必需依赖：22个新包、0个升级，未升级系统libc/Python运行时。
+开发头文件通过deb解包到本地用户cache，不安装开发包；NTFS链接路径和临时头目录
+先后触发失败，原日志分别保存在ATTEMPT2_LINKER_FAIL与ATTEMPT3_EPHEMERAL_HEADERS_FAIL。
+最终使用持久WSL原生文件系统的头文件目录与显式compiler wrapper，编译probe PASS。
+曾在pytest全部通过后的环境元数据收集发现局部import作用域错误；修复后完整P0重新运行。
+最终pytest为23PASS、0FAIL、0SKIP、0ERROR；以最终log/xml与P0 JSON为准。
 
 ## 数据与缓存
 
