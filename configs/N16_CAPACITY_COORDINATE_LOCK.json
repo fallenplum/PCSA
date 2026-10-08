@@ -1,0 +1,46 @@
+{
+  "protocol": "N16_SOURCE_HOLDOUT_CAPACITY_COORDINATE_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "parent_protocol": "N14_SOURCE_HOLDOUT_COORDINATE_V1",
+  "baseline": "reuse completed I0_ABSOLUTE_PREFIX N14 controls",
+  "cells": ["Q1_NOMINAL_NORMALIZED", "Q2_RAW_WITH_NOMINAL", "Q3_NORMALIZED_WITH_NOMINAL"],
+  "parameters_all_cells": 807652,
+  "architecture": "unchanged H0 GlobalConv + four Transformer blocks + masked mean + direct anchored head",
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_semantics": {
+    "voltage": "unchanged canonical voltage",
+    "current": "unchanged canonical current already converted to C-rate; do not divide again",
+    "capacity_raw": "canonical Ah capacity curve",
+    "capacity_normalized": "canonical Q divided by the battery's observed specification nominal_capacity in Ah, then source-train-only standardization",
+    "coordinate": "unchanged normalized within-cycle coordinate; no measured-SOC claim",
+    "soh": "unchanged absolute source-standardized observable SOH prefix",
+    "nominal_metadata": "source-standardized log(nominal_capacity / 1 Ah) in physical slot 1, which is zero in Q0/Q1; slot 2 stays zero"
+  },
+  "contrasts": {
+    "Q1_vs_Q0": "capacity coordinate without explicit size metadata",
+    "Q3_vs_Q2": "capacity coordinate at identical nominal-metadata access",
+    "Q2_vs_Q0": "explicit specification information control",
+    "Q3_vs_Q1": "restoring explicit size context after normalization"
+  },
+  "seeds": [42, 2024, 3407],
+  "development_tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "optimizer": {"name": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0},
+  "loss": "original point-normalized masked MSE; original sample-uniform shuffled DataLoader",
+  "epoch_selection": "remaining seen-source validation equal-dataset MAPE, identical to N14",
+  "outer_target_access": "forbidden; rows pruned before Dataset construction",
+  "inner_holdout": "enters neither training nor statistics nor epoch selection; evaluated after state restoration",
+  "promotion_gate": {"mean_gain_pp_min": 0.03, "positive_tasks_min": 3, "positive_seeds_min": 3, "positive_pairs_min": 9, "worst_task_gain_pp_min": -0.15},
+  "candidate_promotion": "Q1 must pass versus Q0; Q3 must pass versus BOTH Q0 and Q2. Passing is an input-screen result only.",
+  "expected_new_fits": 36,
+  "storage": "no saved checkpoints or dense predictions; smoke artifacts automatically removed",
+  "novelty_boundary": "Nominal-capacity normalization is prior art and not a standalone new architecture. Explicit metadata can encode domain identity; the Q3/Q2 contrast controls information access.",
+  "stopping_rule": "No denominator/metadata coefficient tuning or outer sweep after a failed screen.",
+  "primary_reference": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10183024/"
+}
