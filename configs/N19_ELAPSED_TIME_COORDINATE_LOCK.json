@@ -14,6 +14,7 @@
   "horizon": 5000,
   "query_count": 128,
   "duration_source": "raw BatteryLife cycle_data[:100].time_in_s, reduced as max-minus-min per cycle",
+  "feature_sha256": "eb05b98f7bb0dbcb8e37058b70ec885fc14e29347098c57de3fe5273c50fc1f0",
   "T1": "source-train-standardized log1p absolute cycle duration in seconds",
   "T2": "source-train-standardized log1p(cycle duration / same-battery first-100-cycle median duration)",
   "T3": "T2 values deterministically permuted within each battery; same marginal and same parameter count, temporal correspondence destroyed",
@@ -35,6 +36,6 @@
   "outer_target_access": "forbidden",
   "inner_holdout": "not used for training, feature statistics or checkpoint selection; evaluated once after selection",
   "storage": "no saved checkpoints or dense predictions; smoke artifacts automatically deleted",
-  "stopping_rule": "If T2 fails both H0 and shuffled controls, stop duration-coordinate tuning and do not add temperature or duration-conditioned modules.",
+  "stopping_rule": "If T2 does not pass both H0 and shuffled controls, stop duration-coordinate tuning and do not add temperature or duration-conditioned modules.",
   "novelty_boundary": "This is a matched prefix-input attribution screen, not a final architecture claim. A positive result would motivate a separate time-conditioned dynamics module and its ablations."
 }

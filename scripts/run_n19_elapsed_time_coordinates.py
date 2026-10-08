@@ -49,7 +49,7 @@ def baseline(task: dict[str, str], seed: int) -> tuple[dict[str, Any], Path]:
     path = n14.OUT / BASE_CELL / n14.task_name(task) / f"seed{seed}" / "run_manifest.json"
     record = json.loads(path.read_text())
     if record["status"] != "COMPLETE" or record["runner_sha256"] != PARENT_HASH or record["lock_sha256"] != n14.LOCK_HASH:
-        raise RuntimeError(f"stale or incomplete Q0 control: {path}")
+        raise RuntimeError(f"stale or incomplete H0 control: {path}")
     return record, path
 
 
@@ -59,13 +59,18 @@ def load_features() -> None:
         raise FileNotFoundError("N19 prefix feature package is missing")
     manifest = json.loads(FEATURE_MANIFEST_PATH.read_text())
     FEATURE_SHA256 = str(manifest["feature_sha256"])
-    if shared.sha256_file(FEATURE_PATH) != FEATURE_SHA256:
+    if shared.sha256_file(FEATURE_PATH) != FEATURE_SHA256 or FEATURE_SHA256 != LOCK["feature_sha256"]:
         raise RuntimeError("prefix feature hash mismatch")
     with np.load(FEATURE_PATH, allow_pickle=False) as z:
         names = z["file_name"].astype(str)
         if len(names) != 576 or len(set(names)) != len(names):
             raise RuntimeError("unexpected prefix feature package")
         FEATURES = {key: z[key].copy() for key in z.files}
+    duration = FEATURES["cycle_duration_seconds"]
+    if duration.shape != (576, 100) or not np.all(np.isfinite(duration) & (duration > 0)):
+        raise RuntimeError("invalid duration features")
+    if not np.all(FEATURES["duration_valid"]):
+        raise RuntimeError("missing prefix durations")
     FEATURE_INDEX = {name: idx for idx, name in enumerate(FEATURES["file_name"].astype(str))}
 
 
@@ -76,7 +81,10 @@ def feature_matrix(data: dict[str, np.ndarray]) -> np.ndarray:
     for row_idx, name in enumerate(data["file_name"].astype(str)):
         if name not in FEATURE_INDEX:
             raise RuntimeError(f"prefix feature missing for {name}")
-        out[row_idx] = FEATURES["cycle_duration_seconds"][FEATURE_INDEX[name]]
+        feature_idx = FEATURE_INDEX[name]
+        if str(FEATURES["canonical_dataset_id"][feature_idx]) != str(data["canonical_dataset_id"][row_idx]):
+            raise RuntimeError(f"feature domain mismatch for {name}")
+        out[row_idx] = FEATURES["cycle_duration_seconds"][feature_idx]
     return out
 
 
@@ -95,7 +103,6 @@ def fit_input_stats(data: dict[str, np.ndarray], train: np.ndarray, task: dict[s
         relative = duration / np.median(duration, axis=1, keepdims=True)
         log_relative = np.log1p(relative)
         shuffled = np.stack([log_relative[i, stable_permutation(str(data["file_name"][i]))] for i in range(len(data["file_name"]))])
-        source = np.concatenate([log_duration[train].reshape(-1), log_relative[train].reshape(-1), shuffled[train].reshape(-1)])
         STATS_CACHE[key] = {
             "original": original,
             "absolute_duration_mean": float(np.mean(log_duration[train])),
@@ -141,24 +148,32 @@ class ElapsedTimeDataset(n14.CoordinateDataset):
 def source_semantics_audit() -> None:
     load_features()
     rows = []
-    duration = FEATURES["cycle_duration_seconds"].astype(float)
-    temp = FEATURES["temperature_valid"].astype(bool)
-    for domain in sorted(set(FEATURES["canonical_dataset_id"].astype(str))):
-        selected = FEATURES["canonical_dataset_id"].astype(str) == domain
-        x = duration[selected]
-        rows.append({"dataset": domain, "battery_count": int(selected.sum()),
-                     "duration_median_seconds": float(np.median(x)),
-                     "duration_p10_seconds": float(np.quantile(x, .1)),
-                     "duration_p90_seconds": float(np.quantile(x, .9)),
-                     "temperature_valid_cycle_fraction": float(np.mean(temp[selected])),
-                     "time_nondecreasing_min": float(np.min(FEATURES["time_nondecreasing_fraction"][selected]))})
+    source_checks = []
+    for task in LOCK["development_tasks"]:
+        data, train, _, _, _ = n14.load_task(task)
+        ids = [FEATURE_INDEX[str(name)] for name in data["file_name"][train]]
+        duration = FEATURES["cycle_duration_seconds"][ids].astype(float)
+        domains = data["canonical_dataset_id"][train].astype(str)
+        temp = FEATURES["temperature_valid"][ids].astype(bool)
+        monotonic = FEATURES["time_nondecreasing_fraction"][ids]
+        source_checks.append({"duration_all_positive": bool(np.all(duration > 0)),
+                              "duration_all_valid": bool(np.all(FEATURES["duration_valid"][ids])),
+                              "time_all_nondecreasing": bool(np.min(monotonic) >= 1.0 - 1e-9)})
+        for domain in sorted(set(domains)):
+            selected = domains == domain
+            x = duration[selected]
+            rows.append({"task": n14.task_name(task), "dataset": domain, "battery_count": int(selected.sum()),
+                         "duration_median_seconds": float(np.median(x)),
+                         "duration_p10_seconds": float(np.quantile(x, .1)),
+                         "duration_p90_seconds": float(np.quantile(x, .9)),
+                         "temperature_valid_cycle_fraction": float(np.mean(temp[selected])),
+                         "time_nondecreasing_min": float(np.min(monotonic[selected]))})
     shared.write_csv(OUT / "source_input_semantics.csv", rows)
     shared.write_json(OUT / "INPUT_SEMANTICS_AUDIT.json", {
-        "status": "PASS_SOURCE_PREFIX_AVAILABLE", "scope": "all 576 Li-ion prefix records; no SOH/trajectory labels used",
-        "feature_sha256": FEATURE_SHA256, "duration_all_positive": bool(np.all(duration > 0)),
-        "duration_all_valid": bool(np.all(FEATURES["duration_valid"])),
-        "time_all_nondecreasing": bool(np.min(FEATURES["time_nondecreasing_fraction"]) >= 1.0 - 1e-9),
-        "temperature_universal": bool(np.all(temp)),
+        "status": "PASS_SOURCE_PREFIX_AVAILABLE", "scope": "task-specific source-train prefixes only; no inner/outer outcomes used",
+        "feature_sha256": FEATURE_SHA256,
+        "source_checks": source_checks,
+        "temperature_universal": False,
         "temperature_is_not_used_in_cells": True,
         "absolute_duration_domain_scale_present": True,
         "relative_duration_is_battery_median_normalized": True,
@@ -301,11 +316,12 @@ def aggregate(rows: list[dict[str, Any]]) -> None:
              for cell in ("T0_H0_REUSED", *CELLS)}
     comparisons = [contrast(rows, candidate, control) for candidate, control in (
         (CELLS[0], "T0_H0_REUSED"), (CELLS[1], "T0_H0_REUSED"), (CELLS[2], "T0_H0_REUSED"),
-        (CELLS[1], CELLS[0]), (CELLS[2], CELLS[1]))]
-    promoted = comparisons[0]["passes"] or (comparisons[1]["passes"] and comparisons[3]["passes"])
+        (CELLS[1], CELLS[0]), (CELLS[1], CELLS[2]))]
+    promoted = comparisons[1]["passes"] and comparisons[4]["passes"]
     decision = {"status": "PROMOTE_ELAPSED_TIME_SCREEN" if promoted else "STOP_ELAPSED_TIME_COORDINATE_NO_STABLE_GAIN",
                 "mean_inner_mape_percent": means, "comparisons": comparisons,
-                "novel_final_architecture_established": False, "outer_target_accessed": False}
+                "novel_final_architecture_established": False, "outer_target_accessed": False,
+                "promotion_requires": "T2 passes the locked gate versus BOTH H0 and T3; T1 alone cannot promote"}
     shared.write_json(OUT / "DECISION.json", decision)
     shared.write_json(OUT / "COMPLETION.json", {"status": "COMPLETE", "expected_new_fits": 36, "completed_new_fits": len(rows) - 12,
                                                 "baseline_fits_reused": 12, "checkpoint_retained": False,
