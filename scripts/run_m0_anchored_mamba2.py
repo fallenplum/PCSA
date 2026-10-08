@@ -29,7 +29,6 @@ def environment():
     for name in ("torch", "numpy", "mamba-ssm", "causal-conv1d", "transformers", "triton"):
         try: versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError: versions[name] = None
-    import importlib
     official_sources = {}
     for name in ("mamba_ssm.modules.mamba2", "mamba_ssm.modules.block", "mamba_ssm.models.mixer_seq_simple"):
         try:
