@@ -1,0 +1,39 @@
+# M0 Git 与环境 provenance
+
+## checkout 选择
+
+GitHub connector 的 read-only branch GET 在2026-10-08确认：
+
+- main SHA：`0d7ced3792f555cec10cda69c512bce9ad008246`。
+- codex/n6-baseline-preserving-lifetime-shape-decoder SHA：`a2b06ff5e68b6c86ff5c6ed632c98459b6bb30e9`。
+- 后者包含更新的合法 source-validation 研究，main 为其祖先。
+- 新 worktree：`_m0_anchored_mamba2_worktree`，分支 `codex/m0-anchored-mamba2-fair-revalidation`。
+
+原 `PCSA` checkout 为较旧 main `eb6c896...`，有5个结果修改与2个结果删除，保持原样。
+原 codex worktree 的未追踪 n13_outer_lodo 目录保持原样，未读取其 target 产物。
+创建新 worktree 没有覆盖、清理或重置任何旧工作树。
+
+完整 `git remote -v`、`git branch -a`、`git rev-parse HEAD`、`git status --short`、
+任务书来源代码 SHA256 保存在 `M0_GIT_PROVENANCE.json`。
+新 M0 未提交源码由 P0 与各 fit 的 `source_sha256` 独立锁定，正式执行前生成实现 commit。
+
+## 环境与修复
+
+Windows tslib：PyTorch2.4.1+cu121，CUDA可用，但没有官方mamba_ssm/Triton。
+沿用历史WSL Ubuntu2环境 `/home/polaris/.venvs/tirex2/bin/python`：
+PyTorch2.8.0+cu126、mamba-ssm2.3.2.post1、causal-conv1d1.7.0、RTX4060 Laptop8GiB。
+实际包版本及官方 Mamba2/Block/_init_weights 文件SHA保存在P0与fit manifest。
+
+WSL缺pytest：仅将pytest8.4.2与测试依赖装到M0自己的 `cache/m0_test_dependencies`，
+没有升级或替换历史torch/mamba/causal-conv1d。
+真实首次完整测试18PASS/5FAIL，5个FAIL均为官方Triton反向路径找不到C compiler。
+完整失败证据保存在 `M0_TEST_RESULTS_ATTEMPT1_COMPILER_FAIL.log/xml`。
+安装gcc及C开发头文件前，apt旧索引的libc-dev/linux-libc-dev下载404；
+刷新索引后仅补必需编译环境。所有后续修复和最终测试以实际日志为准。
+
+## 数据与缓存
+
+沿用原canonical corpus与原split，打开方式只读，不写fold cache。
+数据hash、统计拟合来源与split身份hash保存在 `M0_DATA_LINEAGE.json`。
+新测试缓存和M0 resume/selected权重仅在本worktree且被Git忽略。
+历史 results/、baseline配置、原始数据均不改动。

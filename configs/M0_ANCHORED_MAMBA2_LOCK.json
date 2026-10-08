@@ -1,0 +1,81 @@
+{
+  "P1_gate": {
+    "audits_required": true,
+    "mean_gain_min_pp": -0.05,
+    "positive_folds_min": 2,
+    "worst_regression_max_pp": 0.2
+  },
+  "P2_gate": {
+    "near_parity_mean_gain_min_pp": -0.05,
+    "positive_folds_min": 3,
+    "positive_seeds_min": 2,
+    "promote_mean_gain_min_pp": 0.0,
+    "worst_fold_mean_regression_max_pp": 0.15
+  },
+  "batch_size": 32,
+  "capacity": {
+    "d_state": 128,
+    "expand": 2
+  },
+  "capacity_grid": {
+    "d_state": [
+      64,
+      128
+    ],
+    "expand": [
+      2,
+      3,
+      4
+    ],
+    "max_relative_difference": 0.05
+  },
+  "checkpoint_selection": "development_source_validation dataset-macro future-only MAPE",
+  "confirm_seeds": [
+    42,
+    3407
+  ],
+  "context_cycles": 100,
+  "d_model": 128,
+  "dropout": 0.1,
+  "folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "gradient_clip": 1.0,
+  "history_layers": 4,
+  "horizon": 5000,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "loss_reduction": "float32_before_subtract_mask_multiply_and_sum",
+  "lr": 0.0003,
+  "mamba_fixed": {
+    "d_conv": 4,
+    "headdim": 64,
+    "layers": 4,
+    "use_mem_eff_path": true
+  },
+  "max_epochs": 40,
+  "old_R0_reuse": false,
+  "old_R0_reuse_reason": "historical checkpoint not retained; fresh paired fits required for current runtime and shared initializer",
+  "optimizer": "AdamW",
+  "optimizer_restart": false,
+  "outer_test": "SEALED_NOT_RUN",
+  "patience": 10,
+  "precision": "amp_float16",
+  "pretraining": false,
+  "protocol": "M0_ANCHORED_MAMBA2_FAIR_REVALIDATION_V1",
+  "query_count": 128,
+  "scratch_only": true,
+  "single_seed": 2024,
+  "source_baseline_commit": "a2b06ff5e68b6c86ff5c6ed632c98459b6bb30e9",
+  "source_data": "canonical Li corpus and immutable original splits; M0_DATA_ROOT override allowed with identical hashes",
+  "status": "LOCKED_BEFORE_P1",
+  "variants": [
+    "R0",
+    "R1",
+    "R2",
+    "R3"
+  ],
+  "weight_decay": 0.0001
+}

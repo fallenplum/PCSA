@@ -1,0 +1,439 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="23" time="156.974" timestamp="2026-10-08T11:17:38.184566+08:00" hostname="polaris"><testcase classname="tests.test_m0_anchored_mamba2" name="test_off_by_one_anchor_and_future" time="0.897" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_future_sentinel_invariance" time="0.254" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_same_shared_init[R0]" time="0.671" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_same_shared_init[R1]" time="6.041" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_same_shared_init[R2]" time="0.804" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_R0_exact_original_graph_replay" time="0.720" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_stats_source_train_only" time="0.011" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_source_loader_seals_synthetic_target" time="0.012" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_partial_has_no_completion" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_completion_hash_detects_corruption" time="0.002" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_metrics_exclude_observed_sentinels" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_dataset_anchor_raw_and_cf_off" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_official_import_hard_failure" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_non_contiguous_and_empty_masks_fail" time="0.000" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_cuda_shapes_gradients_and_padding[R0]" time="1.164" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_cuda_shapes_gradients_and_padding[R1]" time="29.958"><failure message="subprocess.CalledProcessError: Command '['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpkg_bgil0/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', '-o', '/tmp/tmpkg_bgil0/__triton_launcher.cpython-312-x86_64-linux-gnu.so', '-lcuda', '-L/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '-L/usr/lib/wsl/lib', '-I/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include', '-I/tmp/tmpkg_bgil0', '-I/usr/include/python3.12']' returned non-zero exit status 1.">variant = 'R1'
+
+    @pytest.mark.parametrize("variant", ["R0", "R1", "R2", "R3"])
+    def test_cuda_shapes_gradients_and_padding(variant):
+        if not torch.cuda.is_available(): pytest.skip("CUDA unavailable")
+        if variant != "R0" and importlib.util.find_spec("mamba_ssm") is None: pytest.skip("official dependency missing")
+        device = "cuda"; set_seed(2024)
+        model = M0Model(variant, {"expand": 2, "d_state": 128}).to(device)
+        x = inputs(device); output = model(*x)
+        assert output.trajectory_queries.shape == (2, 128)
+        assert model.full_trajectory(output).shape == (2, 5000)
+        loss = masked_future_mse(output.trajectory_queries, torch.randn(2, 128, device=device), torch.ones(2, 128, dtype=torch.bool, device=device))
+&gt;       loss.backward()
+
+tests/test_m0_anchored_mamba2.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_tensor.py:647: in backward
+    torch.autograd.backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/__init__.py:354: in backward
+    _engine_run_backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/graph.py:829: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:311: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/amp/autocast_mode.py:563: in decorate_bwd
+    return bwd(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:954: in backward
+    dx, ddt, dA, dB, dC, dD, _, ddt_bias, dinitial_states = _mamba_chunk_scan_combined_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:458: in _mamba_chunk_scan_combined_bwd
+    dstates, ddA_chunk_cumsum, dinitial_states, states = _state_passing_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_state_passing.py:259: in _state_passing_bwd
+    _state_passing_bwd_kernel[grid](
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:390: in &lt;lambda&gt;
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:239: in run
+    benchmark()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:228: in benchmark
+    timings = {config: self._bench(*args, config=config, **kwargs) for config in pruned_configs}
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:160: in _bench
+    return self.do_bench(kernel_call, quantiles=(0.5, 0.2, 0.8))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/testing.py:149: in do_bench
+    fn()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:146: in kernel_call
+    self.fn.run(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:617: in run
+    kernel.run(grid_0, grid_1, grid_2, stream, kernel.function, kernel.packed_metadata, launch_metadata,
+    ^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:498: in __getattribute__
+    self._init_handles()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:479: in _init_handles
+    self.run = driver.active.launcher_cls(self.src, self.metadata)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/driver.py:685: in __init__
+    mod = compile_module_from_src(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:88: in compile_module_from_src
+    so = _build(name, src_path, tmpdir, library_dirs or [], include_dirs or [], libraries or [])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:51: in _build
+    subprocess.check_call(cc_cmd, stdout=subprocess.DEVNULL)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+popenargs = (['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpkg_bgil0/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', ...],)
+kwargs = {'stdout': -3}, retcode = 1
+cmd = ['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpkg_bgil0/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', ...]
+
+    def check_call(*popenargs, **kwargs):
+        """Run command with arguments.  Wait for command to complete.  If
+        the exit code was zero then return, otherwise raise
+        CalledProcessError.  The CalledProcessError object will have the
+        return code in the returncode attribute.
+    
+        The arguments are the same as for the call function.  Example:
+    
+        check_call(["ls", "-l"])
+        """
+        retcode = call(*popenargs, **kwargs)
+        if retcode:
+            cmd = kwargs.get("args")
+            if cmd is None:
+                cmd = popenargs[0]
+&gt;           raise CalledProcessError(retcode, cmd)
+E           subprocess.CalledProcessError: Command '['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpkg_bgil0/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', '-o', '/tmp/tmpkg_bgil0/__triton_launcher.cpython-312-x86_64-linux-gnu.so', '-lcuda', '-L/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '-L/usr/lib/wsl/lib', '-I/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include', '-I/tmp/tmpkg_bgil0', '-I/usr/include/python3.12']' returned non-zero exit status 1.
+
+/usr/lib/python3.12/subprocess.py:413: CalledProcessError</failure></testcase><testcase classname="tests.test_m0_anchored_mamba2" name="test_cuda_shapes_gradients_and_padding[R2]" time="22.218"><failure message="subprocess.CalledProcessError: Command '['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmp2lmsu5cg/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', '-o', '/tmp/tmp2lmsu5cg/__triton_launcher.cpython-312-x86_64-linux-gnu.so', '-lcuda', '-L/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '-L/usr/lib/wsl/lib', '-I/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include', '-I/tmp/tmp2lmsu5cg', '-I/usr/include/python3.12']' returned non-zero exit status 1.">variant = 'R2'
+
+    @pytest.mark.parametrize("variant", ["R0", "R1", "R2", "R3"])
+    def test_cuda_shapes_gradients_and_padding(variant):
+        if not torch.cuda.is_available(): pytest.skip("CUDA unavailable")
+        if variant != "R0" and importlib.util.find_spec("mamba_ssm") is None: pytest.skip("official dependency missing")
+        device = "cuda"; set_seed(2024)
+        model = M0Model(variant, {"expand": 2, "d_state": 128}).to(device)
+        x = inputs(device); output = model(*x)
+        assert output.trajectory_queries.shape == (2, 128)
+        assert model.full_trajectory(output).shape == (2, 5000)
+        loss = masked_future_mse(output.trajectory_queries, torch.randn(2, 128, device=device), torch.ones(2, 128, dtype=torch.bool, device=device))
+&gt;       loss.backward()
+
+tests/test_m0_anchored_mamba2.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_tensor.py:647: in backward
+    torch.autograd.backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/__init__.py:354: in backward
+    _engine_run_backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/graph.py:829: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:311: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/amp/autocast_mode.py:563: in decorate_bwd
+    return bwd(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:954: in backward
+    dx, ddt, dA, dB, dC, dD, _, ddt_bias, dinitial_states = _mamba_chunk_scan_combined_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:458: in _mamba_chunk_scan_combined_bwd
+    dstates, ddA_chunk_cumsum, dinitial_states, states = _state_passing_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_state_passing.py:259: in _state_passing_bwd
+    _state_passing_bwd_kernel[grid](
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:390: in &lt;lambda&gt;
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:239: in run
+    benchmark()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:228: in benchmark
+    timings = {config: self._bench(*args, config=config, **kwargs) for config in pruned_configs}
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:160: in _bench
+    return self.do_bench(kernel_call, quantiles=(0.5, 0.2, 0.8))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/testing.py:149: in do_bench
+    fn()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:146: in kernel_call
+    self.fn.run(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:617: in run
+    kernel.run(grid_0, grid_1, grid_2, stream, kernel.function, kernel.packed_metadata, launch_metadata,
+    ^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:498: in __getattribute__
+    self._init_handles()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:479: in _init_handles
+    self.run = driver.active.launcher_cls(self.src, self.metadata)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/driver.py:685: in __init__
+    mod = compile_module_from_src(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:88: in compile_module_from_src
+    so = _build(name, src_path, tmpdir, library_dirs or [], include_dirs or [], libraries or [])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:51: in _build
+    subprocess.check_call(cc_cmd, stdout=subprocess.DEVNULL)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+popenargs = (['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmp2lmsu5cg/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', ...],)
+kwargs = {'stdout': -3}, retcode = 1
+cmd = ['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmp2lmsu5cg/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', ...]
+
+    def check_call(*popenargs, **kwargs):
+        """Run command with arguments.  Wait for command to complete.  If
+        the exit code was zero then return, otherwise raise
+        CalledProcessError.  The CalledProcessError object will have the
+        return code in the returncode attribute.
+    
+        The arguments are the same as for the call function.  Example:
+    
+        check_call(["ls", "-l"])
+        """
+        retcode = call(*popenargs, **kwargs)
+        if retcode:
+            cmd = kwargs.get("args")
+            if cmd is None:
+                cmd = popenargs[0]
+&gt;           raise CalledProcessError(retcode, cmd)
+E           subprocess.CalledProcessError: Command '['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmp2lmsu5cg/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', '-o', '/tmp/tmp2lmsu5cg/__triton_launcher.cpython-312-x86_64-linux-gnu.so', '-lcuda', '-L/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '-L/usr/lib/wsl/lib', '-I/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include', '-I/tmp/tmp2lmsu5cg', '-I/usr/include/python3.12']' returned non-zero exit status 1.
+
+/usr/lib/python3.12/subprocess.py:413: CalledProcessError</failure></testcase><testcase classname="tests.test_m0_anchored_mamba2" name="test_cuda_shapes_gradients_and_padding[R3]" time="27.334"><failure message="subprocess.CalledProcessError: Command '['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpvcrr4n8f/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', '-o', '/tmp/tmpvcrr4n8f/__triton_launcher.cpython-312-x86_64-linux-gnu.so', '-lcuda', '-L/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '-L/usr/lib/wsl/lib', '-I/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include', '-I/tmp/tmpvcrr4n8f', '-I/usr/include/python3.12']' returned non-zero exit status 1.">variant = 'R3'
+
+    @pytest.mark.parametrize("variant", ["R0", "R1", "R2", "R3"])
+    def test_cuda_shapes_gradients_and_padding(variant):
+        if not torch.cuda.is_available(): pytest.skip("CUDA unavailable")
+        if variant != "R0" and importlib.util.find_spec("mamba_ssm") is None: pytest.skip("official dependency missing")
+        device = "cuda"; set_seed(2024)
+        model = M0Model(variant, {"expand": 2, "d_state": 128}).to(device)
+        x = inputs(device); output = model(*x)
+        assert output.trajectory_queries.shape == (2, 128)
+        assert model.full_trajectory(output).shape == (2, 5000)
+        loss = masked_future_mse(output.trajectory_queries, torch.randn(2, 128, device=device), torch.ones(2, 128, dtype=torch.bool, device=device))
+&gt;       loss.backward()
+
+tests/test_m0_anchored_mamba2.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_tensor.py:647: in backward
+    torch.autograd.backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/__init__.py:354: in backward
+    _engine_run_backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/graph.py:829: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:311: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/amp/autocast_mode.py:563: in decorate_bwd
+    return bwd(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:954: in backward
+    dx, ddt, dA, dB, dC, dD, _, ddt_bias, dinitial_states = _mamba_chunk_scan_combined_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:458: in _mamba_chunk_scan_combined_bwd
+    dstates, ddA_chunk_cumsum, dinitial_states, states = _state_passing_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_state_passing.py:259: in _state_passing_bwd
+    _state_passing_bwd_kernel[grid](
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:390: in &lt;lambda&gt;
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:239: in run
+    benchmark()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:228: in benchmark
+    timings = {config: self._bench(*args, config=config, **kwargs) for config in pruned_configs}
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:160: in _bench
+    return self.do_bench(kernel_call, quantiles=(0.5, 0.2, 0.8))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/testing.py:149: in do_bench
+    fn()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:146: in kernel_call
+    self.fn.run(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:617: in run
+    kernel.run(grid_0, grid_1, grid_2, stream, kernel.function, kernel.packed_metadata, launch_metadata,
+    ^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:498: in __getattribute__
+    self._init_handles()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:479: in _init_handles
+    self.run = driver.active.launcher_cls(self.src, self.metadata)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/driver.py:685: in __init__
+    mod = compile_module_from_src(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:88: in compile_module_from_src
+    so = _build(name, src_path, tmpdir, library_dirs or [], include_dirs or [], libraries or [])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:51: in _build
+    subprocess.check_call(cc_cmd, stdout=subprocess.DEVNULL)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+popenargs = (['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpvcrr4n8f/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', ...],)
+kwargs = {'stdout': -3}, retcode = 1
+cmd = ['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpvcrr4n8f/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', ...]
+
+    def check_call(*popenargs, **kwargs):
+        """Run command with arguments.  Wait for command to complete.  If
+        the exit code was zero then return, otherwise raise
+        CalledProcessError.  The CalledProcessError object will have the
+        return code in the returncode attribute.
+    
+        The arguments are the same as for the call function.  Example:
+    
+        check_call(["ls", "-l"])
+        """
+        retcode = call(*popenargs, **kwargs)
+        if retcode:
+            cmd = kwargs.get("args")
+            if cmd is None:
+                cmd = popenargs[0]
+&gt;           raise CalledProcessError(retcode, cmd)
+E           subprocess.CalledProcessError: Command '['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpvcrr4n8f/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', '-o', '/tmp/tmpvcrr4n8f/__triton_launcher.cpython-312-x86_64-linux-gnu.so', '-lcuda', '-L/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '-L/usr/lib/wsl/lib', '-I/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include', '-I/tmp/tmpvcrr4n8f', '-I/usr/include/python3.12']' returned non-zero exit status 1.
+
+/usr/lib/python3.12/subprocess.py:413: CalledProcessError</failure></testcase><testcase classname="tests.test_m0_anchored_mamba2" name="test_float32_masked_reduction[dtype0]" time="0.002" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_float32_masked_reduction[dtype1]" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_amp_forward_backward_finite[R0]" time="0.434" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_amp_forward_backward_finite[R1]" time="33.514"><failure message="subprocess.CalledProcessError: Command '['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpf85uv_20/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', '-o', '/tmp/tmpf85uv_20/__triton_launcher.cpython-312-x86_64-linux-gnu.so', '-lcuda', '-L/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '-L/usr/lib/wsl/lib', '-I/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include', '-I/tmp/tmpf85uv_20', '-I/usr/include/python3.12']' returned non-zero exit status 1.">variant = 'R1'
+
+    @pytest.mark.parametrize("variant", ["R0", "R1", "R2"])
+    def test_amp_forward_backward_finite(variant):
+        if not torch.cuda.is_available(): pytest.skip("CUDA unavailable")
+        if variant != "R0" and importlib.util.find_spec("mamba_ssm") is None: pytest.skip("official dependency missing")
+        set_seed(2024); model = M0Model(variant).cuda(); x = inputs("cuda")
+        with torch.autocast("cuda", dtype=torch.float16):
+            output = model(*x)
+            loss = masked_future_mse(output.trajectory_queries, torch.zeros(2, 128, device="cuda"), torch.ones(2, 128, dtype=torch.bool, device="cuda"))
+&gt;       loss.backward()
+
+tests/test_m0_anchored_mamba2.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_tensor.py:647: in backward
+    torch.autograd.backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/__init__.py:354: in backward
+    _engine_run_backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/graph.py:829: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:311: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/amp/autocast_mode.py:563: in decorate_bwd
+    return bwd(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:954: in backward
+    dx, ddt, dA, dB, dC, dD, _, ddt_bias, dinitial_states = _mamba_chunk_scan_combined_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:478: in _mamba_chunk_scan_combined_bwd
+    dB, ddA_next = _chunk_state_bwd_db(x, dt, dA_cumsum, dstates, seq_idx=seq_idx, B=B, ngroups=ngroups)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_chunk_state.py:944: in _chunk_state_bwd_db
+    _chunk_state_bwd_db_kernel[grid_db](
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:390: in &lt;lambda&gt;
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:239: in run
+    benchmark()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:228: in benchmark
+    timings = {config: self._bench(*args, config=config, **kwargs) for config in pruned_configs}
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:160: in _bench
+    return self.do_bench(kernel_call, quantiles=(0.5, 0.2, 0.8))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/testing.py:149: in do_bench
+    fn()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:146: in kernel_call
+    self.fn.run(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:617: in run
+    kernel.run(grid_0, grid_1, grid_2, stream, kernel.function, kernel.packed_metadata, launch_metadata,
+    ^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:498: in __getattribute__
+    self._init_handles()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:479: in _init_handles
+    self.run = driver.active.launcher_cls(self.src, self.metadata)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/driver.py:685: in __init__
+    mod = compile_module_from_src(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:88: in compile_module_from_src
+    so = _build(name, src_path, tmpdir, library_dirs or [], include_dirs or [], libraries or [])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:51: in _build
+    subprocess.check_call(cc_cmd, stdout=subprocess.DEVNULL)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+popenargs = (['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpf85uv_20/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', ...],)
+kwargs = {'stdout': -3}, retcode = 1
+cmd = ['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpf85uv_20/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', ...]
+
+    def check_call(*popenargs, **kwargs):
+        """Run command with arguments.  Wait for command to complete.  If
+        the exit code was zero then return, otherwise raise
+        CalledProcessError.  The CalledProcessError object will have the
+        return code in the returncode attribute.
+    
+        The arguments are the same as for the call function.  Example:
+    
+        check_call(["ls", "-l"])
+        """
+        retcode = call(*popenargs, **kwargs)
+        if retcode:
+            cmd = kwargs.get("args")
+            if cmd is None:
+                cmd = popenargs[0]
+&gt;           raise CalledProcessError(retcode, cmd)
+E           subprocess.CalledProcessError: Command '['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpf85uv_20/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', '-o', '/tmp/tmpf85uv_20/__triton_launcher.cpython-312-x86_64-linux-gnu.so', '-lcuda', '-L/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '-L/usr/lib/wsl/lib', '-I/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include', '-I/tmp/tmpf85uv_20', '-I/usr/include/python3.12']' returned non-zero exit status 1.
+
+/usr/lib/python3.12/subprocess.py:413: CalledProcessError</failure></testcase><testcase classname="tests.test_m0_anchored_mamba2" name="test_amp_forward_backward_finite[R2]" time="23.042"><failure message="subprocess.CalledProcessError: Command '['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpip_pqhc0/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', '-o', '/tmp/tmpip_pqhc0/__triton_launcher.cpython-312-x86_64-linux-gnu.so', '-lcuda', '-L/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '-L/usr/lib/wsl/lib', '-I/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include', '-I/tmp/tmpip_pqhc0', '-I/usr/include/python3.12']' returned non-zero exit status 1.">variant = 'R2'
+
+    @pytest.mark.parametrize("variant", ["R0", "R1", "R2"])
+    def test_amp_forward_backward_finite(variant):
+        if not torch.cuda.is_available(): pytest.skip("CUDA unavailable")
+        if variant != "R0" and importlib.util.find_spec("mamba_ssm") is None: pytest.skip("official dependency missing")
+        set_seed(2024); model = M0Model(variant).cuda(); x = inputs("cuda")
+        with torch.autocast("cuda", dtype=torch.float16):
+            output = model(*x)
+            loss = masked_future_mse(output.trajectory_queries, torch.zeros(2, 128, device="cuda"), torch.ones(2, 128, dtype=torch.bool, device="cuda"))
+&gt;       loss.backward()
+
+tests/test_m0_anchored_mamba2.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_tensor.py:647: in backward
+    torch.autograd.backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/__init__.py:354: in backward
+    _engine_run_backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/graph.py:829: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:311: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/amp/autocast_mode.py:563: in decorate_bwd
+    return bwd(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:954: in backward
+    dx, ddt, dA, dB, dC, dD, _, ddt_bias, dinitial_states = _mamba_chunk_scan_combined_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:478: in _mamba_chunk_scan_combined_bwd
+    dB, ddA_next = _chunk_state_bwd_db(x, dt, dA_cumsum, dstates, seq_idx=seq_idx, B=B, ngroups=ngroups)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_chunk_state.py:944: in _chunk_state_bwd_db
+    _chunk_state_bwd_db_kernel[grid_db](
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:390: in &lt;lambda&gt;
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:239: in run
+    benchmark()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:228: in benchmark
+    timings = {config: self._bench(*args, config=config, **kwargs) for config in pruned_configs}
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:160: in _bench
+    return self.do_bench(kernel_call, quantiles=(0.5, 0.2, 0.8))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/testing.py:149: in do_bench
+    fn()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:146: in kernel_call
+    self.fn.run(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:617: in run
+    kernel.run(grid_0, grid_1, grid_2, stream, kernel.function, kernel.packed_metadata, launch_metadata,
+    ^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:498: in __getattribute__
+    self._init_handles()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:479: in _init_handles
+    self.run = driver.active.launcher_cls(self.src, self.metadata)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/driver.py:685: in __init__
+    mod = compile_module_from_src(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:88: in compile_module_from_src
+    so = _build(name, src_path, tmpdir, library_dirs or [], include_dirs or [], libraries or [])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:51: in _build
+    subprocess.check_call(cc_cmd, stdout=subprocess.DEVNULL)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+popenargs = (['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpip_pqhc0/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', ...],)
+kwargs = {'stdout': -3}, retcode = 1
+cmd = ['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpip_pqhc0/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', ...]
+
+    def check_call(*popenargs, **kwargs):
+        """Run command with arguments.  Wait for command to complete.  If
+        the exit code was zero then return, otherwise raise
+        CalledProcessError.  The CalledProcessError object will have the
+        return code in the returncode attribute.
+    
+        The arguments are the same as for the call function.  Example:
+    
+        check_call(["ls", "-l"])
+        """
+        retcode = call(*popenargs, **kwargs)
+        if retcode:
+            cmd = kwargs.get("args")
+            if cmd is None:
+                cmd = popenargs[0]
+&gt;           raise CalledProcessError(retcode, cmd)
+E           subprocess.CalledProcessError: Command '['/mnt/d/develop/patchtst/battery_ai/_m0_anchored_mamba2_worktree/cache/m0_toolchain/cc', '/tmp/tmpip_pqhc0/__triton_launcher.c', '-O3', '-shared', '-fPIC', '-Wno-psabi', '-o', '/tmp/tmpip_pqhc0/__triton_launcher.cpython-312-x86_64-linux-gnu.so', '-lcuda', '-L/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '-L/usr/lib/wsl/lib', '-I/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include', '-I/tmp/tmpip_pqhc0', '-I/usr/include/python3.12']' returned non-zero exit status 1.
+
+/usr/lib/python3.12/subprocess.py:413: CalledProcessError</failure></testcase></testsuite></testsuites>

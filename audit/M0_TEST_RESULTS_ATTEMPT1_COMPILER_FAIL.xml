@@ -1,0 +1,434 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="23" time="67.637" timestamp="2026-10-08T11:08:27.514519+08:00" hostname="polaris"><testcase classname="tests.test_m0_anchored_mamba2" name="test_off_by_one_anchor_and_future" time="0.897" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_future_sentinel_invariance" time="0.273" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_same_shared_init[R0]" time="0.636" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_same_shared_init[R1]" time="5.666" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_same_shared_init[R2]" time="0.746" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_R0_exact_original_graph_replay" time="0.582" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_stats_source_train_only" time="0.007" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_source_loader_seals_synthetic_target" time="0.009" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_partial_has_no_completion" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_completion_hash_detects_corruption" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_metrics_exclude_observed_sentinels" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_dataset_anchor_raw_and_cf_off" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_official_import_hard_failure" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_non_contiguous_and_empty_masks_fail" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_cuda_shapes_gradients_and_padding[R0]" time="1.203" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_cuda_shapes_gradients_and_padding[R1]" time="8.918"><failure message="RuntimeError: Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.">variant = 'R1'
+
+    @pytest.mark.parametrize("variant", ["R0", "R1", "R2", "R3"])
+    def test_cuda_shapes_gradients_and_padding(variant):
+        if not torch.cuda.is_available(): pytest.skip("CUDA unavailable")
+        if variant != "R0" and importlib.util.find_spec("mamba_ssm") is None: pytest.skip("official dependency missing")
+        device = "cuda"; set_seed(2024)
+        model = M0Model(variant, {"expand": 2, "d_state": 128}).to(device)
+        x = inputs(device); output = model(*x)
+        assert output.trajectory_queries.shape == (2, 128)
+        assert model.full_trajectory(output).shape == (2, 5000)
+        loss = masked_future_mse(output.trajectory_queries, torch.randn(2, 128, device=device), torch.ones(2, 128, dtype=torch.bool, device=device))
+&gt;       loss.backward()
+
+tests/test_m0_anchored_mamba2.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_tensor.py:647: in backward
+    torch.autograd.backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/__init__.py:354: in backward
+    _engine_run_backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/graph.py:829: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:311: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/amp/autocast_mode.py:563: in decorate_bwd
+    return bwd(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:954: in backward
+    dx, ddt, dA, dB, dC, dD, _, ddt_bias, dinitial_states = _mamba_chunk_scan_combined_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:458: in _mamba_chunk_scan_combined_bwd
+    dstates, ddA_chunk_cumsum, dinitial_states, states = _state_passing_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_state_passing.py:259: in _state_passing_bwd
+    _state_passing_bwd_kernel[grid](
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:390: in &lt;lambda&gt;
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:239: in run
+    benchmark()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:228: in benchmark
+    timings = {config: self._bench(*args, config=config, **kwargs) for config in pruned_configs}
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:160: in _bench
+    return self.do_bench(kernel_call, quantiles=(0.5, 0.2, 0.8))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/testing.py:149: in do_bench
+    fn()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:146: in kernel_call
+    self.fn.run(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:617: in run
+    kernel.run(grid_0, grid_1, grid_2, stream, kernel.function, kernel.packed_metadata, launch_metadata,
+    ^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:498: in __getattribute__
+    self._init_handles()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:479: in _init_handles
+    self.run = driver.active.launcher_cls(self.src, self.metadata)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/driver.py:685: in __init__
+    mod = compile_module_from_src(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:88: in compile_module_from_src
+    so = _build(name, src_path, tmpdir, library_dirs or [], include_dirs or [], libraries or [])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = '__triton_launcher', src = '/tmp/tmpxd8dgwn1/__triton_launcher.c'
+srcdir = '/tmp/tmpxd8dgwn1'
+library_dirs = ['/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '/usr/lib/wsl/lib']
+include_dirs = ['/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include']
+libraries = ['cuda']
+
+    def _build(name: str, src: str, srcdir: str, library_dirs: list[str], include_dirs: list[str],
+               libraries: list[str]) -&gt; str:
+        if impl := knobs.build.impl:
+            return impl(name, src, srcdir, library_dirs, include_dirs, libraries)
+        suffix = sysconfig.get_config_var('EXT_SUFFIX')
+        so = os.path.join(srcdir, '{name}{suffix}'.format(name=name, suffix=suffix))
+        # try to avoid setuptools if possible
+        cc = os.environ.get("CC")
+        if cc is None:
+            clang = shutil.which("clang")
+            gcc = shutil.which("gcc")
+            cc = gcc if gcc is not None else clang
+            if cc is None:
+&gt;               raise RuntimeError(
+                    "Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.")
+E               RuntimeError: Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:32: RuntimeError</failure></testcase><testcase classname="tests.test_m0_anchored_mamba2" name="test_cuda_shapes_gradients_and_padding[R2]" time="1.275"><failure message="RuntimeError: Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.">variant = 'R2'
+
+    @pytest.mark.parametrize("variant", ["R0", "R1", "R2", "R3"])
+    def test_cuda_shapes_gradients_and_padding(variant):
+        if not torch.cuda.is_available(): pytest.skip("CUDA unavailable")
+        if variant != "R0" and importlib.util.find_spec("mamba_ssm") is None: pytest.skip("official dependency missing")
+        device = "cuda"; set_seed(2024)
+        model = M0Model(variant, {"expand": 2, "d_state": 128}).to(device)
+        x = inputs(device); output = model(*x)
+        assert output.trajectory_queries.shape == (2, 128)
+        assert model.full_trajectory(output).shape == (2, 5000)
+        loss = masked_future_mse(output.trajectory_queries, torch.randn(2, 128, device=device), torch.ones(2, 128, dtype=torch.bool, device=device))
+&gt;       loss.backward()
+
+tests/test_m0_anchored_mamba2.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_tensor.py:647: in backward
+    torch.autograd.backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/__init__.py:354: in backward
+    _engine_run_backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/graph.py:829: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:311: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/amp/autocast_mode.py:563: in decorate_bwd
+    return bwd(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:954: in backward
+    dx, ddt, dA, dB, dC, dD, _, ddt_bias, dinitial_states = _mamba_chunk_scan_combined_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:458: in _mamba_chunk_scan_combined_bwd
+    dstates, ddA_chunk_cumsum, dinitial_states, states = _state_passing_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_state_passing.py:259: in _state_passing_bwd
+    _state_passing_bwd_kernel[grid](
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:390: in &lt;lambda&gt;
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:239: in run
+    benchmark()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:228: in benchmark
+    timings = {config: self._bench(*args, config=config, **kwargs) for config in pruned_configs}
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:160: in _bench
+    return self.do_bench(kernel_call, quantiles=(0.5, 0.2, 0.8))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/testing.py:149: in do_bench
+    fn()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:146: in kernel_call
+    self.fn.run(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:617: in run
+    kernel.run(grid_0, grid_1, grid_2, stream, kernel.function, kernel.packed_metadata, launch_metadata,
+    ^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:498: in __getattribute__
+    self._init_handles()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:479: in _init_handles
+    self.run = driver.active.launcher_cls(self.src, self.metadata)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/driver.py:685: in __init__
+    mod = compile_module_from_src(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:88: in compile_module_from_src
+    so = _build(name, src_path, tmpdir, library_dirs or [], include_dirs or [], libraries or [])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = '__triton_launcher', src = '/tmp/tmpc_1_0gny/__triton_launcher.c'
+srcdir = '/tmp/tmpc_1_0gny'
+library_dirs = ['/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '/usr/lib/wsl/lib']
+include_dirs = ['/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include']
+libraries = ['cuda']
+
+    def _build(name: str, src: str, srcdir: str, library_dirs: list[str], include_dirs: list[str],
+               libraries: list[str]) -&gt; str:
+        if impl := knobs.build.impl:
+            return impl(name, src, srcdir, library_dirs, include_dirs, libraries)
+        suffix = sysconfig.get_config_var('EXT_SUFFIX')
+        so = os.path.join(srcdir, '{name}{suffix}'.format(name=name, suffix=suffix))
+        # try to avoid setuptools if possible
+        cc = os.environ.get("CC")
+        if cc is None:
+            clang = shutil.which("clang")
+            gcc = shutil.which("gcc")
+            cc = gcc if gcc is not None else clang
+            if cc is None:
+&gt;               raise RuntimeError(
+                    "Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.")
+E               RuntimeError: Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:32: RuntimeError</failure></testcase><testcase classname="tests.test_m0_anchored_mamba2" name="test_cuda_shapes_gradients_and_padding[R3]" time="12.425"><failure message="RuntimeError: Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.">variant = 'R3'
+
+    @pytest.mark.parametrize("variant", ["R0", "R1", "R2", "R3"])
+    def test_cuda_shapes_gradients_and_padding(variant):
+        if not torch.cuda.is_available(): pytest.skip("CUDA unavailable")
+        if variant != "R0" and importlib.util.find_spec("mamba_ssm") is None: pytest.skip("official dependency missing")
+        device = "cuda"; set_seed(2024)
+        model = M0Model(variant, {"expand": 2, "d_state": 128}).to(device)
+        x = inputs(device); output = model(*x)
+        assert output.trajectory_queries.shape == (2, 128)
+        assert model.full_trajectory(output).shape == (2, 5000)
+        loss = masked_future_mse(output.trajectory_queries, torch.randn(2, 128, device=device), torch.ones(2, 128, dtype=torch.bool, device=device))
+&gt;       loss.backward()
+
+tests/test_m0_anchored_mamba2.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_tensor.py:647: in backward
+    torch.autograd.backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/__init__.py:354: in backward
+    _engine_run_backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/graph.py:829: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:311: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/amp/autocast_mode.py:563: in decorate_bwd
+    return bwd(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:954: in backward
+    dx, ddt, dA, dB, dC, dD, _, ddt_bias, dinitial_states = _mamba_chunk_scan_combined_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:458: in _mamba_chunk_scan_combined_bwd
+    dstates, ddA_chunk_cumsum, dinitial_states, states = _state_passing_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_state_passing.py:259: in _state_passing_bwd
+    _state_passing_bwd_kernel[grid](
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:390: in &lt;lambda&gt;
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:239: in run
+    benchmark()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:228: in benchmark
+    timings = {config: self._bench(*args, config=config, **kwargs) for config in pruned_configs}
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:160: in _bench
+    return self.do_bench(kernel_call, quantiles=(0.5, 0.2, 0.8))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/testing.py:149: in do_bench
+    fn()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:146: in kernel_call
+    self.fn.run(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:617: in run
+    kernel.run(grid_0, grid_1, grid_2, stream, kernel.function, kernel.packed_metadata, launch_metadata,
+    ^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:498: in __getattribute__
+    self._init_handles()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:479: in _init_handles
+    self.run = driver.active.launcher_cls(self.src, self.metadata)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/driver.py:685: in __init__
+    mod = compile_module_from_src(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:88: in compile_module_from_src
+    so = _build(name, src_path, tmpdir, library_dirs or [], include_dirs or [], libraries or [])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = '__triton_launcher', src = '/tmp/tmpzdyio0t1/__triton_launcher.c'
+srcdir = '/tmp/tmpzdyio0t1'
+library_dirs = ['/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '/usr/lib/wsl/lib']
+include_dirs = ['/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include']
+libraries = ['cuda']
+
+    def _build(name: str, src: str, srcdir: str, library_dirs: list[str], include_dirs: list[str],
+               libraries: list[str]) -&gt; str:
+        if impl := knobs.build.impl:
+            return impl(name, src, srcdir, library_dirs, include_dirs, libraries)
+        suffix = sysconfig.get_config_var('EXT_SUFFIX')
+        so = os.path.join(srcdir, '{name}{suffix}'.format(name=name, suffix=suffix))
+        # try to avoid setuptools if possible
+        cc = os.environ.get("CC")
+        if cc is None:
+            clang = shutil.which("clang")
+            gcc = shutil.which("gcc")
+            cc = gcc if gcc is not None else clang
+            if cc is None:
+&gt;               raise RuntimeError(
+                    "Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.")
+E               RuntimeError: Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:32: RuntimeError</failure></testcase><testcase classname="tests.test_m0_anchored_mamba2" name="test_float32_masked_reduction[dtype0]" time="0.013" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_float32_masked_reduction[dtype1]" time="0.001" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_amp_forward_backward_finite[R0]" time="0.389" /><testcase classname="tests.test_m0_anchored_mamba2" name="test_amp_forward_backward_finite[R1]" time="22.719"><failure message="RuntimeError: Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.">variant = 'R1'
+
+    @pytest.mark.parametrize("variant", ["R0", "R1", "R2"])
+    def test_amp_forward_backward_finite(variant):
+        if not torch.cuda.is_available(): pytest.skip("CUDA unavailable")
+        if variant != "R0" and importlib.util.find_spec("mamba_ssm") is None: pytest.skip("official dependency missing")
+        set_seed(2024); model = M0Model(variant).cuda(); x = inputs("cuda")
+        with torch.autocast("cuda", dtype=torch.float16):
+            output = model(*x)
+            loss = masked_future_mse(output.trajectory_queries, torch.zeros(2, 128, device="cuda"), torch.ones(2, 128, dtype=torch.bool, device="cuda"))
+&gt;       loss.backward()
+
+tests/test_m0_anchored_mamba2.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_tensor.py:647: in backward
+    torch.autograd.backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/__init__.py:354: in backward
+    _engine_run_backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/graph.py:829: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:311: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/amp/autocast_mode.py:563: in decorate_bwd
+    return bwd(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:954: in backward
+    dx, ddt, dA, dB, dC, dD, _, ddt_bias, dinitial_states = _mamba_chunk_scan_combined_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:478: in _mamba_chunk_scan_combined_bwd
+    dB, ddA_next = _chunk_state_bwd_db(x, dt, dA_cumsum, dstates, seq_idx=seq_idx, B=B, ngroups=ngroups)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_chunk_state.py:944: in _chunk_state_bwd_db
+    _chunk_state_bwd_db_kernel[grid_db](
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:390: in &lt;lambda&gt;
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:239: in run
+    benchmark()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:228: in benchmark
+    timings = {config: self._bench(*args, config=config, **kwargs) for config in pruned_configs}
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:160: in _bench
+    return self.do_bench(kernel_call, quantiles=(0.5, 0.2, 0.8))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/testing.py:149: in do_bench
+    fn()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:146: in kernel_call
+    self.fn.run(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:617: in run
+    kernel.run(grid_0, grid_1, grid_2, stream, kernel.function, kernel.packed_metadata, launch_metadata,
+    ^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:498: in __getattribute__
+    self._init_handles()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:479: in _init_handles
+    self.run = driver.active.launcher_cls(self.src, self.metadata)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/driver.py:685: in __init__
+    mod = compile_module_from_src(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:88: in compile_module_from_src
+    so = _build(name, src_path, tmpdir, library_dirs or [], include_dirs or [], libraries or [])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = '__triton_launcher', src = '/tmp/tmpzhfb2yhw/__triton_launcher.c'
+srcdir = '/tmp/tmpzhfb2yhw'
+library_dirs = ['/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '/usr/lib/wsl/lib']
+include_dirs = ['/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include']
+libraries = ['cuda']
+
+    def _build(name: str, src: str, srcdir: str, library_dirs: list[str], include_dirs: list[str],
+               libraries: list[str]) -&gt; str:
+        if impl := knobs.build.impl:
+            return impl(name, src, srcdir, library_dirs, include_dirs, libraries)
+        suffix = sysconfig.get_config_var('EXT_SUFFIX')
+        so = os.path.join(srcdir, '{name}{suffix}'.format(name=name, suffix=suffix))
+        # try to avoid setuptools if possible
+        cc = os.environ.get("CC")
+        if cc is None:
+            clang = shutil.which("clang")
+            gcc = shutil.which("gcc")
+            cc = gcc if gcc is not None else clang
+            if cc is None:
+&gt;               raise RuntimeError(
+                    "Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.")
+E               RuntimeError: Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:32: RuntimeError</failure></testcase><testcase classname="tests.test_m0_anchored_mamba2" name="test_amp_forward_backward_finite[R2]" time="1.127"><failure message="RuntimeError: Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.">variant = 'R2'
+
+    @pytest.mark.parametrize("variant", ["R0", "R1", "R2"])
+    def test_amp_forward_backward_finite(variant):
+        if not torch.cuda.is_available(): pytest.skip("CUDA unavailable")
+        if variant != "R0" and importlib.util.find_spec("mamba_ssm") is None: pytest.skip("official dependency missing")
+        set_seed(2024); model = M0Model(variant).cuda(); x = inputs("cuda")
+        with torch.autocast("cuda", dtype=torch.float16):
+            output = model(*x)
+            loss = masked_future_mse(output.trajectory_queries, torch.zeros(2, 128, device="cuda"), torch.ones(2, 128, dtype=torch.bool, device="cuda"))
+&gt;       loss.backward()
+
+tests/test_m0_anchored_mamba2.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/_tensor.py:647: in backward
+    torch.autograd.backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/__init__.py:354: in backward
+    _engine_run_backward(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/graph.py:829: in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/autograd/function.py:311: in apply
+    return user_fn(self, *args)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/torch/amp/autocast_mode.py:563: in decorate_bwd
+    return bwd(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:954: in backward
+    dx, ddt, dA, dB, dC, dD, _, ddt_bias, dinitial_states = _mamba_chunk_scan_combined_bwd(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_combined.py:478: in _mamba_chunk_scan_combined_bwd
+    dB, ddA_next = _chunk_state_bwd_db(x, dt, dA_cumsum, dstates, seq_idx=seq_idx, B=B, ngroups=ngroups)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/mamba_ssm/ops/triton/ssd_chunk_state.py:944: in _chunk_state_bwd_db
+    _chunk_state_bwd_db_kernel[grid_db](
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:390: in &lt;lambda&gt;
+    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:239: in run
+    benchmark()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:228: in benchmark
+    timings = {config: self._bench(*args, config=config, **kwargs) for config in pruned_configs}
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:160: in _bench
+    return self.do_bench(kernel_call, quantiles=(0.5, 0.2, 0.8))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/testing.py:149: in do_bench
+    fn()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/autotuner.py:146: in kernel_call
+    self.fn.run(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/jit.py:617: in run
+    kernel.run(grid_0, grid_1, grid_2, stream, kernel.function, kernel.packed_metadata, launch_metadata,
+    ^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:498: in __getattribute__
+    self._init_handles()
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/compiler/compiler.py:479: in _init_handles
+    self.run = driver.active.launcher_cls(self.src, self.metadata)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/driver.py:685: in __init__
+    mod = compile_module_from_src(
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:88: in compile_module_from_src
+    so = _build(name, src_path, tmpdir, library_dirs or [], include_dirs or [], libraries or [])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+name = '__triton_launcher', src = '/tmp/tmp_fmxon5k/__triton_launcher.c'
+srcdir = '/tmp/tmp_fmxon5k'
+library_dirs = ['/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/lib', '/usr/lib/wsl/lib']
+include_dirs = ['/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/backends/nvidia/include']
+libraries = ['cuda']
+
+    def _build(name: str, src: str, srcdir: str, library_dirs: list[str], include_dirs: list[str],
+               libraries: list[str]) -&gt; str:
+        if impl := knobs.build.impl:
+            return impl(name, src, srcdir, library_dirs, include_dirs, libraries)
+        suffix = sysconfig.get_config_var('EXT_SUFFIX')
+        so = os.path.join(srcdir, '{name}{suffix}'.format(name=name, suffix=suffix))
+        # try to avoid setuptools if possible
+        cc = os.environ.get("CC")
+        if cc is None:
+            clang = shutil.which("clang")
+            gcc = shutil.which("gcc")
+            cc = gcc if gcc is not None else clang
+            if cc is None:
+&gt;               raise RuntimeError(
+                    "Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.")
+E               RuntimeError: Failed to find C compiler. Please specify via CC environment variable or set triton.knobs.build.impl.
+
+/home/polaris/.venvs/tirex2/lib/python3.12/site-packages/triton/runtime/build.py:32: RuntimeError</failure></testcase></testsuite></testsuites>
