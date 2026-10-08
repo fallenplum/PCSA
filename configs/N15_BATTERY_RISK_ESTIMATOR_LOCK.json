@@ -1,0 +1,39 @@
+{
+  "protocol": "N15_BATTERY_RISK_ESTIMATOR_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "parent_split_protocol": "N14_SOURCE_HOLDOUT_COORDINATE_V1",
+  "baseline": "reuse every I0_ABSOLUTE_PREFIX N14 selected result under the exact same nested source tasks",
+  "candidate": "R1_BATTERY_MEAN_MSE",
+  "architecture": "exact H0 GlobalConv + four-layer Transformer + masked mean + direct anchored head",
+  "parameters": 807652,
+  "input": "original N1A-V4 SOH_RAW, absolute standardized SOH prefix; no input centering",
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "sampling": "unchanged shuffled sample-uniform DataLoader; generator seed matched to R0",
+  "original_loss": "sum_i sum_q mask_iq*error_iq^2 / sum_i sum_q mask_iq",
+  "candidate_loss": "mean_i [sum_q mask_iq*error_iq^2 / sum_q mask_iq], over batteries with at least one valid query",
+  "only_changed_factor": "masked MSE reduction order; no domain weighting or new architecture",
+  "seeds": [42, 2024, 3407],
+  "development_tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "optimizer": {"name": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0},
+  "epoch_selection": "unchanged source-validation equal-dataset MAPE on the remaining seen sources",
+  "data_boundary": "outer target is removed; inner-domain batteries enter neither training nor epoch selection; source-internal unseen-domain evaluation occurs after selected state is restored",
+  "outer_target_access": "forbidden",
+  "storage": "no saved model checkpoints or dense predictions; small manifests, metrics, logs and hashes only",
+  "promotion_gate": {
+    "expected_new_fits": 12,
+    "inner_mean_gain_pp_min": 0.03,
+    "positive_task_means_min": 3,
+    "positive_seed_means_min": 3,
+    "positive_pairs_min": 9,
+    "worst_task_mean_gain_pp_min": -0.15
+  },
+  "novelty_boundary": "This is an estimator control and cannot alone be claimed as a new forecasting architecture.",
+  "stopping_rule": "If unseen-source screening fails, do not tune weighting coefficients or run an outer sweep."
+}

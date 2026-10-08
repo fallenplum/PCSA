@@ -1,0 +1,114 @@
+{
+  "status": "COMPLETE",
+  "source_train_only": true,
+  "outer_target_accessed": false,
+  "models_trained": 0,
+  "batch_size": 32,
+  "monte_carlo_batches": 20000,
+  "monte_carlo_note": "with-replacement sampling; exact for a replacement domain sampler, descriptive large-sample approximation for shuffled sample ERM",
+  "current_loss": "sum_i sum_q mask_iq * err_iq^2 / sum_i sum_q mask_iq",
+  "identity": "current batch loss = sum_i valid_query_count_i / batch_total_valid_queries * per_battery_mean_squared_error_i",
+  "domain_uniform_sampling_does_not_make_current_loss_domain_equal": true,
+  "domain_uniform_point_mass_to_sampling_ratio_range": [
+    0.19294745173090952,
+    2.7939019424067015
+  ],
+  "small_domain_ratios": [
+    {
+      "outer_fold": "CALCE",
+      "domain": "UL_PUR",
+      "ratio": 0.20144991720548105
+    },
+    {
+      "outer_fold": "HUST",
+      "domain": "CALCE",
+      "ratio": 0.9769605156656861
+    },
+    {
+      "outer_fold": "HUST",
+      "domain": "UL_PUR",
+      "ratio": 0.2550538483806037
+    },
+    {
+      "outer_fold": "ISU_ILCC",
+      "domain": "CALCE",
+      "ratio": 0.8415802844962852
+    },
+    {
+      "outer_fold": "ISU_ILCC",
+      "domain": "UL_PUR",
+      "ratio": 0.21919647254693486
+    },
+    {
+      "outer_fold": "MATR",
+      "domain": "CALCE",
+      "ratio": 0.8035717389742334
+    },
+    {
+      "outer_fold": "MATR",
+      "domain": "UL_PUR",
+      "ratio": 0.20916126698868498
+    },
+    {
+      "outer_fold": "MICH",
+      "domain": "CALCE",
+      "ratio": 0.7423584199642616
+    },
+    {
+      "outer_fold": "MICH",
+      "domain": "UL_PUR",
+      "ratio": 0.19294745173090952
+    },
+    {
+      "outer_fold": "RWTH",
+      "domain": "CALCE",
+      "ratio": 0.7815509586166777
+    },
+    {
+      "outer_fold": "RWTH",
+      "domain": "UL_PUR",
+      "ratio": 0.20484143789419143
+    },
+    {
+      "outer_fold": "SNL",
+      "domain": "CALCE",
+      "ratio": 0.8058700447240794
+    },
+    {
+      "outer_fold": "SNL",
+      "domain": "UL_PUR",
+      "ratio": 0.2098765961612015
+    },
+    {
+      "outer_fold": "Stanford_2",
+      "domain": "CALCE",
+      "ratio": 0.7919773198819771
+    },
+    {
+      "outer_fold": "Stanford_2",
+      "domain": "UL_PUR",
+      "ratio": 0.20614121935836915
+    },
+    {
+      "outer_fold": "Tongji",
+      "domain": "CALCE",
+      "ratio": 0.7478226029129338
+    },
+    {
+      "outer_fold": "Tongji",
+      "domain": "UL_PUR",
+      "ratio": 0.19623257932248359
+    },
+    {
+      "outer_fold": "UL_PUR",
+      "domain": "CALCE",
+      "ratio": 0.727409129406205
+    }
+  ],
+  "next_hypothesis": "Compare existing point-normalized loss with per-battery masked MSE under unchanged sample-uniform sampling, architecture and optimizer, using unseen source-internal domains.",
+  "limitations": [
+    "Coefficient mass is not gradient norm or causal attribution of error.",
+    "A mismatched risk target is not an implementation bug by itself.",
+    "Per-battery MSE is still different from equal-dataset MAPE; prediction value requires a matched experiment."
+  ]
+}
