@@ -1,0 +1,39 @@
+{
+  "protocol": "N26_DOMAIN_UNIFORM_UNSEEN_SCREEN_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "question": "Does domain-uniform source sampling improve forecasting on source-internal unseen domains under true domain shift?",
+  "development_tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "seeds": [42, 2024, 3407],
+  "cells": ["I0_H0_REUSED", "I1_DOMAIN_UNIFORM"],
+  "parameter_count": 807652,
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "architecture": "exact H0 GlobalConv + 4-layer Transformer + masked mean + 128-query direct head",
+  "prediction": "raw_queries + same-battery encoded SOH100",
+  "loss": "exact H0 masked query MSE",
+  "optimizer": {"name": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0},
+  "I0": "reuse locked N14 H0 source-validation-selected control; no retraining",
+  "I1": "WeightedRandomSampler(replacement=True, num_samples=N_train, w_i=1/N_domain(train)); original prediction loss",
+  "data_boundary": "Remove all outer-test batteries; remove inner-domain train and val batteries from fitting and epoch selection. Fit normalization on remaining source-train only.",
+  "epoch_selection": "equal-dataset source-validation MAPE on remaining seen source domains",
+  "inner_holdout_evaluation": "once after checkpoint selection on inner source domain; never used in training or selection",
+  "outer_target_access": "forbidden",
+  "matching": "same H0 initial hash, architecture, loss, optimizer, budget, data boundary and validation selection; only I1 source-train sampler differs",
+  "storage": "no retained checkpoints or dense prediction arrays; retain manifests, metrics, training logs and sampling diagnostics",
+  "promotion_gate": {
+    "inner_mean_gain_pp_min": 0.03,
+    "positive_inner_task_means_min": 3,
+    "positive_seed_means_min": 3,
+    "positive_pairs_min": 9,
+    "do_not_use_outer_target_for_promotion": true
+  },
+  "novelty_boundary": "Sampling strategy evidence alone does not establish a novel final architecture.",
+  "protocol_note": "N8.1R seen-source validation result is not reused as an unseen-domain conclusion; this screen evaluates the same sampler on N14 source-internal unseen domains."
+}
