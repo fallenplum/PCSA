@@ -55,7 +55,7 @@ def main():
     a.set_title("a  Paired effects and interaction",loc="left",fontweight="bold")
     b.axvline(50,color="#777",ls="--",lw=.8)
     b.set_yticks(range(7),[""]*7); b.invert_yaxis(); b.set_xlim(0,110)
-    b.set_xlabel("Improved physical batteries (%)")
+    b.set_xlabel("Physical batteries with positive contrast (%)")
     b.set_title("b  Battery coverage",loc="left",fontweight="bold")
     fig.suptitle("M5: Local x Gate, retrained 4-fold / 3-seed controls",fontsize=10)
     fig.supxlabel("Small dots: 12 paired cells; circles: 4 fold means; diamonds: overall mean.\nGreen means every frozen gate passed. These marks are not confidence intervals.",fontsize=7)

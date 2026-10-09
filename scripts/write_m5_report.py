@@ -17,7 +17,9 @@ def rows(p):
 
 
 def table(head, rr):
-    return "|"+"|".join(head)+"|\n|"+"|".join("---" for _ in head)+"|\n"+"\n".join("|"+"|".join(map(str,r))+"|" for r in rr)
+    def cell(value):
+        return str(value).replace("|", "\\|").replace("\n", "<br>")
+    return "|"+"|".join(map(cell,head))+"|\n|"+"|".join("---" for _ in head)+"|\n"+"\n".join("|"+"|".join(map(cell,r))+"|" for r in rr)
 
 
 def main():
@@ -29,6 +31,7 @@ def main():
     verification=read(ROOT/"audit/M5_DELIVERY_VERIFICATION.json")
     assert verification["status"]=="PASS" and verification["weights_verified"]
     cfg=read(ROOT/"configs/M5_LOCAL_GATING_LOCK.json")
+    reproduction=read(ROOT/"audit/M5_PARENT_CONTROL_REPRODUCTION.json")
     gates=read(OUT/"MECHANISM_GATES.json")
     models=rows(OUT/"MODEL_SUMMARY.csv")
     names=["LOCAL_GATE_ON","LOCAL_GATE_OFF","GATE_LOCAL_ON","GATE_LOCAL_OFF","MAIN_LOCAL","MAIN_GATE","INTERACTION_LOCAL_GATE"]
@@ -56,7 +59,7 @@ def main():
             trace_summary.append({"variant":v,"layer":layer,"unique_batteries":len(unique),**{k:st.mean(st.mean(float(r[k]) for r in br) for br in unique.values()) for k in fields}})
     with (OUT/"GATE_TRACE_SUMMARY.csv").open("w",newline="",encoding="utf-8") as f:
         w=csv.DictWriter(f,fieldnames=list(trace_summary[0])); w.writeheader(); w.writerows(trace_summary)
-    trace_table=table(["组/层","SiLU(z)<0比例","通道std","周期std","门控/普通归一化cos","门控前RMS","门控后RMS"],[(f"{r['variant']}/{r['layer']+1}",f"{100*r['silu_z_negative_fraction']:.1f}%",f"{r['silu_z_channel_std_mean_over_cycles']:.4f}",f"{r['silu_z_temporal_std_mean_over_channels']:.4f}",f"{r['gated_vs_plain_cosine_mean']:.4f}",f"{r['plain_post_norm_rms']:.4f}",f"{r['gated_post_norm_rms']:.4f}") for r in trace_summary if r["variant"] in ("A","B")])
+    trace_table=table(["组/层","SiLU(z)<0比例","通道std","周期std","门控/普通归一化cos","普通归一化RMS","门控归一化RMS"],[(f"{r['variant']}/{r['layer']+1}",f"{100*r['silu_z_negative_fraction']:.1f}%",f"{r['silu_z_channel_std_mean_over_cycles']:.4f}",f"{r['silu_z_temporal_std_mean_over_channels']:.4f}",f"{r['gated_vs_plain_cosine_mean']:.4f}",f"{r['plain_post_norm_rms']:.4f}",f"{r['gated_post_norm_rms']:.4f}") for r in trace_summary if r["variant"] in ("A","B")])
     h=rows(OUT/"HORIZON_EFFECTS.csv")
     horizon_table=table(["检验","时距","gain pp","正配对","正配置"],[(labels[r["contrast"]],r["horizon_metric"],f"{float(r['mean_gain_pp']):+.6f}",f"{r['positive_pairs']}/12",f"{r['positive_fold_means']}/4") for r in h if r["contrast"] in ("GATE_LOCAL_ON","GATE_LOCAL_OFF","INTERACTION_LOCAL_GATE")])
     conflicts=rows(OUT/"SHORT_LONG_BATTERY_EFFECTS.csv")
@@ -65,11 +68,12 @@ def main():
     counts={field:sum(int(r["supported_batteries"]) for r in support if r["horizon_metric"]==field) for field in {r["horizon_metric"] for r in support}}
     inherited=read(ROOT/"results/m4_local_selective_mixing/MECHANISM_GATES.json")
     history_table=table(["组件","当前证据","可主张范围"],[
-        ("跨周期 SSM carry","M1源验证已有匹配消融；本轮全部reset","M5不检验完整SSM，不能推及其他任务/长上下文"),
+        ("跨周期 SSM carry","M1完整模型对reset gain=-0.001497pp，6/12正配对，NO_GO","仅该开发设置未支持独立递推收益；M5不重新检验carry"),
         ("局部 k4",f"M4 MAIN_LOCAL {inherited['MAIN_LOCAL']['mean_gain_pp']:+.6f}pp/PASS；完整条件LOCAL未过",f"M5 MAIN_LOCAL {gates['MAIN_LOCAL']['mean_gain_pp']:+.6f}pp/{gates['MAIN_LOCAL']['status']}；依上下文判断"),
         ("B/C输入乘性路径",f"M4整条路径 {inherited['BC_INPUT_PRODUCT']['status']}，乘积vs加性 {inherited['BC_PRODUCT_VS_ADD']['status']}","不支持稳定独立收益；非普遍无效"),
         ("动态 softplus Δ",f"M4 dynamic {inherited['DELTA_DYNAMIC']['status']}，vs sigmoid {inherited['DELTA_SELECTIVE_VS_SIGMOID']['status']}","reset环境中为正选择系数，非已验证物理退化时钟"),
         ("z门控路径",f"M5 Gate|local on {gates['GATE_LOCAL_ON']['status']}，off {gates['GATE_LOCAL_OFF']['status']}","相对当前容量补偿形式的重训条件收益"),
+        ("z的输入依赖是否必要","UNKNOWN","尚未与可训练静态通道门控或同容量普通门控重训比较"),
         ("Local×Gate",gates['INTERACTION_LOCAL_GATE']['status'],"交互必须独立过门槛，不能从两个正主效应推出"),
         ("RMSNorm本身、门控放置位置","UNKNOWN","本轮所有组保留RMSNorm，未做位置控制"),
         ("Encoder/Position/Pooling/Direct Head","本轮全部保持相同","剩余收益不能自动归给未消融组件")])
@@ -86,13 +90,23 @@ def main():
 
 以上是相对特定容量匹配对照的开发集结论，不是数学必要性、显著性、等效性或外部泛化证明。平均收益与完整模型条件收益分开报告；负结果照常保留。
 
+本轮最清晰的证据是 **k4上下文中的z门控路径**：12/12配对正、4/4配置和3/3种子均值正，33/56个物理电池改善（58.9%）；其余23个电池未改善，不能宣称普遍获益。k1上下文的门控虽平均正收益，却在ISU_ILCC配置均值回退，因此Gate平均主效应也未通过全四配置一致性。Local×Gate协同未通过，不能给“协同机制”冠名。
+
 ## Mamba2结构的实际分解
 
 全路径为：单循环 RAW+SOH 编码 → learned cycle position → 四层 residual mixer → masked mean pooling → Direct Head → SOH100 anchor 一次。跨周期时序交互与单token非线性是不同的可检验贡献。
 
-每层 input projection 分出 z(256)、x(256)、B(64)、C(64)、dt(4)。k4 depthwise causal convolution 同时处理 x/B/C 共384通道并接 SiLU；z、dt 来自当前层当前token，不经过这条卷积。ngroups=1，四个SSM head、每head64通道。
+每层 input projection 分出 z(256)、x(256)、B(64)、C(64)、dt(4)。k4 depthwise causal convolution 同时处理 x/B/C 共384通道并接 SiLU；z、dt 来自当前层当前token，不经过这条卷积。后续层的token已包含前层局部信息，所以z/Δ也可能间接依赖邻近周期，不能将“当前层token投影”误写为“完全没有历史信息”。ngroups=1，四个SSM head、每head64通道。
 
-本轮每周期独立 seq_idx 重置 SSM carry，因此官方SSD公式化为：
+完整Mamba2的跨周期状态部分可写作：
+
+`H_t,h = exp(delta_t,h * A_h) * H_(t-1),h + delta_t,h * (x_t,h outer B_t)`；
+
+`y_t,h = H_t,h C_t + D_h x_t,h`。
+
+这里H是每head的64通道×64状态矩阵，A_h是负标量，不是每周期观察到的SOH。SSM carry指前一周期状态通过第一项进入当前输出；局部卷积、B/C乘性变换、Δ系数和z门控是不同路径。当前材料并未把latent state验证为某种电化学状态。
+
+本轮每周期独立 seq_idx 重置 SSM carry，因此上述第一项不能带入前一周期信息，官方SSD公式化为：
 
 `g_t = B_t·C_t`；`delta_t,h = softplus(dt_t,h + bias_h)`；
 
@@ -136,6 +150,14 @@ MAPE按source域、配置、seed等权。h50/h100/h200/h400是预测起点后累
 
 gain>0表示组件启用降低MAPE；协同=B+C−A−D，正表示在局部存在时门控的收益更大。七项检验各自过门槛。平均gain≥0.03pp、4/4配置均值正、≥9/12配对正、≥2/3种子均值正、≥50%去重电池改善、配置均值最大回退≤0、source域均值最大回退≤0.15pp；均沿用M4并在本轮训练前固定。
 
+## 与M4相同强基线的重训核验
+
+新A/B共24次scratch fit与M4对应组的数据谱系、完整初始state、优化协议及共同epoch顺序完全匹配，未复用所选权重或旧结果。B的12个MAPE逐个相同；A的12个MAPE存在小幅差异，最大绝对差{reproduction['per_variant_maximum_absolute_mape_difference_pp']['A']:.6f}pp。不能从这一事实猜测具体非确定性算子的原因。
+
+特别需要降调解释：相同Local|Gate on对照在M4为8/12正配对，本轮为9/12，恰达到冻结最低值9；平均gain从M4的+0.044128pp变为本轮+0.044356pp。**本轮Local条件PASS靠近一致性门槛，不代表结构升级或独立数据上的新复现**。它应与更一致的Gate|Local on（12/12）分开评价。本轮MAIN_LOCAL还平均了不同Gate上下文，与M4平均不同B/C/Δ上下文的MAIN_LOCAL不是同一检验。
+
+Git行尾自动转换曾影响源文件/CSV提交字节；加入M5的-text规则并提交实际执行字节后，训练文件与所有原SHA保持不变。源码执行身份以manifest中的SHA为准；原冻结commit的少量行尾差异与后续字节保留修复见M5_GIT_BYTE_VERIFICATION.json，未改变算法或重新选模。
+
 ## 配置与source域风险
 
 {folds_table}
@@ -150,11 +172,15 @@ gain>0表示组件启用降低MAPE；协同=B+C−A−D，正表示在局部存�
 
 共{done['unique_validation_batteries']}个去重物理电池、{done['four_fold_battery_appearances_without_seed_repeats']}次配置出现。先平均seed、再平均包含该电池的配置；逐电池收益与短長冲突保留为完整CSV。短長冲突仅在该电池同时有两段支持的配置内配对，不将无长期标签编码为零。逐电池均值不能替代source域等权主指标。
 
+Gate|Local on的h50 gain仅+0.005737pp、5/12正配对、2/4正配置均值；long gain为+0.160257pp、9/12正配对、4/4正配置均值。**门控收益在中长时距更清晰，未支持预测起点附近的稳定改善。** Gate|Local off在h50的gain=-0.067997pp、1/12正配对，说明无局部门控不能仅凭总体收益推广。Local|Gate on的long gain=-0.031458pp，同样不是所有时距都改善。这些都是预设时距的描述性审计，不用于新选模或设计新的Horizon Correction。
+
 ## 门控被如何使用：描述性检查
 
 {trace_table}
 
 每个电池×层先平均seed及重复配置，再对56个物理ID等权。门控/普通归一化cos在同一个已训练 y、gamma 上计算，只用于描述门控改变通道方向的程度；**不是训练后删门控得到的性能消融**。RMS、通道std、周期std或负门控比例不直接证明独立收益，更不能证明门控识别了SEI/LLI/LAM或退化状态。C/D补偿MLP的输出/RMS比记录在GATE_COMPENSATOR_TRACES.csv，使用非零同样不代表必要。
+
+A的四层cos约0.29–0.43，而普通/门控归一化后的RMS都约1，支持“门控明显改变通道方向”的功能描述。A的通道std约0.320–0.341、周期std约0.018–0.025；当前单电池内时间变化小于通道差异。**这既不能证明动态选择必要，也不能证明静态通道门控足够**；静态校准、输入依赖、SiLU符号与归一化位置仍未拆开。M5的PASS仅定位到整条z门控归一化路径，不能直接定位到其输入依赖部分。
 
 ![条件收益和电池覆盖](figures/m5_local_gating/M5_EFFECTS_AND_BATTERY_COVERAGE.png)
 
@@ -186,7 +212,7 @@ gain>0表示组件启用降低MAPE；协同=B+C−A−D，正表示在局部存�
 
 ## 拓展思考 / 你可能想知道
 
-输入依赖非线性、跨循环局部信息与跨循环状态记忆是三类不同机制。若门控有条件收益而交互未过，只能继续研究相应上下文，不能给协同冠名；若补偿MLP不差于门控，则优先承认普通token容量解释。RMSNorm与门控位置仍是可检验问题，下一轮需要重新训练的独立控制，不能从本轮剩余误差反推答案。
+输入依赖非线性、跨循环局部信息与跨循环状态记忆是三类不同机制。当前仅支持k4上下文中的z门控路径，协同未过。下一轮优先比较可训练静态通道门控、同容量普通门控与原动态z，判断输入依赖是否必要；同时独立处理RMSNorm/门控位置，并在source-train OOF或新的冻结内部划分复核，降低原开发集复用风险。先不为门控赋予电化学状态含义，不新增Horizon Correction。
 """
     (ROOT/"report/M5_LOCAL_GATING_REPORT.md").write_text(text,encoding="utf-8")
     print("M5_REPORT_CREATED")
