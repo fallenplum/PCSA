@@ -1,0 +1,40 @@
+{
+  "protocol": "N24_PREFIX_ADAPTIVE_CURVE_NORMALIZATION_V1",
+  "status": "LOCKED_BEFORE_FIT",
+  "purpose": "Audit whether source-to-target curve-coordinate shift is limiting the exact H0 anchored model.",
+  "backbone": "exact N1-C0 GlobalConv + four-layer Transformer + masked mean + direct 128-query head",
+  "input_variant": "N1A-V4_SOH_RAW",
+  "anchor": "same-battery encoded SOH at cycle 100 added to raw query output",
+  "cells": {
+    "W0_H0_REUSED": "exact T1 A1 true-anchor source-validation results",
+    "W1_PREFIX_ADAPTIVE_CURVE": "same H0 model; first three raw curve channels use 50/50 source-standardized and prefix-centered inputs; coordinate channel unchanged"
+  },
+  "adaptive_transform": {
+    "channels": [0, 1, 2],
+    "channel_contract": "raw V/I/Q channels; channel 3 is the fixed within-cycle coordinate",
+    "source_view": "(raw - source_train_curve_mean) / source_train_curve_std",
+    "prefix_view": "(raw - battery_prefix_mean_over_observed_100_cycles) / source_train_curve_std",
+    "fusion": "0.5 * source_view + 0.5 * prefix_view",
+    "statistics": "prefix-only, per battery, no target labels or future cycles"
+  },
+  "matching": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "loss": "original masked query MSE after same-battery anchor",
+    "selection": "source-validation equal-dataset battery MAPE at K=100",
+    "initialization": "same seed and exact H0 state construction",
+    "outer_test_accessed": false,
+    "checkpoint_artifacts_retained": false
+  },
+  "promotion_gate": {
+    "mean_gain_pp_min": 0.02,
+    "positive_seed_count_min": 2,
+    "positive_fold_count_min": 3
+  },
+  "runner": "scripts/run_n24_prefix_adaptive_curve_normalization.py"
+}

@@ -1,0 +1,49 @@
+{
+  "adaptive_transform": {
+    "channel_contract": "raw V/I/Q channels; channel 3 is the fixed within-cycle coordinate",
+    "channels": [
+      0,
+      1,
+      2
+    ],
+    "fusion": "0.5 * source_view + 0.5 * prefix_view",
+    "prefix_view": "(raw - battery_prefix_mean_over_observed_100_cycles) / source_train_curve_std",
+    "source_view": "(raw - source_train_curve_mean) / source_train_curve_std",
+    "statistics": "prefix-only, per battery, no target labels or future cycles"
+  },
+  "anchor": "same-battery encoded SOH at cycle 100 added to raw query output",
+  "backbone": "exact N1-C0 GlobalConv + four-layer Transformer + masked mean + direct 128-query head",
+  "best_epoch": 39,
+  "best_validation_dataset_macro_mape_percent": 1.8306387697352844,
+  "cell": "W1_PREFIX_ADAPTIVE_CURVE",
+  "checkpoint_artifact_retained": false,
+  "corpus_sha256": "25b40cbe556f334f97ea9249fa4601a7fed91d394f8d1fa600cc2141cdfde6b1",
+  "dense_predictions_retained": false,
+  "epochs_ran": 40,
+  "finished_at": 1791564360.9235098,
+  "fold": "MATR",
+  "hyperparameters": {
+    "batch_size": 32,
+    "epochs": 40,
+    "gradient_clip_norm": 1.0,
+    "learning_rate": 0.0003,
+    "patience": 10,
+    "weight_decay": 0.0001
+  },
+  "initial_model_state_hash": "332f9c96eebe76145f840e2b925dcb47800cdc29ec6c3277134bdd077c127b45",
+  "input_variant": "N1A-V4_SOH_RAW",
+  "lock_sha256": "7f8959704ba5c2f5762a576edd514514ffeb5c068773edf6a3ff3ff4a2e0f9aa",
+  "outer_test_accessed": false,
+  "parameter_count": 807652,
+  "protocol": "N24_PREFIX_ADAPTIVE_CURVE_NORMALIZATION_V1",
+  "runner_sha256": "8ae9937b32bbc600eb21faf3344c7478a1a13fe899a44e691fbe71373691e96b",
+  "seed": 42,
+  "selected_model_state_hash": "93861acd33f36a20b4e79f0f93bcfadc3c345da2180cfdcdc8c2e51dd45de601",
+  "source_train_count": 427,
+  "source_val_count": 46,
+  "split_sha256": "603a654838cf6bd1f071e9853a9c7187b2a7913bcb69c34520d15574e82b8089",
+  "started_at": 1791564292.2223866,
+  "status": "COMPLETE",
+  "target_labels_used": false,
+  "wall_time_seconds": 68.69914722442627
+}

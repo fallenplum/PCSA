@@ -1,0 +1,49 @@
+{
+  "adaptive_transform": {
+    "channel_contract": "raw V/I/Q channels; channel 3 is the fixed within-cycle coordinate",
+    "channels": [
+      0,
+      1,
+      2
+    ],
+    "fusion": "0.5 * source_view + 0.5 * prefix_view",
+    "prefix_view": "(raw - battery_prefix_mean_over_observed_100_cycles) / source_train_curve_std",
+    "source_view": "(raw - source_train_curve_mean) / source_train_curve_std",
+    "statistics": "prefix-only, per battery, no target labels or future cycles"
+  },
+  "anchor": "same-battery encoded SOH at cycle 100 added to raw query output",
+  "backbone": "exact N1-C0 GlobalConv + four-layer Transformer + masked mean + direct 128-query head",
+  "best_epoch": 38,
+  "best_validation_dataset_macro_mape_percent": 1.9548007200605102,
+  "cell": "W1_PREFIX_ADAPTIVE_CURVE",
+  "checkpoint_artifact_retained": false,
+  "corpus_sha256": "0a4d8faa18fc94bb98336bab56445739ad5e3fedccba26e3f3f010db7d2a13f4",
+  "dense_predictions_retained": false,
+  "epochs_ran": 40,
+  "finished_at": 1791564291.4061391,
+  "fold": "RWTH",
+  "hyperparameters": {
+    "batch_size": 32,
+    "epochs": 40,
+    "gradient_clip_norm": 1.0,
+    "learning_rate": 0.0003,
+    "patience": 10,
+    "weight_decay": 0.0001
+  },
+  "initial_model_state_hash": "e6e9098fc01e0601d7665a4fa16eff8be24c0f33a39ed5139f6e1a0421c541c5",
+  "input_variant": "N1A-V4_SOH_RAW",
+  "lock_sha256": "7f8959704ba5c2f5762a576edd514514ffeb5c068773edf6a3ff3ff4a2e0f9aa",
+  "outer_test_accessed": false,
+  "parameter_count": 807652,
+  "protocol": "N24_PREFIX_ADAPTIVE_CURVE_NORMALIZATION_V1",
+  "runner_sha256": "8ae9937b32bbc600eb21faf3344c7478a1a13fe899a44e691fbe71373691e96b",
+  "seed": 3407,
+  "selected_model_state_hash": "c1d9fd94394c593bdd83c053b95d1051f36e744cba05776657e00ca6553fd67d",
+  "source_train_count": 477,
+  "source_val_count": 51,
+  "split_sha256": "ab0a2aae6ff4d05b27f81587fa80d913714d5d9838e3932849b40be679b9731e",
+  "started_at": 1791564213.8657832,
+  "status": "COMPLETE",
+  "target_labels_used": false,
+  "wall_time_seconds": 77.53781080245972
+}
