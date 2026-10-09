@@ -1,0 +1,53 @@
+{
+  "protocol": "N22_OUTER_T2R_BASELINE_PRESERVING_CORRECTION_V1",
+  "status": "LOCKED_BEFORE_OUTER_EVALUATION",
+  "question": "Does a zero-start history-horizon residual field improve the exact H0 direct anchored forecaster on unseen LODO domains beyond an equal-capacity horizon-only control?",
+  "parent_protocol": "N13_OUTER_LODO_V1",
+  "folds": ["CALCE", "HUST", "ISU_ILCC", "MATR", "MICH", "RWTH", "SNL", "Stanford_2", "Tongji", "UL_PUR"],
+  "seeds": [42, 2024, 3407],
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "anchor": "same-battery encoded SOH at cycle 100, applied after raw query output",
+  "cells": {
+    "C0_H0_REUSED": "exact completed N13 H0_DIRECT outer result reused",
+    "C1_HORIZON_ONLY_CONTROL": "H0 plus equal-parameter zero-start correction field with history summary set to zero",
+    "C2_HISTORY_HORIZON_FIELD": "H0 plus the same correction field receiving the masked history summary"
+  },
+  "architecture": {
+    "immutable_main_path": "SOH_100 + D0(masked_mean(GlobalConv+Transformer history))",
+    "correction": "alpha * delta_h; alpha initialized exactly to zero",
+    "field": "e_p=E_p(masked history), e_h=E_h([tau,tau^2]), (gamma,beta)=MLP([e_h,E_s(0)]), delta_h=W_delta(tanh(gamma)*e_p+beta)",
+    "capacity_control": "C1 keeps the same branch and parameter count but feeds a zero history tensor; C2 feeds the observed history",
+    "state_conditioning": "disabled; both new cells use the same zero state input",
+    "new_parameter_count": 54658,
+    "total_parameter_count": 862310,
+    "zero_start": true
+  },
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0
+  },
+  "selection_contract": "source-train and source-validation only; selected state is frozen before one-shot target-fold evaluation",
+  "data_contract": "locked cache/fold_corpora NPZ and li_lodo splits; no target-fold labels/statistics during training or selection",
+  "storage": "no checkpoint or dense prediction array retained; scalar metrics, per-battery metrics, hashes and protocol traces only",
+  "promotion_gate": {
+    "mean_gain_pp_min_vs_h0": 0.03,
+    "positive_target_domains_min_vs_h0": 6,
+    "positive_seeds_min_vs_h0": 2,
+    "positive_fit_pairs_min_vs_h0": 18,
+    "mean_gain_pp_min_vs_capacity_control": 0.02,
+    "positive_target_domains_min_vs_capacity_control": 6,
+    "positive_seeds_min_vs_capacity_control": 2,
+    "positive_fit_pairs_min_vs_capacity_control": 18
+  },
+  "outer_test_policy": "exactly once after source-validation selection for C1/C2; C0 test metrics are reused from completed N13 H0 artifacts",
+  "target_domain_labels_used": false,
+  "stopping_rule": "If C2 fails either H0 or equal-capacity control, stop this correction-field route and do not add state conditioning, horizon gates or larger branches."
+}
