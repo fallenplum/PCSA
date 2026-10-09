@@ -1,0 +1,87 @@
+{
+  "protocol": "M5.0_LOCAL_GATING_NECESSITY_AUDIT",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "parent_commit": "05a26be9f4fa93ee41ed026da6e4dbbf788f1e46",
+  "folds": [
+    "HUST",
+    "ISU_ILCC",
+    "RWTH",
+    "MATR"
+  ],
+  "seeds": [
+    2024,
+    42,
+    3407
+  ],
+  "variants": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "formal_fit_budget": 48,
+  "gpu_concurrency": 1,
+  "data_workers": 0,
+  "batch_size": 32,
+  "lr": 0.0003,
+  "weight_decay": 0.0001,
+  "max_epochs": 40,
+  "patience": 10,
+  "gradient_clip": 1.0,
+  "precision": "AMP FP16 forward, FP32 loss and source-validation evaluation",
+  "amp_initial_scale": 32768,
+  "amp_overflow_policy": "retry same batch at half scale, restore CPU/CUDA RNG, no optimizer step; at most 8 retries; fail if loss nonfinite",
+  "selection": "source-validation domain-macro future-only MAPE",
+  "pretraining": false,
+  "warm_start": false,
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "shared": "K100 RAW+SOH, original encoder, learned position, masked mean pooling, SOH100 anchor once, original direct head and loss",
+  "local_off": "width1 depthwise SiLU plus active token-only 128->4->128 SiLU MLP, no bias",
+  "capacity_max_relative_error": 0.001,
+  "compensator_policy": "fixed hidden sizes before outcomes; no dummy trainable tensors; equal budget is not equal function class",
+  "kernel": "official mamba_chunk_scan_combined for all variants, per-cycle seq_idx reset; inactive A_log frozen",
+  "primary_contrasts": {
+    "LOCAL_GATE_ON": [
+      "A",
+      "B"
+    ],
+    "LOCAL_GATE_OFF": [
+      "C",
+      "D"
+    ],
+    "GATE_LOCAL_ON": [
+      "A",
+      "C"
+    ],
+    "GATE_LOCAL_OFF": [
+      "B",
+      "D"
+    ]
+  },
+  "factorial_main_effects": "average Local or Gate error reduction over both levels of the other factor; positive means on helps",
+  "interactions": "INTERACTION_LOCAL_GATE = error(B)+error(C)-error(A)-error(D); positive means cooperative error reduction",
+  "gate": {
+    "minimum_mean_gain_pp": 0.03,
+    "minimum_positive_fold_means": 4,
+    "minimum_positive_seed_means": 2,
+    "minimum_positive_pairs": 9,
+    "minimum_unique_battery_improved_fraction": 0.5,
+    "maximum_fold_mean_regression_pp": 0.0,
+    "maximum_source_domain_mean_regression_pp": 0.15,
+    "interpretation": "research allocation gate, not significance, equivalence or universal necessity; primary contrasts and factorial contrasts reported independently"
+  },
+  "battery_weighting": "average seeds within battery/fold, then average repeated folds within physical battery; 56 unique batteries, not 191 independent samples",
+  "mechanism_design": "NOT_RUN in this audit; any battery-specific proposal requires stable supported component or interaction and a separately frozen experiment",
+  "horizon_correction": "NOT_RUN",
+  "outer_test": "SEALED_NOT_RUN",
+  "Na_Zn": "NOT_RUN",
+  "source_train_OOF": "NOT_RUN; do not relabel in-sample predictions as cross-validation",
+  "threshold_basis": "reuse M4 allocation gates unchanged before M5 outcomes; all 12 paired cells required; not significance or equivalence",
+  "gate_off": "remove 256x128 z projection weights/block; same official RMSNorm kernel with z=None; add active token-only 128->128->128 SiLU MLP without bias, exactly 32768 weights/block",
+  "gate_on": "RMSNorm(y*SiLU(z)), norm_before_gate=False, original 256-weight gamma and eps=1e-5",
+  "unchanged_bc_delta": "dynamic product B/C and softplus delta in every group; no SSM carry",
+  "normalization_boundary": "RMSNorm itself and gate placement not independently ablated; results compare gated normalization path against parameter-matched ungated normalization plus token MLP",
+  "prior_validation_reuse": "same development folds intentionally reused; no architecture/window/loss tuning after outcomes; no independent generalization claim"
+}
