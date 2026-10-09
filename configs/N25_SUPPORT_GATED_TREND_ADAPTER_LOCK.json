@@ -1,0 +1,38 @@
+{
+  "protocol": "N25_SUPPORT_GATED_TREND_ADAPTER_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "question": "Can a source-support gate prevent the trend correction from extrapolating into unseen domains while preserving the exact H0 path?",
+  "parent_protocol": "N13_TREND_CONDITIONED_CORRECTION_SCREENING",
+  "development_tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "seeds": [42, 2024, 3407],
+  "cells": {
+    "I0_H0_REUSED": "exact N14 absolute-prefix H0 control",
+    "I1_SATF_UNGATED": "H0 plus the exact N13 trend-conditioned zero-start correction",
+    "I2_SUPPORT_GATED_TREND": "same correction; deterministic source-train support gate multiplies the correction"
+  },
+  "backbone": "exact H0 GlobalConv + four-layer Transformer + masked mean + direct 128-query head",
+  "input_variant": "N1A-V4_SOH_RAW",
+  "anchor": "same-battery encoded SOH100 added after raw query output",
+  "correction": {
+    "features": ["slope20_encoded_x1000", "slope50_encoded_x1000", "slope_change_encoded_x1000", "tau", "tau_squared"],
+    "hidden_dim": 32,
+    "dropout": 0.1,
+    "output_initialization": "all-zero final layer; exact H0 output at initialization",
+    "gate": "exp(-max(0, rms_robust_z - 2.0)^2)",
+    "support_features": ["encoded SOH100", "slope20", "slope50", "slope_change"],
+    "support_statistics": "source-train median and IQR only; IQR floor 1e-6",
+    "support_threshold": 2.0
+  },
+  "optimizer": {"name": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0},
+  "selection": "equal-dataset source-validation MAPE on seen source domains; inner holdout excluded",
+  "data_boundary": "outer target and inner holdout are excluded from training and epoch selection; all support statistics fit source-train only",
+  "outer_target_access": "forbidden",
+  "storage": "no retained checkpoints or dense prediction arrays",
+  "promotion_gate": {"inner_mean_gain_pp_min": 0.03, "positive_inner_task_means_min": 3, "positive_seed_means_min": 3, "positive_pairs_min": 9},
+  "novelty_boundary": "This is a targeted domain-support repair screen, not yet a final architecture claim."
+}
