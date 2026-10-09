@@ -1,0 +1,26 @@
+{
+  "protocol": "N27_FRACTIONAL_PCGRAD_UNSEEN_SCREEN_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "question": "Can a conservative interpolation between sample-ERM and encoder/history PCGrad improve true source-internal unseen-domain transfer?",
+  "development_tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "seeds": [42, 2024, 3407],
+  "cells": ["I0_H0_REUSED", "I1_ALPHA_025", "I2_ALPHA_050"],
+  "parameter_count": 807652,
+  "architecture": "exact H0 GlobalConv + 4-layer Transformer + masked mean + 128-query direct anchored head",
+  "loss": "exact H0 masked query MSE",
+  "optimizer": {"name": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0},
+  "gradient_blocks": ["position", "cycle_encoder", "history_blocks", "history_norm"],
+  "algorithm": "For each mixed batch, compute raw sample-ERM gradient g_erm and ordered domain PCGrad g_pc on the selected blocks; apply g=(1-alpha)g_erm+alpha*g_pc. Decoder remains exact sample-ERM. Alpha is fixed before training.",
+  "cells_definition": {"I1_ALPHA_025": 0.25, "I2_ALPHA_050": 0.5},
+  "data_boundary": "Remove all outer-test batteries; remove inner-domain train and val batteries from fitting and epoch selection; inner holdout is evaluated only after source-validation selection.",
+  "matching": "same H0 architecture, data, loader generator, loss, optimizer, budget, validation selection and parameter count; only block gradient update differs",
+  "outer_target_access": "forbidden",
+  "storage": "no retained checkpoints or raw gradient vectors; retain compact diagnostics and metrics",
+  "promotion_gate": {"inner_mean_gain_pp_min": 0.03, "positive_pairs_min": 9, "positive_task_means_min": 3, "positive_seed_means_min": 3},
+  "stop_rule": "If neither alpha reaches the gate, stop gradient-surgery branch and do not add it to final architecture."
+}
