@@ -1,0 +1,66 @@
+{
+  "stage": "M8.0",
+  "title": "Cross-Architecture Information-Budget Audit",
+  "variants": ["ANCHOR_TRANSFORMER", "ANCHOR_MAMBA2", "RESET_MAMBA2", "MATCHED_LOCAL_CONV", "BATTERYMFORMER"],
+  "variant_definition": {
+    "ANCHOR_TRANSFORMER": "M0 R0 anchored Transformer history mixer",
+    "ANCHOR_MAMBA2": "M1 R2_SPLIT official residual Mamba2 with continuous SSD carry",
+    "RESET_MAMBA2": "M1 R2_NO_SSM official SSD with per-cycle seq_idx reset",
+    "MATCHED_LOCAL_CONV": "M1 LOCAL_CONV with hidden=452, depthwise causal k4 and no SSD carry",
+    "BATTERYMFORMER": "released BatteryMFormer under K=100 matched adapter, zero condition and CE/EE inputs, fixed SOH100 anchor"
+  },
+  "seeds": [2024, 42, 3407],
+  "cv_folds": [0, 1, 2],
+  "formal_fit_budget": 45,
+  "base_fold": "HUST",
+  "split": "reuse frozen M6 source-train internal 3-fold OOF IDs and inner selection sets; no M6 assessment labels used for selection",
+  "input_information_budget": {
+    "visible_cycles": 100,
+    "curve_shape": [100, 4, 300],
+    "curve_channels": "standardized V/I/Q/SOC; BatteryMFormer receives first three plus the fourth as soc_input",
+    "soh_prefix": "raw K=100 SOH prefix; fixed additive SOH100 anchor in every adapter",
+    "physical_features": "CE/EE channels set to zero exactly as M6/M7 SourceDataset",
+    "aging_condition_embedding": "all zeros for BatteryMFormer",
+    "outer_test": "SEALED_NOT_RUN"
+  },
+  "capacity": {
+    "mamba2_active_trainable_parameters": 631440,
+    "local_hidden": 452,
+    "local_conv_active_trainable_parameters": 629616,
+    "relative_absolute_difference": 0.0028886355,
+    "acceptance_tolerance": 0.005,
+    "capacity_matching_scope": "Mamba2 versus local-conv control only; Transformer and BatteryMFormer retain their defined architectures"
+  },
+  "batch_size": 32,
+  "lr": 0.0003,
+  "weight_decay": 0.0001,
+  "max_epochs": 40,
+  "patience": 10,
+  "gradient_clip": 1.0,
+  "amp_initial_scale": 32768,
+  "precision": "AMP FP16 forward, FP32 loss and OOF evaluation",
+  "amp_overflow_policy": "retry same batch at half scale, restore RNG, no optimizer step; fail after 8 retries",
+  "selection": "inner selection domain-macro future-only MAPE; assessment evaluated once after selection",
+  "gpu_concurrency": 1,
+  "data_workers": 0,
+  "primary_contrasts": {
+    "MAMBA_VS_TRANSFORMER": ["ANCHOR_TRANSFORMER", "ANCHOR_MAMBA2"],
+    "MAMBA_VS_RESET": ["RESET_MAMBA2", "ANCHOR_MAMBA2"],
+    "MAMBA_VS_LOCAL": ["MATCHED_LOCAL_CONV", "ANCHOR_MAMBA2"],
+    "MAMBA_VS_BATTERYMFORMER": ["BATTERYMFORMER", "ANCHOR_MAMBA2"]
+  },
+  "contrast_sign": "first-listed error minus second-listed error; positive means Mamba2 is better",
+  "gates_for_mechanism_claim": {
+    "minimum_mean_gain_pp": 0.03,
+    "minimum_positive_outer_fold_means": 3,
+    "minimum_positive_seed_means": 2,
+    "minimum_positive_pairs": 7,
+    "minimum_unique_battery_improved_fraction": 0.5,
+    "maximum_outer_fold_regression_pp": 0.0,
+    "maximum_source_domain_regression_pp": 0.15,
+    "applied_to": ["MAMBA_VS_LOCAL", "MAMBA_VS_RESET"]
+  },
+  "no_horizon_tuning": true,
+  "no_new_loss": true,
+  "no_outer_test": true
+}
