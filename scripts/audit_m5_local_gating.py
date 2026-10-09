@@ -129,7 +129,7 @@ def aggregate(weights=True):
         "outer_test": "SEALED_NOT_RUN", "battery_specific_module": "NOT_RUN", "horizon_correction": "NOT_RUN",
         "source_sha256": code_hashes(), "lock_sha256": sha(LOCK), "weights_verified": weights,
         "unique_validation_batteries": len({b for rows in raw.values() for b in rows}),
-        "four_fold_battery_appearances_without_seed_repeats": sum(len(raw[(f, cfg['seeds'][0], 'L1_B1_D1')]) for f in FOLDS)}
+        "four_fold_battery_appearances_without_seed_repeats": sum(len(raw[(f, cfg['seeds'][0], 'A')]) for f in FOLDS)}
     write_json(OUT / "M5_COMPLETION.json", completion)
     print(completion, flush=True)
     return completion
