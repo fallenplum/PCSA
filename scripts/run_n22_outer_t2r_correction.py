@@ -138,6 +138,10 @@ def metric_from_rows(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], 
     for row in rows:
         by_domain.setdefault(str(row["dataset"]), []).append(float(row["mape_percent"]))
     domain_means = [float(np.mean(values)) for values in by_domain.values()]
+    def safe_nanmean(values: list[float]) -> float | None:
+        array = np.asarray(values, dtype=float)
+        return None if not np.isfinite(array).any() else float(np.nanmean(array))
+
     return [{"domain": name, "battery_count": len(by_domain[name]), "risk_mape_percent": float(np.mean(by_domain[name]))} for name in sorted(by_domain)], {
         "battery_count": len(rows),
         "dataset_count": len(domain_means),
@@ -145,9 +149,9 @@ def metric_from_rows(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], 
         "battery_macro_mape_percent": float(np.mean([float(row["mape_percent"]) for row in rows])),
         "mae": float(np.mean([float(row["mae"]) for row in rows])),
         "rmse": float(np.mean([float(row["rmse"]) for row in rows])),
-        "tau50_mape_percent": float(np.nanmean([float(row["tau50_mape_percent"]) for row in rows])),
-        "tau100_mape_percent": float(np.nanmean([float(row["tau100_mape_percent"]) for row in rows])),
-        "tau200_mape_percent": float(np.nanmean([float(row["tau200_mape_percent"]) for row in rows])),
+        "tau50_mape_percent": safe_nanmean([float(row["tau50_mape_percent"]) for row in rows]),
+        "tau100_mape_percent": safe_nanmean([float(row["tau100_mape_percent"]) for row in rows]),
+        "tau200_mape_percent": safe_nanmean([float(row["tau200_mape_percent"]) for row in rows]),
     }
 
 
@@ -194,6 +198,19 @@ def h0_manifest(fold: str, seed: int) -> dict[str, Any]:
 
 
 def train_fit(fold: str, seed: int, cell: str, device: torch.device, out_root: Path, epochs_override: int | None = None, access_test: bool = True) -> dict[str, Any]:
+    run = out_root / cell / fold / f"seed{seed}"
+    existing_manifest_path = run / "run_manifest.json"
+    if not (out_root == SMOKE_OUT) and existing_manifest_path.is_file():
+        existing_manifest = read_json(existing_manifest_path)
+        if existing_manifest.get("status") == "COMPLETE":
+            if existing_manifest.get("protocol") != PROTOCOL or existing_manifest.get("lock_sha256") != sha256_file(LOCK_PATH) or existing_manifest.get("cell") != cell or existing_manifest.get("fold") != fold or int(existing_manifest.get("seed")) != seed:
+                raise RuntimeError(f"completed artifact hash mismatch: {run}")
+            validation_metric = read_json(run / "source_validation_metrics.json")
+            test_metric = read_json(run / "test_metrics.json") if (run / "test_metrics.json").is_file() else None
+            return {"cell": cell, "fold": fold, "seed": seed, "status": "COMPLETE", "validation_dataset_macro_mape_percent": validation_metric["dataset_macro_mape_percent"], "validation_battery_macro_mape_percent": validation_metric["battery_macro_mape_percent"], "test_dataset_macro_mape_percent": None if test_metric is None else test_metric["dataset_macro_mape_percent"], "test_battery_macro_mape_percent": None if test_metric is None else test_metric["battery_macro_mape_percent"], "test_battery_count": 0 if test_metric is None else test_metric["battery_count"], "best_epoch": existing_manifest["best_epoch"], "epochs_ran": existing_manifest["epochs_ran"], "initial_core_hash": existing_manifest["initial_core_hash"], "zero_start_max_abs_diff": existing_manifest["zero_start_max_abs_diff"], "parameter_count_total": existing_manifest["parameter_count_total"], "selected_alpha": existing_manifest.get("selected_alpha"), "outer_test_accessed": existing_manifest["outer_test_accessed"], "run_root": str(run.relative_to(ROOT)).replace("\\", "/"), "reused_complete": True}
+        # A stale RUNNING directory is safe to replace because no checkpoint is retained.
+        import shutil
+        shutil.rmtree(run)
     set_seed(seed)
     data, train_idx, val_idx, test_idx, split_path = outer.load_outer_fold(fold)
     stats = outer.n1.fit_stats(data, train_idx)
@@ -218,7 +235,6 @@ def train_fit(fold: str, seed: int, cell: str, device: torch.device, out_root: P
     parameter_count = int(sum(p.numel() for p in model.parameters()))
     if parameter_count != int(LOCK["architecture"]["total_parameter_count"]):
         raise RuntimeError(f"parameter mismatch {parameter_count}")
-    run = out_root / cell / fold / f"seed{seed}"
     run.mkdir(parents=True, exist_ok=True)
     manifest: dict[str, Any] = {
         "status": "RUNNING", "protocol": PROTOCOL, "cell": cell, "fold": fold, "seed": seed,
