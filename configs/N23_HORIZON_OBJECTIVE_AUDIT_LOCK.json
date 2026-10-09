@@ -1,0 +1,44 @@
+{
+  "protocol": "N23_HORIZON_OBJECTIVE_AUDIT_V1",
+  "status": "LOCKED_BEFORE_FIT",
+  "purpose": "Audit whether the exact H0 direct anchored model is limited by equal-query training loss rather than representation or decoder structure.",
+  "backbone": "exact N1-C0 GlobalConv + four-layer Transformer + masked mean + direct 128-query head",
+  "input_variant": "N1A-V4_SOH_RAW",
+  "anchor": "same-battery encoded SOH at cycle 100 added to raw query output",
+  "folds": ["HUST", "ISU_ILCC", "RWTH", "MATR"],
+  "seeds": [42, 2024, 3407],
+  "cells": {
+    "W0_H0_REUSED": "exact T1 A1 true-anchor source-validation results; original equal-query masked MSE",
+    "W1_LINEAR_HORIZON_WEIGHT": "same model and protocol; query loss weighted by physical distance from cycle 100"
+  },
+  "loss": {
+    "W0": "sum(mask * (prediction-target)^2) / sum(mask)",
+    "W1": "sum(mask * normalized_weight(query) * (prediction-target)^2) / sum(mask * normalized_weight(query))",
+    "raw_weight": "1 + (query_cycle - 100) / (4999 - 100)",
+    "normalization": "divide raw weights by their mean over the fixed 128-query grid",
+    "query_grid": "linspace(100, 4999, 128) rounded to integer target indices",
+    "selection": "source-validation equal-dataset battery MAPE at K=100",
+    "metric": "decoded real-SOH per-battery MAPE; real=0.8+0.2*encoded"
+  },
+  "matching": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0,
+    "initialization": "same seed and exact N1-C0 state construction",
+    "data_order": "seeded DataLoader order",
+    "outer_test_accessed": false,
+    "checkpoint_artifacts_retained": false
+  },
+  "promotion_gate": {
+    "mean_gain_pp_min": 0.02,
+    "positive_seed_count_min": 2,
+    "positive_fold_count_min": 3,
+    "tau200_gain_pp_min": -0.05
+  },
+  "risk": "The weighting is a loss audit, not evidence of a new architecture; a positive result still requires outer LODO confirmation.",
+  "runner": "scripts/run_n23_horizon_objective_audit.py"
+}
