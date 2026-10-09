@@ -1,0 +1,27 @@
+{
+  "protocol": "N21_ARCHIVED_PROTOCOL_COORDINATE_EXTRACTION_V1",
+  "status": "LOCKED_BEFORE_EXTRACTION",
+  "question": "Was a protocol-derived curve coordinate removed while preserving the canonical V/I/Q inputs, and does its prefix evolution differ from a static operating-range control?",
+  "source": "D:/develop/patchtst/battery_ai/experiments/hdhformer_v3_family_exclusive/folds/fold0/corpus.npz",
+  "source_sha256": "8cabf7f0986230b17e1d2af8ab843990f24b4a147a4271e4c26b4e2ddef794c5",
+  "canonical": "D:/develop/patchtst/battery_ai/battery-tsfm-bdtf-paper/data/paper_canonical_data_v1/corpus.npz",
+  "canonical_sha256": "431eedc5b6a93f1d43a3fe7671a2873a3469faa12cfcefa5cd34d282939c997d",
+  "read_keys_only": ["file_name", "cycle_curve_data", "chemistry", "canonical_dataset_id"],
+  "future_labels_accessed": false,
+  "prefix_cycles": 100,
+  "expected_li_batteries": 576,
+  "mandatory_gate": "Canonical and archived first-three-channel V/I/Q arrays must be exactly equal for every Li battery after name matching. Otherwise extraction fails closed.",
+  "coordinate_semantics": "archived fourth loader channel derived from protocol SOC interval and cumulative capacity; not directly measured SOC",
+  "static_control": "battery-specific min/max of the observed first100 coordinate times a phase-aware triangular grid; no new metadata or extra labels",
+  "audit_scope": "detailed geometry only task-specific source-train batteries; no inner or outer feature statistics",
+  "development_tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "coordinates": ["canonical concatenated 0-to-1 synthetic index", "phase-aware charge 0-to-1 and discharge 1-to-0 synthetic index", "same-battery static observed coordinate range", "archived per-cycle protocol coordinate"],
+  "training": "none during extraction; any matched forecasting screen needs its own preregistered lock",
+  "storage": "only fourth-channel feature package, small statistics and provenance; no V/I/Q copies or labels retained",
+  "novelty_boundary": "A valid missing input is not a novel architecture or a guaranteed forecast gain."
+}
