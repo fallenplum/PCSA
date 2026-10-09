@@ -1,0 +1,15 @@
+{
+  "stage":"M7.0",
+  "title":"Local Mixing OOF Necessity Audit",
+  "variants":["A","B","C","D"],
+  "variant_definition":{"A":"k4 plus dynamic SiLU z gate","B":"k1 plus dynamic SiLU z gate and fixed hidden-4 token compensator","C":"k4 plus ordinary RMSNorm and hidden-128 token MLP","D":"k1 plus ordinary RMSNorm, hidden-128 token MLP and fixed hidden-4 local compensator"},
+  "seeds":[2024,42,3407],"cv_folds":[0,1,2],"formal_fit_budget":36,"base_fold":"HUST",
+  "split":"reuse the frozen M6 source-train internal 3-fold OOF IDs and inner selection sets; no M6 assessment labels used for selection",
+  "batch_size":32,"lr":0.0003,"weight_decay":0.0001,"max_epochs":40,"patience":10,"gradient_clip":1.0,"amp_initial_scale":32768,"precision":"AMP FP16 forward, FP32 loss and OOF evaluation","amp_overflow_policy":"retry same batch at half scale, restore RNG, no optimizer step; fail after 8 retries",
+  "selection":"inner selection domain-macro future-only MAPE; assessment evaluated once after selection","gpu_concurrency":1,"data_workers":0,
+  "primary_contrasts":{"LOCAL_GATE_ON":["B","A"],"LOCAL_GATE_OFF":["D","C"],"LOCAL_MAIN":["B","A","D","C"],"GATE_MAIN":["C","A","D","B"]},
+  "positive_gain":"first-listed error minus second-listed error; positive means k4/local or gate-on helps according to contrast",
+  "gates":{"minimum_mean_gain_pp":0.03,"minimum_positive_outer_fold_means":3,"minimum_positive_seed_means":2,"minimum_positive_pairs":7,"minimum_unique_battery_improved_fraction":0.5,"maximum_outer_fold_regression_pp":0.0,"maximum_source_domain_regression_pp":0.15},
+  "outer_test":"SEALED_NOT_RUN","no_horizon_tuning":true,"no_new_loss":true
+}
+
