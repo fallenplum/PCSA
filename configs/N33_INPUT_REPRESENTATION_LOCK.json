@@ -1,0 +1,77 @@
+{
+  "protocol": "N33_INPUT_REPRESENTATION_ATTRIBUTION_V1",
+  "status": "LOCKED_BEFORE_AUDIT_AND_TRAINING",
+  "parent_protocol": "N32_LOCAL_CYCLE_ATTRIBUTION_V1",
+  "parent_remote_branch": "codex/n32-local-cycle-information-attribution",
+  "parent_remote_commit": "5145936834fd673e400015c9d30f8bde7ee4dd83",
+  "branch": "codex/n33-input-representation-audit",
+  "tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "cells": [
+    "B0_SADT",
+    "M0_NULL_POS",
+    "C1_ABS_POS",
+    "C2_ABS_NOPOS",
+    "C3_DELTA_POS",
+    "C4_DELTA_NOPOS"
+  ],
+  "seeds": [2024, 42, 3407],
+  "p1_seed": 2024,
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "canonical_channels": ["V", "I", "Q", "normalized_coordinate"],
+  "fixed_backbone": "N30/N31 SADT GlobalConv + four-layer pre-norm Transformer + masked mean + direct 128-query head",
+  "anchor": "encoded SOH100 added exactly once after direct residual head",
+  "loss": "original masked future-query MSE with FP32 masked reduction",
+  "representation": {
+    "patch_count": 15,
+    "patch_size": 20,
+    "channels": [0, 1, 2],
+    "reference_cycles": [0, 1, 2, 3, 4],
+    "delta_cast_before_subtraction": "float32",
+    "position_parameter": "shared [1,15,32] learned patch bank",
+    "no_position_control": "same-sized bank averaged across patches before broadcast; no patch identity is retained",
+    "encoder": "Linear(60,32)->LayerNorm(32)->GELU + pointwise depthwise Conv1d(k=1) residual + LayerNorm + mean over patches + zero-start Linear(32,128)",
+    "null_control": "same branch and parameter bank, local V/I/Q input replaced by zeros"
+  },
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0
+  },
+  "selection": "source-validation dataset-macro future-only MAPE; inner holdout evaluated once after selection",
+  "data_policy": "no checkpoints, dense predictions or canonical NPZ retained in Git",
+  "p1_expected_fits": 24,
+  "p2_expected_fits_if_open": 48,
+  "p1_gates": {
+    "capacity_corrected_gain_min_pp": 0.03,
+    "capacity_corrected_positive_tasks_min": 3,
+    "position_gain_min_pp": 0.02,
+    "position_positive_tasks_min": 3,
+    "relative_gain_min_pp": 0.02,
+    "relative_positive_tasks_min": 3,
+    "worst_task_retreat_pp_max": 0.15
+  },
+  "p2_gates": {
+    "candidate_gain_vs_b0_min_pp": 0.08,
+    "candidate_positive_pairs_min": 9,
+    "candidate_positive_task_means_min": 3,
+    "candidate_positive_seed_means_min": 3,
+    "matched_control_gain_min_pp": 0.03,
+    "matched_control_positive_pairs_min": 9,
+    "matched_control_positive_task_means_min": 3
+  },
+  "no_outer_test": true,
+  "source": "inherited frozen N32 canonical corpus and N14 source-internal task construction",
+  "lock_created_at": "2026-10-12"
+}
