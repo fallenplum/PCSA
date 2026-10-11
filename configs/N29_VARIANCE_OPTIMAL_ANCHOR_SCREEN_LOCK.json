@@ -1,0 +1,32 @@
+{
+  "protocol": "N29_VARIANCE_OPTIMAL_ANCHOR_SCREEN_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "question": "Does the source-domain variance-audit anchor scale lambda=1.15 improve H0 on source-internal unseen domains without adding parameters?",
+  "lambda": 1.15,
+  "lambda_selection": "Fixed before N29 from the T0R source-train-only horizon-100 primary mean lambda*=1.1506; no N29 inner-holdout labels used",
+  "development_tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "screen_seed": 2024,
+  "backbone": "exact H0 N1-C0 GlobalConv + 4-layer pre-norm Transformer + masked mean + 128-query direct head",
+  "parameter_count": 807652,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "control": "I0 H0 exact anchor lambda=1.0 reused from N14 same task/seed artifacts",
+  "candidate": "I1 variance-scaled real-SOH anchor lambda=1.15; residual target is y - lambda*y_anchor - (lambda-1)*4 in encoded coordinates",
+  "optimizer": {"name": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0},
+  "data_boundary": "Remove outer-test batteries first; remove inner holdout batteries from fitting and checkpoint selection; fit normalization on remaining source-train only",
+  "selection": "source-validation dataset-macro MAPE; candidate and reused H0 use the same source split",
+  "inner_holdout_evaluation": "once after source-validation checkpoint selection",
+  "target_domain_labels_used": false,
+  "outer_test_accessed": false,
+  "checkpoint_storage": "No retained checkpoint or dense prediction array",
+  "screen_gate": {"mean_gain_pp_min": 0.02, "positive_tasks_min": 3, "screen_only": true},
+  "next_step": "Only if this fixed-seed screen passes, run the same locked lambda on seeds 42 and 3407; no lambda sweep is permitted",
+  "claim_boundary": "This screen cannot establish outer LODO gain or a final architecture"
+}
