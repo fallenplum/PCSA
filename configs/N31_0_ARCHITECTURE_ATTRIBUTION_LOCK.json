@@ -1,0 +1,59 @@
+{
+  "protocol": "N31_0_STATE_MEMORY_DYNAMICS_ARCHITECTURE_SCREEN_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "seeds": [2024, 42, 3407],
+  "screen_seed": 2024,
+  "cells": ["C0_SADT", "M1_XLSTM", "M1C_GRU", "M2_TXLSTM", "M2C_TCONV", "D1_NODE", "D2_MLP", "D3_SMOOTH"],
+  "input_variant": "N1A-V4_SOH_RAW",
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "query_positions": "exact base.query_positions from N30 H0; tau=(q-q0)/(q127-q0)",
+  "target_coordinate": "encoded SOH; real SOH = 0.8 + 0.2 * encoded SOH",
+  "anchor": "same-battery encoded SOH at cycle 100 is added after residual queries",
+  "optimizer": {"name": "AdamW", "learning_rate": 0.0003, "weight_decay": 0.0001, "batch_size": 32, "epochs": 40, "patience": 10, "gradient_clip_norm": 1.0},
+  "loss": "original masked query MSE at the fixed 128 query indices",
+  "selection": "source-train/source-validation dataset-macro future-only MAPE; inner holdout evaluated once after selected state",
+  "outer_target_access": false,
+  "history": {
+    "C0_SADT": "exact N30 H0 GlobalConv + 4-layer pre-norm Transformer + masked mean + direct anchored head",
+    "M1_XLSTM": "official NX-AI xlstm 2.0.6 mLSTM-only 4-block stack, proj_factor=2.5, shared direct head",
+    "M1C_GRU": "4-layer GRU hidden=152 + 152-to-128 projection, shared direct head",
+    "M2_TXLSTM": "exact Transformer path plus official mLSTM pooled branch, zero-initialized scalar alpha",
+    "M2C_TCONV": "exact Transformer path plus 7-block local depthwise/pointwise convolution branch, same zero alpha"
+  },
+  "dynamics": {
+    "D1_NODE": "C0 path plus zero-start latent ODE residual; latent=32, vector hidden=64, fixed FP32 RK4 16 steps, 64 NFE",
+    "D2_MLP": "C0 path plus zero-start pointwise MLP residual, hidden=64",
+    "D3_SMOOTH": "C0 path plus zero-start 17-knot smooth MLP residual, hidden=56"
+  },
+  "capacity_matching": {
+    "xLSTM_backend": "official NX-AI xlstm 2.0.6 native PyTorch mLSTM; Apache-2.0 metadata",
+    "history_parameter_target": "H0 history block scope; M1 xLSTM and M2 xLSTM branch are measured, not forced by hidden tuning after seeing metrics",
+    "M2C_control": "same branch interface and zero-alpha fusion as M2; local branch parameter count recorded",
+    "D_controls": "D2/D3 hidden widths fixed before screening and reported against D1 active parameters"
+  },
+  "promotion_gate_screen": {
+    "mean_gain_pp_min": 0.03,
+    "positive_tasks_min": 3,
+    "worst_task_gain_pp_min": -0.15,
+    "M1_controls": ["C0_SADT", "M1C_GRU"],
+    "M2_controls": ["C0_SADT", "M2C_TCONV"],
+    "D1_controls": ["C0_SADT", "D2_MLP", "D3_SMOOTH"]
+  },
+  "promotion_gate_confirm": {
+    "task_seed_pairs_min": 9,
+    "positive_seed_means_min": 3,
+    "source_task_mean_gain_pp_min": 0.03,
+    "worst_task_gain_pp_min": -0.15,
+    "ode_finite_required": true
+  },
+  "artifact_policy": "no checkpoints, raw NPZ, dense predictions or smoke outputs retained; selected state remains in memory only",
+  "xLSTM_blocked_policy": "if official import/backend fails, mark M1_XLSTM and M2_TXLSTM BLOCKED_ENV and continue other cells; never substitute ordinary LSTM"
+}
