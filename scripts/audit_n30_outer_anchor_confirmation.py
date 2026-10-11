@@ -70,10 +70,14 @@ def main() -> int:
         for cell in CELLS:
             order = read_json(OUT / cell / key[0] / f"seed{key[1]}" / "training_order_hashes.json") if (OUT / cell / key[0] / f"seed{key[1]}" / "training_order_hashes.json").is_file() else {}
             orders.append(order.get("epochs", []))
-        order_ok = len(orders) == 2 and orders[0] == orders[1]
+        # Early stopping can select different epochs.  The required control
+        # is identical order on every epoch both cells actually ran, i.e. the
+        # common prefix, rather than equal history length.
+        common = min((len(order) for order in orders), default=0)
+        order_ok = len(orders) == 2 and common > 0 and orders[0][:common] == orders[1][:common]
         if not order_ok:
             errors.append(f"training order mismatch {key}")
-        pair_checks.append({"fold": key[0], "seed": key[1], "initial_hash_match": ok, "training_order_match": order_ok})
+        pair_checks.append({"fold": key[0], "seed": key[1], "initial_hash_match": ok, "training_order_match": order_ok, "common_epoch_count": common, "abs_epoch_count": len(orders[0]) if orders else 0, "anchor_epoch_count": len(orders[1]) if len(orders) > 1 else 0})
     write_csv = lambda path, data: path.write_text("fold,seed,initial_hash_match,training_order_match\n" + "\n".join(f"{r['fold']},{r['seed']},{str(r['initial_hash_match']).lower()},{str(r['training_order_match']).lower()}" for r in data) + "\n", encoding="utf-8")
     write_csv(OUT / "pair_protocol_audit.csv", pair_checks)
     comparison_path = OUT / "ANCHOR_VS_ABS_COMPARISON.json"
@@ -96,7 +100,7 @@ def main() -> int:
         "fit_count": len(rows),
         "expected_fit_count": len(expected),
         "pair_count": len(pair_checks),
-        "all_outer_test_accessed": bool(rows) and all((OUT / row["run_root"] / "test_per_battery.csv").is_file() for row in rows),
+        "all_outer_test_accessed": bool(rows) and all((OUT / row["cell"] / row["fold"] / f"seed{row['seed']}" / "test_per_battery.csv").is_file() for row in rows),
         "checkpoint_artifacts_retained": any(path.suffix in {".pt", ".pth", ".ckpt"} for path in OUT.rglob("*")),
         "errors": errors,
         "lock_sha256": sha256_file(LOCK_PATH),
