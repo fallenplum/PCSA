@@ -1,0 +1,51 @@
+{
+  "protocol": "N28_MAST1D_CONSISTENCY_UNSEEN_SCREEN_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "question": "Does fixed-cutoff cross-anchor consistency improve exact H0 direct anchored forecasting on source-internal unseen domains?",
+  "parent_evidence": "MAST1D_DIRECT_CONSISTENCY",
+  "development_tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "seeds": [42, 2024, 3407],
+  "cells": ["I0_D0_DIRECT", "I1_D3_CONSISTENCY"],
+  "backbone": "exact H0 N1-C0 GlobalConv + 4-layer pre-norm Transformer + masked mean + 128-query direct head",
+  "parameter_count_all_cells": 807652,
+  "input_variant": "N1A-V4_SOH_RAW",
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "cutoffs": [25, 50, 75, 100],
+  "consistency_pairs": [[25, 50], [25, 75], [25, 100], [50, 75], [50, 100], [75, 100]],
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_groups": 8,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0
+  },
+  "loss": "original masked query MSE + 0.1 * cross-anchor consistency masked MSE for I1; I0 original masked query MSE",
+  "consistency_weight": 0.1,
+  "selection": "source-validation dataset-macro MAPE averaged equally over cutoff views and domains",
+  "data_boundary": "Remove outer-test batteries first; remove inner holdout batteries from both source fitting and epoch selection; fit normalization on remaining source-train only",
+  "inner_holdout_evaluation": "Evaluate once after source-validation checkpoint selection on the inner domain's original train and validation batteries, expanded to the same four cutoff views",
+  "target_domain_labels_used": false,
+  "outer_test_accessed": false,
+  "future_labels_used_in_consistency_loss": false,
+  "checkpoint_storage": "No retained checkpoints or dense prediction arrays; selected state is memory-only",
+  "matching": "I0 and I1 use the same seed, exact H0 initial state, cutoff expansion, grouped loader order, optimizer and budget within each task/seed",
+  "promotion_gate": {
+    "mechanism_screen_mean_gain_pp_min": 0.015,
+    "positive_pairs_min": 9,
+    "positive_task_means_min": 3,
+    "positive_seed_means_min": 3,
+    "strong_confirmation_mean_gain_pp_min": 0.03,
+    "strong_confirmation_requires_outer_lodo": true,
+    "gate_is_preregistered": true
+  },
+  "claim_boundary": "A pass is only a source-internal unseen-domain mechanism screen; it does not establish a final architecture or outer LODO gain"
+}
