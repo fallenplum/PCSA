@@ -1,0 +1,45 @@
+{
+  "audit_version": "1.0",
+  "paper": {
+    "title": "Forecasting battery degradation trajectory under domain shift with domain generalization",
+    "doi": "10.1016/j.ensm.2024.103725",
+    "publisher_url": "https://doi.org/10.1016/j.ensm.2024.103725",
+    "paper_pdf_reviewed": "https://assets-eu.researchsquare.com/files/rs-3939012/v1_covered_b123889a-bb0e-4832-81df-4dc3c23b8d91.pdf"
+  },
+  "official_code": {
+    "repository": "https://github.com/Ruifeng-Tan/MAGNet",
+    "commit": "aafb90c551d20748251a35fd51a34eae2539aaca",
+    "commit_url": "https://github.com/Ruifeng-Tan/MAGNet/commit/aafb90c551d20748251a35fd51a34eae2539aaca",
+    "runner": "run_meta_weighted_NCA.py",
+    "meta_train": "exp/exp_main.py::train_meta_pre_clustering_parallel_new_robust",
+    "data_domain_id": "data_provider/data_loader.py"
+  },
+  "published_ablation_alpha_accuracy": {
+    "MAGNet": {"Overall": 0.963800919114012, "Target": 0.9797954822954822, "Source": 0.9598022783186446, "NCM_unseen": 0.8802483936113426, "LFP_unseen": 0.9000898586113426},
+    "wo_MLDG": {"Overall": 0.8774868271882865, "Target": 0.5676183538683539, "Source": 0.9549539455182697, "NCM_unseen": 0.8382228415668629, "LFP_unseen": 0.8461843364599996},
+    "wo_TDDG": {"Overall": 0.9473618984357624, "Target": 0.9689971602471603, "Source": 0.9419530829829128, "NCM_unseen": 0.840554934393522, "LFP_unseen": 0.8285205685315907},
+    "wo_Both": {"Overall": 0.8949462992082684, "Target": 0.6538674519924521, "Source": 0.9552160110122226, "NCM_unseen": 0.8397928147107527, "LFP_unseen": 0.8612827036043844}
+  },
+  "published_ablation_delta_vs_MAGNet": {
+    "vs_wo_MLDG": {"Overall": 0.086314092, "Target": 0.412177128, "Source": 0.004848715, "NCM_unseen": 0.042025552, "LFP_unseen": 0.053905938},
+    "vs_wo_TDDG": {"Overall": 0.016439021, "Target": 0.010798322, "Source": 0.017849195, "NCM_unseen": 0.039693459, "LFP_unseen": 0.071569290},
+    "vs_wo_Both": {"Overall": 0.068854620, "Target": 0.325928031, "Source": 0.004585629, "NCM_unseen": 0.040455579, "LFP_unseen": 0.038807155}
+  },
+  "code_facts": {
+    "paper_domain_definition": "operational condition",
+    "implementation_domain_definition": "condition/policy ID written into df['file']; for UofM each file is assigned a separate ID",
+    "split_granularity": "domains present in the current minibatch",
+    "split_rule": "test_domain_num=max(1,int(len(domains)*val_ratio)); random.sample; remaining domains are meta-train",
+    "inner_update": "differentiable clone, autograd.grad(create_graph=True), maml_update",
+    "outer_objective": "meta_train_loss + meta_beta * meta_test_loss_after_inner_update",
+    "selection": "source validation loss; checkpoint restored before final source-test evaluation",
+    "seed": 2021,
+    "target_data_used_for_training": false
+  },
+  "decision": {
+    "run_fixed_sadt_mldg_comparison_now": false,
+    "reason": "The paper result is supportive but the released ablations are not strict matched controls; first define and log an optimization-matched SADT protocol.",
+    "confidence": "high"
+  }
+}
+
