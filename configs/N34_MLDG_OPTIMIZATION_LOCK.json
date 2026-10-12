@@ -1,0 +1,60 @@
+{
+  "protocol": "N34_MLDG_OPTIMIZATION_AUDIT_V1",
+  "status": "LOCKED_BEFORE_TRAINING",
+  "parent_protocol": "N33_INPUT_REPRESENTATION_ATTRIBUTION_V1",
+  "tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "cells": ["E0_SAMPLE_ERM_FP32", "E1_DOMAIN_UNIFORM_ERM", "E2_DOMAIN_UNIFORM_MLDG"],
+  "seed_screen": 2024,
+  "seeds_if_gate_passes": [42, 3407],
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "fixed_model": "N33 B0 SADT wrapper: GlobalConv + four-layer pre-norm Transformer + masked mean + direct anchored head",
+  "loss": "original masked future-query MSE; FP32 reduction",
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "epochs": 40,
+    "patience": 10,
+    "gradient_clip_norm": 1.0
+  },
+  "sampling": {
+    "source_domains_only": true,
+    "domain_count": 8,
+    "samples_per_domain_per_batch": 4,
+    "replacement": true,
+    "episode_seed": "fit_seed + 1000003 * epoch",
+    "same_episode_schedule_across_cells": true,
+    "note": "Each batch contains four samples from each of the eight source datasets; small domains are oversampled to make the domain-uniform risk estimator explicit."
+  },
+  "mldg": {
+    "support_domains": [0, 1, 2, 3],
+    "query_domains": [4, 5, 6, 7],
+    "alpha": 0.00001,
+    "beta": 1.0,
+    "objective": "0.5 * support_mean + 0.5 * query_after_virtual_step",
+    "second_order": true,
+    "E1_control": "alpha=0 with identical support/query episodes and create_graph=True",
+    "pre_registered": true
+  },
+  "selection": "source-validation dataset-macro future-only real-SOH MAPE; inner holdout evaluated once after selection",
+  "precision_control": "all three cells use FP32 to make second-order control explicit; E0 is a precision/sampling control, not the historical AMP reproduction",
+  "outer_target_accessed": false,
+  "inner_holdout_used_for_training": false,
+  "dense_predictions_retained": false,
+  "checkpoint_retained": false,
+  "gate": {
+    "primary": "E2 vs E1 source-internal inner holdout MAPE",
+    "minimum_mean_gain_pp": 0.03,
+    "minimum_positive_tasks": 3,
+    "maximum_worst_task_retreat_pp": 0.15,
+    "multi_seed_only_if_primary_gate_passes": true
+  }
+}
