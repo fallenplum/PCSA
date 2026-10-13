@@ -15,7 +15,7 @@ def rotate(values,domains,bids):
 
 
 def inputs(soh,features,domains,bids):
-    static=np.array([f['static'] for f in features]);delta=np.array([f['delta'] for f in features]);avail=np.array([f['availability'] for f in features])
+    static=np.array([f['static'] for f in features],dtype=float);delta=np.array([f['delta'] for f in features],dtype=float);avail=np.array([f['availability'] for f in features],dtype=float)
     op=np.array([f['operating'] for f in features]);base=np.concatenate([soh,op,static,avail],axis=1)
     wrong,single=rotate(delta,domains,bids)
     noise=np.stack([np.random.default_rng(int.from_bytes(hashlib.sha256(('N37_NOISE_2024|'+b).encode()).digest()[:8],'little')).normal(size=7) for b in bids])
@@ -86,7 +86,7 @@ def run():
                 results.append({'task':key,'CV':cv,'heldout_domain':domain,'status':'BLOCKED_LOW_ALIGNED_SUPPORT','test_batteries':len(te),'train_batteries':len(tr)});continue
             values,_=inputs(soh,rows,dom,bids)
             for partition in [tr,te]:
-                delta=np.array([rows[i]['delta'] for i in partition]);wrong,single=rotate(delta,dom[partition],bids[partition])
+                delta=np.array([rows[i]['delta'] for i in partition],dtype=float);wrong,single=rotate(delta,dom[partition],bids[partition])
                 assert not single,'Singleton wrong-control cannot be a genuine correspondence break'
                 values['Q4'][partition,-7:]=wrong
             if cv=='WITHIN_DATASET_FIXED_EFFECT':
