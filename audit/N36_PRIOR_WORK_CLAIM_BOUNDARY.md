@@ -1,0 +1,13 @@
+# Prior work and claim boundary
+
+This is a scoped primary-source review, not a claim of reproducing these papers or reading unavailable PDFs. Access checked during N36 preparation and postfit reporting.
+
+| Work | Verified primary source | Relevant prior idea and boundary |
+|---|---|---|
+| BatteryMFormer | [Author arXiv abstract](https://arxiv.org/abs/2605.27044); N35 audited the existing local official implementation | Dual-view temporal/localized encoder, condition-aware decoder and trajectory memory already exist. N36 uses an operational change/context split under unchanged SADT forecasting; two views alone are not novel. Full PDF not read in this audit: NOT_AVAILABLE_AS_REVIEWED_ARTIFACT. |
+| MAGNet | [Publisher](https://www.sciencedirect.com/science/article/pii/S2405829724005518), [official code and README](https://github.com/Ruifeng-Tan/MAGNet) | Meta-learning/task-driven DG explicitly targets operating-condition shift. N36 does not reproduce its meta-optimization; dataset-internal controls are not its reported cross-condition protocol. No claim of matched full MAGNet reproduction. |
+| DCIA-SOH | [Publisher abstract](https://www.sciencedirect.com/science/article/pii/S0925231226020655) | Describes disentanglement/invariance/pseudo-label/prototype modules using unlabeled target data. That adaptation setting differs from strict zero-shot N36 without target-statistic adaptation. Low covariance/MI is not proof of a causal battery factor. Listed issue date is November2026; indexed publisher abstract was available at audit time, direct page reopening failed. Full PDF/official code NOT_AVAILABLE_AS_REVIEWED_ARTIFACT. |
+| DR-Net | Exact intended battery paper not uniquely resolved after searches for DR-Net + battery/SOH/degradation | NOT_AVAILABLE_UNRESOLVED_REFERENCE. Search also finds an unrelated face presentation attack DR-Net; do not substitute it or invent battery results. |
+| Early discharge-curve change | [Severson et al., Nature Energy2019](https://doi.org/10.1038/s41560-019-0356-8) | Early voltage/discharge-curve features have prior predictive support under a specific experiment. Normalized sample coordinate is not a verified common voltage grid; N36 cannot rename its relative descriptors ΔQ(V) or transfer that paper's accuracy. |
+
+The tested distinction is genuine own-battery operational change versus absolute early curve context, with SOH, matched capacity and donor/null controls. Publication-level novelty still requires actual stable necessary-control gains and independent evidence; branch names, saliency and orthogonalization do not suffice. No new forecasting architecture from these papers is added mid-experiment.
