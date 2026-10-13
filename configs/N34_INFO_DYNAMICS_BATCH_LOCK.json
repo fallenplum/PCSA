@@ -1,0 +1,45 @@
+{
+  "protocol": "N34_INFO_DYNAMICS_BATCH_V1",
+  "status": "LOCKED_BEFORE_P0_AND_TRAINING",
+  "parent_branch": "codex/n33-input-representation-audit",
+  "parent_commit": "ec395946db8a97bb0e993149b6a8f4b774f08646",
+  "branch": "codex/n34-info-dynamics-mechanism-batch",
+  "tasks": [
+    {"outer_fold":"HUST","inner_holdout":"ISU_ILCC"},
+    {"outer_fold":"ISU_ILCC","inner_holdout":"MATR"},
+    {"outer_fold":"RWTH","inner_holdout":"Stanford_2"},
+    {"outer_fold":"MATR","inner_holdout":"Tongji"}
+  ],
+  "seeds": [2024,42,3407],
+  "p1_seed": 2024,
+  "context_cycles": 100,
+  "horizon": 5000,
+  "query_count": 128,
+  "input_contract": {
+    "history": ["SOH_1_100","V_1_100","I_1_100","Q_1_100","normalized_coordinate_1_100"],
+    "cycle_curve_shape": ["battery",100,4,300],
+    "anchor": "soh_prefix[99]",
+    "target_start_index": 100,
+    "encoded_to_real_soh": "real_soh=0.8+0.2*encoded_soh",
+    "eol_only_mask": true,
+    "future_inputs_forbidden": true,
+    "eol_as_query_scale_forbidden": true
+  },
+  "cells": {
+    "F": ["F0_SOH_ONLY","F1_EARLY_STATS","F2_FULL_RAW_SADT","F3_CURVE_SHUFFLE","F4_SOHSLOPE_ONLY","F5_RICH_FEATURES_MATCHED"],
+    "S": ["S0_SADT_DIRECT","S1_PARAM_MATCHED_DIRECT","S2_SPLINE17","S3_SPLINE17_CAPACITY_MATCHED","S4_PARAMETRIC_TREND","S5_SMOOTH_PLUS_RATE_LOSS"],
+    "D": ["D0_FREE_NODE","D1_TIME_ONLY_INTEGRAL","D2_AUTONOMOUS_NODE","D3_NONAUTONOMOUS_NODE","D4_MONOTONE_LOSS_NODE","D5_SIGNED_RECOVERY_NODE","D6_DISCRETE_TRANSITION","D7_SHUFFLED_STATE_NODE"],
+    "H": ["H0_DIRECT_PLUS_SPLINE","H1_DIRECT_PLUS_ODE","H2_DIRECT_PLUS_TIME_INTEGRAL","H3_DIRECT_PLUS_ODE_RATE"]
+  },
+  "optimizer": {"name":"AdamW","learning_rate":0.0003,"weight_decay":0.0001,"batch_size":32,"epochs":40,"patience":10,"gradient_clip_norm":1.0},
+  "ode_solver": {"method":"rk4","steps":8,"latent_dim":32,"time_scale":5000.0,"fp32":true},
+  "selection": "source-validation dataset-macro future-only real-SOH MAPE; inner holdout one-shot after selection",
+  "execution": {"num_workers":0,"max_gpu_hours":24,"priority":["D3_NONAUTONOMOUS_NODE","D1_TIME_ONLY_INTEGRAL","S0_SADT_DIRECT","S2_SPLINE17","S3_SPLINE17_CAPACITY_MATCHED","D6_DISCRETE_TRANSITION","D4_MONOTONE_LOSS_NODE","D2_AUTONOMOUS_NODE","D7_SHUFFLED_STATE_NODE","D0_FREE_NODE","H1_DIRECT_PLUS_ODE","H2_DIRECT_PLUS_TIME_INTEGRAL","H0_DIRECT_PLUS_SPLINE","F0_SOH_ONLY","F2_FULL_RAW_SADT","F1_EARLY_STATS","F3_CURVE_SHUFFLE","F4_SOHSLOPE_ONLY","F5_RICH_FEATURES_MATCHED","S1_PARAM_MATCHED_DIRECT","S4_PARAMETRIC_TREND","S5_SMOOTH_PLUS_RATE_LOSS","D5_SIGNED_RECOVERY_NODE","H3_DIRECT_PLUS_ODE_RATE"]},
+  "gates": {"mean_gain_min_pp":0.05,"positive_tasks_min":3,"worst_task_gain_min_pp":-0.15,"necessary_control_gain_min_pp":0.03,"necessary_control_positive_tasks_min":3},
+  "p2": {"seeds":[42,3407],"max_candidates":6,"max_new_fits":64,"mean_gain_min_pp":0.05,"positive_pairs_min":9,"positive_task_means_min":3,"positive_seed_means_min":3,"worst_domain_retreat_pp":-0.15},
+  "data_policy": "no raw NPZ, checkpoints or dense predictions in Git",
+  "p0": {"probe_models":["ridge","hist_gradient_boosting","small_mlp"],"neighbor_k":5,"trajectory_knots":17,"shuffle_negative":true,"source_only":true},
+  "p1_expected_fit_slots": 96,
+  "reuse": {"F2_equals_S0":true,"D7_evaluation_only_on_D3":true}
+}
+
