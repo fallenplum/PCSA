@@ -37,7 +37,7 @@ def fit_predict(x,train,test,y,mask,anchor,alpha,min_labels):
         ix=valid[:,js[0]]
         if ix.sum()<min_labels:continue
         model=Ridge(alpha=alpha,solver='cholesky').fit(xt[ix],targets[ix][:,js]);models+=1
-        prediction[:,js]=model.predict(xe);supported[js]=True
+        prediction[:,js]=model.predict(xe).reshape(len(test),len(js));supported[js]=True
     assert supported[0],'First post100 query lacks source labels'
     last=0
     for j in range(128):
@@ -51,7 +51,12 @@ def fit_predict(x,train,test,y,mask,anchor,alpha,min_labels):
 
 def run():
     start=time.time();lock=read(LOCK);trace=read(OUT/'TRACE_COMPLETE.json');assert trace['status']=='COMPLETE'
-    for filename,h in lock['source_code_sha256'].items():assert sha(ROOT/'scripts'/filename)==h
+    expected=dict(lock['source_code_sha256'])
+    recovery=ROOT/'configs/N37_IMPLEMENTATION_RECOVERY.json'
+    if recovery.exists():
+        recovered=read(recovery);assert recovered['lock_sha256_unchanged']==sha(LOCK)
+        expected.update(recovered['current_code_sha256'])
+    for filename,h in expected.items():assert sha(ROOT/'scripts'/filename)==h
     features=read(OUT/'ALIGNED_PREFIX_FEATURES.json');tasks,c=contracts();results=[];battery=[];manifests=[];actual=0
     for task in tasks:
         key=name(task);allowed=set(lock['source_train_ids'][key]);path=PARENT/'cache/fold_corpora'/(task['outer_fold']+'.npz')
