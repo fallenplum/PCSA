@@ -1,1 +1,39 @@
-aW1wb3J0IHN5cwpmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgKaW1wb3J0IHRvcmNoCgpST09UID0gUGF0aChfX2ZpbGVfXykucmVzb2x2ZSgpLnBhcmVudHNbMV0Kc3lzLnBhdGguaW5zZXJ0KDAsIHN0cihST09UKSk7IHN5cy5wYXRoLmluc2VydCgwLCBzdHIoUk9PVCAvICJzY3JpcHRzIikpCmZyb20gc3JjLm1vZGVscy5uMzRfaW5mb19keW5hbWljcyBpbXBvcnQgTjM0Rml4ZWRSSzQKCgpkZWYgdGVzdF96ZXJvX3ZlY3Rvcl9maWVsZF9hbmNob3JfYW5kX3NoYXBlKCk6CiAgICBmaWVsZCA9IHRvcmNoLm5uLlNlcXVlbnRpYWwodG9yY2gubm4uTGluZWFyKDMzLCAzMiksIHRvcmNoLm5uLlRhbmgoKSkKICAgICMgUmVwbGFjZSB3aXRoIGEgdHJ1ZSB6ZXJvIGZpZWxkLCBhdm9pZGluZyBsZWFybmVkIG51bWVyaWNhbCBkcmlmdC4KICAgIGNsYXNzIFplcm8odG9yY2gubm4uTW9kdWxlKToKICAgICAgICBkZWYgZm9yd2FyZChzZWxmLCB4KTogcmV0dXJuIHRvcmNoLnplcm9zX2xpa2UoeFsuLi4sIDozMl0pCiAgICBzb2x2ZXIgPSBOMzRGaXhlZFJLNChaZXJvKCksIHN0ZXBzPTgpCiAgICB6MCA9IHRvcmNoLnJhbmRuKDMsIDMyKQogICAgcSA9IHRvcmNoLnRlbnNvcihbMTAwLjAsIDIwMC4wLCA1MDAuMF0pCiAgICB6ID0gc29sdmVyKHowLCBxKQogICAgYXNzZXJ0IHouc2hhcGUgPT0gKDMsIDMsIDMyKQogICAgYXNzZXJ0IHRvcmNoLmFsbGNsb3NlKHpbOiwgMF0sIHowLCBhdG9sPTFlLTcpCiAgICBhc3NlcnQgdG9yY2guYWxsY2xvc2UoeiwgejBbOiwgTm9uZV0sIGF0b2w9MWUtNykKCgpkZWYgdGVzdF9yazRfbGluZWFyX2RlY2F5X2NvbnZlcmdlcygpOgogICAgY2xhc3MgTGluZWFyKHRvcmNoLm5uLk1vZHVsZSk6CiAgICAgICAgZGVmIGZvcndhcmQoc2VsZiwgeCk6IHJldHVybiAtMC41ICogeFs6LCA6MV0KICAgIHNvbHZlciA9IE4zNEZpeGVkUks0KExpbmVhcigpLCBzdGVwcz0zMiwgdGltZV9zY2FsZT0xLjApCiAgICB6ID0gc29sdmVyKHRvcmNoLm9uZXMoMSwgMSksIHRvcmNoLnRlbnNvcihbMC4yNSwgMC41XSkpCiAgICBhc3NlcnQgYWJzKGZsb2F0KHpbMCwgLTEsIDBdKSAtIDAuNzc4OCkgPCAwLjAwMgoKCmRlZiB0ZXN0X2NvbnRyYWN0X2NvbnN0YW50cygpOgogICAgaW1wb3J0IGpzb24KICAgIGxvY2sgPSBqc29uLmxvYWRzKChST09UIC8gImNvbmZpZ3MvTjM0X0lORk9fRFlOQU1JQ1NfQkFUQ0hfTE9DSy5qc29uIikucmVhZF90ZXh0KGVuY29kaW5nPSJ1dGYtOC1zaWciKSkKICAgIGFzc2VydCBsb2NrWyJjb250ZXh0X2N5Y2xlcyJdID09IDEwMAogICAgYXNzZXJ0IGxvY2tbImhvcml6b24iXSA9PSA1MDAwCiAgICBhc3NlcnQgbG9ja1sicXVlcnlfY291bnQiXSA9PSAxMjgKICAgIGFzc2VydCBsb2NrWyJpbnB1dF9jb250cmFjdCJdWyJhbmNob3IiXSA9PSAic29oX3ByZWZpeFs5OV0iCiAgICBhc3NlcnQgbGVuKGxvY2tbImNlbGxzIl1bIkYiXSArIGxvY2tbImNlbGxzIl1bIlMiXSArIGxvY2tbImNlbGxzIl1bIkQiXSArIGxvY2tbImNlbGxzIl1bIkgiXSkgPT0gMjQK
+import sys
+from pathlib import Path
+import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "scripts"))
+from src.models.n34_info_dynamics import N34FixedRK4
+
+
+def test_zero_vector_field_anchor_and_shape():
+    field = torch.nn.Sequential(torch.nn.Linear(33, 32), torch.nn.Tanh())
+    # Replace with a true zero field, avoiding learned numerical drift.
+    class Zero(torch.nn.Module):
+        def forward(self, x): return torch.zeros_like(x[..., :32])
+    solver = N34FixedRK4(Zero(), steps=8)
+    z0 = torch.randn(3, 32)
+    q = torch.tensor([100.0, 200.0, 500.0])
+    z = solver(z0, q)
+    assert z.shape == (3, 3, 32)
+    assert torch.allclose(z[:, 0], z0, atol=1e-7)
+    assert torch.allclose(z, z0[:, None], atol=1e-7)
+
+
+def test_rk4_linear_decay_converges():
+    class Linear(torch.nn.Module):
+        def forward(self, x): return -0.5 * x[:, :1]
+    solver = N34FixedRK4(Linear(), steps=32, time_scale=1.0)
+    z = solver(torch.ones(1, 1), torch.tensor([0.25, 0.5]))
+    assert abs(float(z[0, -1, 0]) - 0.7788) < 0.002
+
+
+def test_contract_constants():
+    import json
+    lock = json.loads((ROOT / "configs/N34_INFO_DYNAMICS_BATCH_LOCK.json").read_text(encoding="utf-8-sig"))
+    assert lock["context_cycles"] == 100
+    assert lock["horizon"] == 5000
+    assert lock["query_count"] == 128
+    assert lock["input_contract"]["anchor"] == "soh_prefix[99]"
+    assert len(lock["cells"]["F"] + lock["cells"]["S"] + lock["cells"]["D"] + lock["cells"]["H"]) == 24

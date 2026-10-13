@@ -1,1 +1,10 @@
-IyBOMzQgcmVwYWlyZWQgcmVwcm9kdWN0aW9uIGFuZCByZXNvdXJjZSByZWNvcmQKCi0gV29ya3RyZWU6IGBfbjM0X2luZm9fd29ya3RyZWVgCi0gUHJvdG9jb2wgbG9jazogYGNvbmZpZ3MvTjM0X0lORk9fRFlOQU1JQ1NfUkVQQUlSX0xPQ0suanNvbmAKLSBQMTogOTYvOTYgY29tcGxldGVkIG1hbmlmZXN0cywgMCBmYWlsZWQ7IG9uZSBzZWVkICgyMDI0KSwgZm91ciBuZXN0ZWQgdGFza3MsIDI0IGNlbGxzIHdpdGggZXhhY3QgRjIgcmV1c2UgYW5kIGFzc2Vzc21lbnQtb25seSBENy4KLSBQMjogMC8wOyBjbG9zZWQgYnkgUDEgbmVjZXNzYXJ5LWNvbnRyb2wgZmFpbHVyZS4KLSBEZXZpY2U6IENVREEgc2luZ2xlIHByb2Nlc3MsIGBudW1fd29ya2Vycz0wYCwgZml4ZWQgNCBDUFUgdGhyZWFkcyBpbiByZXBhaXJlZCBydW5uZXIuCi0gU29sdmVyOiBGUDMyIGZpeGVkIFJLNCwgMTYgc3RlcHMsIGdsb2JhbCB0aW1lIHNjYWxlIDUwMDA7IEQ2IGZpeGVkLXN0ZXAgRXVsZXIuCi0gR2l0IHBvbGljeTogcmF3IGNvcnB1cywgY2hlY2twb2ludHMsIGFuZCBkZW5zZSBwcmVkaWN0aW9ucyBhcmUgZXhjbHVkZWQuCi0gVGVzdDogYHB5dGVzdCAtcSB0ZXN0cy90ZXN0X24zNF9kYXRhX2FuZF9vZGVfY29udHJhY3QucHlgIHJlbWFpbnMgdGhlIHN5bnRoZXRpYy9jb250cmFjdCBnYXRlOyByZXJ1biBhZnRlciB0aGUgcmVwYWlyZWQgaW1wbGVtZW50YXRpb24gYmVmb3JlIGRlbGl2ZXJ5Lg0K
+# N34 repaired reproduction and resource record
+
+- Worktree: `_n34_info_worktree`
+- Protocol lock: `configs/N34_INFO_DYNAMICS_REPAIR_LOCK.json`
+- P1: 96/96 completed manifests, 0 failed; one seed (2024), four nested tasks, 24 cells with exact F2 reuse and assessment-only D7.
+- P2: 0/0; closed by P1 necessary-control failure.
+- Device: CUDA single process, `num_workers=0`, fixed 4 CPU threads in repaired runner.
+- Solver: FP32 fixed RK4, 16 steps, global time scale 5000; D6 fixed-step Euler.
+- Git policy: raw corpus, checkpoints, and dense predictions are excluded.
+- Test: `pytest -q tests/test_n34_data_and_ode_contract.py` remains the synthetic/contract gate; rerun after the repaired implementation before delivery.

@@ -1,1 +1,27 @@
-IyBOMzQgaW5mb3JtYXRpb24gZHluYW1pY3MgYmF0Y2ggcmVwb3J0CgojIyBGaW5hbCBzdGF0dXMKClRoZSByZXBhaXJlZCBOMzQgcHJvdG9jb2wgY29tcGxldGVkIFAwIGFuZCBhbGwgMjQgUDEgY2VsbHMgKDk2IG1hbmlmZXN0IHJvd3MpCm9uIGZvdXIgc291cmNlLWludGVybmFsIG5lc3RlZCB0YXNrcy4gVGhlIGZpbmFsIGRlY2lzaW9uIGlzCmBOT19NRUNIQU5JU01fUFJPTU9URURgOyBQMiB3YXMgbm90IG9wZW5lZCBiZWNhdXNlIGNhbmRpZGF0ZXMgd2l0aCBhcHBhcmVudApiYXNlbGluZSBnYWlucyBmYWlsZWQgcHJlcmVnaXN0ZXJlZCBuZWNlc3NhcnkgY29udHJvbHMuCgpBdXRob3JpdGF0aXZlIGFydGlmYWN0cyBhcmUgYHJlcG9ydC9OMzRfUkVQQUlSRURfUFJPVE9DT0xfQVVESVQubWRgLApgcmVwb3J0L04zNF9SRVBBSVJFRF9ERUNJU0lPTi5tZGAsIGFuZCBgcmVzdWx0cy9uMzRfYmF0Y2gvVjRfUkVQQUlSRURfUFJPVE9DT0wvYC4KCiMjIE1haW4gZXZpZGVuY2UKCi0gUDAgcGFzc2VkIHRoZSBkYXRhL29ic2VydmFiaWxpdHkgY29udHJhY3Qgd2l0aCB0aGUgZnJvemVuIEgwIGxhdGVudCBwcm9iZQogIGJsb2NrZWQgYmVjYXVzZSBubyB2YWxpZCBjaGVja3BvaW50IGFydGlmYWN0IHdhcyBwcmVzZW50LgotIFJlcGFpcmVkIEgxIE9ERSBjb3JyZWN0aW9uOiArMC4xODYyIHBwIHZzIFMwLCBidXQg4oiSMC4wNzEwIHBwIHZzIEgwIHNwbGluZSBhbmQKICBvbmx5ICswLjAxMTAgcHAgdnMgSDIgdGltZS1vbmx5IGNvcnJlY3Rpb24uCi0gUmVwYWlyZWQgUzMgY2FwYWNpdHktbWF0Y2hlZCBzcGxpbmU6ICswLjIzMjMgcHAgdnMgUzAsIGJ1dCBpdHMgbWF0Y2hlZCBkaXJlY3QKICBjb250cm9sIGRpZCBub3Qgc2F0aXNmeSB0aGUgMy80IHRhc2sgZ2F0ZS4KLSBEMyBzdGF0ZS1kZXBlbmRlbnQgbm9kZSBhbmQgbW9ub3RvbmUvc2lnbmVkIHZhcmlhbnRzIHdlcmUgbmVnYXRpdmUgb3IKICB1bnN0YWJsZS4gRDcgaXMgYXNzZXNzbWVudC1vbmx5IGFuZCBpcyBub3QgYSBkZXBsb3lhYmxlIG1vZGVsLgoKIyMgTGltaXRhdGlvbgoKVGhlc2UgYXJlIHNvdXJjZS1pbnRlcm5hbCBuZXN0ZWQgaG9sZG91dCByZXN1bHRzLCBub3QgYSBuZXcgb3V0ZXIgTE9ETyB0ZXN0LgpObyB1bml2ZXJzYWwgdW5zZWVuLWRvbWFpbiBpbXByb3ZlbWVudCBjbGFpbSBpcyBtYWRlLg0K
+# N34 information dynamics batch report
+
+## Final status
+
+The repaired N34 protocol completed P0 and all 24 P1 cells (96 manifest rows)
+on four source-internal nested tasks. The final decision is
+`NO_MECHANISM_PROMOTED`; P2 was not opened because candidates with apparent
+baseline gains failed preregistered necessary controls.
+
+Authoritative artifacts are `report/N34_REPAIRED_PROTOCOL_AUDIT.md`,
+`report/N34_REPAIRED_DECISION.md`, and `results/n34_batch/V4_REPAIRED_PROTOCOL/`.
+
+## Main evidence
+
+- P0 passed the data/observability contract with the frozen H0 latent probe
+  blocked because no valid checkpoint artifact was present.
+- Repaired H1 ODE correction: +0.1862 pp vs S0, but −0.0710 pp vs H0 spline and
+  only +0.0110 pp vs H2 time-only correction.
+- Repaired S3 capacity-matched spline: +0.2323 pp vs S0, but its matched direct
+  control did not satisfy the 3/4 task gate.
+- D3 state-dependent node and monotone/signed variants were negative or
+  unstable. D7 is assessment-only and is not a deployable model.
+
+## Limitation
+
+These are source-internal nested holdout results, not a new outer LODO test.
+No universal unseen-domain improvement claim is made.

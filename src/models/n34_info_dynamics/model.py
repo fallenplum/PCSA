@@ -1,1 +1,180 @@
-IiIiTjM0IHJlcGFpcmVkIGNlbGxzLiBObyB0YXJnZXQsIGxpZmV0aW1lLCBvciBkb21haW4gaWRlbnRpZmllciBlbnRlcnMgZm9yd2FyZC4iIiIKZnJvbSBfX2Z1dHVyZV9fIGltcG9ydCBhbm5vdGF0aW9ucwppbXBvcnQgdG9yY2gKZnJvbSB0b3JjaCBpbXBvcnQgbm4KZnJvbSB0b3JjaC5ubiBpbXBvcnQgZnVuY3Rpb25hbCBhcyBGCgoKY2xhc3MgTjM0Rml4ZWRSSzQobm4uTW9kdWxlKToKICAgIGRlZiBfX2luaXRfXyhzZWxmLCBmaWVsZCwgc3RlcHM9MTYsIHRpbWVfc2NhbGU9NTAwMC4wLCBtZXRob2Q9J3JrNCcpOgogICAgICAgIHN1cGVyKCkuX19pbml0X18oKTsgc2VsZi5maWVsZD1maWVsZDsgc2VsZi5zdGVwcz1zdGVwczsgc2VsZi50aW1lX3NjYWxlPXRpbWVfc2NhbGU7IHNlbGYubWV0aG9kPW1ldGhvZDsgc2VsZi5uZmU9MAoKICAgIGRlZiBmb3J3YXJkKHNlbGYsIHowLCBxdWVyeV9jeWNsZXMpOgogICAgICAgIHdpdGggdG9yY2guYXV0b2Nhc3QoZGV2aWNlX3R5cGU9ejAuZGV2aWNlLnR5cGUsIGVuYWJsZWQ9RmFsc2UpOgogICAgICAgICAgICBxPXF1ZXJ5X2N5Y2xlcy5mbG9hdCgpL3NlbGYudGltZV9zY2FsZQogICAgICAgICAgICBpZiAocTwwKS5hbnkoKTogcmFpc2UgVmFsdWVFcnJvcignbmVnYXRpdmUgYWJzb2x1dGUgY3ljbGUgZ2FwJykKICAgICAgICAgICAgej16MC5mbG9hdCgpOyBlbmQ9cS5tYXgoKS5jbGFtcF9taW4oMWUtOCk7IGR0PWVuZC9zZWxmLnN0ZXBzOyBncmlkPVt6XTsgc2VsZi5uZmU9MAogICAgICAgICAgICBmb3IgayBpbiByYW5nZShzZWxmLnN0ZXBzKToKICAgICAgICAgICAgICAgIHQ9ZHQqawogICAgICAgICAgICAgICAgZGVmIGNhbGwoeSxzKToKICAgICAgICAgICAgICAgICAgICBzZWxmLm5mZSs9MQogICAgICAgICAgICAgICAgICAgIHJldHVybiBzZWxmLmZpZWxkKHRvcmNoLmNhdChbeSxzLmV4cGFuZCh5LnNoYXBlWzBdLDEpXSwtMSkpCiAgICAgICAgICAgICAgICBhPWNhbGwoeix0KQogICAgICAgICAgICAgICAgaWYgc2VsZi5tZXRob2Q9PSdldWxlcic6IHo9eitkdCphCiAgICAgICAgICAgICAgICBlbHNlOgogICAgICAgICAgICAgICAgICAgIGI9Y2FsbCh6K2R0KmEvMix0K2R0LzIpOyBjPWNhbGwoeitkdCpiLzIsdCtkdC8yKTsgZD1jYWxsKHorZHQqYyx0K2R0KQogICAgICAgICAgICAgICAgICAgIHo9eitkdCooYSsyKmIrMipjK2QpLzYKICAgICAgICAgICAgICAgIGdyaWQuYXBwZW5kKHopCiAgICAgICAgICAgIHY9dG9yY2guc3RhY2soZ3JpZCwxKTsgcG9zPShxL2VuZCpzZWxmLnN0ZXBzKS5jbGFtcCgwLHNlbGYuc3RlcHMpCiAgICAgICAgICAgIGxvPXBvcy5mbG9vcigpLmxvbmcoKS5jbGFtcF9tYXgoc2VsZi5zdGVwcy0xKTsgZnJhYz0ocG9zLWxvKVtOb25lLDosTm9uZV0KICAgICAgICAgICAgcmV0dXJuIHZbOixsb10qKDEtZnJhYykrdls6LGxvKzFdKmZyYWMKCgpkZWYgaW50ZXJwX2tub3RzKHYsZ2Fwcyk6CiAgICBwb3M9KGdhcHMuZmxvYXQoKS81MDAwKih2LnNoYXBlWy0xXS0xKSkuY2xhbXAoMCx2LnNoYXBlWy0xXS0xKQogICAgbG89cG9zLmZsb29yKCkubG9uZygpLmNsYW1wX21heCh2LnNoYXBlWy0xXS0yKTsgZj0ocG9zLWxvKVtOb25lLDpdCiAgICByZXR1cm4gdls6LGxvXSooMS1mKSt2WzosbG8rMV0qZgoKCmNsYXNzIE4zNFNwbGluZURlY29kZXIobm4uTW9kdWxlKToKICAgIGRlZiBfX2luaXRfXyhzZWxmLGRfbW9kZWw9MTI4LGtub3RzPTE3LGhpZGRlbj02NCxjb3JyZWN0aW9uPUZhbHNlKToKICAgICAgICBzdXBlcigpLl9faW5pdF9fKCk7IHNlbGYuaGVhZD1ubi5TZXF1ZW50aWFsKG5uLkxpbmVhcihkX21vZGVsLGhpZGRlbiksbm4uR0VMVSgpLG5uLkxpbmVhcihoaWRkZW4sa25vdHMpKTsgc2VsZi5jb3JyZWN0aW9uPWNvcnJlY3Rpb24KICAgICAgICBpZiBjb3JyZWN0aW9uOiBzZWxmLmFscGhhPW5uLlBhcmFtZXRlcih0b3JjaC56ZXJvcygoKSkpCiAgICBkZWYgZm9yd2FyZChzZWxmLGgsZ2Fwcyk6CiAgICAgICAgdj1zZWxmLmhlYWQoaCk7IHY9di12WzosOjFdOyBvdXQ9aW50ZXJwX2tub3RzKHYsZ2FwcykKICAgICAgICByZXR1cm4gc2VsZi5hbHBoYSpvdXQgaWYgc2VsZi5jb3JyZWN0aW9uIGVsc2Ugb3V0CgoKY2xhc3MgRHluYW1pY3NEZWNvZGVyKG5uLk1vZHVsZSk6CiAgICAiIiJKb2ludCBsYXRlbnQvbG9zcyBpbnRlZ3JhdGlvbiB3aXRoIGZpeGVkIGhpc3RvcnkgY29udGV4dCBhbmQgb3B0aW9uYWwgZmVlZGJhY2suIiIiCiAgICBkZWYgX19pbml0X18oc2VsZixjZWxsLGRfbW9kZWw9MTI4LGxhdGVudD0zMixzdGVwcz0xNik6CiAgICAgICAgc3VwZXIoKS5fX2luaXRfXygpOyBzZWxmLmNlbGw9Y2VsbDsgc2VsZi5sYXRlbnQ9bGF0ZW50OyBzZWxmLnN0ZXBzPXN0ZXBzCiAgICAgICAgc2VsZi5zdGF0ZT1ubi5MaW5lYXIoZF9tb2RlbCxsYXRlbnQpCiAgICAgICAgc2VsZi5maWVsZD1ubi5TZXF1ZW50aWFsKG5uLkxpbmVhcigyKmxhdGVudCsxLDY0KSxubi5UYW5oKCksbm4uTGluZWFyKDY0LGxhdGVudCkpCiAgICAgICAgc2VsZi5yZWFkb3V0PW5uLkxpbmVhcihsYXRlbnQsMSkKICAgICAgICBzZWxmLmZyZWU9Y2VsbD09J0QwX0ZSRUVfTk9ERScKICAgICAgICBpZiBub3Qgc2VsZi5mcmVlOiBzZWxmLnJhdGU9bm4uU2VxdWVudGlhbChubi5MaW5lYXIoMipsYXRlbnQrMSw2NCksbm4uVGFuaCgpLG5uLkxpbmVhcig2NCwxKSkKICAgICAgICBpZiBjZWxsPT0nRDVfU0lHTkVEX1JFQ09WRVJZX05PREUnOiBzZWxmLnJlY292ZXJ5PW5uLlNlcXVlbnRpYWwobm4uTGluZWFyKGxhdGVudCsxLDMyKSxubi5UYW5oKCksbm4uTGluZWFyKDMyLDEpKQogICAgICAgIHNlbGYubmZlPTA7IHNlbGYubGFzdF9yZWNvdmVyeT1Ob25lCgogICAgZGVmIGZvcndhcmQoc2VsZixoLGdhcHMsZG9ub3I9Tm9uZSk6CiAgICAgICAgd2l0aCB0b3JjaC5hdXRvY2FzdChkZXZpY2VfdHlwZT1oLmRldmljZS50eXBlLGVuYWJsZWQ9RmFsc2UpOgogICAgICAgICAgICB6MD1zZWxmLnN0YXRlKGguZmxvYXQoKSk7IGN0eD16MAogICAgICAgICAgICBpZiBkb25vciBpcyBub3QgTm9uZTogejA9ejBbZG9ub3JdOyBjdHg9Y3R4W2Rvbm9yXQogICAgICAgICAgICBxPWdhcHMuZmxvYXQoKS81MDAwOyBlbmQ9cS5tYXgoKS5jbGFtcF9taW4oMWUtOCk7IGR0PWVuZC9zZWxmLnN0ZXBzCiAgICAgICAgICAgIHo9ejA7IGxvc3M9ejAubmV3X3plcm9zKHowLnNoYXBlWzBdLDEpOyBncmlkPVt0b3JjaC5jYXQoW3osbG9zc10sLTEpXTsgc2VsZi5uZmU9MAogICAgICAgICAgICB0aW1lb25seT1zZWxmLmNlbGwgaW4geydEMV9USU1FX09OTFlfSU5URUdSQUwnLCdIMl9ESVJFQ1RfUExVU19USU1FX0lOVEVHUkFMJ30KICAgICAgICAgICAgYXV0b25vbW91cz1zZWxmLmNlbGw9PSdEMl9BVVRPTk9NT1VTX05PREUnOyBkaXNjcmV0ZT1zZWxmLmNlbGw9PSdENl9ESVNDUkVURV9UUkFOU0lUSU9OJwogICAgICAgICAgICBkZWYgcmhzKHksdCk6CiAgICAgICAgICAgICAgICBzdGF0ZT15WzosOnNlbGYubGF0ZW50XTsgdHQ9dG9yY2guemVyb3NfbGlrZSh0KSBpZiBhdXRvbm9tb3VzIGVsc2UgdAogICAgICAgICAgICAgICAgZmVlZGJhY2s9ejAgaWYgdGltZW9ubHkgZWxzZSBzdGF0ZQogICAgICAgICAgICAgICAgaW5wdXRzPXRvcmNoLmNhdChbZmVlZGJhY2ssY3R4LHR0LmV4cGFuZCh5LnNoYXBlWzBdLDEpXSwtMSkKICAgICAgICAgICAgICAgIGR6PXNlbGYuZmllbGQoaW5wdXRzKTsgc2VsZi5uZmUrPTEKICAgICAgICAgICAgICAgIGlmIHNlbGYuZnJlZTogcmF0ZT10b3JjaC56ZXJvc19saWtlKHlbOiwtMTpdKQogICAgICAgICAgICAgICAgZWxzZToKICAgICAgICAgICAgICAgICAgICAjIGZpZWxkL3JlYWRvdXQgY29udHJpYnV0ZXMgdG8gdGhlIHRpbWUtb25seSByYXRlIHRvbywgc28KICAgICAgICAgICAgICAgICAgICAjIG1hdGNoZWQgY29udHJvbHMgaGF2ZSBlcXVhbCBhY3RpdmUgY2FwYWNpdHkuCiAgICAgICAgICAgICAgICAgICAgcmF3PXNlbGYucmF0ZShpbnB1dHMpK3NlbGYucmVhZG91dChkeikKICAgICAgICAgICAgICAgICAgICByYXRlPUYuc29mdHBsdXMocmF3KSBpZiBzZWxmLmNlbGwgaW4geydENF9NT05PVE9ORV9MT1NTX05PREUnLCdENV9TSUdORURfUkVDT1ZFUllfTk9ERSd9IGVsc2UgcmF3CiAgICAgICAgICAgICAgICByZXR1cm4gdG9yY2guY2F0KFtkeixyYXRlXSwtMSkKICAgICAgICAgICAgeT1ncmlkWzBdCiAgICAgICAgICAgIGZvciBrIGluIHJhbmdlKHNlbGYuc3RlcHMpOgogICAgICAgICAgICAgICAgdD1kdCprOyBhPXJocyh5LHQpCiAgICAgICAgICAgICAgICBpZiBkaXNjcmV0ZTogeT15K2R0KmEKICAgICAgICAgICAgICAgIGVsc2U6CiAgICAgICAgICAgICAgICAgICAgYj1yaHMoeStkdCphLzIsdCtkdC8yKTsgYz1yaHMoeStkdCpiLzIsdCtkdC8yKTsgZD1yaHMoeStkdCpjLHQrZHQpCiAgICAgICAgICAgICAgICAgICAgeT15K2R0KihhKzIqYisyKmMrZCkvNgogICAgICAgICAgICAgICAgZ3JpZC5hcHBlbmQoeSkKICAgICAgICAgICAgdj10b3JjaC5zdGFjayhncmlkLDEpOyBwb3M9KHEvZW5kKnNlbGYuc3RlcHMpLmNsYW1wKDAsc2VsZi5zdGVwcyk7IGxvPXBvcy5mbG9vcigpLmxvbmcoKS5jbGFtcF9tYXgoc2VsZi5zdGVwcy0xKTsgZj0ocG9zLWxvKVtOb25lLDosTm9uZV0KICAgICAgICAgICAgc3RhdGVzPXZbOixsb10qKDEtZikrdls6LGxvKzFdKmYKICAgICAgICAgICAgb3V0PShzZWxmLnJlYWRvdXQoc3RhdGVzWzosOiw6c2VsZi5sYXRlbnRdKS1zZWxmLnJlYWRvdXQoejApWzosTm9uZV0pLnNxdWVlemUoLTEpIGlmIHNlbGYuZnJlZSBlbHNlIC1zdGF0ZXNbOiw6LC0xXQogICAgICAgICAgICBzZWxmLmxhc3RfcmVjb3Zlcnk9Tm9uZQogICAgICAgICAgICBpZiBoYXNhdHRyKHNlbGYsJ3JlY292ZXJ5Jyk6CiAgICAgICAgICAgICAgICBpbnA9dG9yY2guY2F0KFtzdGF0ZXNbOiw6LDpzZWxmLmxhdGVudF0scVtOb25lLDosTm9uZV0uZXhwYW5kKGguc2hhcGVbMF0sLTEsMSldLC0xKQogICAgICAgICAgICAgICAgYmFzZWxpbmU9c2VsZi5yZWNvdmVyeSh0b3JjaC5jYXQoW3owLHRvcmNoLnplcm9zX2xpa2UoejBbOiw6MV0pXSwtMSkpCiAgICAgICAgICAgICAgICByZWNvdmVyeT0uMjUqKHRvcmNoLnRhbmgoc2VsZi5yZWNvdmVyeShpbnApLnNxdWVlemUoLTEpKS10b3JjaC50YW5oKGJhc2VsaW5lKSkKICAgICAgICAgICAgICAgIG91dD1vdXQrcmVjb3Zlcnk7IHNlbGYubGFzdF9yZWNvdmVyeT1yZWNvdmVyeQogICAgICAgICAgICByZXR1cm4gb3V0CgoKY2xhc3MgTjM0TW9kZWwobm4uTW9kdWxlKToKICAgIENFTExTPXt4IGZvciBncm91cCBpbiAoCiAgICAgICAgKCdGMF9TT0hfT05MWScsJ0YxX0VBUkxZX1NUQVRTJywnRjJfRlVMTF9SQVdfU0FEVCcsJ0YzX0NVUlZFX1NIVUZGTEUnLCdGNF9TT0hTTE9QRV9PTkxZJywnRjVfUklDSF9GRUFUVVJFU19NQVRDSEVEJyksCiAgICAgICAgKCdTMF9TQURUX0RJUkVDVCcsJ1MxX1BBUkFNX01BVENIRURfRElSRUNUJywnUzJfU1BMSU5FMTcnLCdTM19TUExJTkUxN19DQVBBQ0lUWV9NQVRDSEVEJywnUzRfUEFSQU1FVFJJQ19UUkVORCcsJ1M1X1NNT09USF9QTFVTX1JBVEVfTE9TUycpLAogICAgICAgICgnRDBfRlJFRV9OT0RFJywnRDFfVElNRV9PTkxZX0lOVEVHUkFMJywnRDJfQVVUT05PTU9VU19OT0RFJywnRDNfTk9OQVVUT05PTU9VU19OT0RFJywnRDRfTU9OT1RPTkVfTE9TU19OT0RFJywnRDVfU0lHTkVEX1JFQ09WRVJZX05PREUnLCdENl9ESVNDUkVURV9UUkFOU0lUSU9OJywnRDdfU0hVRkZMRURfU1RBVEVfTk9ERScpLAogICAgICAgICgnSDBfRElSRUNUX1BMVVNfU1BMSU5FJywnSDFfRElSRUNUX1BMVVNfT0RFJywnSDJfRElSRUNUX1BMVVNfVElNRV9JTlRFR1JBTCcsJ0gzX0RJUkVDVF9QTFVTX09ERV9SQVRFJykpIGZvciB4IGluIGdyb3VwfQogICAgZGVmIF9faW5pdF9fKHNlbGYsY2VsbCxiYXNlLGRfbW9kZWw9MTI4KToKICAgICAgICBzdXBlcigpLl9faW5pdF9fKCkKICAgICAgICBpZiBjZWxsIG5vdCBpbiBzZWxmLkNFTExTOiByYWlzZSBWYWx1ZUVycm9yKGNlbGwpCiAgICAgICAgc2VsZi5jZWxsPWNlbGw7IHNlbGYuYmFzZT1iYXNlCiAgICAgICAgc2VsZi5yZWdpc3Rlcl9idWZmZXIoJ3F1ZXJ5X2N5Y2xlcycsYmFzZS5xdWVyeV9wb3NpdGlvbnMuZGV0YWNoKCkuY2xvbmUoKSkKICAgICAgICBzZWxmLnJlZ2lzdGVyX2J1ZmZlcignZ2Fwcycsc2VsZi5xdWVyeV9jeWNsZXMtOTkuKQogICAgICAgIHNlbGYucHJpbWFyeT1jZWxsLnN0YXJ0c3dpdGgoJ0QnKSBvciBjZWxsIGluIHsnUzJfU1BMSU5FMTcnLCdTM19TUExJTkUxN19DQVBBQ0lUWV9NQVRDSEVEJywnUzRfUEFSQU1FVFJJQ19UUkVORCcsJ1M1X1NNT09USF9QTFVTX1JBVEVfTE9TUyd9CiAgICAgICAgaWYgc2VsZi5wcmltYXJ5OiBzZWxmLmJhc2UuZGlyZWN0X2hlYWQ9bm4uSWRlbnRpdHkoKQogICAgICAgIGlmIGNlbGw9PSdTMV9QQVJBTV9NQVRDSEVEX0RJUkVDVCc6IHNlbGYuYmFzZS5kaXJlY3RfaGVhZD1ubi5TZXF1ZW50aWFsKG5uLkxpbmVhcigxMjgsMjg4KSxubi5HRUxVKCksbm4uRHJvcG91dCguMSksbm4uTGluZWFyKDI4OCwxMjgpKQogICAgICAgIGlmIGNlbGwgaW4geydTMl9TUExJTkUxNycsJ1MzX1NQTElORTE3X0NBUEFDSVRZX01BVENIRUQnLCdTNV9TTU9PVEhfUExVU19SQVRFX0xPU1MnLCdIMF9ESVJFQ1RfUExVU19TUExJTkUnfToKICAgICAgICAgICAgc2VsZi5zcGxpbmU9TjM0U3BsaW5lRGVjb2RlcihoaWRkZW49MTA0IGlmIGNlbGw9PSdTM19TUExJTkUxN19DQVBBQ0lUWV9NQVRDSEVEJyBlbHNlIDY0LGNvcnJlY3Rpb249Y2VsbC5zdGFydHN3aXRoKCdIJykpCiAgICAgICAgaWYgY2VsbD09J1M0X1BBUkFNRVRSSUNfVFJFTkQnOiBzZWxmLnRyZW5kPW5uLlNlcXVlbnRpYWwobm4uTGluZWFyKDEyOCw2NCksbm4uR0VMVSgpLG5uLkxpbmVhcig2NCw0KSkKICAgICAgICBpZiBjZWxsLnN0YXJ0c3dpdGgoJ0QnKSBvciBjZWxsIGluIHsnSDFfRElSRUNUX1BMVVNfT0RFJywnSDJfRElSRUNUX1BMVVNfVElNRV9JTlRFR1JBTCcsJ0gzX0RJUkVDVF9QTFVTX09ERV9SQVRFJ306CiAgICAgICAgICAgIHNlbGYuZHluYW1pY3M9RHluYW1pY3NEZWNvZGVyKCdEM19OT05BVVRPTk9NT1VTX05PREUnIGlmIGNlbGw9PSdEN19TSFVGRkxFRF9TVEFURV9OT0RFJyBlbHNlIGNlbGwpCiAgICAgICAgICAgIGlmIGNlbGwuc3RhcnRzd2l0aCgnSCcpOiBzZWxmLmFscGhhPW5uLlBhcmFtZXRlcih0b3JjaC56ZXJvcygoKSkpCiAgICAgICAgaWYgY2VsbD09J0Y1X1JJQ0hfRkVBVFVSRVNfTUFUQ0hFRCc6CiAgICAgICAgICAgICMgRGVzY3JpcHRvci1vbmx5IE1MUCB3aXRoIGJ1ZGdldCBtYXRjaGVkIHRvIHRoZSBhY3RpdmUgU0FEVCAofjY5MUspLgogICAgICAgICAgICBzZWxmLmJhc2UuY3ljbGVfZW5jb2Rlcj1ubi5JZGVudGl0eSgpOyBzZWxmLmJhc2UuaGlzdG9yeV9ibG9ja3M9bm4uTW9kdWxlTGlzdChbXSk7IHNlbGYuYmFzZS5oaXN0b3J5X25vcm09bm4uSWRlbnRpdHkoKTsgc2VsZi5iYXNlLmRpcmVjdF9oZWFkPW5uLklkZW50aXR5KCk7IHNlbGYuYmFzZS5wb3NpdGlvbi5yZXF1aXJlc19ncmFkXyhGYWxzZSkKICAgICAgICAgICAgc2VsZi5mZWF0dXJlX21scD1ubi5TZXF1ZW50aWFsKG5uLkxpbmVhcigxMjEsNTEyKSxubi5HRUxVKCksbm4uTGluZWFyKDUxMiw1MTIpLG5uLkdFTFUoKSxubi5MaW5lYXIoNTEyLDU3Niksbm4uR0VMVSgpLG5uLkxpbmVhcig1NzYsMTI4KSkKCiAgICBAcHJvcGVydHkKICAgIGRlZiBxdWVyeV9wb3NpdGlvbnMoc2VsZik6IHJldHVybiBzZWxmLnF1ZXJ5X2N5Y2xlcwoKICAgIGRlZiBlbmNvZGUoc2VsZixjdXJ2ZXMscGh5c2ljYWwsbWFzayk6CiAgICAgICAgaD1zZWxmLmJhc2UuY3ljbGVfZW5jb2RlcihjdXJ2ZXMscGh5c2ljYWwpK3NlbGYuYmFzZS5wb3NpdGlvbls6LDpjdXJ2ZXMuc2hhcGVbMV1dCiAgICAgICAgZm9yIGJsb2NrIGluIHNlbGYuYmFzZS5oaXN0b3J5X2Jsb2NrczogaCxfLF89YmxvY2soaCx+bWFzay5ib29sKCkpCiAgICAgICAgaD1zZWxmLmJhc2UuaGlzdG9yeV9ub3JtKGgpOyB3PW1hc2sudG8oaC5kdHlwZSkudW5zcXVlZXplKC0xKQogICAgICAgIHJldHVybiAoaCp3KS5zdW0oMSkvdy5zdW0oMSkuY2xhbXBfbWluKDEpCgogICAgQHN0YXRpY21ldGhvZAogICAgZGVmIGRlc2NyaXB0b3JzKGN1cnZlcyxwaHlzaWNhbCk6CiAgICAgICAgcmF3PWN1cnZlc1s6LDosOjNdOyBhPXJhd1s6LDoxMF0ubWVhbigoMSwzKSk7IGI9cmF3WzosLTEwOl0ubWVhbigoMSwzKSk7IHNhPXJhd1s6LDoxMF0uc3RkKCgxLDMpLHVuYmlhc2VkPUZhbHNlKTsgc2I9cmF3WzosLTEwOl0uc3RkKCgxLDMpLHVuYmlhc2VkPUZhbHNlKQogICAgICAgIHNvaD1waHlzaWNhbFs6LDosMF07IHg9dG9yY2gubGluc3BhY2UoLTEsMSxzb2guc2hhcGVbMV0sZGV2aWNlPXNvaC5kZXZpY2UsZHR5cGU9c29oLmR0eXBlKQogICAgICAgIHNsb3BlPShzb2gqeCkubWVhbigxLGtlZXBkaW09VHJ1ZSkvKHgqeCkubWVhbigpCiAgICAgICAgcmV0dXJuIHRvcmNoLmNhdChbc29oWzosLTE6XSxzb2hbOiw6MTBdLm1lYW4oMSxrZWVwZGltPVRydWUpLHNvaFs6LC0xMDpdLm1lYW4oMSxrZWVwZGltPVRydWUpLHNsb3BlLGEsYixzYSxzYixiLWFdLC0xKQoKICAgIGRlZiBmb3J3YXJkKHNlbGYsY3VydmVzLHBoeXNpY2FsLG1hc2ssYW5jaG9yLGRvbm9yPU5vbmUpOgogICAgICAgIGNlbGw9c2VsZi5jZWxsOyBkZXNjPU5vbmUKICAgICAgICBpZiBjZWxsIGluIHsnRjFfRUFSTFlfU1RBVFMnLCdGNV9SSUNIX0ZFQVRVUkVTX01BVENIRUQnfTogZGVzYz1zZWxmLmRlc2NyaXB0b3JzKGN1cnZlcyxwaHlzaWNhbCkKICAgICAgICBpZiBjZWxsPT0nRjVfUklDSF9GRUFUVVJFU19NQVRDSEVEJzogcHJlZD1zZWxmLmZlYXR1cmVfbWxwKHRvcmNoLmNhdChbcGh5c2ljYWxbOiw6LDBdLGRlc2MscGh5c2ljYWxbOiwtMSw6Ml1dLC0xKSk7IHBvb2xlZD1Ob25lCiAgICAgICAgZWxzZToKICAgICAgICAgICAgaWYgY2VsbCBpbiB7J0YwX1NPSF9PTkxZJywnRjRfU09IU0xPUEVfT05MWSd9OgogICAgICAgICAgICAgICAgY3VydmVzPWN1cnZlcy5jbG9uZSgpOyBjdXJ2ZXNbOiw6LDozXT0wCiAgICAgICAgICAgIGlmIGNlbGw9PSdGMV9FQVJMWV9TVEFUUyc6CiAgICAgICAgICAgICAgICBjdXJ2ZXM9Y3VydmVzLmNsb25lKCk7IGN1cnZlc1s6LDosOjNdPTAKICAgICAgICAgICAgICAgICMgVGhlIDE1IGRlc2NyaXB0b3IgZW50cmllcyBhcmUgZGV0ZXJtaW5pc3RpY2FsbHkgYnJvYWRjYXN0CiAgICAgICAgICAgICAgICAjIG9udG8gdGhyZWUgY2hhbm5lbHMvNSBjYW5vbmljYWwgcmVnaW9uczsgbm8gbmV3IHBhcmFtZXRlcnMuCiAgICAgICAgICAgICAgICBjdXJ2ZXNbOiw6LDozXT1kZXNjWzosNDpdLnJlc2hhcGUoLTEsMSwzLDUpLnJlcGVhdCgxLDEwMCwxLDYwKS5yZXNoYXBlKC0xLDEwMCwzLDMwMCkKICAgICAgICAgICAgaWYgY2VsbD09J0YzX0NVUlZFX1NIVUZGTEUnOgogICAgICAgICAgICAgICAgY3VydmVzPWN1cnZlcy5jbG9uZSgpOyBwZXJtPXRvcmNoLnJhbmRwZXJtKDEwMCxnZW5lcmF0b3I9dG9yY2guR2VuZXJhdG9yKCkubWFudWFsX3NlZWQoMjAyNCkpLnRvKGN1cnZlcy5kZXZpY2UpOyBjdXJ2ZXNbOiw6LDozXT1jdXJ2ZXNbOixwZXJtLDozXQogICAgICAgICAgICBpZiBjZWxsPT0nRjRfU09IU0xPUEVfT05MWSc6CiAgICAgICAgICAgICAgICBwaHlzaWNhbD1waHlzaWNhbC5jbG9uZSgpOyB5PXBoeXNpY2FsWzosOiwwXTsgeD10b3JjaC5saW5zcGFjZSgtMSwxLDEwMCxkZXZpY2U9eS5kZXZpY2UsZHR5cGU9eS5kdHlwZSkKICAgICAgICAgICAgICAgIHNsb3BlPSh5KngpLm1lYW4oMSxrZWVwZGltPVRydWUpLyh4KngpLm1lYW4oKTsgY2VudGVyZWQ9eC5zcXVhcmUoKS14LnNxdWFyZSgpLm1lYW4oKTsgY3VydmF0dXJlPSh5KmNlbnRlcmVkKS5tZWFuKDEsa2VlcGRpbT1UcnVlKS8oY2VudGVyZWQuc3F1YXJlKCkubWVhbigpKQogICAgICAgICAgICAgICAgcGh5c2ljYWxbOiw6LDBdPXlbOiwtMTpdK3Nsb3BlKih4LTEpK2N1cnZhdHVyZSooeC5zcXVhcmUoKS0xKQogICAgICAgICAgICBwb29sZWQ9c2VsZi5lbmNvZGUoY3VydmVzLHBoeXNpY2FsLG1hc2spCiAgICAgICAgICAgIHByZWQ9c2VsZi5iYXNlLmRpcmVjdF9oZWFkKHBvb2xlZCkgaWYgbm90IHNlbGYucHJpbWFyeSBlbHNlIE5vbmUKICAgICAgICAgICAgaWYgaGFzYXR0cihzZWxmLCdzcGxpbmUnKToKICAgICAgICAgICAgICAgIHY9c2VsZi5zcGxpbmUocG9vbGVkLHNlbGYuZ2FwcykKICAgICAgICAgICAgICAgIHByZWQ9cHJlZCt2IGlmIGNlbGwuc3RhcnRzd2l0aCgnSCcpIGVsc2UgdgogICAgICAgICAgICBpZiBoYXNhdHRyKHNlbGYsJ3RyZW5kJyk6CiAgICAgICAgICAgICAgICBwYXI9c2VsZi50cmVuZChwb29sZWQuZmxvYXQoKSk7IGEsYixjLGQ9Ri5zb2Z0cGx1cyhwYXIpLnVuYmluZCgtMSk7IHQ9c2VsZi5nYXBzW05vbmVdLzUwMDAKICAgICAgICAgICAgICAgIHByZWQ9LShhWzosTm9uZV0qdC5wb3coMStiWzosTm9uZV0pK2NbOixOb25lXSooMS10b3JjaC5leHAoLWRbOixOb25lXSp0KSkpCiAgICAgICAgICAgIGlmIGhhc2F0dHIoc2VsZiwnZHluYW1pY3MnKToKICAgICAgICAgICAgICAgIHY9c2VsZi5keW5hbWljcyhwb29sZWQsc2VsZi5nYXBzLGRvbm9yPWRvbm9yKQogICAgICAgICAgICAgICAgcHJlZD1wcmVkK3NlbGYuYWxwaGEqdiBpZiBjZWxsLnN0YXJ0c3dpdGgoJ0gnKSBlbHNlIHYKICAgICAgICByZXR1cm4gcHJlZCthbmNob3IuZmxvYXQoKVs6LE5vbmVdLHsnY2VsbCc6Y2VsbCwnbmZlJzpnZXRhdHRyKGdldGF0dHIoc2VsZiwnZHluYW1pY3MnLE5vbmUpLCduZmUnLDApfQoKICAgIGRlZiBhdXhpbGlhcnlfbG9zcyhzZWxmLHByZWQsdGFyZ2V0LG1hc2spOgogICAgICAgIHplcm89cHJlZC5zdW0oKSowCiAgICAgICAgaWYgc2VsZi5jZWxsIG5vdCBpbiB7J1M1X1NNT09USF9QTFVTX1JBVEVfTE9TUycsJ0gzX0RJUkVDVF9QTFVTX09ERV9SQVRFJywnRDVfU0lHTkVEX1JFQ09WRVJZX05PREUnfTogcmV0dXJuIHplcm8KICAgICAgICBpZiBzZWxmLmNlbGw9PSdENV9TSUdORURfUkVDT1ZFUllfTk9ERSc6IHJldHVybiAuMDEqc2VsZi5keW5hbWljcy5sYXN0X3JlY292ZXJ5LnNxdWFyZSgpLm1lYW4oKQogICAgICAgICMgQ2FsbGVyIHN1cHBsaWVzIGNvbnNlY3V0aXZlIG9yaWdpbmFsIGxhYmVscywgbmV2ZXIgaW50ZXJwb2xhdGVkIGxhYmVscy4KICAgICAgICB2YWxpZD1tYXNrWzosMTpdJm1hc2tbOiw6LTFdCiAgICAgICAgZHA9KHByZWRbOiwxOl0tcHJlZFs6LDotMV0pLmZsb2F0KCk7IGR0PSh0YXJnZXRbOiwxOl0tdGFyZ2V0WzosOi0xXSkuZmxvYXQoKQogICAgICAgIHJldHVybiAuMDEqKChkcC1kdCkuc3F1YXJlKCkqdmFsaWQpLnN1bSgpL3ZhbGlkLnN1bSgpLmNsYW1wX21pbigxKQo=
+"""N34 repaired cells. No target, lifetime, or domain identifier enters forward."""
+from __future__ import annotations
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+
+class N34FixedRK4(nn.Module):
+    def __init__(self, field, steps=16, time_scale=5000.0, method='rk4'):
+        super().__init__(); self.field=field; self.steps=steps; self.time_scale=time_scale; self.method=method; self.nfe=0
+
+    def forward(self, z0, query_cycles):
+        with torch.autocast(device_type=z0.device.type, enabled=False):
+            q=query_cycles.float()/self.time_scale
+            if (q<0).any(): raise ValueError('negative absolute cycle gap')
+            z=z0.float(); end=q.max().clamp_min(1e-8); dt=end/self.steps; grid=[z]; self.nfe=0
+            for k in range(self.steps):
+                t=dt*k
+                def call(y,s):
+                    self.nfe+=1
+                    return self.field(torch.cat([y,s.expand(y.shape[0],1)],-1))
+                a=call(z,t)
+                if self.method=='euler': z=z+dt*a
+                else:
+                    b=call(z+dt*a/2,t+dt/2); c=call(z+dt*b/2,t+dt/2); d=call(z+dt*c,t+dt)
+                    z=z+dt*(a+2*b+2*c+d)/6
+                grid.append(z)
+            v=torch.stack(grid,1); pos=(q/end*self.steps).clamp(0,self.steps)
+            lo=pos.floor().long().clamp_max(self.steps-1); frac=(pos-lo)[None,:,None]
+            return v[:,lo]*(1-frac)+v[:,lo+1]*frac
+
+
+def interp_knots(v,gaps):
+    pos=(gaps.float()/5000*(v.shape[-1]-1)).clamp(0,v.shape[-1]-1)
+    lo=pos.floor().long().clamp_max(v.shape[-1]-2); f=(pos-lo)[None,:]
+    return v[:,lo]*(1-f)+v[:,lo+1]*f
+
+
+class N34SplineDecoder(nn.Module):
+    def __init__(self,d_model=128,knots=17,hidden=64,correction=False):
+        super().__init__(); self.head=nn.Sequential(nn.Linear(d_model,hidden),nn.GELU(),nn.Linear(hidden,knots)); self.correction=correction
+        if correction: self.alpha=nn.Parameter(torch.zeros(()))
+    def forward(self,h,gaps):
+        v=self.head(h); v=v-v[:,:1]; out=interp_knots(v,gaps)
+        return self.alpha*out if self.correction else out
+
+
+class DynamicsDecoder(nn.Module):
+    """Joint latent/loss integration with fixed history context and optional feedback."""
+    def __init__(self,cell,d_model=128,latent=32,steps=16):
+        super().__init__(); self.cell=cell; self.latent=latent; self.steps=steps
+        self.state=nn.Linear(d_model,latent)
+        self.field=nn.Sequential(nn.Linear(2*latent+1,64),nn.Tanh(),nn.Linear(64,latent))
+        self.readout=nn.Linear(latent,1)
+        self.free=cell=='D0_FREE_NODE'
+        if not self.free: self.rate=nn.Sequential(nn.Linear(2*latent+1,64),nn.Tanh(),nn.Linear(64,1))
+        if cell=='D5_SIGNED_RECOVERY_NODE': self.recovery=nn.Sequential(nn.Linear(latent+1,32),nn.Tanh(),nn.Linear(32,1))
+        self.nfe=0; self.last_recovery=None
+
+    def forward(self,h,gaps,donor=None):
+        with torch.autocast(device_type=h.device.type,enabled=False):
+            z0=self.state(h.float()); ctx=z0
+            if donor is not None: z0=z0[donor]; ctx=ctx[donor]
+            q=gaps.float()/5000; end=q.max().clamp_min(1e-8); dt=end/self.steps
+            z=z0; loss=z0.new_zeros(z0.shape[0],1); grid=[torch.cat([z,loss],-1)]; self.nfe=0
+            timeonly=self.cell in {'D1_TIME_ONLY_INTEGRAL','H2_DIRECT_PLUS_TIME_INTEGRAL'}
+            autonomous=self.cell=='D2_AUTONOMOUS_NODE'; discrete=self.cell=='D6_DISCRETE_TRANSITION'
+            def rhs(y,t):
+                state=y[:,:self.latent]; tt=torch.zeros_like(t) if autonomous else t
+                feedback=z0 if timeonly else state
+                inputs=torch.cat([feedback,ctx,tt.expand(y.shape[0],1)],-1)
+                dz=self.field(inputs); self.nfe+=1
+                if self.free: rate=torch.zeros_like(y[:,-1:])
+                else:
+                    # field/readout contributes to the time-only rate too, so
+                    # matched controls have equal active capacity.
+                    raw=self.rate(inputs)+self.readout(dz)
+                    rate=F.softplus(raw) if self.cell in {'D4_MONOTONE_LOSS_NODE','D5_SIGNED_RECOVERY_NODE'} else raw
+                return torch.cat([dz,rate],-1)
+            y=grid[0]
+            for k in range(self.steps):
+                t=dt*k; a=rhs(y,t)
+                if discrete: y=y+dt*a
+                else:
+                    b=rhs(y+dt*a/2,t+dt/2); c=rhs(y+dt*b/2,t+dt/2); d=rhs(y+dt*c,t+dt)
+                    y=y+dt*(a+2*b+2*c+d)/6
+                grid.append(y)
+            v=torch.stack(grid,1); pos=(q/end*self.steps).clamp(0,self.steps); lo=pos.floor().long().clamp_max(self.steps-1); f=(pos-lo)[None,:,None]
+            states=v[:,lo]*(1-f)+v[:,lo+1]*f
+            out=(self.readout(states[:,:,:self.latent])-self.readout(z0)[:,None]).squeeze(-1) if self.free else -states[:,:,-1]
+            self.last_recovery=None
+            if hasattr(self,'recovery'):
+                inp=torch.cat([states[:,:,:self.latent],q[None,:,None].expand(h.shape[0],-1,1)],-1)
+                baseline=self.recovery(torch.cat([z0,torch.zeros_like(z0[:,:1])],-1))
+                recovery=.25*(torch.tanh(self.recovery(inp).squeeze(-1))-torch.tanh(baseline))
+                out=out+recovery; self.last_recovery=recovery
+            return out
+
+
+class N34Model(nn.Module):
+    CELLS={x for group in (
+        ('F0_SOH_ONLY','F1_EARLY_STATS','F2_FULL_RAW_SADT','F3_CURVE_SHUFFLE','F4_SOHSLOPE_ONLY','F5_RICH_FEATURES_MATCHED'),
+        ('S0_SADT_DIRECT','S1_PARAM_MATCHED_DIRECT','S2_SPLINE17','S3_SPLINE17_CAPACITY_MATCHED','S4_PARAMETRIC_TREND','S5_SMOOTH_PLUS_RATE_LOSS'),
+        ('D0_FREE_NODE','D1_TIME_ONLY_INTEGRAL','D2_AUTONOMOUS_NODE','D3_NONAUTONOMOUS_NODE','D4_MONOTONE_LOSS_NODE','D5_SIGNED_RECOVERY_NODE','D6_DISCRETE_TRANSITION','D7_SHUFFLED_STATE_NODE'),
+        ('H0_DIRECT_PLUS_SPLINE','H1_DIRECT_PLUS_ODE','H2_DIRECT_PLUS_TIME_INTEGRAL','H3_DIRECT_PLUS_ODE_RATE')) for x in group}
+    def __init__(self,cell,base,d_model=128):
+        super().__init__()
+        if cell not in self.CELLS: raise ValueError(cell)
+        self.cell=cell; self.base=base
+        self.register_buffer('query_cycles',base.query_positions.detach().clone())
+        self.register_buffer('gaps',self.query_cycles-99.)
+        self.primary=cell.startswith('D') or cell in {'S2_SPLINE17','S3_SPLINE17_CAPACITY_MATCHED','S4_PARAMETRIC_TREND','S5_SMOOTH_PLUS_RATE_LOSS'}
+        if self.primary: self.base.direct_head=nn.Identity()
+        if cell=='S1_PARAM_MATCHED_DIRECT': self.base.direct_head=nn.Sequential(nn.Linear(128,288),nn.GELU(),nn.Dropout(.1),nn.Linear(288,128))
+        if cell in {'S2_SPLINE17','S3_SPLINE17_CAPACITY_MATCHED','S5_SMOOTH_PLUS_RATE_LOSS','H0_DIRECT_PLUS_SPLINE'}:
+            self.spline=N34SplineDecoder(hidden=104 if cell=='S3_SPLINE17_CAPACITY_MATCHED' else 64,correction=cell.startswith('H'))
+        if cell=='S4_PARAMETRIC_TREND': self.trend=nn.Sequential(nn.Linear(128,64),nn.GELU(),nn.Linear(64,4))
+        if cell.startswith('D') or cell in {'H1_DIRECT_PLUS_ODE','H2_DIRECT_PLUS_TIME_INTEGRAL','H3_DIRECT_PLUS_ODE_RATE'}:
+            self.dynamics=DynamicsDecoder('D3_NONAUTONOMOUS_NODE' if cell=='D7_SHUFFLED_STATE_NODE' else cell)
+            if cell.startswith('H'): self.alpha=nn.Parameter(torch.zeros(()))
+        if cell=='F5_RICH_FEATURES_MATCHED':
+            # Descriptor-only MLP with budget matched to the active SADT (~691K).
+            self.base.cycle_encoder=nn.Identity(); self.base.history_blocks=nn.ModuleList([]); self.base.history_norm=nn.Identity(); self.base.direct_head=nn.Identity(); self.base.position.requires_grad_(False)
+            self.feature_mlp=nn.Sequential(nn.Linear(121,512),nn.GELU(),nn.Linear(512,512),nn.GELU(),nn.Linear(512,576),nn.GELU(),nn.Linear(576,128))
+
+    @property
+    def query_positions(self): return self.query_cycles
+
+    def encode(self,curves,physical,mask):
+        h=self.base.cycle_encoder(curves,physical)+self.base.position[:,:curves.shape[1]]
+        for block in self.base.history_blocks: h,_,_=block(h,~mask.bool())
+        h=self.base.history_norm(h); w=mask.to(h.dtype).unsqueeze(-1)
+        return (h*w).sum(1)/w.sum(1).clamp_min(1)
+
+    @staticmethod
+    def descriptors(curves,physical):
+        raw=curves[:,:,:3]; a=raw[:,:10].mean((1,3)); b=raw[:,-10:].mean((1,3)); sa=raw[:,:10].std((1,3),unbiased=False); sb=raw[:,-10:].std((1,3),unbiased=False)
+        soh=physical[:,:,0]; x=torch.linspace(-1,1,soh.shape[1],device=soh.device,dtype=soh.dtype)
+        slope=(soh*x).mean(1,keepdim=True)/(x*x).mean()
+        return torch.cat([soh[:,-1:],soh[:,:10].mean(1,keepdim=True),soh[:,-10:].mean(1,keepdim=True),slope,a,b,sa,sb,b-a],-1)
+
+    def forward(self,curves,physical,mask,anchor,donor=None):
+        cell=self.cell; desc=None
+        if cell in {'F1_EARLY_STATS','F5_RICH_FEATURES_MATCHED'}: desc=self.descriptors(curves,physical)
+        if cell=='F5_RICH_FEATURES_MATCHED': pred=self.feature_mlp(torch.cat([physical[:,:,0],desc,physical[:,-1,:2]],-1)); pooled=None
+        else:
+            if cell in {'F0_SOH_ONLY','F4_SOHSLOPE_ONLY'}:
+                curves=curves.clone(); curves[:,:,:3]=0
+            if cell=='F1_EARLY_STATS':
+                curves=curves.clone(); curves[:,:,:3]=0
+                # The 15 descriptor entries are deterministically broadcast
+                # onto three channels/5 canonical regions; no new parameters.
+                curves[:,:,:3]=desc[:,4:].reshape(-1,1,3,5).repeat(1,100,1,60).reshape(-1,100,3,300)
+            if cell=='F3_CURVE_SHUFFLE':
+                curves=curves.clone(); perm=torch.randperm(100,generator=torch.Generator().manual_seed(2024)).to(curves.device); curves[:,:,:3]=curves[:,perm,:3]
+            if cell=='F4_SOHSLOPE_ONLY':
+                physical=physical.clone(); y=physical[:,:,0]; x=torch.linspace(-1,1,100,device=y.device,dtype=y.dtype)
+                slope=(y*x).mean(1,keepdim=True)/(x*x).mean(); centered=x.square()-x.square().mean(); curvature=(y*centered).mean(1,keepdim=True)/(centered.square().mean())
+                physical[:,:,0]=y[:,-1:]+slope*(x-1)+curvature*(x.square()-1)
+            pooled=self.encode(curves,physical,mask)
+            pred=self.base.direct_head(pooled) if not self.primary else None
+            if hasattr(self,'spline'):
+                v=self.spline(pooled,self.gaps)
+                pred=pred+v if cell.startswith('H') else v
+            if hasattr(self,'trend'):
+                par=self.trend(pooled.float()); a,b,c,d=F.softplus(par).unbind(-1); t=self.gaps[None]/5000
+                pred=-(a[:,None]*t.pow(1+b[:,None])+c[:,None]*(1-torch.exp(-d[:,None]*t)))
+            if hasattr(self,'dynamics'):
+                v=self.dynamics(pooled,self.gaps,donor=donor)
+                pred=pred+self.alpha*v if cell.startswith('H') else v
+        return pred+anchor.float()[:,None],{'cell':cell,'nfe':getattr(getattr(self,'dynamics',None),'nfe',0)}
+
+    def auxiliary_loss(self,pred,target,mask):
+        zero=pred.sum()*0
+        if self.cell not in {'S5_SMOOTH_PLUS_RATE_LOSS','H3_DIRECT_PLUS_ODE_RATE','D5_SIGNED_RECOVERY_NODE'}: return zero
+        if self.cell=='D5_SIGNED_RECOVERY_NODE': return .01*self.dynamics.last_recovery.square().mean()
+        # Caller supplies consecutive original labels, never interpolated labels.
+        valid=mask[:,1:]&mask[:,:-1]
+        dp=(pred[:,1:]-pred[:,:-1]).float(); dt=(target[:,1:]-target[:,:-1]).float()
+        return .01*((dp-dt).square()*valid).sum()/valid.sum().clamp_min(1)

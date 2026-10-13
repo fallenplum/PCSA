@@ -1,0 +1,282 @@
+{
+  "protocol": "N35_DUAL_AXIS_ENCODER_V1",
+  "status": "LOCKED_BEFORE_PROBES_OR_FITS",
+  "parent_actual_remote_head": "4c2ca2627df59fca59137451c520ed88a579e173",
+  "primary_cells": [
+    "B0_EXACT_SADT",
+    "B1_SOH_ONLY_SAME_BACKBONE",
+    "B2_SHARED_FIXED_CYCLE_SHUFFLE",
+    "B3_PER_BATTERY_CYCLE_SHUFFLE",
+    "B4_CYCLEPATCH_GLOBAL",
+    "L0_PATCH_STATIC",
+    "L1_PATCH_K1",
+    "L2_PATCH_TEMP_CONV5",
+    "L3_PATCH_DILATED_TCN",
+    "L4_PATCH_TEMP_MLP",
+    "L5_PATCH_TEMP_ATTN",
+    "L6_TCN_SHUFFLED_CYCLES",
+    "L7_TCN_BROKEN_PATCH_ALIGNMENT",
+    "L8_TCN_NO_PATCH_ID",
+    "L9_TCN_EARLY_PATCH_MEAN",
+    "F0_GLOBAL_NULL_BRANCH",
+    "F1_DUAL_TCN_LATE",
+    "F2_DUAL_TCN_GATED",
+    "F3_GLOBAL_CAPACITY_MATCHED",
+    "F4_DUAL_TEMP_MLP",
+    "F5_DUAL_ABS_PLUS_DELTA",
+    "F6_DUAL_MULTISCALE",
+    "F7_CYCLEPATCH_PLUS_LOCAL_TCN",
+    "F8_DUAL_CROSS_ATTENTION",
+    "F9_DUAL_WRONG_BATTERY_RAW",
+    "F10_DUAL_LOCAL_NULL_CONTROL"
+  ],
+  "supplementary_controls": [
+    "F5C_ABS_DUPLICATE",
+    "F5N_DELTA_NULL",
+    "F6C_SINGLE_SCALE_DUPLICATE",
+    "F11_DUAL_SOH_ONLY",
+    "F12_DUAL_CYCLE_SHUFFLE",
+    "L3C_LOCAL_CAPACITY_MATCHED"
+  ],
+  "tasks": [
+    {
+      "outer_fold": "HUST",
+      "inner_holdout": "ISU_ILCC"
+    },
+    {
+      "outer_fold": "ISU_ILCC",
+      "inner_holdout": "MATR"
+    },
+    {
+      "outer_fold": "RWTH",
+      "inner_holdout": "Stanford_2"
+    },
+    {
+      "outer_fold": "MATR",
+      "inner_holdout": "Tongji"
+    }
+  ],
+  "extra_p2_tasks": [
+    {
+      "outer_fold": "MICH",
+      "inner_holdout": "Tongji"
+    },
+    {
+      "outer_fold": "Stanford_2",
+      "inner_holdout": "ISU_ILCC"
+    },
+    {
+      "outer_fold": "MATR",
+      "inner_holdout": "HUST"
+    },
+    {
+      "outer_fold": "UL_PUR",
+      "inner_holdout": "CALCE"
+    }
+  ],
+  "extra_task_generation": "SHA256(3407|sorted domains|taskname), distinct outer+inner; exclude original pairs",
+  "seeds": [
+    2024,
+    42,
+    3407
+  ],
+  "optimizer": {
+    "lr": 0.0003,
+    "weight_decay": 0.0001,
+    "batch": 32,
+    "epochs": 40,
+    "patience": 10,
+    "clip": 1
+  },
+  "gates": {
+    "baseline_pp": 0.05,
+    "control_pp": 0.03,
+    "positive_tasks": 3,
+    "worst_pp": -0.15
+  },
+  "budget_gpu_hours": 48,
+  "query_positions_sha256": "c71a580ff9a818cf6e85edb8f6660a9ee7a50bf4a522d0721602bc831e8b3552",
+  "parameter_counts_total": {
+    "B0_EXACT_SADT": 807652,
+    "B1_SOH_ONLY_SAME_BACKBONE": 807652,
+    "B2_SHARED_FIXED_CYCLE_SHUFFLE": 807652,
+    "B3_PER_BATTERY_CYCLE_SHUFFLE": 807652,
+    "B4_CYCLEPATCH_GLOBAL": 819236,
+    "L0_PATCH_STATIC": 807172,
+    "L1_PATCH_K1": 807172,
+    "L2_PATCH_TEMP_CONV5": 807172,
+    "L3_PATCH_DILATED_TCN": 807172,
+    "L4_PATCH_TEMP_MLP": 799685,
+    "L5_PATCH_TEMP_ATTN": 833028,
+    "L6_TCN_SHUFFLED_CYCLES": 807172,
+    "L7_TCN_BROKEN_PATCH_ALIGNMENT": 807172,
+    "L8_TCN_NO_PATCH_ID": 807172,
+    "L9_TCN_EARLY_PATCH_MEAN": 807172,
+    "F0_GLOBAL_NULL_BRANCH": 888548,
+    "F1_DUAL_TCN_LATE": 888548,
+    "F2_DUAL_TCN_GATED": 900996,
+    "F3_GLOBAL_CAPACITY_MATCHED": 888735,
+    "F4_DUAL_TEMP_MLP": 881061,
+    "F5_DUAL_ABS_PLUS_DELTA": 892388,
+    "F6_DUAL_MULTISCALE": 876740,
+    "F7_CYCLEPATCH_PLUS_LOCAL_TCN": 900132,
+    "F8_DUAL_CROSS_ATTENTION": 954596,
+    "F9_DUAL_WRONG_BATTERY_RAW": 888548,
+    "F10_DUAL_LOCAL_NULL_CONTROL": 888548,
+    "F5C_ABS_DUPLICATE": 892388,
+    "F5N_DELTA_NULL": 892388,
+    "F6C_SINGLE_SCALE_DUPLICATE": 873700,
+    "F11_DUAL_SOH_ONLY": 888548,
+    "F12_DUAL_CYCLE_SHUFFLE": 888548,
+    "L3C_LOCAL_CAPACITY_MATCHED": 888255
+  },
+  "necessary_controls": {
+    "B4_CYCLEPATCH_GLOBAL": [
+      "B1_SOH_ONLY_SAME_BACKBONE",
+      "B3_PER_BATTERY_CYCLE_SHUFFLE"
+    ],
+    "L2_PATCH_TEMP_CONV5": [
+      "L0_PATCH_STATIC",
+      "L1_PATCH_K1"
+    ],
+    "L3_PATCH_DILATED_TCN": [
+      "L0_PATCH_STATIC",
+      "L1_PATCH_K1",
+      "L6_TCN_SHUFFLED_CYCLES",
+      "L7_TCN_BROKEN_PATCH_ALIGNMENT",
+      "L8_TCN_NO_PATCH_ID",
+      "L9_TCN_EARLY_PATCH_MEAN"
+    ],
+    "L4_PATCH_TEMP_MLP": [
+      "L0_PATCH_STATIC",
+      "L3_PATCH_DILATED_TCN"
+    ],
+    "L5_PATCH_TEMP_ATTN": [
+      "L3_PATCH_DILATED_TCN",
+      "L4_PATCH_TEMP_MLP"
+    ],
+    "F1_DUAL_TCN_LATE": [
+      "F0_GLOBAL_NULL_BRANCH",
+      "F3_GLOBAL_CAPACITY_MATCHED",
+      "F10_DUAL_LOCAL_NULL_CONTROL",
+      "F9_DUAL_WRONG_BATTERY_RAW",
+      "L3C_LOCAL_CAPACITY_MATCHED",
+      "F11_DUAL_SOH_ONLY",
+      "F12_DUAL_CYCLE_SHUFFLE"
+    ],
+    "F4_DUAL_TEMP_MLP": [
+      "F1_DUAL_TCN_LATE",
+      "L4_PATCH_TEMP_MLP",
+      "F3_GLOBAL_CAPACITY_MATCHED"
+    ],
+    "F5_DUAL_ABS_PLUS_DELTA": [
+      "F1_DUAL_TCN_LATE",
+      "F5C_ABS_DUPLICATE",
+      "F5N_DELTA_NULL"
+    ],
+    "F6_DUAL_MULTISCALE": [
+      "F1_DUAL_TCN_LATE",
+      "F6C_SINGLE_SCALE_DUPLICATE"
+    ],
+    "F7_CYCLEPATCH_PLUS_LOCAL_TCN": [
+      "B4_CYCLEPATCH_GLOBAL",
+      "F1_DUAL_TCN_LATE",
+      "F3_GLOBAL_CAPACITY_MATCHED"
+    ],
+    "F2_DUAL_TCN_GATED": [
+      "F1_DUAL_TCN_LATE",
+      "F3_GLOBAL_CAPACITY_MATCHED"
+    ],
+    "F8_DUAL_CROSS_ATTENTION": [
+      "F1_DUAL_TCN_LATE",
+      "F3_GLOBAL_CAPACITY_MATCHED"
+    ]
+  },
+  "priority": [
+    "B0_EXACT_SADT",
+    "B1_SOH_ONLY_SAME_BACKBONE",
+    "B2_SHARED_FIXED_CYCLE_SHUFFLE",
+    "B3_PER_BATTERY_CYCLE_SHUFFLE",
+    "L0_PATCH_STATIC",
+    "L1_PATCH_K1",
+    "L2_PATCH_TEMP_CONV5",
+    "L3_PATCH_DILATED_TCN",
+    "L6_TCN_SHUFFLED_CYCLES",
+    "L7_TCN_BROKEN_PATCH_ALIGNMENT",
+    "L8_TCN_NO_PATCH_ID",
+    "L9_TCN_EARLY_PATCH_MEAN",
+    "L3C_LOCAL_CAPACITY_MATCHED",
+    "F0_GLOBAL_NULL_BRANCH",
+    "F1_DUAL_TCN_LATE",
+    "F3_GLOBAL_CAPACITY_MATCHED",
+    "F9_DUAL_WRONG_BATTERY_RAW",
+    "F10_DUAL_LOCAL_NULL_CONTROL",
+    "F11_DUAL_SOH_ONLY",
+    "F12_DUAL_CYCLE_SHUFFLE"
+  ],
+  "code_sha256": {
+    "scripts/n35_common.py": "8217ec11e1c227fde998a75de891b869e87cd265bea9475eff4727bfe8e5f116",
+    "scripts/prepare_n35.py": "20d61ebc6dcdbbe6fbe22956784d41df921fad39300dc3820cd600ecc3392e73",
+    "scripts/run_n35_p0.py": "abd4463ac5b3a72b78bcb05ce93a251e5f07a4018882b5c6ad5c6293151908e3",
+    "scripts/run_n35_batch.py": "0a5ab7ddf19d866830e3a8976672c6ed967d5985d5ed9f86ed4463d5c39fcf89",
+    "scripts/run_n35_p3.py": "e7fcaeca8f07578e3945383647ed4609eab1122bd95a00d50b7b221ee9557145",
+    "scripts/audit_n35.py": "dcf9d6313831ee5108e4a7906442ed69f6926a52badd14946f184de35b401dc0",
+    "src/models/n35_dual_axis/encoders.py": "ad5cef335cd1850e15e08f796c4d662a275e5fc09fb7dcb8e7339517605034fa",
+    "src/models/n35_dual_axis/model.py": "2fb18753c7b9c4e95d3be6fd47032009bd487a19f6524090a12baedad3e2f67a",
+    "tests/test_n35_encoder_contract.py": "eb8608456c7a59b31f1206c76a2637a938d2cfe896e5c3a6b948bca28a2f37c4"
+  },
+  "physical_alignment": "BLOCKED_UNVERIFIED_PHYSICAL_COORDINATE",
+  "inactive_base_modules": "legacy query_attention/time_embedding/absolute_head/semantic_heads retained to preserve base initialization; not counted as active",
+  "capacity_policy": "total and active matched comparisons +-5%; F2/F8 require valid static equal-capacity control else no promotion",
+  "local": {
+    "patch_size": 20,
+    "width": 64,
+    "readout_hidden": 320,
+    "tcn_kernel": 5,
+    "tcn_dilations": [
+      1,
+      2,
+      4
+    ],
+    "receptive_field": 29,
+    "patch_readout": "nonlinear per-patch then mean: no hidden flatten slot identity",
+    "L0": "static per-cycle feedforward, no temporal neighbor mixing",
+    "L1": "three pointwise residual maps using summed k5 coefficients; no temporal neighbor mixing"
+  },
+  "fusion": "before shared 4-layer history Transformer: additive cycle tokens; F8 cross attention to local patch tokens",
+  "checkpoint_cache": ".cache/n35_states",
+  "claim_scope": "SOURCE_INTERNAL_DEVELOPMENT_ONLY",
+  "environment": {
+    "python": "3.11.14",
+    "torch": "2.4.1+cu121",
+    "cuda": "12.1",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "supplementary_rationale": "L3C adds active global-size capacity to local-only, avoiding a >5% local-only versus dual mismatch; F3 hidden315 matches local branch80,896 active parameters.",
+  "p3_cells": [
+    "B0_EXACT_SADT",
+    "L3_PATCH_DILATED_TCN",
+    "F1_DUAL_TCN_LATE",
+    "F10_DUAL_LOCAL_NULL_CONTROL",
+    "F11_DUAL_SOH_ONLY"
+  ],
+  "p3_random_control": "same architecture, same inputs, random seed3407 untrained weights; plus feature-permuted controls",
+  "pretraining": "NONE",
+  "resume": "epoch checkpoint with optimizer/scaler/all RNGs; never repeat interrupted inner assessment",
+  "donor_policy": "same dataset and source split, cyclic sorted-battery derangement; entire F9 cell blocked if any split contains singleton",
+  "source_dependencies_sha256": {
+    "scripts/run_n1_candidate_screen.py": "5db9532f579bf74fe7d3117689280b3534c05d2514d7784e198bc8cbf8b3d32b",
+    "scripts/run_n1a_input_attribution.py": "ac165b1d8c749db4f7cef5ecff8a233db005c244caf9c6757280b8fc2a390734",
+    "scripts/run_n6_factorized_decoder.py": "b94850d358d4bc33f31ba5f7e780464964c0a6a2c52cc2ddc15b745094ae2da2",
+    "scripts/run_n7_pretraining_audit.py": "bc7e8a03b3b78f5840995a9a90c5951d7f2424cecf9bbcf27bf1e7e28eac6b39",
+    "scripts/run_n14_source_holdout_coordinates.py": "ca4377cdabef17be8e256423729013a0e72df3b4ca6bfb777e82b0881ca2668d",
+    "scripts/run_n32_local_cycle_attribution.py": "e1e073d19888c625bf7c9dc551239e604de2f1a8fcc1b008fb9a578734e0bbd2",
+    "src/models/n1_history_query/model.py": "532155990787149100f666a6afd47b78e4b14b3bf65e6e8037ba3e1502c0505d"
+  },
+  "corpus_sha256": {
+    "HUST": "468294f3e4f65a8e0b23dd5951b185f2cbff15303c68e9d1797b3f3f508605ee",
+    "ISU_ILCC": "afaf0b4e5c98528e43e730436a1fddaa4fe736a045881678f9cf7e68c3b23247",
+    "RWTH": "0a4d8faa18fc94bb98336bab56445739ad5e3fedccba26e3f3f010db7d2a13f4",
+    "MATR": "25b40cbe556f334f97ea9249fa4601a7fed91d394f8d1fa600cc2141cdfde6b1"
+  }
+}

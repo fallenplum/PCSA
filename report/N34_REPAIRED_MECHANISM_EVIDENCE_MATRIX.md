@@ -1,1 +1,8 @@
-IyBOMzQgcmVwYWlyZWQgbWVjaGFuaXNtIGV2aWRlbmNlIG1hdHJpeAoKfCBNZWNoYW5pc20gfCBQMSBldmlkZW5jZSB8IE5lY2Vzc2FyeSBjb250cm9sIHwgRGVjaXNpb24gfAp8LS0tfC0tLXwtLS18LS0tfAp8IE9ERSBjb3JyZWN0aW9uIEgxIHwgKzAuMTg2MiBwcCB2cyBTMDsgMy80IHBvc2l0aXZlIHwgSDAgc3BsaW5lIOKIkjAuMDcxMCBwcDsgSDIgKzAuMDExMCBwcCB8IE5vdCBwcm9tb3RlZCB8CnwgQ2FwYWNpdHkgbWF0Y2hlZCBzcGxpbmUgUzMgfCArMC4yMzIzIHBwIHZzIFMwOyA0LzQgcG9zaXRpdmUgfCBTMSArMC4wNzI5IHBwLCBvbmx5IDIvNCBwb3NpdGl2ZSB8IE5vdCBwcm9tb3RlZCB8CnwgTm9uYXV0b25vbW91cyBzdGF0ZSBEMyB8IOKIkjAuNTA2MyBwcCB2cyBTMCB8IEQxL0QyL0Q2L0Q3IGNvbnRyb2xzIGZhaWwgfCBOb3QgcHJvbW90ZWQgfAp8IEZ1bGwgcmF3IGlucHV0IEYyIHwgZXhhY3QgUzAgcmV1c2UgfCBGMC9GMS9GMy9GNSBjb250cm9scyBkbyBub3Qgc3VwcG9ydCBzdGFibGUgaW5jcmVtZW50IHwgQmFzZWxpbmUgcmV0YWluZWQgfA0K
+# N34 repaired mechanism evidence matrix
+
+| Mechanism | P1 evidence | Necessary control | Decision |
+|---|---|---|---|
+| ODE correction H1 | +0.1862 pp vs S0; 3/4 positive | H0 spline −0.0710 pp; H2 +0.0110 pp | Not promoted |
+| Capacity matched spline S3 | +0.2323 pp vs S0; 4/4 positive | S1 +0.0729 pp, only 2/4 positive | Not promoted |
+| Nonautonomous state D3 | −0.5063 pp vs S0 | D1/D2/D6/D7 controls fail | Not promoted |
+| Full raw input F2 | exact S0 reuse | F0/F1/F3/F5 controls do not support stable increment | Baseline retained |

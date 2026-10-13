@@ -1,1 +1,51 @@
-IyBOMzQgUDAg5L+h5oGv5Y+v6L6o6K+G5oCn6K+K5pat5oql5ZGKDQoNCiMjIOeKtuaAgQ0KDQoqKlAwIENPTVBMRVRF77yb5pWw5o2u5ZCI5ZCMIFBBU1PvvJtmcm96ZW4gSDAgbGF0ZW50IHByb2JlIEJMT0NLRURfTk9fQ0hFQ0tQT0lOVF9BUlRJRkFDVOOAgioqIFAwIOWPquS9v+eUqOWbm+S4qiBuZXN0ZWQgc291cmNlLWludGVybmFsIHRhc2sg55qEIHNvdXJjZS10cmFpbiDnlLXmsaDjgIJpbm5lciBob2xkb3V0IOWSjCBvdXRlciBkb21haW4g5rKh5pyJ55So5LqO6K+K5pat5ouf5ZCI44CB5qCH5YeG5YyW5oiW6YCJ5oup44CCDQoNCiMjIOS4u+imgee7k+aenA0KDQojIyMgMS4g5pyq5p2l6YCA5YyW5LiN5piv5Y2V5LiAIFNPSDEwMCDlnZDmoIcNCg0Kc291cmNlLXRyYWluIOeahOW5s+Wdh+ecn+WuniBTT0gg5Y+Y5YyW6ZqP57ud5a+5IGhvcml6b24g5aKe5aSn77yaDQoNCnwgaG9yaXpvbiB8IG1lYW4gzpRTT0ggfA0KfC0tLTp8LS0tOnwNCnwgNTAgfCAtMC4wMTQxODQgfA0KfCAxMDAgfCAtMC4wMjY2NzYgfA0KfCAyMDAgfCAtMC4wNDg0NzMgfA0KfCA0MDAgfCAtMC4wNjcyNzQgfA0KDQojIyMgMi4g55u45Ly85YmN57yA5LuN5pyJ5pyq5p2l5YiG5q2nDQoNCui/kemCuyBwYWlyIOeahOacquadpSBTT0ggZGlzYWdyZWVtZW50IOS9juS6jumaj+acuiBwYWly77yM5L2G5bm25pyq5o6l6L+R6Zu277yaDQoNCnwgZmVhdHVyZSB8IG5lYXJlc3QgfCByYW5kb20gbWF0Y2hlZC9jcm9zcyBtZWFuIHwNCnwtLS18LS0tOnwtLS06fA0KfCBFQVJMWV9TVEFUUyB8IDAuMDE5MjA3IHwgMC4wODkyMTUgfA0KfCBSQVdfVklRIHwgMC4wMjM0ODMgfCAwLjA4ODk5NCB8DQp8IFNPSDEwMCB8IDAuMDI1MTAwIHwgMC4wODkwMjQgfA0KDQrov5nmmK/igJzlj6/op4LmtYvljoblj7LmkLrluKbnm7jkvLzmgKfkvYbkuI3og73llK/kuIDnoa7lrprmnKrmnaXigJ3nmoTor4rmlq3vvIzkuI3og73ljZXni6zor4HmmI7mlrDmnrbmnoTkvJrmj5DljYfpooTmtYvjgIINCg0KIyMjIDMuIOS9jue7tOS7o+eQhueahOWPr+mihOa1i+aApw0KDQpOZXN0ZWQgc291cmNlLWludGVybmFsIHByb2JlcyDlhbEgMTcyOCDooYzvvIzljIXlkKsgUmlkZ2XjgIFIaXN0R3JhZGllbnRCb29zdGluZyDlkowgdGFyZ2V0LXN0YW5kYXJkaXplZCBzbWFsbCBNTFDvvJtzaHVmZmxlIG5lZ2F0aXZlIGNvbnRyb2wg5bey6K6w5b2V44CCU09IIHByZWZpeCDnmoTnn63mnJ8gzpRTT0ggUmlkZ2UgUsKyIOe6piAwLjI477yIdGF1PTUwLzEwMO+8ie+8jOS9hui3qOabtOmVvyBob3Jpem9uIOWSjCBhY2NlbGVyYXRpb24g55qE56iz5a6a5oCn5piO5pi+5LiL6ZmN44CCcmF3IFYvSS9RIOeahOeugOWNleWbuuWumuaRmOimgeayoeacieaYvuekuuWHuueos+WumuOAgei3qOaJgOaciSBob3Jpem9uIOeahOWinuebiuOAguivpee7k+aenOaUr+aMgeKAnOefreacn+mAgOWMluS/oeaBr+WtmOWcqOKAne+8jOS4jeaUr+aMgeKAnOW9k+WJjeW6lOebtOaOpeW8leWFpeWkjeadguWKqOWKm+WtpuaooeWdl+KAneOAgg0KDQojIyMgNC4gT3JhY2xlIOS4jiBkZXBsb3lhYmxlIGdhcA0KDQpPcmFjbGUgMTcta25vdCBjdXJ2ZSDnm7TmjqXkvb/nlKjor6UgYmF0dGVyeSDnmoTlj6/op4HmnKrmnaXmoIfnrb7vvJtkZXBsb3lhYmxlIOeJiOacrOWPqueUqOaXqeacnyBvYnNlcnZhYmxlIHN0YXRpc3RpY3Mg6aKE5rWLIGtub3QgY29lZmZpY2llbnRz44CC5Lik6ICF5bey5YiG5Yir6K6w5b2V5ZyoIGBQMF9PUkFDTEVfVlNfREVQTE9ZQUJMRS5jc3Zg77yM5LiN5b6X5re35Li65ZCM5LiA6K+B5o2u44CCDQoNCiMjIFAwIOWGs+etlg0KDQpQMCDmsqHmnInlj5HnjrDnoazmgKcgbGVha2FnZSDmiJbntKLlvJXplJnor6/vvIzlm6DmraQqKuS4jeinpuWPkeWBnOatoumXqCoq77yM5YWB6K645omn6KGM6aKE5rOo5YaMIFAx44CCUDAg5Lmf5rKh5pyJ6K+B5piOIGZyb3plbiBIMCByZXByZXNlbnRhdGlvbiDog73lkKbkv53nlZkgcmF3LWhpc3RvcnkgaW5mb3JtYXRpb27vvJvor6Xpl67popjlj6rog73lnKjooaXpvZDlkIzljY/orq4gc3RhdGVfZGljdCDlkI7lho3lrqHorqHjgIINCg0KIyMg5paH5Lu2DQoNCi0gYHJlc3VsdHMvbjM0X2JhdGNoL1AwL1AwX09CU0VSVkFCSUxJVFkuY3N2YA0KLSBgcmVzdWx0cy9uMzRfYmF0Y2gvUDAvUDBfTkVJR0hCT1JfRElWRVJHRU5DRS5jc3ZgDQotIGByZXN1bHRzL24zNF9iYXRjaC9QMC9QMF9QUk9CRV9QUkVESUNUQUJJTElUWS5jc3ZgDQotIGByZXN1bHRzL24zNF9iYXRjaC9QMC9QMF9PUkFDTEVfVlNfREVQTE9ZQUJMRS5jc3ZgDQotIGByZXN1bHRzL24zNF9iYXRjaC9QMC9QMF9JTlBVVF9WQUxJRElUWV9BVURJVC5qc29uYA0KLSBgcmVwb3J0L2ZpZ3VyZXMvbjM0X2JhdGNoL2Ag5Zub5byg5Zu+DQo=
+# N34 P0 信息可辨识性诊断报告
+
+## 状态
+
+**P0 COMPLETE；数据合同 PASS；frozen H0 latent probe BLOCKED_NO_CHECKPOINT_ARTIFACT。** P0 只使用四个 nested source-internal task 的 source-train 电池。inner holdout 和 outer domain 没有用于诊断拟合、标准化或选择。
+
+## 主要结果
+
+### 1. 未来退化不是单一 SOH100 坐标
+
+source-train 的平均真实 SOH 变化随绝对 horizon 增大：
+
+| horizon | mean ΔSOH |
+|---:|---:|
+| 50 | -0.014184 |
+| 100 | -0.026676 |
+| 200 | -0.048473 |
+| 400 | -0.067274 |
+
+### 2. 相似前缀仍有未来分歧
+
+近邻 pair 的未来 SOH disagreement 低于随机 pair，但并未接近零：
+
+| feature | nearest | random matched/cross mean |
+|---|---:|---:|
+| EARLY_STATS | 0.019207 | 0.089215 |
+| RAW_VIQ | 0.023483 | 0.088994 |
+| SOH100 | 0.025100 | 0.089024 |
+
+这是“可观测历史携带相似性但不能唯一确定未来”的诊断，不能单独证明新架构会提升预测。
+
+### 3. 低维代理的可预测性
+
+Nested source-internal probes 共 1728 行，包含 Ridge、HistGradientBoosting 和 target-standardized small MLP；shuffle negative control 已记录。SOH prefix 的短期 ΔSOH Ridge R² 约 0.28（tau=50/100），但跨更长 horizon 和 acceleration 的稳定性明显下降。raw V/I/Q 的简单固定摘要没有显示出稳定、跨所有 horizon 的增益。该结果支持“短期退化信息存在”，不支持“当前应直接引入复杂动力学模块”。
+
+### 4. Oracle 与 deployable gap
+
+Oracle 17-knot curve 直接使用该 battery 的可见未来标签；deployable 版本只用早期 observable statistics 预测 knot coefficients。两者已分别记录在 `P0_ORACLE_VS_DEPLOYABLE.csv`，不得混为同一证据。
+
+## P0 决策
+
+P0 没有发现硬性 leakage 或索引错误，因此**不触发停止门**，允许执行预注册 P1。P0 也没有证明 frozen H0 representation 能否保留 raw-history information；该问题只能在补齐同协议 state_dict 后再审计。
+
+## 文件
+
+- `results/n34_batch/P0/P0_OBSERVABILITY.csv`
+- `results/n34_batch/P0/P0_NEIGHBOR_DIVERGENCE.csv`
+- `results/n34_batch/P0/P0_PROBE_PREDICTABILITY.csv`
+- `results/n34_batch/P0/P0_ORACLE_VS_DEPLOYABLE.csv`
+- `results/n34_batch/P0/P0_INPUT_VALIDITY_AUDIT.json`
+- `report/figures/n34_batch/` 四张图
