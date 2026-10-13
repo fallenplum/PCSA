@@ -1,0 +1,68 @@
+{
+  "candidate": "L5_PATCH_TEMP_ATTN",
+  "status": "FAIL",
+  "mean_mape_percent": {
+    "B0_EXACT_SADT": 3.1773737927504637,
+    "L5_PATCH_TEMP_ATTN": 3.1625595016965575,
+    "L3_PATCH_DILATED_TCN": 3.304917177626132,
+    "L4_PATCH_TEMP_MLP": 3.2502369021685613
+  },
+  "baseline_and_controls": {
+    "candidate": "L5_PATCH_TEMP_ATTN",
+    "status": "FAIL_OR_UNATTRIBUTABLE",
+    "baseline": {
+      "candidate": "L5_PATCH_TEMP_ATTN",
+      "control": "B0_EXACT_SADT",
+      "pairs": 24,
+      "mean_gain_pp": 0.014814291053905693,
+      "positive_pairs": 15,
+      "positive_tasks": 6,
+      "positive_seed_means": 2,
+      "worst_gain_pp": -1.1681735684925858,
+      "ci_low_pp": -0.28839682647280823,
+      "ci_high_pp": 0.3201722420401257,
+      "max_active_capacity_difference_fraction": 0.036735072034094596,
+      "gain_unit": "percentage_points"
+    },
+    "controls": [
+      {
+        "candidate": "L5_PATCH_TEMP_ATTN",
+        "control": "L3_PATCH_DILATED_TCN",
+        "pairs": 24,
+        "mean_gain_pp": 0.14235767592957424,
+        "positive_pairs": 17,
+        "positive_tasks": 6,
+        "positive_seed_means": 3,
+        "worst_gain_pp": -0.34964997321367264,
+        "ci_low_pp": 0.01037773638266984,
+        "ci_high_pp": 0.2998336517715374,
+        "max_active_capacity_difference_fraction": 0.03745596143148526,
+        "gain_unit": "percentage_points"
+      },
+      {
+        "candidate": "L5_PATCH_TEMP_ATTN",
+        "control": "L4_PATCH_TEMP_MLP",
+        "pairs": 24,
+        "mean_gain_pp": 0.08767740047200351,
+        "positive_pairs": 14,
+        "positive_tasks": 6,
+        "positive_seed_means": 2,
+        "worst_gain_pp": -0.6078153340653936,
+        "ci_low_pp": -0.06261240837499801,
+        "ci_high_pp": 0.2365306261817616,
+        "max_active_capacity_difference_fraction": 0.048831531728120416,
+        "gain_unit": "percentage_points"
+      }
+    ]
+  },
+  "failure_reasons": [
+    "vs SADT mean 0.014814 pp < 0.05",
+    "vs SADT positive seed means 2/3 < 3/3",
+    "worst task-seed gain -1.168174 pp < -0.15",
+    "vs L3_PATCH_DILATED_TCN: worst gain -0.349650 pp",
+    "vs L4_PATCH_TEMP_MLP: positive seed means 2/3",
+    "vs L4_PATCH_TEMP_MLP: worst gain -0.607815 pp"
+  ],
+  "important": "P1 and P2 differ in tasks AND seeds; their raw averages cannot quantify seed-only deterioration",
+  "independent_inner_domains": 6
+}

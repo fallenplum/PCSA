@@ -1,0 +1,3 @@
+# N35 完成状态
+
+P0–P4完成，128 P1新拟合 +80 P2新拟合 +16 P2复用。NO_NEW_MECHANISM_PROMOTED。完整结果以N35_MAIN_REPORT.md为准。

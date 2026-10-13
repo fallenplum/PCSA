@@ -1,0 +1,23 @@
+{
+  "cells": [
+    "B0_EXACT_SADT",
+    "L3_PATCH_DILATED_TCN",
+    "F1_DUAL_TCN_LATE",
+    "F10_DUAL_LOCAL_NULL_CONTROL",
+    "F11_DUAL_SOH_ONLY",
+    "L5_PATCH_TEMP_ATTN"
+  ],
+  "rule": "fixed P3 list union P1 gate-admitted candidates; no P2 score selection",
+  "forecast_training": false,
+  "forecast_reevaluation": false,
+  "probe": "StandardScaler(source train)+Ridge(alpha=1)",
+  "random_control": "same architecture, seed3407, genuinely untrained weights",
+  "saliency_samples": "deterministic first source-train and first inner battery; no future inputs",
+  "perturbation": {
+    "cycle_index": 49,
+    "normalized_coordinate_patch": 7,
+    "size": 20,
+    "epsilon": 0.01
+  },
+  "late_registration": "reporting-only extension after gates; does not add admissible cells or change decisions"
+}
