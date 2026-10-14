@@ -26,10 +26,10 @@ def pair(rows,candidate,control):
     for k,gain in zip(keys,gains):
         bydomain[a[k]['inner_domain']].append(gain); byseed[k[1]].append(gain)
     return {'candidate':candidate,'control':control,'paired_fits':len(keys),
-        'mean_gain_pp':float(np.mean(gains)),'positive_fits':sum(x>0 for x in gains),
-        'domains':len(bydomain),'positive_domains':sum(np.mean(v)>0 for v in bydomain.values()),
+        'mean_gain_pp':float(np.mean(gains)),'positive_fits':int(sum(x>0 for x in gains)),
+        'domains':len(bydomain),'positive_domains':int(sum(np.mean(v)>0 for v in bydomain.values())),
         'worst_domain_gain_pp':float(min(np.mean(v) for v in bydomain.values())),
-        'positive_seed_means':sum(np.mean(v)>0 for v in byseed.values()),
+        'positive_seed_means':int(sum(np.mean(v)>0 for v in byseed.values())),
         'domain_gains':{k:float(np.mean(v)) for k,v in bydomain.items()}}
 
 
@@ -70,7 +70,9 @@ def main():
             jwrite(OUT/'SCREEN_DECISION.json',gate(sr,'E4',['E0','E1','E2','E3','E5']))
     for row in rows:
         run=ROOT/row['manifest_path'];run=run.parent
-        diag=json.loads((run/'selected_decoder_diagnostics.json').read_text())
+        diagnostic=run/'selected_decoder_diagnostics_corrected.json'
+        if not diagnostic.exists(): diagnostic=run/'selected_decoder_diagnostics.json'
+        diag=json.loads(diagnostic.read_text())
         if diag.get('route_present'):
             routing.append({'stage':row['stage'],'cell':row['cell'],'task':row['task'],'seed':row['seed'],
                 'joint_gate_mean':diag['gate_mean'][0],'joint_gate_std':diag['gate_std'][0],
