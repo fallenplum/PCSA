@@ -64,9 +64,14 @@ def main():
     assert all(p in ('.gitignore', '.gitattributes') or 'n39' in p.lower() for p in changed), ('OLD_TRACKED_FILE_MODIFIED', changed)
     remaining = list((ROOT / '.cache/n39_resume').rglob('*.pt')) + list((ROOT / '.cache/n39_resume').rglob('*.tmp'))
     assert not remaining, ('TEMPORARY_RESUME_FILES_REMAIN', remaining)
+    metric_repair = json.loads((OUT / 'SUPPLEMENTAL_METRIC_REPAIR.json').read_text())
+    assert metric_repair['status'] == 'PASS' and metric_repair['completed_runs'] == len(rows)
+    for p, h in metric_repair['corrected_artifact_sha256'].items():
+        assert sha(ROOT / p) == h, ('CORRECTED_HORIZON_METRIC_CHANGED', p)
     result = {'status': 'PASS', 'actual_completed_fits': len(rows), 'exact_D0_reproductions': 4,
               'nonzero_gradients_and_sample_order_checked': True, 'temporary_resume_files_remaining': len(remaining),
-              'N38_or_earlier_tracked_files_modified': False, 'run_checks': checks}
+              'N38_or_earlier_tracked_files_modified': False,
+              'corrected_auxiliary_horizons_checked': True, 'formal_mape_changes_after_repair': 0, 'run_checks': checks}
     jwrite(OUT / 'DELIVERY_CHECK.json', result)
     print(json.dumps({k: v for k, v in result.items() if k != 'run_checks'}), flush=True)
 
