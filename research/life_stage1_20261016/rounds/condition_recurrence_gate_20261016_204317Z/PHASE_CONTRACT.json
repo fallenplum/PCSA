@@ -1,0 +1,24 @@
+{
+  "evidence_scope": "Current supplied-PKL schema and inspected current producer code; historical producer binding and instrument provenance remain uncertified",
+  "units": "current_in_A is A, voltage_in_V is V, time_in_s is declared s; no C-rate or nominal/SOC conversion",
+  "convention": "For sources with explicit code evidence only: current>0 charge, current<0 discharge; exactly zero is not automatically a certified rest interval",
+  "domains": {
+    "CALCE": {"status": "CURRENT_CODE_VERIFIED", "charge_sign": 1, "discharge_sign": -1, "evidence": "process_scripts/preprocess_CALCE.py:143,145 calc_Q; converter passes the same I into current_in_A"},
+    "HUST": {"status": "CURRENT_CODE_VERIFIED", "charge_sign": 1, "discharge_sign": -1, "evidence": "process_scripts/preprocess_HUST.py:222,228 calc_Q; converter uses Current(mA)/1000 for current_in_A"},
+    "ISU_ILCC": {"status": "UNKNOWN", "reason": "Current code concatenates labeled charge/discharge streams but supplied per-point phase labels and an explicit retained-current sign convention were not certified; no capacity-based phase reconstruction"},
+    "MATR": {"status": "UNKNOWN", "reason": "Inspected converter copies signed I but does not explicitly certify the charge/discharge sign convention"},
+    "MICH": {"status": "UNKNOWN", "reason": "Existing converter/schema does not explicitly certify phase sign; do not infer from Current(A) column name"},
+    "RWTH": {"status": "CURRENT_CODE_VERIFIED", "charge_sign": 1, "discharge_sign": -1, "evidence": "process_scripts/preprocess_RWTH.py:172 discharge comment; calc_Q:213,215; converter passes same I"},
+    "SNL": {"status": "UNKNOWN", "reason": "Existing converter/schema does not explicitly certify phase sign; do not infer from Current(A) column name"},
+    "Stanford_2": {"status": "CURRENT_CODE_VERIFIED", "charge_sign": 1, "discharge_sign": -1, "evidence": "process_scripts/preprocess_Stanford.py:140-142 masks discharge_capacity when current>=0 and charge_capacity when current<0"},
+    "Tongji": {"status": "UNKNOWN", "reason": "Converter establishes mA-to-A scaling but not explicit phase sign; no inferred convention"},
+    "UL_PUR": {"status": "UNKNOWN", "reason": "Existing converter/schema does not explicitly certify phase sign; do not infer from Current(A) column name"}
+  },
+  "time_and_rest": {
+    "current_code": "process_scripts/time_normalization_utils.py converts source units, repairs resets, compresses large within-cycle gaps and concatenates retained records",
+    "duration_meaning": "Span on the provided time_in_s coordinate only; no certified physical elapsed/calendar/rest duration",
+    "rest_status": "UNKNOWN without an existing explicit phase/time field with verified semantics; exact zero-current dwell is a descriptive proxy only",
+    "uncontrolled_rest_and_time_processing_flag": true
+  },
+  "unknown_policy": "Unknown domains remain in the fixed87 selection and missingness denominator; no replacement, external metadata collection, or phase inference from capacity/voltage shape"
+}
