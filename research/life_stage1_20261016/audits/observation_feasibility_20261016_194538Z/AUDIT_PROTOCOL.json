@@ -1,0 +1,56 @@
+{
+  "audit_id": "observation_feasibility_20261016_194538Z",
+  "purpose": "Current local data feasibility for a separately versioned observed-capacity task; not recovery of historical canonical",
+  "selection": {
+    "cohort": "union of registered exposed train/val/inner identities in the four N46 E02 source contracts, verified576",
+    "domains": 10,
+    "rule": "Python Unicode lexicographic order of exact battery_id within canonical_dataset_id; first identity only",
+    "maximum_records": 10,
+    "no_replacement": true,
+    "selection_uses_labels_or_model_scores": false,
+    "identity_manifest": "local_private/selection.json; never publish"
+  },
+  "scope": {
+    "raw_root": "approved BatteryLife dataset only",
+    "processed_SOH_roots": "only explicitly documented current configuration roots in the approved projects",
+    "identity_rule": "exact filename and declared embedded identity; no numerical-nearest matching",
+    "historical_lineage": "remains unknown; do not search indefinitely for missing old caches"
+  },
+  "runtime": {
+    "threads": 1,
+    "GPU": false,
+    "max_raw_file_bytes": 1073741824,
+    "max_processed_file_bytes": 67108864,
+    "max_audit_seconds": 600,
+    "one_record_in_memory_at_a_time": true
+  },
+  "candidate_task": {
+    "input": "first100 supplied retained raw records, no skipping invalid rows",
+    "output": "subsequent recorded discharge-capacity channel in Ah; candidate cycle summary only audited, no corpus produced",
+    "capacity_check": "finite positive maximum of supplied discharge_capacity_in_Ah per record; inspect channel/phase and metadata ambiguity",
+    "no_interpolation_or_extrapolation": true
+  },
+  "status_rules": {
+    "FAIL": "exact raw record missing/ambiguous, embedded identity contradiction, or first100/future capacity contract unsatisfied",
+    "UNKNOWN": "raw contract may be usable but physical identity, measurement provenance, cycle/SOH mapping, units or prefix dependency cannot be authenticated",
+    "PASS": "explicitly limited to a verified current input contract; not physical independence, historical lineage, event status or sensor-level provenance"
+  },
+  "separate_dimensions": [
+    "raw_record_contract",
+    "processed_SOH_mapping",
+    "prefix_dependency",
+    "measurement_provenance",
+    "overall"
+  ],
+  "forbidden": [
+    "training",
+    "model or weight imports",
+    "test-set scoring",
+    "future-label input correction",
+    "new interpolation/extrapolation",
+    "dataset reconstruction",
+    "source writes",
+    "identity or private-input inventory publication"
+  ],
+  "publication": "LOCAL_ONLY"
+}
