@@ -1,0 +1,91 @@
+{
+  "protocol_id": "condition_recurrence_gate_20261016_204317Z",
+  "status": "FROZEN_BEFORE_RAW_READS_AND_CAPACITY_DIFFERENCE_OUTCOMES",
+  "question": "Do observed condition changes followed by observed recurrence of the earlier condition provide enough fixed A-B-C events to describe condition sensitivity separately from sustained capacity changes? This is not an identified decomposition or causal effect.",
+  "selection": {
+    "source": "exact prior raw_only_pilot fixed87 entity selection; copy identities locally, never reselect",
+    "entities": 87,
+    "domains": 10,
+    "max_retained_records_per_entity": 200,
+    "order": "original retained-record order, original cycle_number retained separately",
+    "replacement_or_new_domain": false,
+    "old_test_roles_or_other_raw_entities": false
+  },
+  "extraction": {
+    "phase": "PHASE_CONTRACT.json is frozen jointly. Only explicitly verified current-code sign conventions are used. Unknown source phases remain unknown. Do not use capacity counters or voltage shape to infer phases.",
+    "stage_current": "Signed ordinary sample median in A for each phase; also retain min,p10,p90,max and sample count locally. Charge>0 and discharge<0 only in the four code-verified sources.",
+    "phase_minimum": "At least2 finite samples in a phase for its current/endpoints/span summary. Discharge is required for a condition-usable record; charge may be unknown and is then flagged. Compared windows must have identical available-stage sets.",
+    "voltage": "First and last supplied voltage_in_V samples on the verified discharge mask, not extrema; multiple discharge runs flagged",
+    "time": "Provided time_in_s must align with current/voltage, be finite and nondecreasing; report whole-record span, stage spans, and observed active adjacent-sample spans. These are provided-coordinate durations, not certified physical rest/calendar time.",
+    "temperature": "Only existing temperature_in_C aligned vector with finite samples; summarize median/range and coverage. Missing/invalid temperature remains UNKNOWN and is not an exclusion.",
+    "rest": "No inferred certified rest. Report exact zero-current adjacent-sample dwell as a proxy and keep rest_control_UNKNOWN; no extra metadata search.",
+    "channel_validity": "Current, voltage and time must be nonempty aligned1D numeric finite arrays, at least2 samples, time nondecreasing; no trimming, smoothing, interpolation, extrapolation or unit guessing",
+    "capacity": "Per original retained record only, maximum finite discharge_capacity_in_Ah, usable if positive and no conflicting declared capacity unit. No nominal/SOC normalization, no processed-SOH, no future anchors.",
+    "separation": "Condition event functions receive only condition summaries. Capacity maxima may be cached privately per cycle, but window capacity medians/differences are not computed before all events are fixed and coverage passes.",
+    "prefix_reader": "Stop before decoding record201. Pickle frames may prefetch bytes; input fingerprint scope is exactly serialized bytes read, plus source size/mtime. All fingerprints/identities remain local."
+  },
+  "windows": {
+    "partition": "Fixed global nonoverlapping blocks [1..5],[6..10],...,[196..200]. Discard only the terminal incomplete block; never slide or skip invalid rows.",
+    "usable": "Exactly5 condition-usable original records. Discharge available for all5. Charge available only if all5 have valid charge summaries; otherwise charge is UNKNOWN and flagged.",
+    "summary": "Ordinary median of5 per-record stage-current medians and discharge first/last voltages. Durations/temperature/proxies are descriptive only.",
+    "dispersion": "Maximum absolute deviation of the5 record summaries from their window median; not statistical standard error.",
+    "A_B": "A and B are adjacent fixed blocks, B=A+1, with identical available-stage sets."
+  },
+  "change_A_to_B": {
+    "current_change": "At least one available stage has abs(median_B-median_A)>max(0.05A,0.20*abs(median_A))",
+    "voltage_change": "OR abs(discharge_end_V_B-discharge_end_V_A)>0.05V",
+    "stability": "For all available stage currents in each of A and B, maximum absolute deviation<=0.5*max(0.05A,0.20*abs(its own window median)); for discharge-end voltage in each, deviation<=0.025V. Both windows must pass. Discharge-start voltage is recorded but does not trigger change or add a new stability exclusion.",
+    "interpretation": "exploratory operational observed condition change, not certified control-strategy change"
+  },
+  "recurrence_C": {
+    "candidates": "Only complete fixed blocks C>B on the same grid. No sliding5-record windows.",
+    "match_A": "Identical available-stage sets; every available stage current differs from A by<=max(0.05A,0.05*abs(A median)); discharge-start and discharge-end voltage each differ by<=0.02V",
+    "C_stability": "No additional exclusion beyond the user rule; C dispersion is retained as a confound flag",
+    "earliest": "Process C in increasing order; among qualifying adjacent A-B pairs completed before C, choose smallest A. Thus order is (C,A,B), the earliest fully observed A-B-C. For each A-B, this is its earliest matching C.",
+    "one_event_per_entity": true,
+    "capacity_blind": true,
+    "missing_capacity": "A condition-selected event with missing/invalid capacity remains selected but fails capacity coverage; never replace it with another event or choose C using capacity return",
+    "no_event": "NO_EVENT with explicit phase/field/stability/change/recurrence missingness reasons"
+  },
+  "coverage_gate": {
+    "minimum_distinct_record_entities": 20,
+    "minimum_sources": 2,
+    "usable_capacity": "All15 original records in the selected A/B/C windows have positive finite max discharge Ah with declared units",
+    "failure": "NO_GO_EVENT_COVERAGE; stop without computing capacity displacement/return statistics or any model scores",
+    "no_success_rule_based_on_capacity_outcomes": true
+  },
+  "descriptions_only_if_gate_passes": {
+    "window_capacity": "Median of5 independently extracted Q values, in Ah",
+    "displacement": ["Q_B-Q_A", "Q_C-Q_B", "Q_C-Q_A"],
+    "return_descriptions": "Report sign-opposite AB/BC shifts and whether abs(Q_C-Q_A)<abs(Q_B-Q_A), as descriptions only; return_fraction=-(Q_C-Q_B)/(Q_B-Q_A) when AB shift is nonzero, without clipping",
+    "within_A_fluctuation": "Median absolute deviation of the5 Q values from Q_A, plus range",
+    "same_condition_local_fluctuation": "Use only the immediately preceding fixed block D=A-1 if condition-usable and matching A by the recurrence tolerances. Select without Q; if missing/invalid capacity, mark unknown rather than selecting another D. Report abs(Q_A-Q_D). A at the first block has no D.",
+    "transition_to_fluctuation_ratios": "abs(Q_B-Q_A)/within_A_MAD and, where available, abs(Q_B-Q_A)/abs(Q_A-Q_D); exact zero denominators are UNJUDGEABLE_ZERO_FLUCTUATION, not infinite, padded or epsilon-adjusted",
+    "report": "Aggregate counts and distribution summaries; no new thresholds, tuned significance gates, causal claims or irreversible/reversible mechanism labels"
+  },
+  "confound_flags": [
+    "temperature unknown or partial",
+    "rest_control_UNKNOWN",
+    "source time normalization/compression provenance not bound to historical producer",
+    "charge phase unavailable",
+    "multiple discharge segments",
+    "irregular sample spacing; sample medians are not time weighted",
+    "different observed durations or temperature summaries across windows, described without using them to select events",
+    "retained cycle_number gaps",
+    "physical same-cell aliases uncertified",
+    "all selected records are exposed development data"
+  ],
+  "runtime": {
+    "CPU_threads": 1,
+    "GPU": false,
+    "training_or_model_fits": false,
+    "weights_or_old_test_scoring": false,
+    "new_target_horizon": false,
+    "source_writes": false,
+    "extra_metadata_collection": false,
+    "publication": "LOCAL_ONLY_PENDING_REVIEW",
+    "automatic_expansion": false,
+    "old_routes": "remain stopped"
+  },
+  "prior_work_boundary": "Future-condition-sequence prediction and delayed online updates have prior work; adding conditions or online no-leakage is not claimed as novelty. Unknown future conditions are never model inputs."
+}
