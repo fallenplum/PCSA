@@ -1,0 +1,195 @@
+{
+  "status": "COMPLETE",
+  "scope": "Cost/runnability only. Fixed 24 train/8 source-val cells per source, K20, seed42, 5 epochs. No model selection.",
+  "history_source_commit": "c0c03a1f9ee4951080e4b5cceb727f361e783256",
+  "history_source_sha256": "532155990787149100f666a6afd47b78e4b14b3bf65e6e8037ba3e1502c0505d",
+  "H0_changes": "raw channels 4->3, physical features 3->1 capacity/nominal, forecast head -> scalar standardized log-total-life; no forecast pretrained weights or SOH additive anchor",
+  "official_CP_changes": "K20 instead of100; 5 instead of100 epochs; AdamW3e-4 instead of official5e-5; other backbone dims d128/e12/d0 from local shell; not official published reproduction",
+  "selection": {
+    "HUST": {
+      "train": [
+        "HUST_1-1.pkl",
+        "HUST_1-2.pkl",
+        "HUST_1-3.pkl",
+        "HUST_1-4.pkl",
+        "HUST_1-5.pkl",
+        "HUST_1-6.pkl",
+        "HUST_1-7.pkl",
+        "HUST_10-4.pkl",
+        "HUST_10-5.pkl",
+        "HUST_10-6.pkl",
+        "HUST_10-7.pkl",
+        "HUST_2-2.pkl",
+        "HUST_2-4.pkl",
+        "HUST_2-5.pkl",
+        "HUST_2-6.pkl",
+        "HUST_3-1.pkl",
+        "HUST_3-2.pkl",
+        "HUST_3-3.pkl",
+        "HUST_3-5.pkl",
+        "HUST_3-6.pkl",
+        "HUST_3-7.pkl",
+        "HUST_4-1.pkl",
+        "HUST_4-3.pkl",
+        "HUST_4-4.pkl"
+      ],
+      "val": [
+        "HUST_1-8.pkl",
+        "HUST_10-1.pkl",
+        "HUST_10-8.pkl",
+        "HUST_2-3.pkl",
+        "HUST_2-8.pkl",
+        "HUST_3-8.pkl",
+        "HUST_5-2.pkl",
+        "HUST_5-5.pkl"
+      ]
+    },
+    "MATR": {
+      "train": [
+        "MATR_b1c15.pkl",
+        "MATR_b1c16.pkl",
+        "MATR_b1c17.pkl",
+        "MATR_b1c18.pkl",
+        "MATR_b1c19.pkl",
+        "MATR_b1c20.pkl",
+        "MATR_b1c21.pkl",
+        "MATR_b1c23.pkl",
+        "MATR_b1c26.pkl",
+        "MATR_b1c3.pkl",
+        "MATR_b1c31.pkl",
+        "MATR_b1c33.pkl",
+        "MATR_b1c35.pkl",
+        "MATR_b1c38.pkl",
+        "MATR_b1c41.pkl",
+        "MATR_b1c42.pkl",
+        "MATR_b1c5.pkl",
+        "MATR_b1c6.pkl",
+        "MATR_b1c7.pkl",
+        "MATR_b1c9.pkl",
+        "MATR_b2c0.pkl",
+        "MATR_b2c1.pkl",
+        "MATR_b2c10.pkl",
+        "MATR_b2c12.pkl"
+      ],
+      "val": [
+        "MATR_b1c11.pkl",
+        "MATR_b1c14.pkl",
+        "MATR_b1c2.pkl",
+        "MATR_b1c25.pkl",
+        "MATR_b1c27.pkl",
+        "MATR_b1c28.pkl",
+        "MATR_b1c30.pkl",
+        "MATR_b1c32.pkl"
+      ]
+    }
+  },
+  "results": [
+    {
+      "source": "HUST",
+      "model": "H0_encoder_total_life_adapter",
+      "budget": 20,
+      "seed": 42,
+      "epochs": 5,
+      "n_train": 24,
+      "n_val": 8,
+      "parameters": 657601,
+      "seconds": 1.9468274000100791,
+      "train_losses": [
+        1.355445384979248,
+        0.9699854254722595,
+        1.1486711303393047,
+        1.1019145846366882,
+        1.0468884706497192
+      ],
+      "mae_cycles": 323.68934631347656,
+      "rmse_cycles": 353.92986905704345,
+      "mape_percent": 18.625680957469722
+    },
+    {
+      "source": "HUST",
+      "model": "Official_CPTransformer_small_cohort",
+      "budget": 20,
+      "seed": 42,
+      "epochs": 5,
+      "n_train": 24,
+      "n_val": 8,
+      "parameters": 912001,
+      "seconds": 0.8752532999787945,
+      "train_losses": [
+        3.477429211139679,
+        3.5520948568979898,
+        1.5915672580401103,
+        1.612626274426778,
+        1.0948267777760823
+      ],
+      "mae_cycles": 277.5868225097656,
+      "rmse_cycles": 356.8974156106209,
+      "mape_percent": 13.74454252060511
+    },
+    {
+      "source": "MATR",
+      "model": "H0_encoder_total_life_adapter",
+      "budget": 20,
+      "seed": 42,
+      "epochs": 5,
+      "n_train": 24,
+      "n_val": 8,
+      "parameters": 657601,
+      "seconds": 1.1476116999983788,
+      "train_losses": [
+        1.6873195966084797,
+        0.9764750401178995,
+        1.0673307677110035,
+        1.1862242420514424,
+        1.093537429968516
+      ],
+      "mae_cycles": 229.77584075927734,
+      "rmse_cycles": 513.2660461956934,
+      "mape_percent": 14.28599213529543
+    },
+    {
+      "source": "MATR",
+      "model": "Official_CPTransformer_small_cohort",
+      "budget": 20,
+      "seed": 42,
+      "epochs": 5,
+      "n_train": 24,
+      "n_val": 8,
+      "parameters": 912001,
+      "seconds": 0.7856979000207502,
+      "train_losses": [
+        8.035061717033386,
+        1.589756449063619,
+        3.7263147830963135,
+        1.8520127137502034,
+        1.306103636821111
+      ],
+      "mae_cycles": 224.43633270263672,
+      "rmse_cycles": 505.4279735019683,
+      "mape_percent": 14.042717614248287
+    }
+  ],
+  "checks": [
+    {
+      "check": "real_official_curve_extractor_future_invariance",
+      "passed": true,
+      "source": "HUST"
+    },
+    {
+      "check": "H0_life_adapter_padding_invariance",
+      "source": "HUST",
+      "max_delta": 0.0,
+      "passed": true
+    },
+    {
+      "check": "H0_life_adapter_padding_invariance",
+      "source": "MATR",
+      "max_delta": 5.960464477539063e-08,
+      "passed": true
+    }
+  ],
+  "failures": [],
+  "elapsed_seconds": 43.75756729999557,
+  "gpu_used": false,
+  "official_test_evaluations": 0
+}
