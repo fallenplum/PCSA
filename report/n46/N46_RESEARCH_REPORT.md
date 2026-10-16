@@ -2,9 +2,13 @@
 
 ## 完成状态与决定
 
-**PARTIAL：核心完成 1/32。核心矩阵尚未齐全，不能判定候选有效或失败，也不能自动进入确认阶段。**
+**PARTIAL：核心完成 6/32。核心矩阵尚未齐全，不能判定候选有效或失败，也不能自动进入确认阶段。**
 
 神经强参考完成 0/20；Ridge 完成 0/4 task，属于解析拟合，不计神经 fit。缺失记录写为 NA；不会以 selected checkpoint 或半段日志替代完成结果。
+
+## 工程版本与旧结果复用
+
+当前执行锁为 configs/N46_E02_EXECUTION_LOCK.json；按该锁明确登记复用的旧核心 fit 为 6 个，当前锁下新完成核心 fit 为 0 个。旧 fit 不重复计为新训练。E02 仅将 SOH-only MLP 的 forward 接口由完整 batch 改为两个合法 prefix tensor；旧接口没有把 future label 送入模型计算，但不符合严格接口合同，且旧版 SOH_MLP 从未正式训练。科学设计、模型数学、数据、预算和评价规则均未变。旧核心工件保留原 lock/source SHA，使用其已登记 Git commit 核验，不能将它们改写为新版本工件。若尚无 E02 锁，则本节复用数为零，原锁仍是唯一执行身份。
 
 ## 文献缺口 → 假设 → 架构 → 验证
 
@@ -21,6 +25,11 @@
 | variant | dataset | dataset_macro_mape_percent | gain_vs_B0_pp | battery_count |
 | --- | --- | --- | --- | --- |
 | B0_SADT | ISU_ILCC | 4.333925846485342 | 0.0 | 142 |
+| B1_AUX_SADT | ISU_ILCC | 4.326384421028066 | 0.007541425457276318 | 142 |
+| C_POOL | ISU_ILCC | 4.331962735733201 | 0.0019631107521407287 | 142 |
+| C_RESP | ISU_ILCC | 4.33051579518729 | 0.0034100512980517195 | 142 |
+| P_IID | ISU_ILCC | 4.32288742191355 | 0.01103842457179205 | 142 |
+| P_ISO | ISU_ILCC | 4.313554582973077 | 0.02037126351226526 | 142 |
 
 ## 等域汇总
 
@@ -29,6 +38,11 @@
 | variant | completed_tasks | scope | domain_macro_mape_percent | battery_micro_mape_percent |
 | --- | --- | --- | --- | --- |
 | B0_SADT | 1 | PARTIAL_DO_NOT_RANK | 4.333925846485342 | 4.333925846485342 |
+| B1_AUX_SADT | 1 | PARTIAL_DO_NOT_RANK | 4.326384421028066 | 4.326384421028066 |
+| C_POOL | 1 | PARTIAL_DO_NOT_RANK | 4.331962735733201 | 4.331962735733201 |
+| C_RESP | 1 | PARTIAL_DO_NOT_RANK | 4.33051579518729 | 4.33051579518729 |
+| P_IID | 1 | PARTIAL_DO_NOT_RANK | 4.32288742191355 | 4.32288742191355 |
+| P_ISO | 1 | PARTIAL_DO_NOT_RANK | 4.313554582973077 | 4.313554582973077 |
 
 ## 预注册 gate 与负迁移
 
@@ -78,6 +92,11 @@ FE 的四种配置必须全部完成，然后每个 task 只按 source-validatio
 | variant | task | total_parameters | active_parameters | best_epoch | epochs_completed | reached_epoch_limit | training_seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | B0_SADT | outer_HUST__inner_ISU_ILCC | 807652 | 690784 | 134 | 164 | False | 89.81896370000322 |
+| B1_AUX_SADT | outer_HUST__inner_ISU_ILCC | 807652 | 690784 | 134 | 164 | False | 94.38966690000962 |
+| C_POOL | outer_HUST__inner_ISU_ILCC | 815292 | 698424 | 134 | 164 | False | 140.47192229999928 |
+| C_RESP | outer_HUST__inner_ISU_ILCC | 815422 | 698554 | 134 | 164 | False | 177.79641720000654 |
+| P_IID | outer_HUST__inner_ISU_ILCC | 815305 | 698437 | 134 | 164 | False | 246.15546409998205 |
+| P_ISO | outer_HUST__inner_ISU_ILCC | 815305 | 698437 | 134 | 164 | False | 206.34264950000215 |
 
 触顶不等于收敛；40-epoch snapshot 仅是预算诊断，不按 inner 选择预算。训练时间以原始 run 回执为准，不把历史重放时间当新训练。
 
@@ -87,6 +106,16 @@ FP32 推理在同一 GPU 同步计时，B1/B32、warming=3、repeat=10；常驻�
 | --- | --- | --- | --- | --- | --- | --- |
 | B0_SADT | outer_HUST__inner_ISU_ILCC | 1 | 3 | 0.01114400000369642 | 89.73438618703375 | 2402304 |
 | B0_SADT | outer_HUST__inner_ISU_ILCC | 32 | 3 | 0.013450440001906826 | 2379.104326361328 | 78316544 |
+| B1_AUX_SADT | outer_HUST__inner_ISU_ILCC | 1 | 3 | 0.01313541000126861 | 76.13009414273483 | 2402304 |
+| B1_AUX_SADT | outer_HUST__inner_ISU_ILCC | 32 | 3 | 0.013232010003412143 | 2418.3778573132995 | 78316544 |
+| C_POOL | outer_HUST__inner_ISU_ILCC | 1 | 3 | 0.02118540999945253 | 47.202296298530065 | 2402304 |
+| C_POOL | outer_HUST__inner_ISU_ILCC | 32 | 3 | 0.0254505999997491 | 1257.3377445056487 | 78316544 |
+| C_RESP | outer_HUST__inner_ISU_ILCC | 1 | 3 | 0.03416278999357018 | 29.271613945705578 | 2402304 |
+| C_RESP | outer_HUST__inner_ISU_ILCC | 32 | 3 | 0.03268447000300512 | 979.0582498984323 | 78316544 |
+| P_IID | outer_HUST__inner_ISU_ILCC | 1 | 3 | 0.029940440005157144 | 33.39964275166808 | 2402304 |
+| P_IID | outer_HUST__inner_ISU_ILCC | 32 | 3 | 0.03216888000315521 | 994.7502056913811 | 78316544 |
+| P_ISO | outer_HUST__inner_ISU_ILCC | 1 | 3 | 0.04665812000457663 | 21.432496635138996 | 2402304 |
+| P_ISO | outer_HUST__inner_ISU_ILCC | 32 | 3 | 0.0489531100000022 | 653.686762700032 | 78316544 |
 
 ## 分段支持
 
@@ -97,6 +126,31 @@ FP32 推理在同一 GPU 同步计时，B1/B32、warming=3、repeat=10；常驻�
 | B0_SADT | ISU_ILCC | 201_500 | 3.765131657322248 | 141 | 39391 |
 | B0_SADT | ISU_ILCC | 501_1000 | 6.954866105123706 | 115 | 35480 |
 | B0_SADT | ISU_ILCC | 1001_plus | 7.826943019324022 | 46 | 57774 |
+| B1_AUX_SADT | ISU_ILCC | full | 4.326384421028066 | 142 | 146757 |
+| B1_AUX_SADT | ISU_ILCC | 101_200 | 1.472541450565471 | 142 | 14112 |
+| B1_AUX_SADT | ISU_ILCC | 201_500 | 3.761168933929281 | 141 | 39391 |
+| B1_AUX_SADT | ISU_ILCC | 501_1000 | 6.952095235009557 | 115 | 35480 |
+| B1_AUX_SADT | ISU_ILCC | 1001_plus | 7.917958194308954 | 46 | 57774 |
+| C_POOL | ISU_ILCC | full | 4.331962735733201 | 142 | 146757 |
+| C_POOL | ISU_ILCC | 101_200 | 1.4740047149989806 | 142 | 14112 |
+| C_POOL | ISU_ILCC | 201_500 | 3.7653473995176823 | 141 | 39391 |
+| C_POOL | ISU_ILCC | 501_1000 | 6.968176826105817 | 115 | 35480 |
+| C_POOL | ISU_ILCC | 1001_plus | 7.926916179206708 | 46 | 57774 |
+| C_RESP | ISU_ILCC | full | 4.33051579518729 | 142 | 146757 |
+| C_RESP | ISU_ILCC | 101_200 | 1.4760398649459732 | 142 | 14112 |
+| C_RESP | ISU_ILCC | 201_500 | 3.762226284593872 | 141 | 39391 |
+| C_RESP | ISU_ILCC | 501_1000 | 6.965233540648351 | 115 | 35480 |
+| C_RESP | ISU_ILCC | 1001_plus | 7.9152122058946155 | 46 | 57774 |
+| P_IID | ISU_ILCC | full | 4.32288742191355 | 142 | 146757 |
+| P_IID | ISU_ILCC | 101_200 | 1.470720491857386 | 142 | 14112 |
+| P_IID | ISU_ILCC | 201_500 | 3.7568441674720945 | 141 | 39391 |
+| P_IID | ISU_ILCC | 501_1000 | 6.9458401668816805 | 115 | 35480 |
+| P_IID | ISU_ILCC | 1001_plus | 7.922616068516737 | 46 | 57774 |
+| P_ISO | ISU_ILCC | full | 4.313554582973077 | 142 | 146757 |
+| P_ISO | ISU_ILCC | 101_200 | 1.4637125287086925 | 142 | 14112 |
+| P_ISO | ISU_ILCC | 201_500 | 3.74617788722699 | 141 | 39391 |
+| P_ISO | ISU_ILCC | 501_1000 | 6.935147748774161 | 115 | 35480 |
+| P_ISO | ISU_ILCC | 1001_plus | 7.92990626524324 | 46 | 57774 |
 
 不同分段的有效电池集合会变化，不能直接解释为同一总体的纯时距效果。空窗口为 NA。
 
