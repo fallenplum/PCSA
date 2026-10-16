@@ -1,0 +1,52 @@
+{
+  "scope": "random CPU weights and small shapes; tests API boundaries, not learned accuracy",
+  "model_config": {
+    "task_name": "classification",
+    "early_cycle_threshold": 8,
+    "seq_len": 1,
+    "charge_discharge_length": 16,
+    "d_model": 16,
+    "d_ff": 32,
+    "e_layers": 1,
+    "d_layers": 1,
+    "n_heads": 2,
+    "dropout": 0.0,
+    "factor": 3,
+    "activation": "gelu",
+    "enc_in": 3,
+    "output_num": 1,
+    "patch_len": 16,
+    "stride": 8,
+    "pred_len": 1
+  },
+  "results": [
+    {
+      "model": "CPTransformer",
+      "direct_future_max_abs_delta": 0.3005802035331726,
+      "official_collated_future_max_abs_delta": 0.0,
+      "official_collate_invariance_pass": true,
+      "direct_invariance_pass": false,
+      "parameters": 4241,
+      "longer_padding": "RuntimeError: mat1 and mat2 shapes cannot be multiplied (2x192 and 128x1)",
+      "synthetic_optimizer_losses": [
+        0.09150761365890503,
+        0.005395811051130295
+      ]
+    },
+    {
+      "model": "PatchTST",
+      "direct_future_max_abs_delta": 1.128262996673584,
+      "official_collated_future_max_abs_delta": 0.0,
+      "official_collate_invariance_pass": true,
+      "direct_invariance_pass": false,
+      "parameters": 3281,
+      "longer_padding": "RuntimeError: mat1 and mat2 shapes cannot be multiplied (2x1152 and 768x1)",
+      "synthetic_optimizer_losses": [
+        0.5396588444709778,
+        0.157358318567276
+      ]
+    }
+  ],
+  "patchtst_padding_normalization_visible_max_delta": 0.5464227199554443,
+  "elapsed_seconds": 6.428293299977668
+}
