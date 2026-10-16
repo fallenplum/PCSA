@@ -1,6 +1,8 @@
 # 实验文件入口
 
-当前整理入口为 [清理报告](report/cleanup/CLEANUP_REPORT.md)，包含有效结果、归档标签、独有本地资料位置和恢复方法。
+当前研究入口为 [N46 PRFA 首轮报告](report/n46/N46_RESEARCH_REPORT.md)，完成状态以报告和逐 run 的 DONE 回执为准。
+
+文件整理入口为 [清理报告](report/cleanup/CLEANUP_REPORT.md)，包含有效结果、归档标签、独有本地资料位置和恢复方法。
 
 | 内容 | 入口 |
 |---|---|
