@@ -1,0 +1,18 @@
+{
+  "audit_id": "trajectory_support_20261016_190904Z",
+  "scope": "Existing N46 exposed source-train/source-validation/inner roles only; no model or score computation",
+  "fixed_physical_cycle_horizons": [101, 200, 500, 1000, 1001, 1500, 2000, 3000, 4000, 5000],
+  "coordinate": "physical cycle H maps to zero-based target index H-1; first future cycle101; prediction grid ends physical cycle5000",
+  "population": "Union of registered train/val/inner rows from four existing N46 folds; deduplicate by canonical battery_id; cross-ID physical independence unverified",
+  "validity_definitions": {
+    "target_support": "canonical trajectory_mask at H-1",
+    "N46_evaluation_support": "trajectory_mask AND real_target>0.01, real_target=0.8+0.2*encoded_target",
+    "complete_interval": "all evaluation-support entries physical cycles101..H",
+    "common_fixed_horizon_cohort": "same record valid at every predeclared fixed horizon up to H"
+  },
+  "reuse_existing": ["N46 segmented support counts", "N5R mask/eol endpoint audit", "source masked-risk reduction algebra"],
+  "new_work": ["fixed-horizon counts", "cross-fold deduplicated coverage patterns", "same-record intersections", "tail padding and endpoint aggregate semantics"],
+  "forbidden": ["training", "model imports or weight loading", "inference or scoring", "new corpus materialization", "outer/test role calculation", "EOL/censoring fabrication", "source-workspace writes", "publication", "per-battery identity export", "private input path/hash inventory export"],
+  "runtime": {"CPU_threads": 1, "GPU": false},
+  "warning": "Mask-valid target support is not certified raw measurement support; preprocessing provenance and stop reasons must be distinguished."
+}
