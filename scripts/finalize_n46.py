@@ -10,6 +10,7 @@ import csv
 import hashlib
 import json
 import math
+import subprocess
 from collections import defaultdict
 from pathlib import Path
 
@@ -18,6 +19,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 DESIGN_PATH = Path("experiment_packages/n46_v0_1/N46_DESIGN_v0.1.json")
 LOCK_PATH = Path("configs/N46_EXECUTION_LOCK.json")
+E02_LOCK_PATH = Path('configs/N46_E02_EXECUTION_LOCK.json')
 REPORT_PATH = Path("report/n46")
 SEGMENTS = ("full", "101_200", "201_500", "501_1000", "1001_plus")
 FE_VARIANTS = ("FE_R4_L0.001", "FE_R4_L0.1", "FE_R16_L0.001", "FE_R16_L0.1")
@@ -80,8 +82,86 @@ def finite(value):
     return number
 
 
+def active_lock_path(root=ROOT):
+    return root / (E02_LOCK_PATH if (root / E02_LOCK_PATH).is_file() else LOCK_PATH)
+
+
+def git_snapshot_sha256(root, commit, paths):
+    """Read immutable registered source bytes, without checkout or old-code execution."""
+    if len(commit) != 40 or any(c not in '0123456789abcdef' for c in commit):
+        raise ValueError('Prior lock requires an exact 40-character registered commit')
+    names = list(paths)
+    if any('\n' in p or '\r' in p or ':' in p for p in names):
+        raise ValueError('Invalid registered source path')
+    requests = ''.join(f'{commit}:{p}\n' for p in names).encode()
+    proc = subprocess.run(['git', 'cat-file', '--batch'], cwd=root, input=requests,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+    data, offset, result = proc.stdout, 0, {}
+    for path in names:
+        end = data.index(b'\n', offset)
+        header = data[offset:end].split()
+        if len(header) != 3 or header[1] != b'blob':
+            raise ValueError(f'Registered snapshot missing blob: {commit}:{path}')
+        size = int(header[2]); offset = end + 1
+        payload = data[offset:offset + size]
+        if len(payload) != size or data[offset + size:offset + size + 1] != b'\n':
+            raise ValueError('Truncated git cat-file response')
+        result[path] = hashlib.sha256(payload).hexdigest()
+        offset += size + 1
+    return result
+
+
+def prior_lock_registry(root, active):
+    """Prior evidence remains bound to its own registered code, data and allowed arms."""
+    registry = {}
+    for digest, entry in active.get('accepted_prior_locks', {}).items():
+        path = safe_path(root, entry['path'])
+        if sha(path) != digest:
+            raise ValueError(f'Prior execution lock changed: {path}')
+        prior = read_json(path)
+        for key in ('registered_design', 'design_sha256', 'source_contracts', 'query_rule', 'training', 'variants'):
+            if prior.get(key) != active.get(key):
+                raise ValueError(f'Prior/current scientific contract differs: {key}')
+        allowed = entry.get('allowed_variants', [])
+        if not allowed or not set(allowed).issubset(active['variants']):
+            raise ValueError('Only explicitly registered unchanged core variants may reuse a prior lock')
+        commit = entry['registered_commit']
+        relative = path.relative_to(root).as_posix()
+        sources = prior.get('source_sha256', {})
+        historical = git_snapshot_sha256(root, commit, [relative] + list(sources))
+        if historical[relative] != digest:
+            raise ValueError('Prior lock differs from its registered Git snapshot')
+        for source, expected in sources.items():
+            if historical[source] != expected:
+                raise ValueError(f'Prior registered source SHA mismatch: {commit}:{source}')
+        receipt = read_json(root / REPORT_PATH / 'EXECUTION_REMOTE_RECEIPT.json')
+        if (receipt.get('lock_sha256') != digest or receipt.get('remote_verified') is not True
+                or receipt.get('registration_commit') != commit):
+            raise ValueError('Prior execution lock lacks its exact original remote receipt')
+        # Model math is not part of the interface repair: unchanged model files are mandatory.
+        for source, expected in sources.items():
+            if source.startswith('src/models/n46_prefix_response/') or source == 'src/models/n1_history_query/model.py':
+                if active['source_sha256'].get(source) != expected:
+                    raise ValueError(f'Core model changed across an interface-only repair: {source}')
+        registry[digest] = {'path': path, 'lock': prior, 'allowed_variants': allowed,
+                            'registered_commit': commit}
+    if registry and active.get('parent_lock_sha256') not in registry:
+        raise ValueError('Current parent_lock_sha256 is not an accepted prior identity')
+    return registry
+
+
+def effective_run_lock(root, active, recorded_sha, variant):
+    current_path = active_lock_path(root)
+    if recorded_sha == sha(current_path):
+        return active, current_path, False
+    entry = prior_lock_registry(root, active).get(recorded_sha)
+    if not entry or variant not in entry['allowed_variants']:
+        raise ValueError(f'Unregistered or disallowed prior run lock: {variant} / {recorded_sha}')
+    return entry['lock'], entry['path'], True
+
+
 def verify_lock(root=ROOT):
-    lock_path = root / LOCK_PATH
+    lock_path = active_lock_path(root)
     lock = read_json(lock_path)
     sources = lock.get("source_sha256", lock.get("source_code_sha256", {}))
     if not sources:
@@ -89,9 +169,11 @@ def verify_lock(root=ROOT):
     for path, expected in sources.items():
         if sha(safe_path(root, path)) != expected:
             raise ValueError(f"Locked source changed: {path}")
-    receipt = read_json(root / REPORT_PATH / "EXECUTION_REMOTE_RECEIPT.json")
+    receipt_name = 'EXECUTION_E02_REMOTE_RECEIPT.json' if lock_path.name == E02_LOCK_PATH.name else 'EXECUTION_REMOTE_RECEIPT.json'
+    receipt = read_json(root / REPORT_PATH / receipt_name)
     if receipt.get("lock_sha256") != sha(lock_path) or receipt.get("remote_verified") is not True:
         raise ValueError("The exact execution lock has no verified remote receipt")
+    prior_lock_registry(root, lock)
     return lock
 
 
@@ -147,7 +229,7 @@ def check_artifact_hashes(run, record):
             raise ValueError(f"Artifact SHA mismatch: {path}")
 
 
-def load_run(root, variant, task, seed, lock_sha):
+def load_run(root, variant, task, seed, active_lock):
     run = root / "results/n46/S" / variant / taskname(task) / f"seed{seed}"
     manifest_path, done_path = run / "run_manifest.json", run / "DONE.json"
     if not manifest_path.exists() or not done_path.exists():
@@ -166,8 +248,11 @@ def load_run(root, variant, task, seed, lock_sha):
     if not summary:
         raise ValueError(f"Completed run missing summary_row: {run}")
     recorded_lock = manifest.get("lock_sha256", summary.get("lock_sha256"))
-    if recorded_lock != lock_sha or done.get("lock_sha256", recorded_lock) != lock_sha:
-        raise ValueError(f"Run bound to a different execution lock: {run}")
+    if done.get('lock_sha256') != recorded_lock or summary.get('lock_sha256') != recorded_lock:
+        raise ValueError(f'Run/DONE/summary disagree on execution identity: {run}')
+    effective_lock, effective_path, prior_reuse = effective_run_lock(root, active_lock, recorded_lock, variant)
+    if manifest.get('source_code_sha256') != effective_lock['source_sha256']:
+        raise ValueError(f'Run code hashes differ from its own registered lock: {run}')
     for key, expected in (("variant", variant), ("seed", seed)):
         actual = summary.get(key, manifest.get(key))
         if str(actual) != str(expected):
@@ -193,7 +278,9 @@ def load_run(root, variant, task, seed, lock_sha):
             raise ValueError(f"Manifest {field} does not match actual per-battery metrics: {run}")
     return {"variant": variant, "task": taskname(task), "task_config": task, "seed": seed,
             "path": run, "manifest": manifest, "done": done, "summary": summary,
-            "inner": inner, "val": val}
+            "inner": inner, "val": val, 'effective_lock': effective_lock,
+            'effective_lock_sha256': recorded_lock, 'effective_lock_path': effective_path,
+            'reused_prior_lock': prior_reuse}
 
 
 def seed_averaged_batteries(runs, segment="full"):
@@ -334,13 +421,13 @@ def load_historical_bmf(root, task, b0):
         "identity_checks": json.dumps(identity, sort_keys=True)}
 
 
-def collect_runs(root, design, lock_sha):
+def collect_runs(root, design, active_lock):
     task_list, seed = design["screen"]["tasks"], int(design["screen"]["seed"])
     variants = list(design["variants"]) + ["SOH_MLP"] + list(FE_VARIANTS)
     records, missing = {}, []
     for variant in variants:
         for task in task_list:
-            run = load_run(root, variant, task, seed, lock_sha)
+            run = load_run(root, variant, task, seed, active_lock)
             key = (variant, taskname(task))
             if run:
                 records[key] = run
@@ -353,8 +440,8 @@ def collect_runs(root, design, lock_sha):
 def build_screen(root=ROOT, compute_bootstrap=True):
     design = read_json(root / DESIGN_PATH)
     lock = verify_lock(root)
-    lock_sha = sha(root / LOCK_PATH)
-    records, missing = collect_runs(root, design, lock_sha)
+    lock_sha = sha(active_lock_path(root))
+    records, missing = collect_runs(root, design, lock)
     tasks, core = design["screen"]["tasks"], list(design["variants"])
     expected = len(tasks) * len(core)
     complete = sum((v, taskname(t)) in records for v in core for t in tasks)
@@ -374,7 +461,9 @@ def build_screen(root=ROOT, compute_bootstrap=True):
         per_domain.append({"variant": variant, "task": name,
                            "outer_excluded_domain": run["task_config"]["outer_fold"],
                            "dataset": run["task_config"]["inner_holdout"], "seed": run["seed"],
-                           **stat, "gain_vs_B0_pp": gain, "negative_transfer_vs_B0": gain < 0 if gain is not None else None})
+                           **stat, "gain_vs_B0_pp": gain, "negative_transfer_vs_B0": gain < 0 if gain is not None else None,
+                           'effective_lock_sha256': run['effective_lock_sha256'],
+                           'reused_prior_lock': run['reused_prior_lock']})
         for segment in SEGMENTS:
             segments.append({"variant": variant, "task": name,
                              "dataset": run["task_config"]["inner_holdout"],
@@ -509,6 +598,9 @@ def build_screen(root=ROOT, compute_bootstrap=True):
             done = read_json(ridge_dir / "DONE.json")
             if done.get("status") != "COMPLETE":
                 raise ValueError(f"Non-complete Ridge DONE: {ridge_dir}")
+            ridge_manifest = read_json(ridge_dir / 'run_manifest.json')
+            if done.get('lock_sha256') != lock_sha or ridge_manifest.get('lock_sha256') != lock_sha:
+                raise ValueError(f'Ridge was not registered under the active lock: {ridge_dir}')
             check_artifact_hashes(ridge_dir, done)
             rr = parse_batteries(ridge_dir / "inner_per_battery.csv")
             references.append({"variant": "RIDGE", "task": name, "dataset": task["inner_holdout"],
@@ -527,6 +619,10 @@ def build_screen(root=ROOT, compute_bootstrap=True):
         "neural_reference_expected": len(tasks) * (1 + len(FE_VARIANTS)),
         "ridge_completed_tasks": sum(r["variant"] == "RIDGE" and r["status"] == "COMPLETE" for r in references),
         "ridge_neural_fit_count": 0, "lock_sha256": lock_sha,
+        'active_lock_path': active_lock_path(root).relative_to(root).as_posix(),
+        'accepted_prior_lock_sha256': sorted(lock.get('accepted_prior_locks', {})),
+        'prior_lock_core_fits_reused': sum(r['reused_prior_lock'] for r in records.values()),
+        'new_active_lock_core_fits': sum(not r['reused_prior_lock'] and r['variant'] in core for r in records.values()),
         "design_sha256": sha(root / DESIGN_PATH), "bootstrap_repeats": BOOTSTRAP_REPEATS,
         "bootstrap_seed": BOOTSTRAP_SEED, "gate_comparisons": gates,
         "confirmation_automatically_authorized": False, "outer_evaluation_authorized": False,
@@ -576,6 +672,10 @@ def render_report(summary, data):
 **{decision}：核心完成 {summary['core_completed']}/{summary['core_expected']}。{decision_text}**
 
 神经强参考完成 {summary['neural_reference_completed']}/{summary['neural_reference_expected']}；Ridge 完成 {summary['ridge_completed_tasks']}/4 task，属于解析拟合，不计神经 fit。缺失记录写为 NA；不会以 selected checkpoint 或半段日志替代完成结果。
+
+## 工程版本与旧结果复用
+
+当前执行锁为 {summary['active_lock_path']}；按该锁明确登记复用的旧核心 fit 为 {summary['prior_lock_core_fits_reused']} 个，当前锁下新完成核心 fit 为 {summary['new_active_lock_core_fits']} 个。旧 fit 不重复计为新训练。E02 仅将 SOH-only MLP 的 forward 接口由完整 batch 改为两个合法 prefix tensor；旧接口没有把 future label 送入模型计算，但不符合严格接口合同，且旧版 SOH_MLP 从未正式训练。科学设计、模型数学、数据、预算和评价规则均未变。旧核心工件保留原 lock/source SHA，使用其已登记 Git commit 核验，不能将它们改写为新版本工件。若尚无 E02 锁，则本节复用数为零，原锁仍是唯一执行身份。
 
 ## 文献缺口 → 假设 → 架构 → 验证
 
@@ -668,9 +768,9 @@ def write_delivery_manifest(root, records, summary):
     selected.update(p for p in (root / REPORT_PATH).glob("*") if p.is_file()
                     and p.name not in ("DELIVERY_MANIFEST.json", "DELIVERY_VERIFICATION.json")
                     and not p.name.endswith(".tmp"))
-    selected.update([root / LOCK_PATH, root / DESIGN_PATH, Path(__file__).resolve(),
+    selected.update([active_lock_path(root), root / LOCK_PATH, root / DESIGN_PATH, Path(__file__).resolve(),
                      root / "scripts/verify_n46_delivery.py"])
-    lock = read_json(root / LOCK_PATH)
+    lock = read_json(active_lock_path(root))
     selected.update(safe_path(root, p) for p in lock.get('source_sha256', {}))
     selected.update(p for p in (root / 'results/n46/S/RIDGE').glob('*/*/*')
                     if p.is_file() and p.suffix in ('.json', '.csv'))

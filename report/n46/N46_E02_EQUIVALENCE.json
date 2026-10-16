@@ -1,0 +1,162 @@
+{
+  "status": "PASS",
+  "engineering_amendment": "N46-E02",
+  "device": "cpu",
+  "scope": "SMOKE_ONLY / two real source-train batches",
+  "formal_fits": 0,
+  "weights_saved": false,
+  "inner_evaluated": false,
+  "source_validation_evaluated": false,
+  "historical_implementation": {
+    "registered_commit": "f1b88af1e265cdd304048c89f69c4dbd3fdf77eb",
+    "registered_common_blob_sha1": "62169d67eab31708625f7b9f0dbd5b496de65b89",
+    "registered_common_sha256": "6003de6c877144710e852e76913e50bf77ef82565b1a702bf0833cac32584241",
+    "registered_SOHMLP_class_sha256": "03ec2cccb44950e9005e1699dff6f542000e369cc7e8e77fae423fa6f0a71a04",
+    "registered_class_source": "class SOHMLP(nn.Module):\n    def __init__(self):\n        super().__init__();self.net=nn.Sequential(nn.Linear(100,128),nn.GELU(),nn.Dropout(.1),nn.Linear(128,128))\n    def forward(self,b):return b['soh_prefix'][:,99,None]+self.net(b['physical'][:,:,0])",
+    "method": "Git read-only exact SOHMLP class AST, no hand-edited replica"
+  },
+  "new_forward_parameters": [
+    "self",
+    "physical",
+    "encoded_soh_prefix"
+  ],
+  "source_task": {
+    "outer_fold": "HUST",
+    "inner_holdout": "ISU_ILCC"
+  },
+  "split_audit": {
+    "outer_target_accessed": false,
+    "test_rows_after_pruning": 0,
+    "outer_domain_rows_after_pruning": 0,
+    "counts": {
+      "train": 352,
+      "val": 38,
+      "inner": 142
+    },
+    "train_id_sha256": "a6ef0a5df027b34fbf3957d698ba9eb4ba513a7561aebc929aa13b738fc145ff",
+    "val_id_sha256": "361c57bf0d3b0952267012cc5640b0836151814954b9b2d420ed998ab1fb6f9d",
+    "inner_id_sha256": "83f652e0652c97179f00853e2913a6c3c053e35b45e9ef65494973414707a586"
+  },
+  "corpus_path": "D:\\develop\\patchtst\\battery_ai\\_n40_prefix_adaptive_refinement_worktree\\cache\\fold_corpora\\HUST.npz",
+  "initial_state_sha256": "92f8546610e390f35029976b6440bfb2deafc1ce8ebbb1167756f38dc7e0d417",
+  "parameters": 29440,
+  "constructor_parameters_and_rng_exact": true,
+  "steps": [
+    {
+      "step": 1,
+      "batch_size": 32,
+      "source_battery_ids": [
+        "CALCE_CX2_16.pkl",
+        "CALCE_CX2_33.pkl",
+        "CALCE_CX2_35.pkl",
+        "MATR_b1c0.pkl",
+        "MATR_b1c1.pkl",
+        "MATR_b1c2.pkl",
+        "MATR_b1c24.pkl",
+        "MATR_b1c25.pkl",
+        "MATR_b1c30.pkl",
+        "MATR_b1c31.pkl",
+        "MATR_b1c32.pkl",
+        "MATR_b1c33.pkl",
+        "MATR_b1c36.pkl",
+        "MATR_b1c37.pkl",
+        "MATR_b1c38.pkl",
+        "MATR_b1c39.pkl",
+        "MATR_b1c5.pkl",
+        "MATR_b1c6.pkl",
+        "MATR_b1c7.pkl",
+        "MATR_b2c18.pkl",
+        "MATR_b2c20.pkl",
+        "MATR_b2c22.pkl",
+        "MATR_b2c24.pkl",
+        "MATR_b2c25.pkl",
+        "MATR_b2c26.pkl",
+        "MATR_b2c30.pkl",
+        "MATR_b2c33.pkl",
+        "MATR_b2c34.pkl",
+        "MATR_b2c38.pkl",
+        "MATR_b2c40.pkl",
+        "MATR_b2c41.pkl",
+        "MATR_b2c47.pkl"
+      ],
+      "forward_outputs_bitwise_equal": true,
+      "loss_bitwise_equal": true,
+      "all_parameter_gradients_bitwise_equal": true,
+      "post_forward_dropout_rng_bitwise_equal": true,
+      "post_AdamW_state_sha256_old": "75141835690087c880628a1bd07a0dc73b0de82baa5314241cb98c9dfb6528fc",
+      "post_AdamW_state_sha256_new": "75141835690087c880628a1bd07a0dc73b0de82baa5314241cb98c9dfb6528fc",
+      "actual_network_forward_argument_shapes": [
+        [
+          32,
+          100,
+          3
+        ],
+        [
+          32,
+          100
+        ]
+      ],
+      "network_forward_receives_future_objects": false
+    },
+    {
+      "step": 2,
+      "batch_size": 32,
+      "source_battery_ids": [
+        "MATR_b3c0.pkl",
+        "MATR_b3c15.pkl",
+        "MATR_b3c16.pkl",
+        "MATR_b3c18.pkl",
+        "MATR_b3c20.pkl",
+        "MATR_b3c21.pkl",
+        "MATR_b3c22.pkl",
+        "MATR_b3c24.pkl",
+        "MATR_b3c28.pkl",
+        "MATR_b3c31.pkl",
+        "MATR_b3c33.pkl",
+        "MATR_b3c38.pkl",
+        "MATR_b3c45.pkl",
+        "MATR_b3c6.pkl",
+        "MATR_b3c7.pkl",
+        "MATR_b3c8.pkl",
+        "MATR_b4c11.pkl",
+        "MATR_b4c14.pkl",
+        "MATR_b4c16.pkl",
+        "MATR_b4c2.pkl",
+        "MATR_b4c22.pkl",
+        "MATR_b4c23.pkl",
+        "MATR_b4c25.pkl",
+        "MATR_b4c27.pkl",
+        "MATR_b4c31.pkl",
+        "MATR_b4c32.pkl",
+        "MATR_b4c35.pkl",
+        "MATR_b4c36.pkl",
+        "MATR_b4c37.pkl",
+        "MATR_b4c40.pkl",
+        "MATR_b4c41.pkl",
+        "MICH_BLForm10_pouch_NMC_25C_0-100_1-1C_j.pkl"
+      ],
+      "forward_outputs_bitwise_equal": true,
+      "loss_bitwise_equal": true,
+      "all_parameter_gradients_bitwise_equal": true,
+      "post_forward_dropout_rng_bitwise_equal": true,
+      "post_AdamW_state_sha256_old": "12d8ec15351da4cf5e87faf5bf0ab52aca1b6ead20f2faf61f903c853bd4eb90",
+      "post_AdamW_state_sha256_new": "12d8ec15351da4cf5e87faf5bf0ab52aca1b6ead20f2faf61f903c853bd4eb90",
+      "actual_network_forward_argument_shapes": [
+        [
+          32,
+          100,
+          3
+        ],
+        [
+          32,
+          100
+        ]
+      ],
+      "network_forward_receives_future_objects": false
+    }
+  ],
+  "new_common_sha256": "ccaac894f167785fda377c9ce7adf06784601d8b3c5c16f2820a9b24643bc008",
+  "test_script_sha256": "6ac933808051b756aa85509ffe05ce779e6e5b02960ff9018b4c61e863197229",
+  "result": "Exact interface-only repair: initial parameters, RNG, predictions, losses, gradients and two AdamW updates unchanged.",
+  "wall_seconds": 4.927708864212036
+}

@@ -16,7 +16,7 @@ from src.models.n46_prefix_response.model import (N46Adapter,N46Config,N46Output
     deterministic_support_mode,interpolate_at,safe_masked_mse,training_losses,working_covariance)
 from src.models.n46_prefix_response.control_heads import GenericCorrection,DirectResponseCorrection
 from src.models.n46_prefix_response.time_fe_baseline import AnchoredTimeFE
-OUT=ROOT/'results/n46'; REPORT=ROOT/'report/n46'; LOCK=ROOT/'configs/N46_EXECUTION_LOCK.json'
+OUT=ROOT/'results/n46'; REPORT=ROOT/'report/n46'; LOCK=ROOT/'configs/N46_E02_EXECUTION_LOCK.json'
 DESIGN=ROOT/'experiment_packages/n46_v0_1/N46_DESIGN_v0.1.json'
 STATE=ROOT/'.cache/n46'; SEGMENTS=[('full',100,5000),('101_200',100,200),('201_500',200,500),('501_1000',500,1000),('1001_plus',1000,5000)]
 sha=old.sha; jwrite=old.jwrite; cwrite=old.cwrite; thash=old.thash; taskname=old.taskname
@@ -103,7 +103,8 @@ class ControlArm(nn.Module):
 class SOHMLP(nn.Module):
     def __init__(self):
         super().__init__();self.net=nn.Sequential(nn.Linear(100,128),nn.GELU(),nn.Dropout(.1),nn.Linear(128,128))
-    def forward(self,b):return b['soh_prefix'][:,99,None]+self.net(b['physical'][:,:,0])
+    def forward(self,physical,encoded_soh_prefix):
+        return encoded_soh_prefix[:,99,None]+self.net(physical[:,:,0])
 
 def build(variant,s,device):
     seed(s)
@@ -121,7 +122,7 @@ def build(variant,s,device):
 
 def forward(model,variant,b):
     if variant=='SOH_MLP':
-        q=model(b);return {'queries':q,'mean':q,'output':None,'prefix_loss':q.new_zeros(())}
+        q=model(b['physical'],b['soh_prefix']);return {'queries':q,'mean':q,'output':None,'prefix_loss':q.new_zeros(())}
     if variant.startswith('FE_'):
         out=model(b['soh_prefix'],b['observed'])
         aux=safe_masked_mse(out['mean_prefix'],b['soh_prefix'],out['prefix_mask'])
@@ -203,9 +204,16 @@ def evaluate(model,variant,split,collect=False):
 def lock_check():
     lock=json.loads(LOCK.read_text(encoding='utf-8'))
     for path,h in lock['source_sha256'].items():assert sha(ROOT/path)==h,('LOCKED_SOURCE_CHANGED',path)
-    receipt=json.loads((REPORT/'EXECUTION_REMOTE_RECEIPT.json').read_text(encoding='utf-8'))
+    receipt=json.loads((REPORT/'EXECUTION_E02_REMOTE_RECEIPT.json').read_text(encoding='utf-8'))
     assert receipt['lock_sha256']==sha(LOCK) and receipt['remote_verified'] is True
     return lock
+
+def accepted_run_lock(lock,run_lock_sha,variant):
+    if run_lock_sha==sha(LOCK):return True
+    accepted=lock.get('accepted_prior_locks',{}).get(run_lock_sha)
+    if not accepted or variant not in accepted['allowed_variants']:return False
+    assert sha(ROOT/accepted['path'])==run_lock_sha,'PRIOR_LOCK_CHANGED'
+    return True
 
 def verify_task_lock(task,sets,audit,corpus,stats,lock):
     registered=lock['source_contracts'][taskname(task)]

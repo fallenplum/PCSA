@@ -77,6 +77,9 @@ def checkpoint_check(root, run, check_content=True):
 
 def verify_run_contract(run, lock):
     manifest, summary = run["manifest"], run["summary"]
+    # Current code is checked against the active E02 lock. Immutable old evidence
+    # is checked against its own registered source snapshot, never today's files.
+    lock = run['effective_lock']
     contract = lock["source_contracts"][run["task"]]
     require(manifest.get("inner_used_for_training") is False, f"Inner training declaration absent: {run['path']}")
     require(manifest.get("inner_used_for_selection") is False, f"Inner selection declaration absent: {run['path']}")
@@ -190,14 +193,14 @@ def main(argv=None):
     try:
         lock = f.verify_lock(root)
         design = f.read_json(root / f.DESIGN_PATH)
-        lock_sha = f.sha(root / f.LOCK_PATH)
+        lock_sha = f.sha(f.active_lock_path(root))
         require(lock.get("design_sha256") == f.sha(root / f.DESIGN_PATH), "Design identity differs from execution lock")
         package = lock.get("package", {})
         for entry in package.get("files", []):
             path = root / "experiment_packages/n46_v0_1" / entry["path"]
             require(f.sha(path) == entry["sha256"], f"Original supplied package changed: {path}")
         verify_outer_closed(root, design)
-        records, missing = f.collect_runs(root, design, lock_sha)
+        records, missing = f.collect_runs(root, design, lock)
         histories, orders, states = {}, {}, []
         for key, run in records.items():
             history, order = verify_run_contract(run, lock)
@@ -253,6 +256,9 @@ def main(argv=None):
                   "checkpoint_checks": states, "common_base_paths": common,
                   "artifact_count": len(manifest["artifact_sha256"]), "outer_evaluation_run": False,
                   "selected_state_content_checked": not args.skip_state_content,
+                  'active_lock_path': f.active_lock_path(root).relative_to(root).as_posix(),
+                  'accepted_prior_locks': sorted(lock.get('accepted_prior_locks', {})),
+                  'prior_core_fits_reused_not_new': sum(r['reused_prior_lock'] for r in records.values()),
                   "require_complete": args.require_complete, "lock_sha256": lock_sha,
                   "tests_or_training_run": False}
         f.write_json(report / "DELIVERY_VERIFICATION.json", result)

@@ -92,7 +92,12 @@ def fit(task,variant,s=2024):
     run.mkdir(parents=True,exist_ok=True);manifest_path=run/'run_manifest.json';locksha=c.sha(c.LOCK)
     if (run/'DONE.json').is_file():
         done=json.loads((run/'DONE.json').read_text(encoding='utf-8'))
-        assert done['lock_sha256']==locksha
+        assert c.accepted_run_lock(lock,done['lock_sha256'],variant),'UNREGISTERED_COMPLETED_RUN_IDENTITY'
+        prior_manifest=json.loads(manifest_path.read_text(encoding='utf-8'))
+        if done['lock_sha256']!=locksha:
+            prior=lock['accepted_prior_locks'][done['lock_sha256']]
+            prior_lock=json.loads((c.ROOT/prior['path']).read_text(encoding='utf-8'))
+            assert prior_manifest['source_code_sha256']==prior_lock['source_sha256']
         for path,h in done['artifact_sha256'].items():assert c.sha(run/path)==h,(run,path)
         print(json.dumps({'reuse_completed':variant,'task':name}),flush=True);return
     sets,audit,corpus,stats=c.load_task(task);device=torch.device('cuda')
@@ -111,6 +116,8 @@ def fit(task,variant,s=2024):
     state_dir=c.STATE/'S'/variant/name/f'seed{s}';selected=state_dir/'selected.pt'
     budget40=state_dir/'budget40_selected.pt';resume=state_dir/'resume.pt'
     manifest={'status':'RUNNING','stage':'S','variant':variant,'task':task,'seed':s,'lock_sha256':locksha,
+        'implementation_revision':lock['implementation_revision'],
+        'parent_execution_lock_sha256':lock.get('parent_lock_sha256'),
         'source_code_sha256':lock['source_sha256'],'initial_state_sha':initial,
         'base_initial_state_sha':c.thash(model.base.state_dict()) if hasattr(model,'base') else initial,
         'total_parameters':sum(p.numel() for p in model.parameters()),
