@@ -1,0 +1,89 @@
+{
+  "protocol_id": "raw_only_ratio_r200_k100_20261016_202007Z",
+  "status": "FROZEN_BEFORE_SELECTION_AND_RAW_READS",
+  "authorization": "Bounded raw-only development pilot; local review before any expansion or publication",
+  "task": {
+    "Q_r": "maximum finite value of the supplied discharge_capacity_in_Ah vector in retained record r; usable only when positive and declared Ah units are unambiguous",
+    "X_r": "Q_r / Q_100, r=1..100",
+    "Y": "Q_200 / Q_100",
+    "coordinate": "one-based ordinal of retained records in original order; original cycle_number retained separately",
+    "meaning": "provided-record capacity ratio prediction; not certified SOH, full capacity, physical cycle life or EOL",
+    "normalization": "Q_100 only, visible at cutoff; no life-wide statistics",
+    "unused_metadata": ["nominal_capacity_in_Ah", "SOC_interval", "domain", "all other file metadata"],
+    "metadata_use": "description, schema/unit checks and identity verification only; never prediction inputs or normalization"
+  },
+  "selection": {
+    "population": "previously registered union of exactly 576 exposed development record identities",
+    "order": "Python Unicode lexicographic exact battery_id within canonical_dataset_id",
+    "per_domain": "first min(10, available identities), including previous audit first identity",
+    "max_raw_entities": 100,
+    "no_future_value_selection": true,
+    "no_replacements": true,
+    "record_level_deduplication_only": true,
+    "physical_same_cell_certification": false,
+    "new_independent_confirmation_set": false,
+    "forbidden_roles": "Do not open historical 183/170 validation/test role files or read any additional identities"
+  },
+  "raw_extraction": {
+    "source": "current approved BatteryLife raw PKL only, exact frozen identity lookup",
+    "maximum_retained_records_per_entity": 200,
+    "serialization": "Use a prefix-stopping pickle reader; never deserialize retained record 201. Unsupported layouts fail without full-file fallback. Pickle frames may prefetch serialized bytes beyond the stopping point; no later values may be decoded or used.",
+    "input_fingerprint": "SHA256 of serialized bytes actually read by the prefix reader, with byte count and scope, plus source size/mtime before and after; all private. Do not claim it hashes an unread complete file.",
+    "unit_rule": "The exact supplied field name discharge_capacity_in_Ah declares Ah; conflicting explicit unit metadata, absent field, nonvector/nonnumeric values or unrecognized unit representation are failures. This is supplied-schema evidence, not sensor calibration certification.",
+    "finite_rule": "Maximum over finite samples of each vector; do not interpolate, smooth, extrapolate, integrate, replace or borrow another capacity/SOH channel. Record nonfinite counts and invalid maxima.",
+    "eligibility": "Exactly original positions 1..100 and 200 must each have positive finite Q, Q_100 must be valid, at least 200 retained records must exist. Invalid positions 101..199 are described and retained but not used as predictors or targets. Never skip a row to reach a different record 200.",
+    "preserve": ["original order", "missing cycle fields", "original cycle_number", "cycle_number gaps", "format anomalies", "private retained-index mapping"],
+    "prefix_invariant": "Extract X using only the first100-record object and compare exactly to X from the first200-record object; neither path may access future records or file-level nominal/SOC metadata.",
+    "repair_budget": "If the real prefix invariant fails, stop and permit exactly one clearly documented extraction-code fix. Never change numeric eligibility or target rules. A second failure ends the pilot.",
+    "source_writes": false
+  },
+  "coverage_gate": {
+    "minimum_records": 60,
+    "minimum_domains": 6,
+    "minimum_usable_records_per_counted_domain": 5,
+    "interpretation": "Only domains with at least5 usable records count towards the gate, and at least60 usable records must belong to those counted domains. Report every selected domain, including low-n domains. The primary equal-domain metrics average counted domains only; low-n-domain metrics remain separately marked descriptive.",
+    "failure": "NO_GO_COVERAGE; compute no baseline performance and no pairing target-difference performance"
+  },
+  "baselines": {
+    "run_only_if_coverage_passes": true,
+    "persistence": "Yhat=1",
+    "linear": "ordinary least-squares line of X_81..X_100 against retained ordinals81..100, evaluated at200; intercept included; no output clipping",
+    "metrics": ["per-domain MAE", "per-domain RMSE", "per-domain signed bias Yhat-Y", "equal-domain MAE", "equal-domain RMSE", "equal-domain signed bias"],
+    "equal_domain_definition": "arithmetic mean of each domain metric across coverage-counted domains; also explicitly label sqrt(mean(domain MSE)) if supplied as a supplementary pooled-risk transform",
+    "units": "dimensionless capacity ratio; 100*MAE is capacity-ratio percentage points, never MAPE",
+    "learning_or_tuning": "No neural networks, fitted cross-record predictor, hyperparameter search, extra horizons, random seeds, metadata conditioning or retrieval prediction"
+  },
+  "pair_diagnostic": {
+    "kind": "fixed exploratory resolution diagnostic, not irreducible error bound or causal evidence",
+    "distance": "RMSE of complete normalized X_1..X_100 across two usable records",
+    "near": "distance <=0.01",
+    "far": "distance >=0.05",
+    "middle": "exclude 0.01<distance<0.05",
+    "matching": "For near and far separately, sort candidate edges ascending by (prefix distance, first exact stable identity, second exact stable identity); greedily accept if neither record has been used in that group. Pair selection sees X and stable identity only, never Y. A record may appear once in near and once in far, but never twice within either group. Then classify accepted pairs as same-domain or cross-domain.",
+    "report": ["near/far total nonreused pair counts", "same-domain and cross-domain counts", "absolute deltaY count/mean/min/p25/median/p75/p90/p95/max", "fraction absolute deltaY >0.04"],
+    "near_minimum_pairs": 15,
+    "below_minimum": "INCONCLUSIVE; keep thresholds unchanged",
+    "tolerance_meaning": "preset analytical resolution, not measured precision or industrial tolerance",
+    "private": "all selected/excluded identities and pair details remain controlled local"
+  },
+  "decision_rules": {
+    "coverage_failure": "NO_GO_COVERAGE and do not calculate performance",
+    "prefix_invariant_failure_after_one_fix": "NO_GO_PREFIX_INVARIANT",
+    "coverage_and_prefix_pass": "GO_BOUNDED_PILOT_VALIDITY only; no automatic GO for a new model or paper-level predictive-identifiability claim",
+    "near_pairs_less_than15": "INCONCLUSIVE_NEAR_DIAGNOSTIC",
+    "predictive_information": "Report the fixed baseline comparison descriptively. No minimum performance advantage, statistical significance rule or model-expansion gate was authorized; do not invent one after observing results."
+  },
+  "execution": {
+    "cpu_threads": 1,
+    "GPU": false,
+    "raw_entities_max": 100,
+    "one_entity_at_a_time": true,
+    "synthetic_tests_before_raw_reads": true,
+    "weights": false,
+    "formal_test_scoring": false,
+    "full_corpus_reconstruction": false,
+    "old_routes": {"scalar_wave": "NO_GO", "N46": "STOP_PRIMARY", "N30": "do not resume or mix scores"},
+    "publication": "LOCAL_ONLY_PENDING_REVIEW; no automatic remote upload or expansion"
+  },
+  "deliverables": ["frozen protocol", "source code", "synthetic tests and logs", "prefix-invariant checks", "private selection/fingerprints/mappings/pairs/exclusions", "deidentified aggregate results", "Chinese report", "GO/NO_GO/INCONCLUSIVE decision and completed receipt"]
+}
