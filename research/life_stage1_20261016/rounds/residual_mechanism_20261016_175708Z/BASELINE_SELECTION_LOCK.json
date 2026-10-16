@@ -1,0 +1,59 @@
+{
+  "locked_utc": "2026-10-16T18:06:29.244672+00:00",
+  "A_units_complete": 6,
+  "B_C_fits_started": 0,
+  "dev_or_calibration_metrics_used": false,
+  "selected": {
+    "HUST": "A_stats_residual",
+    "MATR": "previous_stats_mlp"
+  },
+  "rankings": {
+    "HUST": [
+      {
+        "model": "A_stats_residual",
+        "mean_selection_MAPE": 12.017693395834883
+      },
+      {
+        "model": "previous_stats_mlp",
+        "mean_selection_MAPE": 12.418911630606445
+      },
+      {
+        "model": "ExtraTrees",
+        "mean_selection_MAPE": 13.872596180599265
+      },
+      {
+        "model": "Ridge",
+        "mean_selection_MAPE": 15.5803573238539
+      }
+    ],
+    "MATR": [
+      {
+        "model": "previous_stats_mlp",
+        "mean_selection_MAPE": 14.450770415852055
+      },
+      {
+        "model": "ExtraTrees",
+        "mean_selection_MAPE": 14.735348748696834
+      },
+      {
+        "model": "A_stats_residual",
+        "mean_selection_MAPE": 14.962530214537898
+      },
+      {
+        "model": "Ridge",
+        "mean_selection_MAPE": 18.297179287195515
+      }
+    ]
+  },
+  "rule": {
+    "pool": [
+      "Ridge",
+      "ExtraTrees",
+      "previous_stats_mlp",
+      "A_stats_residual"
+    ],
+    "rule": "lowest mean selection MAPE over predeclared seeds; deterministic Ridge once; exact ties lexicographic",
+    "stage": "after A6 complete, before any B/C fit; write BASELINE_SELECTION_LOCK.json",
+    "forbidden": "no development/calibration metric or B/C candidate in baseline selection"
+  }
+}
