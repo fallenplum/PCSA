@@ -1,0 +1,653 @@
+{
+  "status": "INDEPENDENT_NUMERICAL_REVIEW_PASS",
+  "research_decision": "STOP_PRIMARY",
+  "scope": "four historical source-internal tasks, seed2024 only; no new model training or inference",
+  "core_fits": 32,
+  "neural_reference_fits": 20,
+  "ridge_task_alpha_fits": 16,
+  "physical_inner_batteries": 415,
+  "gates": [
+    {
+      "kind": "primary",
+      "control": "B0_SADT",
+      "mean_gain_pp": 0.1839119058158431,
+      "positive_domains": 3,
+      "worst_harm_pp": 0.1365264142067104,
+      "gate": "PASS"
+    },
+    {
+      "kind": "primary",
+      "control": "B1_AUX_SADT",
+      "mean_gain_pp": 0.0019519033391896328,
+      "positive_domains": 3,
+      "worst_harm_pp": 0.0009066465756167536,
+      "gate": "FAIL"
+    },
+    {
+      "kind": "primary",
+      "control": "C_POOL",
+      "mean_gain_pp": 0.012720467853002789,
+      "positive_domains": 4,
+      "worst_harm_pp": 0.0,
+      "gate": "FAIL"
+    },
+    {
+      "kind": "primary",
+      "control": "C_RESP",
+      "mean_gain_pp": 0.010436045090697111,
+      "positive_domains": 4,
+      "worst_harm_pp": 0.0,
+      "gate": "FAIL"
+    },
+    {
+      "kind": "specificity",
+      "control": "P_IID",
+      "mean_gain_pp": 0.0009172126631355844,
+      "positive_domains": 3,
+      "worst_harm_pp": 0.0010565653834761918,
+      "gate": "FAIL"
+    },
+    {
+      "kind": "specificity",
+      "control": "P_ISO",
+      "mean_gain_pp": -0.0032100025907182196,
+      "positive_domains": 0,
+      "worst_harm_pp": 0.008211262248666354,
+      "gate": "FAIL"
+    },
+    {
+      "kind": "specificity",
+      "control": "P_SHUFFLE",
+      "mean_gain_pp": 0.0008097370850411337,
+      "positive_domains": 3,
+      "worst_harm_pp": 0.0008903963464325752,
+      "gate": "FAIL"
+    }
+  ],
+  "domain_decomposition": [
+    {
+      "dataset": "ISU_ILCC",
+      "B0_MAPE": 4.333925846485342,
+      "B1_MAPE": 4.326384421028066,
+      "P_FULL_MAPE": 4.3217658452217425,
+      "B0_minus_B1_pp": 0.007541425457276318,
+      "B1_minus_P_FULL_pp": 0.0046185758063232996,
+      "B0_minus_P_FULL_pp": 0.012160001263599618,
+      "selected_base_vs_B1_max_abs_pp": 0.0
+    },
+    {
+      "dataset": "MATR",
+      "B0_MAPE": 2.6330098753921614,
+      "B1_MAPE": 2.613111976895807,
+      "P_FULL_MAPE": 2.610624852834396,
+      "B0_minus_B1_pp": 0.019897898496354482,
+      "B1_minus_P_FULL_pp": 0.002487124061410828,
+      "B0_minus_P_FULL_pp": 0.02238502255776531,
+      "selected_base_vs_B1_max_abs_pp": 0.0
+    },
+    {
+      "dataset": "Stanford_2",
+      "B0_MAPE": 6.028151143305372,
+      "B1_MAPE": 5.192130689721297,
+      "P_FULL_MAPE": 5.190522129656655,
+      "B0_minus_B1_pp": 0.8360204535840756,
+      "B1_minus_P_FULL_pp": 0.0016085600646418285,
+      "B0_minus_P_FULL_pp": 0.8376290136487174,
+      "selected_base_vs_B1_max_abs_pp": 0.0
+    },
+    {
+      "dataset": "Tongji",
+      "B0_MAPE": 0.8738449950149094,
+      "B1_MAPE": 1.0094647626460032,
+      "P_FULL_MAPE": 1.0103714092216198,
+      "B0_minus_B1_pp": -0.13561976763109374,
+      "B1_minus_P_FULL_pp": -0.0009066465756166764,
+      "B0_minus_P_FULL_pp": -0.1365264142067104,
+      "selected_base_vs_B1_max_abs_pp": 0.0
+    }
+  ],
+  "support_future": [
+    {
+      "dataset": "ISU_ILCC",
+      "batteries": 142,
+      "gamma": 0.03604913130402565,
+      "support_mse_before": 0.00234890185572407,
+      "support_mse_after_fit": 0.001535021127521349,
+      "support_mse_after_deployed_gamma": 0.0023066070863139213,
+      "effective_df_mean": 1.1861075876464306,
+      "regularized_condition_min": 3.668062686920166,
+      "regularized_condition_max": 4.124111652374268,
+      "correction_RMS_real_SOH": 0.00022667309259163693,
+      "future_gain_vs_B1_pp": 0.0046185758063232996
+    },
+    {
+      "dataset": "MATR",
+      "batteries": 103,
+      "gamma": 0.01878974959254265,
+      "support_mse_before": 0.00018352060300175544,
+      "support_mse_after_fit": 4.2321780767354723e-05,
+      "support_mse_after_deployed_gamma": 0.00017940489246453598,
+      "effective_df_mean": 0.8881068646329121,
+      "regularized_condition_min": 3.3757622241973877,
+      "regularized_condition_max": 4.106139659881592,
+      "correction_RMS_real_SOH": 5.533297845581773e-05,
+      "future_gain_vs_B1_pp": 0.002487124061410828
+    },
+    {
+      "dataset": "Stanford_2",
+      "batteries": 101,
+      "gamma": -0.06010248139500618,
+      "support_mse_before": 0.00034554454406935466,
+      "support_mse_after_fit": 0.00032613121317745655,
+      "support_mse_after_deployed_gamma": 0.00034746083809583824,
+      "effective_df_mean": 0.7551620260323628,
+      "regularized_condition_min": 3.4331986904144287,
+      "regularized_condition_max": 4.437875270843506,
+      "correction_RMS_real_SOH": 4.656053503624369e-05,
+      "future_gain_vs_B1_pp": 0.0016085600646418285
+    },
+    {
+      "dataset": "Tongji",
+      "batteries": 69,
+      "gamma": -0.02357577532529831,
+      "support_mse_before": 0.00014341468056664925,
+      "support_mse_after_fit": 6.513680290336724e-05,
+      "support_mse_after_deployed_gamma": 0.00014585746363490466,
+      "effective_df_mean": 0.6943612202354099,
+      "regularized_condition_min": 1.5587927103042603,
+      "regularized_condition_max": 2.5458977222442627,
+      "correction_RMS_real_SOH": 5.16319560007843e-05,
+      "future_gain_vs_B1_pp": -0.0009066465756166764
+    }
+  ],
+  "response_shift": [
+    {
+      "dataset": "ISU_ILCC",
+      "role": "train",
+      "batteries": 352,
+      "response_RMS_encoded_mean": 0.008727308562480506,
+      "response_RMS_encoded_median": 0.006999870529398322,
+      "response_RMS_encoded_q90": 0.01445361422374845,
+      "response_mean_encoded": -0.003991018816417512
+    },
+    {
+      "dataset": "ISU_ILCC",
+      "role": "val",
+      "batteries": 38,
+      "response_RMS_encoded_mean": 0.011101299262679132,
+      "response_RMS_encoded_median": 0.009336943738162518,
+      "response_RMS_encoded_q90": 0.016770277917385112,
+      "response_mean_encoded": -0.0056593504329947265
+    },
+    {
+      "dataset": "ISU_ILCC",
+      "role": "inner",
+      "batteries": 142,
+      "response_RMS_encoded_mean": 0.04398100691991792,
+      "response_RMS_encoded_median": 0.036949509754776955,
+      "response_RMS_encoded_q90": 0.0831815391778946,
+      "response_mean_encoded": -0.007890626675823152
+    },
+    {
+      "dataset": "MATR",
+      "role": "train",
+      "batteries": 299,
+      "response_RMS_encoded_mean": 0.008956222465560836,
+      "response_RMS_encoded_median": 0.007095055654644966,
+      "response_RMS_encoded_q90": 0.015147574990987777,
+      "response_mean_encoded": 0.001111269580990644
+    },
+    {
+      "dataset": "MATR",
+      "role": "val",
+      "batteries": 32,
+      "response_RMS_encoded_mean": 0.009797187725780532,
+      "response_RMS_encoded_median": 0.006469997810199857,
+      "response_RMS_encoded_q90": 0.017546107620000844,
+      "response_mean_encoded": 0.00078423808304251
+    },
+    {
+      "dataset": "MATR",
+      "role": "inner",
+      "batteries": 103,
+      "response_RMS_encoded_mean": 0.014101127326461368,
+      "response_RMS_encoded_median": 0.01476883701980114,
+      "response_RMS_encoded_q90": 0.018440916761755945,
+      "response_mean_encoded": 0.01200352638487442
+    },
+    {
+      "dataset": "Stanford_2",
+      "role": "train",
+      "batteries": 386,
+      "response_RMS_encoded_mean": 0.019254601501722198,
+      "response_RMS_encoded_median": 0.010188975371420383,
+      "response_RMS_encoded_q90": 0.049285806715488434,
+      "response_mean_encoded": -0.001708011896767537
+    },
+    {
+      "dataset": "Stanford_2",
+      "role": "val",
+      "batteries": 41,
+      "response_RMS_encoded_mean": 0.020273988816614557,
+      "response_RMS_encoded_median": 0.015460789203643799,
+      "response_RMS_encoded_q90": 0.050819166004657745,
+      "response_mean_encoded": -0.003940715520179876
+    },
+    {
+      "dataset": "Stanford_2",
+      "role": "inner",
+      "batteries": 101,
+      "response_RMS_encoded_mean": 0.013590752257790306,
+      "response_RMS_encoded_median": 0.012814905494451523,
+      "response_RMS_encoded_q90": 0.014907564967870712,
+      "response_mean_encoded": 0.003794731350173588
+    },
+    {
+      "dataset": "Tongji",
+      "role": "train",
+      "batteries": 365,
+      "response_RMS_encoded_mean": 0.02118125863832562,
+      "response_RMS_encoded_median": 0.012730693444609642,
+      "response_RMS_encoded_q90": 0.046036414057016396,
+      "response_mean_encoded": -0.001961056589041693
+    },
+    {
+      "dataset": "Tongji",
+      "role": "val",
+      "batteries": 39,
+      "response_RMS_encoded_mean": 0.02098742218162769,
+      "response_RMS_encoded_median": 0.014197361655533314,
+      "response_RMS_encoded_q90": 0.05007821768522263,
+      "response_mean_encoded": -0.0049037282752135815
+    },
+    {
+      "dataset": "Tongji",
+      "role": "inner",
+      "batteries": 69,
+      "response_RMS_encoded_mean": 0.009999053836192774,
+      "response_RMS_encoded_median": 0.007294012699276209,
+      "response_RMS_encoded_q90": 0.016912229359149936,
+      "response_mean_encoded": -0.001981970367088924
+    }
+  ],
+  "common_base_paths": [
+    {
+      "task": "outer_HUST__inner_ISU_ILCC",
+      "auxiliary_arms": 7,
+      "common_epochs": 164,
+      "base_hashes_equal": true,
+      "initial_core_base_hashes_equal": true,
+      "selected_epochs": {
+        "B0_SADT": 134,
+        "B1_AUX_SADT": 134,
+        "C_POOL": 134,
+        "C_RESP": 134,
+        "P_IID": 134,
+        "P_ISO": 134,
+        "P_SHUFFLE": 134,
+        "P_FULL": 134
+      }
+    },
+    {
+      "task": "outer_ISU_ILCC__inner_MATR",
+      "auxiliary_arms": 7,
+      "common_epochs": 150,
+      "base_hashes_equal": true,
+      "initial_core_base_hashes_equal": true,
+      "selected_epochs": {
+        "B0_SADT": 120,
+        "B1_AUX_SADT": 120,
+        "C_POOL": 120,
+        "C_RESP": 120,
+        "P_IID": 120,
+        "P_ISO": 120,
+        "P_SHUFFLE": 120,
+        "P_FULL": 120
+      }
+    },
+    {
+      "task": "outer_RWTH__inner_Stanford_2",
+      "auxiliary_arms": 7,
+      "common_epochs": 126,
+      "base_hashes_equal": true,
+      "initial_core_base_hashes_equal": true,
+      "selected_epochs": {
+        "B0_SADT": 163,
+        "B1_AUX_SADT": 96,
+        "C_POOL": 96,
+        "C_RESP": 96,
+        "P_IID": 96,
+        "P_ISO": 96,
+        "P_SHUFFLE": 96,
+        "P_FULL": 96
+      }
+    },
+    {
+      "task": "outer_MATR__inner_Tongji",
+      "auxiliary_arms": 7,
+      "common_epochs": 94,
+      "base_hashes_equal": true,
+      "initial_core_base_hashes_equal": true,
+      "selected_epochs": {
+        "B0_SADT": 61,
+        "B1_AUX_SADT": 64,
+        "C_POOL": 64,
+        "C_RESP": 64,
+        "P_IID": 64,
+        "P_ISO": 64,
+        "P_SHUFFLE": 64,
+        "P_FULL": 64
+      }
+    }
+  ],
+  "FE_source_validation_selection": [
+    {
+      "dataset": "ISU_ILCC",
+      "selected_variant": "FE_R16_L0.1",
+      "source_validation_MAPE": 2.4887590359393803,
+      "inner_MAPE": 4.02622863725746
+    },
+    {
+      "dataset": "MATR",
+      "selected_variant": "FE_R16_L0.001",
+      "source_validation_MAPE": 2.4169311625882983,
+      "inner_MAPE": 3.476847187407966
+    },
+    {
+      "dataset": "Stanford_2",
+      "selected_variant": "FE_R16_L0.001",
+      "source_validation_MAPE": 3.195563385499612,
+      "inner_MAPE": 3.2937635787495294
+    },
+    {
+      "dataset": "Tongji",
+      "selected_variant": "FE_R4_L0.001",
+      "source_validation_MAPE": 3.0468021033124786,
+      "inner_MAPE": 0.8961478734145993
+    }
+  ],
+  "strong_references": [
+    {
+      "variant": "SOH_MLP",
+      "domain_macro_MAPE": 2.8278638135879333,
+      "gain_of_P_FULL_pp": -0.4554572456456699,
+      "domains_P_FULL_better": 2,
+      "role": "current screen reference"
+    },
+    {
+      "variant": "FE_ANCHOR_SELECTED",
+      "domain_macro_MAPE": 2.923246819207389,
+      "gain_of_P_FULL_pp": -0.3600742400262147,
+      "domains_P_FULL_better": 1,
+      "role": "current screen reference"
+    },
+    {
+      "variant": "RIDGE",
+      "domain_macro_MAPE": 3.269711135688179,
+      "gain_of_P_FULL_pp": -0.01360992354542423,
+      "domains_P_FULL_better": 1,
+      "role": "current screen reference"
+    },
+    {
+      "variant": "BatteryMFormer_N44_M0",
+      "domain_macro_MAPE": 3.125566447312391,
+      "gain_of_P_FULL_pp": -0.15775461192121215,
+      "domains_P_FULL_better": 1,
+      "role": "historical non optimizer/loss matched"
+    }
+  ],
+  "fixed_weight_interventions": [
+    {
+      "intervention": "gamma_zero_and_zero_response",
+      "macro_MAPE": 3.285272962572793,
+      "change_vs_actual_P_FULL_pp": 0.001951903339189709
+    },
+    {
+      "intervention": "response_cosine_0.001_encoded",
+      "macro_MAPE": 3.2832604855677987,
+      "change_vs_actual_P_FULL_pp": -6.057366580458634e-05
+    },
+    {
+      "intervention": "same_domain_SOH_bin_coeff_exchange",
+      "macro_MAPE": 3.2833210371172012,
+      "change_vs_actual_P_FULL_pp": -2.2116402043081962e-08
+    }
+  ],
+  "P_FULL_measured_prefix_calls": [
+    3
+  ],
+  "P_FULL_matched_inference_cost": [
+    {
+      "dataset": "ISU_ILCC",
+      "batch_size": 1,
+      "latency_ms": 20.315549997030757,
+      "batteries_per_second": 49.22337815841344,
+      "prefix_forward_calls": 3
+    },
+    {
+      "dataset": "ISU_ILCC",
+      "batch_size": 32,
+      "latency_ms": 19.771299997228198,
+      "batteries_per_second": 1618.5076350308873,
+      "prefix_forward_calls": 3
+    },
+    {
+      "dataset": "MATR",
+      "batch_size": 1,
+      "latency_ms": 19.11270999989938,
+      "batteries_per_second": 52.32120405768018,
+      "prefix_forward_calls": 3
+    },
+    {
+      "dataset": "MATR",
+      "batch_size": 32,
+      "latency_ms": 16.856759999063797,
+      "batteries_per_second": 1898.3481998781049,
+      "prefix_forward_calls": 3
+    },
+    {
+      "dataset": "Stanford_2",
+      "batch_size": 1,
+      "latency_ms": 16.215040007955395,
+      "batteries_per_second": 61.67113984975565,
+      "prefix_forward_calls": 3
+    },
+    {
+      "dataset": "Stanford_2",
+      "batch_size": 32,
+      "latency_ms": 19.436189997941256,
+      "batteries_per_second": 1646.4132118172101,
+      "prefix_forward_calls": 3
+    },
+    {
+      "dataset": "Tongji",
+      "batch_size": 1,
+      "latency_ms": 17.561220002244227,
+      "batteries_per_second": 56.94365197134399,
+      "prefix_forward_calls": 3
+    },
+    {
+      "dataset": "Tongji",
+      "batch_size": 32,
+      "latency_ms": 17.834390001371503,
+      "batteries_per_second": 1794.286207576437,
+      "prefix_forward_calls": 3
+    }
+  ],
+  "mean_auxiliary_gain_pp": 0.18196000247665317,
+  "mean_independent_adapter_gain_pp": 0.00195190333918982,
+  "mean_total_gain_vs_B0_pp": 0.183911905815843,
+  "source_artifact_sha256": {
+    "experiment_packages/n46_v0_1/N46_DESIGN_v0.1.json": "55565851e21c426c570806526a69a361c7cad6244a028f6cdf91813d06d6f76d",
+    "report/n46/independent_findings_n46.py": "3820bca48ddbd32382971aa672e2a4ba853618174221e0383971929e458a3bcf",
+    "report/n46/SCREEN_AGGREGATE.csv": "cc87d46307d427b2710239926154cd49e7fde5ff935a7876cc915dec888610a9",
+    "report/n46/SCREEN_FE_CONFIG_SELECTION.csv": "f31d770759a6353035970ccbcb16ab6ef66121d456e2a85eb58903b404db772e",
+    "report/n46/SCREEN_FIXED_WEIGHT_INTERVENTIONS.csv": "790139008526a00ec0dcaca21584b5f0c5db73f2981903a8c6091bb100824b25",
+    "report/n46/SCREEN_GATE_COMPARISONS.csv": "40405f9baae0274b354bd0941eb8a8305e3ac36afb45826efdec1135a4cf477f",
+    "report/n46/SCREEN_INFERENCE_COST.csv": "b092f5a6ac528a4d41385dd7dd37648080939fb5ecaec3c7006db35c2d30792a",
+    "report/n46/SCREEN_PAIRED_BOOTSTRAP.csv": "3a16a72437e6275f58d357b26e0ab8d1e365d829aa18e8ca7d61c1d5c8eb302a",
+    "report/n46/SCREEN_PER_DOMAIN.csv": "5824bc8c7e7c46044448e3fc31b1118104ab1f290ee08892e0dee1bc84041135",
+    "report/n46/SCREEN_STRONG_REFERENCES.csv": "9d0f97cf61d88d2a0e42bc56988c080e3a26b956a035dadddc6b4e43a3e85fd7",
+    "report/n46/SCREEN_SUMMARY.json": "755dfd6f1849c1fcd4ffdd5bcb9cd13f4a6b010af5aea63371903d85d1fde0da",
+    "results/n46/S/B0_SADT/outer_HUST__inner_ISU_ILCC/seed2024/DONE.json": "99fd016cb7fddec52818bad826b6bd91793782e8c332026a55bcf9909d66c911",
+    "results/n46/S/B0_SADT/outer_HUST__inner_ISU_ILCC/seed2024/inner_per_battery.csv": "3a229326ccef951ba8291db0308ff69a60ce784ec9bbafa42972a0184caf76d5",
+    "results/n46/S/B0_SADT/outer_HUST__inner_ISU_ILCC/seed2024/run_manifest.json": "565e7b6a890e86b4154d65414492bff46e37ce66542abf2c9885c608fa9c4504",
+    "results/n46/S/B0_SADT/outer_HUST__inner_ISU_ILCC/seed2024/training_history.csv": "589ddacc6451d43d44b91cf1147320091531d4d654976760c973cb47c3eabc73",
+    "results/n46/S/B0_SADT/outer_ISU_ILCC__inner_MATR/seed2024/DONE.json": "eb9e1b2bb94c2040c199248d263f6ac4a834d93b1cdf8534d2192b75c916281c",
+    "results/n46/S/B0_SADT/outer_ISU_ILCC__inner_MATR/seed2024/inner_per_battery.csv": "032a1eed5520b84828a23357f55affc6b474eb947969e7db12859f7394aba7ac",
+    "results/n46/S/B0_SADT/outer_ISU_ILCC__inner_MATR/seed2024/run_manifest.json": "18c4086ececda8b5d7dc743973c36e4987b35c2693361b18ccf649344c2277ac",
+    "results/n46/S/B0_SADT/outer_ISU_ILCC__inner_MATR/seed2024/training_history.csv": "87f9c4c0d28a1ee0b118d68699d7f43433763aecde498cdca36fff076a48257b",
+    "results/n46/S/B0_SADT/outer_MATR__inner_Tongji/seed2024/DONE.json": "2e2ca697c28f3584c3f5a6fddcc03ee92db84331c50d2aa87854b979957dcb67",
+    "results/n46/S/B0_SADT/outer_MATR__inner_Tongji/seed2024/inner_per_battery.csv": "64032a5d1544db311140e8ca3cf1c43e648c210486ee0b904f352d534e44b09a",
+    "results/n46/S/B0_SADT/outer_MATR__inner_Tongji/seed2024/run_manifest.json": "f950b0e4bce50cb880b4b2ad97c84620762b64461e39343ead12d36f0362fb31",
+    "results/n46/S/B0_SADT/outer_MATR__inner_Tongji/seed2024/training_history.csv": "3b6d341472cc5579d68d6edf311bca3f348939a1f8450977fe85103197a17c3b",
+    "results/n46/S/B0_SADT/outer_RWTH__inner_Stanford_2/seed2024/DONE.json": "efc5b721417427b964cef56ed819cbbcba352095a607d1a19da4f2aa01501335",
+    "results/n46/S/B0_SADT/outer_RWTH__inner_Stanford_2/seed2024/inner_per_battery.csv": "a4f351c9d4b657bcd44776e434264ffa3bdf8a0317370b545d0314fa05212945",
+    "results/n46/S/B0_SADT/outer_RWTH__inner_Stanford_2/seed2024/run_manifest.json": "df70494de754d73fe4de7cbec82c521ed11f94fcdcaa2a72bacf6067ebd9b045",
+    "results/n46/S/B0_SADT/outer_RWTH__inner_Stanford_2/seed2024/training_history.csv": "e1d50d852baaf9fd92225cc3bbb32e277548b9018605d1cb71618410bdc8f350",
+    "results/n46/S/B1_AUX_SADT/outer_HUST__inner_ISU_ILCC/seed2024/DONE.json": "22e22cdf08e8d8eeaf4d5dcd228cdf76e025b0f0d6020546f252da0c816ba144",
+    "results/n46/S/B1_AUX_SADT/outer_HUST__inner_ISU_ILCC/seed2024/inner_per_battery.csv": "e2965c0bf65acf8f8bfa9d563fd7c02f2a9bb6a9df72527067d025e3a2103fd2",
+    "results/n46/S/B1_AUX_SADT/outer_HUST__inner_ISU_ILCC/seed2024/run_manifest.json": "cf3be12c265c6d5b192eeecade07071a9539793ca6e50fc1c32f191983e4f481",
+    "results/n46/S/B1_AUX_SADT/outer_HUST__inner_ISU_ILCC/seed2024/training_history.csv": "d43f427fe576368689cc7d418eaa58e952e610a020d9207fadf494d283aee9a7",
+    "results/n46/S/B1_AUX_SADT/outer_ISU_ILCC__inner_MATR/seed2024/DONE.json": "2adbf13568f90f71f8636004c4d658b1b4aeb0e0d789613a2d26cac2e07b54c2",
+    "results/n46/S/B1_AUX_SADT/outer_ISU_ILCC__inner_MATR/seed2024/inner_per_battery.csv": "66884d156e4b26e8db87cd4785b39a1d6a9e001b834751c6f04de8948ec002a5",
+    "results/n46/S/B1_AUX_SADT/outer_ISU_ILCC__inner_MATR/seed2024/run_manifest.json": "e16123d3a6b0c77af0fa46bca8e256ba51a23c6e414ae9d302f61093be3c5f71",
+    "results/n46/S/B1_AUX_SADT/outer_ISU_ILCC__inner_MATR/seed2024/training_history.csv": "69c63cc2fbaa3de98ba01a5f0bc4532552e2ef68b8eed80287f8d91d4fbfc04f",
+    "results/n46/S/B1_AUX_SADT/outer_MATR__inner_Tongji/seed2024/DONE.json": "09391740ab28a2cedb6d02be34bf2cbfdbc42ab1ca3fb746542fe8f5bab3414b",
+    "results/n46/S/B1_AUX_SADT/outer_MATR__inner_Tongji/seed2024/inner_per_battery.csv": "0895a3bf7cb59a1e8bd86896af3c9593fc31780b726068b07084dff2cb134004",
+    "results/n46/S/B1_AUX_SADT/outer_MATR__inner_Tongji/seed2024/run_manifest.json": "be7878fc62ecd9bcb94128cdc42786796e1210defd3fa3ae3d248751d557cb01",
+    "results/n46/S/B1_AUX_SADT/outer_MATR__inner_Tongji/seed2024/training_history.csv": "e38a290c2bb66c009b4ac150b6248dd705ae8eba37e237cbb8511179512b9c1c",
+    "results/n46/S/B1_AUX_SADT/outer_RWTH__inner_Stanford_2/seed2024/DONE.json": "bf79fa40f40a02d3de6fa3049617aa64557d512cd0e3e6fe2a0b09491ace83b2",
+    "results/n46/S/B1_AUX_SADT/outer_RWTH__inner_Stanford_2/seed2024/inner_per_battery.csv": "b198e62ce24806ad6150eb0a11f7b600a7ee050b7efb63aab18b6a104f6722dc",
+    "results/n46/S/B1_AUX_SADT/outer_RWTH__inner_Stanford_2/seed2024/run_manifest.json": "9bbce9e4a1dc11fc5394cafb30c4908b6a1a92494d9c6b34dc9a1241769df2d0",
+    "results/n46/S/B1_AUX_SADT/outer_RWTH__inner_Stanford_2/seed2024/training_history.csv": "c8eb1a39f29717553855bcca144297c38b0ce1ccc529f191f77bec6daf7eaef9",
+    "results/n46/S/C_POOL/outer_HUST__inner_ISU_ILCC/seed2024/DONE.json": "9b5725a5ff4159089e246ad5a3bb3b94cd41574b2c1d50fd89b55ce4c35d82d6",
+    "results/n46/S/C_POOL/outer_HUST__inner_ISU_ILCC/seed2024/inner_per_battery.csv": "331ee7aa9f00b65783bce14082b3451b400bfd8948991ab746e1ba78c719ab18",
+    "results/n46/S/C_POOL/outer_HUST__inner_ISU_ILCC/seed2024/run_manifest.json": "ae15663f3d5446931ec06fef1c32feba9643c45068bc7dce33fdcf2692640165",
+    "results/n46/S/C_POOL/outer_HUST__inner_ISU_ILCC/seed2024/training_history.csv": "acf7a8049aa20b4819e57f80b7d04244422872fc10c018e3f394716237ae4b70",
+    "results/n46/S/C_POOL/outer_ISU_ILCC__inner_MATR/seed2024/DONE.json": "1f3b40bd7ae23b1cd445d1931a44514989801f663e6e3c049b5a3f67878f4e50",
+    "results/n46/S/C_POOL/outer_ISU_ILCC__inner_MATR/seed2024/inner_per_battery.csv": "54389baffecf2301f2aede1602012bf90d1b50d28143469f0758a4686aa7d679",
+    "results/n46/S/C_POOL/outer_ISU_ILCC__inner_MATR/seed2024/run_manifest.json": "080e1ce9341aedb3c10910ca9142d6465a85e7ce724b35532f7e86e98581889e",
+    "results/n46/S/C_POOL/outer_ISU_ILCC__inner_MATR/seed2024/training_history.csv": "7b56f45f224faf933a13307eeed6fd465036369a6a0277ce111898d184b3c247",
+    "results/n46/S/C_POOL/outer_MATR__inner_Tongji/seed2024/DONE.json": "b2ba6d403fd077928c2294e837b6f2704dc6920cb64cf143ba41b3b83cb8c869",
+    "results/n46/S/C_POOL/outer_MATR__inner_Tongji/seed2024/inner_per_battery.csv": "c1efa06c82513b6f825b690b0b9f807b72f1b53cdd6e2d8e59d0573ae75fbae9",
+    "results/n46/S/C_POOL/outer_MATR__inner_Tongji/seed2024/run_manifest.json": "bbad20f53616552f2558b3d0b13cc8eb6d8bc8b13d4b4091ad71fe65b39ecaf8",
+    "results/n46/S/C_POOL/outer_MATR__inner_Tongji/seed2024/training_history.csv": "e6387e4cefd676c2748a44f17bdecb97d711a767883c371339ce894facebecc9",
+    "results/n46/S/C_POOL/outer_RWTH__inner_Stanford_2/seed2024/DONE.json": "04ff4e5cacc8ebdbbc109945482e4523c12338da2925e0d2b42dfabcd27c59fa",
+    "results/n46/S/C_POOL/outer_RWTH__inner_Stanford_2/seed2024/inner_per_battery.csv": "85a993e4471fa11259525cd1ef07e9717fd614fb125619560478a9920a692c9c",
+    "results/n46/S/C_POOL/outer_RWTH__inner_Stanford_2/seed2024/run_manifest.json": "bef5b88493b37d48cdd3a544dac6c5083d3e298ca44dbb788e16721a5f789f76",
+    "results/n46/S/C_POOL/outer_RWTH__inner_Stanford_2/seed2024/training_history.csv": "bc0ed78787753272fb110eeab42d6cadcd9affac9cd87a1b994d0dc1c38db244",
+    "results/n46/S/C_RESP/outer_HUST__inner_ISU_ILCC/seed2024/DONE.json": "c7a698e03a9d5e7f76c7dbd361d425fc9e974013507aa495bf23332c544db801",
+    "results/n46/S/C_RESP/outer_HUST__inner_ISU_ILCC/seed2024/inner_per_battery.csv": "7ca03c0110fdb90545f524f62013b70ebfcade476e9aa77c8a7ba9825dc2ee7a",
+    "results/n46/S/C_RESP/outer_HUST__inner_ISU_ILCC/seed2024/run_manifest.json": "cff3252c3c2951c46320236b49950c9f49ff098b2068753deb2f5d0dd323a1d5",
+    "results/n46/S/C_RESP/outer_HUST__inner_ISU_ILCC/seed2024/training_history.csv": "ddc87a14fed365429ae8ba631f68ee2bf7bd9427d7586b02993a4b548faac3af",
+    "results/n46/S/C_RESP/outer_ISU_ILCC__inner_MATR/seed2024/DONE.json": "3c8bca16f389d5209be9bfa0abc1caf7a9e3c22e437af5ba7771ddb71caaf9d9",
+    "results/n46/S/C_RESP/outer_ISU_ILCC__inner_MATR/seed2024/inner_per_battery.csv": "7771f3ffb7287bf1422541091c606a8d06078990242d8a43d0b6ef73d6ba6377",
+    "results/n46/S/C_RESP/outer_ISU_ILCC__inner_MATR/seed2024/run_manifest.json": "8b3b2712d2f75e5f01f4bedaf70158ac4a8ad9feacf0860ec77fdddc7fd984e6",
+    "results/n46/S/C_RESP/outer_ISU_ILCC__inner_MATR/seed2024/training_history.csv": "78096b24e7d6e93b901c943e7ac7d003f36b5f73d41a98bd6e45496c98206332",
+    "results/n46/S/C_RESP/outer_MATR__inner_Tongji/seed2024/DONE.json": "589b280ab6d5497112d460152f54224c9ca8077bdd6557c84e4d3b565b971d1d",
+    "results/n46/S/C_RESP/outer_MATR__inner_Tongji/seed2024/inner_per_battery.csv": "fb591a618a8892246ae7cbb187fb531792f651e77da003b67d9c9e79ca3c3bc6",
+    "results/n46/S/C_RESP/outer_MATR__inner_Tongji/seed2024/run_manifest.json": "ed1d1d76cc6543e7f588e48238a614e19aede9f53a20f15f79137e49062401b2",
+    "results/n46/S/C_RESP/outer_MATR__inner_Tongji/seed2024/training_history.csv": "90341838a7f280e16bea2c9e3ab06e9c7532cbe3c751ae5b9c0e14ec95b6230d",
+    "results/n46/S/C_RESP/outer_RWTH__inner_Stanford_2/seed2024/DONE.json": "bd5904a3847ac090ec908cfed40fcaba583a4e7583eb21e2e57059f58b591f08",
+    "results/n46/S/C_RESP/outer_RWTH__inner_Stanford_2/seed2024/inner_per_battery.csv": "a2dc71f280fd4a84077761e1ff9499693833c972b7d654996c0a60af6a72b5c3",
+    "results/n46/S/C_RESP/outer_RWTH__inner_Stanford_2/seed2024/run_manifest.json": "73ddc0ae00b92d68d377e69c6bbcad8e4bb593d6c568c087fa826b3c46f88530",
+    "results/n46/S/C_RESP/outer_RWTH__inner_Stanford_2/seed2024/training_history.csv": "aa1490714aa5af423a4d51f5e87e319ecdac7d18405628a677bbd1d9c174abd2",
+    "results/n46/S/FE_R16_L0.001/outer_HUST__inner_ISU_ILCC/seed2024/source_validation_per_battery.csv": "5854d6d0efb0b6aff96cfd8d3e7d6166ec7c4c8e2948155cba2292c73cfb1678",
+    "results/n46/S/FE_R16_L0.001/outer_ISU_ILCC__inner_MATR/seed2024/source_validation_per_battery.csv": "ae55f969bc96bd06e1fbc306312439ae22a89b4c9aadfe87dc89f83590cc0eec",
+    "results/n46/S/FE_R16_L0.001/outer_MATR__inner_Tongji/seed2024/source_validation_per_battery.csv": "e1ccd4b9e966314cc28d47e1905b193ff87f1c8de1466b30fb6431556ae494e4",
+    "results/n46/S/FE_R16_L0.001/outer_RWTH__inner_Stanford_2/seed2024/source_validation_per_battery.csv": "1bced7eed4edb63900f2d1fd064dadb08076a92ef487e947a09e5c39d2187050",
+    "results/n46/S/FE_R16_L0.1/outer_HUST__inner_ISU_ILCC/seed2024/source_validation_per_battery.csv": "6e8b32900ac363281794f1366e64bb7e131569e2d7e5e753c171f3fdf8b8a482",
+    "results/n46/S/FE_R16_L0.1/outer_ISU_ILCC__inner_MATR/seed2024/source_validation_per_battery.csv": "6f600a9aa5e5b13c7f12d03f95b9525e1d9b69d44a14dfc469b723910864de2d",
+    "results/n46/S/FE_R16_L0.1/outer_MATR__inner_Tongji/seed2024/source_validation_per_battery.csv": "5710abd0a6c301fed88d78c4758801f6aca8cec0cab4792798eb0fbef5ccb91c",
+    "results/n46/S/FE_R16_L0.1/outer_RWTH__inner_Stanford_2/seed2024/source_validation_per_battery.csv": "12fefe6b73aa39fa5f41a07087b84e9e49af387793ab5f521a8d41a8eec49fdd",
+    "results/n46/S/FE_R4_L0.001/outer_HUST__inner_ISU_ILCC/seed2024/source_validation_per_battery.csv": "507a7dccec73d08a3459287ac5e4911e9cf727e6f3c9428763bf133525881f2d",
+    "results/n46/S/FE_R4_L0.001/outer_ISU_ILCC__inner_MATR/seed2024/source_validation_per_battery.csv": "b0c7150cdc0fecc5186f67510e36cd8cc882c63a7f47f537860a1a400e235b08",
+    "results/n46/S/FE_R4_L0.001/outer_MATR__inner_Tongji/seed2024/source_validation_per_battery.csv": "637be7eba90668a03ebc4f94da8650a268be7991880d3fba38979fa58fc043ac",
+    "results/n46/S/FE_R4_L0.001/outer_RWTH__inner_Stanford_2/seed2024/source_validation_per_battery.csv": "a4592c593f4b7cd075d1884b395bcc531c47c28bc90ee89ca5992cd923259938",
+    "results/n46/S/FE_R4_L0.1/outer_HUST__inner_ISU_ILCC/seed2024/source_validation_per_battery.csv": "641e4251655bddda0dd94d5af500abbde8b22bce74fce2b19b01291b709378fd",
+    "results/n46/S/FE_R4_L0.1/outer_ISU_ILCC__inner_MATR/seed2024/source_validation_per_battery.csv": "818dbc7298e24023f8399091a2e1b01075a2e04eab74cefcf3436a0740705f4f",
+    "results/n46/S/FE_R4_L0.1/outer_MATR__inner_Tongji/seed2024/source_validation_per_battery.csv": "a62bbdc0abe01332147f2d559bced4f5b8eaadce9213528f17b2d6a895bfc0ee",
+    "results/n46/S/FE_R4_L0.1/outer_RWTH__inner_Stanford_2/seed2024/source_validation_per_battery.csv": "59e019640bf0542a6088d08290bd1b5dcd5d1427785e8ccdf82d538bc96e33ef",
+    "results/n46/S/P_FULL/outer_HUST__inner_ISU_ILCC/seed2024/DONE.json": "83553cfe881320e6e7d87165d917bc59471eb3899a899082b9809551a7039b37",
+    "results/n46/S/P_FULL/outer_HUST__inner_ISU_ILCC/seed2024/inner_per_battery.csv": "d3b6a424c5ce3daf7f194034b4e012a9af025c68aaaabd9e2df445a11bd6daf1",
+    "results/n46/S/P_FULL/outer_HUST__inner_ISU_ILCC/seed2024/inner_response_diagnostics.csv": "a69f1ccfc03eb4e55d89ca8d46cca92789577be4453f6433d927e83f03e4e683",
+    "results/n46/S/P_FULL/outer_HUST__inner_ISU_ILCC/seed2024/run_manifest.json": "261445cf8ba50ae64b33a4df7afe621d194a313809057c4e922c43a33bcd32d8",
+    "results/n46/S/P_FULL/outer_HUST__inner_ISU_ILCC/seed2024/selected_base_per_battery.csv": "e2965c0bf65acf8f8bfa9d563fd7c02f2a9bb6a9df72527067d025e3a2103fd2",
+    "results/n46/S/P_FULL/outer_HUST__inner_ISU_ILCC/seed2024/train_response_diagnostics.csv": "772ec841bd752a891048603f23c162a41e01675701563a470be8c592f46ba239",
+    "results/n46/S/P_FULL/outer_HUST__inner_ISU_ILCC/seed2024/training_history.csv": "0f4c6562e242fa3cb778124a3a69354135b3dc66aa2395fc86a426cc4971cdd4",
+    "results/n46/S/P_FULL/outer_HUST__inner_ISU_ILCC/seed2024/val_response_diagnostics.csv": "8f51995fa500c6ca352e760748022a509d768e933188eb4988b5fcff5da9c7a5",
+    "results/n46/S/P_FULL/outer_ISU_ILCC__inner_MATR/seed2024/DONE.json": "a9944d9a23da8be0edbf371ade9455b163b5c22d3562ec99ed0ad271c12defeb",
+    "results/n46/S/P_FULL/outer_ISU_ILCC__inner_MATR/seed2024/inner_per_battery.csv": "f05b46d00690627d722c16aaf734ba4403cc705ab4942ebe418305bbd3fa40ae",
+    "results/n46/S/P_FULL/outer_ISU_ILCC__inner_MATR/seed2024/inner_response_diagnostics.csv": "d83a3853969de5a1025b4c11ca617d67660d48eeaef18a7339de59b3624899be",
+    "results/n46/S/P_FULL/outer_ISU_ILCC__inner_MATR/seed2024/run_manifest.json": "c600f2c59fc57720db3b31b53ddf9f00ebf6e6e4c7afaa8fc5e3e6b985e3dae8",
+    "results/n46/S/P_FULL/outer_ISU_ILCC__inner_MATR/seed2024/selected_base_per_battery.csv": "66884d156e4b26e8db87cd4785b39a1d6a9e001b834751c6f04de8948ec002a5",
+    "results/n46/S/P_FULL/outer_ISU_ILCC__inner_MATR/seed2024/train_response_diagnostics.csv": "3ea23c45952d0d18ff994ef7518dc5bbe2270411bda3a83d9afef832d4ca9222",
+    "results/n46/S/P_FULL/outer_ISU_ILCC__inner_MATR/seed2024/training_history.csv": "ef93a01d94cce879b6687710cb59f333f56bf4dadabe0ce8f24ebf105c62eb85",
+    "results/n46/S/P_FULL/outer_ISU_ILCC__inner_MATR/seed2024/val_response_diagnostics.csv": "13c7aabc6fdd550b04eb73e54cab210bd49f318e8dda6b860f877edbb2532d7a",
+    "results/n46/S/P_FULL/outer_MATR__inner_Tongji/seed2024/DONE.json": "0e1879b47d2506a58348d30b9b624e1e9bc5ab8354a15b6ec4429886ed16696a",
+    "results/n46/S/P_FULL/outer_MATR__inner_Tongji/seed2024/inner_per_battery.csv": "972d87a54b17b0370c4abd397538de4d81252cae17282a53c742bf4ae596454d",
+    "results/n46/S/P_FULL/outer_MATR__inner_Tongji/seed2024/inner_response_diagnostics.csv": "e904f9bbe9d61ac1b8693d3460ef5fdc98b25b9b5a55953d748588089373468e",
+    "results/n46/S/P_FULL/outer_MATR__inner_Tongji/seed2024/run_manifest.json": "32a472f32570a69734bb18e1ed3236115ff90352cdf0be7e36c482a6d8778b5c",
+    "results/n46/S/P_FULL/outer_MATR__inner_Tongji/seed2024/selected_base_per_battery.csv": "0895a3bf7cb59a1e8bd86896af3c9593fc31780b726068b07084dff2cb134004",
+    "results/n46/S/P_FULL/outer_MATR__inner_Tongji/seed2024/train_response_diagnostics.csv": "d24139cd7bb5621ea5462bed4435ebfbaaf05816d7cf54e1b32aaca1ef645e6c",
+    "results/n46/S/P_FULL/outer_MATR__inner_Tongji/seed2024/training_history.csv": "47152fd703b88851a050636d3700b626644caf2757d364665b180b5833f3b3c6",
+    "results/n46/S/P_FULL/outer_MATR__inner_Tongji/seed2024/val_response_diagnostics.csv": "a7b5ee2cc50ba2fb9e8ed74e323f4036233b70b109499fcd1191d5f0cecf67f2",
+    "results/n46/S/P_FULL/outer_RWTH__inner_Stanford_2/seed2024/DONE.json": "df7feae8faee0228b9520fe3c703f906eaa38664efc1493baf070447417754cd",
+    "results/n46/S/P_FULL/outer_RWTH__inner_Stanford_2/seed2024/inner_per_battery.csv": "b1121b7ab93b9abe65300acea6005fc24e9a45612de8ca5f11e510d50366a57f",
+    "results/n46/S/P_FULL/outer_RWTH__inner_Stanford_2/seed2024/inner_response_diagnostics.csv": "ce05190b01f02b3aaaa7d0fbf7c2af50cd4fcd3bd2aae898d241ab791f145fc2",
+    "results/n46/S/P_FULL/outer_RWTH__inner_Stanford_2/seed2024/run_manifest.json": "034c8d5f531727a4102cc2f0aa38ef466fcee6da78716b8d5da8b417aac3b240",
+    "results/n46/S/P_FULL/outer_RWTH__inner_Stanford_2/seed2024/selected_base_per_battery.csv": "b198e62ce24806ad6150eb0a11f7b600a7ee050b7efb63aab18b6a104f6722dc",
+    "results/n46/S/P_FULL/outer_RWTH__inner_Stanford_2/seed2024/train_response_diagnostics.csv": "29c36d3077d624d966cdf62f1a9910a86ad17372c3591101acfa0b1b3ee42ae5",
+    "results/n46/S/P_FULL/outer_RWTH__inner_Stanford_2/seed2024/training_history.csv": "9f47e2274b838613cc21015b9a6ee3e8300a3ae16fb710e1669e32571dbab708",
+    "results/n46/S/P_FULL/outer_RWTH__inner_Stanford_2/seed2024/val_response_diagnostics.csv": "1fc8cccd3f1c93acec8860813258f773332461584462c583b084e8edb53c8c40",
+    "results/n46/S/P_IID/outer_HUST__inner_ISU_ILCC/seed2024/DONE.json": "d74acdd43bcc653736a27584dc34fcfc07b715e4d9d655832df7edff2565d41b",
+    "results/n46/S/P_IID/outer_HUST__inner_ISU_ILCC/seed2024/inner_per_battery.csv": "284d6fa9151d48e2593561097e30167f0ff1b9156572f1302c294767d262c2f2",
+    "results/n46/S/P_IID/outer_HUST__inner_ISU_ILCC/seed2024/run_manifest.json": "a764fbb93363e31d613b8da639bd3d44d96007d76bbbbd7249042d3531265d8c",
+    "results/n46/S/P_IID/outer_HUST__inner_ISU_ILCC/seed2024/training_history.csv": "2cb6475a5e9aa2728a266c70f38a50a2afe5ccd408bb2e971b449d376bf9e590",
+    "results/n46/S/P_IID/outer_ISU_ILCC__inner_MATR/seed2024/DONE.json": "152426e3f4b02f6b0fa7e752b744734e13108a53783fdc097aa71943de9910e0",
+    "results/n46/S/P_IID/outer_ISU_ILCC__inner_MATR/seed2024/inner_per_battery.csv": "ba86b85a6ed37a567d90f903b73fd7afa4302f795cec1f9e90774795063a345c",
+    "results/n46/S/P_IID/outer_ISU_ILCC__inner_MATR/seed2024/run_manifest.json": "7be26866a3c7758e67c9a6df700292e41971d1b1db4e9b090b6797f9a19eaadc",
+    "results/n46/S/P_IID/outer_ISU_ILCC__inner_MATR/seed2024/training_history.csv": "20bdb70b22e419340886d3da29312f6c1a54520b4e774dbfae7a3a92b24f442c",
+    "results/n46/S/P_IID/outer_MATR__inner_Tongji/seed2024/DONE.json": "e95aebab15594e243f822d8423a70eb39935dbb36c74daed797f6afdceed863c",
+    "results/n46/S/P_IID/outer_MATR__inner_Tongji/seed2024/inner_per_battery.csv": "040fed7d76d30dd743cb792ac37ecfe2c6e006ce4d9b3585c484f6f0cde92249",
+    "results/n46/S/P_IID/outer_MATR__inner_Tongji/seed2024/run_manifest.json": "cda1f5008ba4661737f043da57be95e1e8c62389b9953038fd53450fb5919687",
+    "results/n46/S/P_IID/outer_MATR__inner_Tongji/seed2024/training_history.csv": "ec4564a2be2ebbc596eb144de0f440f530625b4b30f2f65aaf187e8478d34bd8",
+    "results/n46/S/P_IID/outer_RWTH__inner_Stanford_2/seed2024/DONE.json": "35bec7190edc2563168ae9aff793399a4dcc636bc31ca8cd7280e93723c21933",
+    "results/n46/S/P_IID/outer_RWTH__inner_Stanford_2/seed2024/inner_per_battery.csv": "f2bd1e9467ee804d23a40cb600c6b9dd6ad86d16fba298f3f531ec6b298eac1e",
+    "results/n46/S/P_IID/outer_RWTH__inner_Stanford_2/seed2024/run_manifest.json": "d6d3a5d75978cb169a9dd61dfd1d92266c1454c2e4fd2afd2f555d32da976bf5",
+    "results/n46/S/P_IID/outer_RWTH__inner_Stanford_2/seed2024/training_history.csv": "beacceb8b36f235213d388fcf47decb55ead2d48acd32be139e7d1d2cd6e82ba",
+    "results/n46/S/P_ISO/outer_HUST__inner_ISU_ILCC/seed2024/DONE.json": "00e12126e004cd220f16f01a0d91308d3ac6984632f0613386816535c74704a5",
+    "results/n46/S/P_ISO/outer_HUST__inner_ISU_ILCC/seed2024/inner_per_battery.csv": "cf9d332a8b11a76bc9fd8bbf0a6ce0ed89eb51ceca9b2f01cbab9373ae108c0d",
+    "results/n46/S/P_ISO/outer_HUST__inner_ISU_ILCC/seed2024/run_manifest.json": "f1ed72f495b0b25fafde60a15a8da8c531c14dd68828630b54c43711313c48e6",
+    "results/n46/S/P_ISO/outer_HUST__inner_ISU_ILCC/seed2024/training_history.csv": "9ad47f28629c3350cf4278bbd18750c59ed63063f737ca26ab09f9de7dc94ef8",
+    "results/n46/S/P_ISO/outer_ISU_ILCC__inner_MATR/seed2024/DONE.json": "5513c493427a1692ee0c6b79862f46f2b6d6234f326b1cde670c360278b1c7cc",
+    "results/n46/S/P_ISO/outer_ISU_ILCC__inner_MATR/seed2024/inner_per_battery.csv": "2330b458ae9770757e4910c4c201ff00ff1763ac6d357b285ada337d16f65ec5",
+    "results/n46/S/P_ISO/outer_ISU_ILCC__inner_MATR/seed2024/run_manifest.json": "597a97af5a87042c52564ca77a2ea5faeb354eb1946a1f8e5cd8a6d4c3942da8",
+    "results/n46/S/P_ISO/outer_ISU_ILCC__inner_MATR/seed2024/training_history.csv": "6336554788f64f131a43c17197948ec12d4d012e22b1086531439b30b46e4d14",
+    "results/n46/S/P_ISO/outer_MATR__inner_Tongji/seed2024/DONE.json": "c691eb6079a9acb8b659fc96f99f8b057dc36b394dddeb881f3d1e86bd9d318e",
+    "results/n46/S/P_ISO/outer_MATR__inner_Tongji/seed2024/inner_per_battery.csv": "d33cee6db91cd363ef37214521dcf8d1f296a5190a2e528137caac64f50cde80",
+    "results/n46/S/P_ISO/outer_MATR__inner_Tongji/seed2024/run_manifest.json": "09c25a93ca68c68165455fd0cbdd1d9d66bdd7fdcd2518d21b71c9f485d05217",
+    "results/n46/S/P_ISO/outer_MATR__inner_Tongji/seed2024/training_history.csv": "13a0186c7c20df71d4b4bf9e378579f096ac7db79d2ca0ab2f0c50542b17ef0c",
+    "results/n46/S/P_ISO/outer_RWTH__inner_Stanford_2/seed2024/DONE.json": "0fde65c2af631907b972da3fbdb3d0d97770da0f6db9f0805b0243337615bad6",
+    "results/n46/S/P_ISO/outer_RWTH__inner_Stanford_2/seed2024/inner_per_battery.csv": "5928ff4a4a4814cd0e9dc06b64d7961faa1a971bbf4ad13009cfa19d7d34716d",
+    "results/n46/S/P_ISO/outer_RWTH__inner_Stanford_2/seed2024/run_manifest.json": "170d71889aff54ddb8572ee9c3909996d4f2f6942906cf651be66ae4f1336af6",
+    "results/n46/S/P_ISO/outer_RWTH__inner_Stanford_2/seed2024/training_history.csv": "59fc9d321b2a8899240a5df9e17862a8d419834582b60bb8303f97cd006f11c8",
+    "results/n46/S/P_SHUFFLE/outer_HUST__inner_ISU_ILCC/seed2024/DONE.json": "61a2b35270b4d5daa8f3ae6bef75de66aa3148bf9b1d79679595790acdb27eb9",
+    "results/n46/S/P_SHUFFLE/outer_HUST__inner_ISU_ILCC/seed2024/inner_per_battery.csv": "5cf1213d3a4c44fc9142f11bdaa1ad185fdda5701f3df9ded9ee783d93e9a85c",
+    "results/n46/S/P_SHUFFLE/outer_HUST__inner_ISU_ILCC/seed2024/run_manifest.json": "f445a08ee38a0025fffa38936f42c60db07784f6844906ebf1355ac8f14d33c8",
+    "results/n46/S/P_SHUFFLE/outer_HUST__inner_ISU_ILCC/seed2024/training_history.csv": "675ec203282dac677fb48ae309642e4fccfc9aa1f1ac39fb293eed4086b398d7",
+    "results/n46/S/P_SHUFFLE/outer_ISU_ILCC__inner_MATR/seed2024/DONE.json": "dd3ed86f639d6c6a4109a368f027b865b8d879c553a8fa776f63810ac801aa03",
+    "results/n46/S/P_SHUFFLE/outer_ISU_ILCC__inner_MATR/seed2024/inner_per_battery.csv": "069bd44778adfe37af1c7dfe3259d2aa329e2ea681a5ab683b8c5dc94b7b3db0",
+    "results/n46/S/P_SHUFFLE/outer_ISU_ILCC__inner_MATR/seed2024/run_manifest.json": "3c5125e898125d281ea75489044658b5f0bff4c3e8ad9564902cda718481a17f",
+    "results/n46/S/P_SHUFFLE/outer_ISU_ILCC__inner_MATR/seed2024/training_history.csv": "06c39a05408bdb540e4da3139211e700e0cca8313a334390032a1896ba7bbcc4",
+    "results/n46/S/P_SHUFFLE/outer_MATR__inner_Tongji/seed2024/DONE.json": "35538a088941f9647410e16854c8da89dd0c259e6920dc0de920fe6d34623187",
+    "results/n46/S/P_SHUFFLE/outer_MATR__inner_Tongji/seed2024/inner_per_battery.csv": "13fedaa813bf3ec32704c1612a22fdb6b281c72cc482650bdcfcd71cd006f1f3",
+    "results/n46/S/P_SHUFFLE/outer_MATR__inner_Tongji/seed2024/run_manifest.json": "b8dabf8ae2d67d03b22d678c2275ce34833157d89aa2cc20298a6c941848ad92",
+    "results/n46/S/P_SHUFFLE/outer_MATR__inner_Tongji/seed2024/training_history.csv": "4625bc34ec391a922d91c3f9caef7acc7cc6760895242ab85dccfcc2edb1ca84",
+    "results/n46/S/P_SHUFFLE/outer_RWTH__inner_Stanford_2/seed2024/DONE.json": "59087ca9f1dc6e1605b668097af3641005e015e3481f4c01ca3eb9c8ff4b7849",
+    "results/n46/S/P_SHUFFLE/outer_RWTH__inner_Stanford_2/seed2024/inner_per_battery.csv": "31a860750b115f80a0d3e89400107ee87c0e47d20d0cbdea9ea98141132ace62",
+    "results/n46/S/P_SHUFFLE/outer_RWTH__inner_Stanford_2/seed2024/run_manifest.json": "56979717f754e1d61509dd7ec2f1460aab7053c27e68ffa0e7ba08aa8a064d68",
+    "results/n46/S/P_SHUFFLE/outer_RWTH__inner_Stanford_2/seed2024/training_history.csv": "6cb1833a88ed99b66d7f4b26902b61ae9bde5e77f40b554b96284810f6f8f3e5"
+  }
+}
