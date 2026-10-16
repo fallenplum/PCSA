@@ -1,0 +1,110 @@
+{
+  "round_id": "life_pilot_20261016_163924Z",
+  "created_utc": "2026-10-16T16:43:27.283792+00:00",
+  "task": "total cycle-life scalar regression, frozen official v10 labels",
+  "source_local_commit": "409c4a70b050e5785e0d5fa001e61b4fa1278e1b",
+  "remote_parent_commit": "2f88c5ed13c077a8d99b3543e6880bba20c7dd1e",
+  "stage1_root": "C:\\Users\\23301\\Documents\\Codex\\2026-10-16\\task\\pcsa-life-stage1\\research\\life_stage1_20261016",
+  "budgets": [
+    10,
+    20,
+    50,
+    100
+  ],
+  "seeds": [
+    42,
+    2024,
+    3407
+  ],
+  "models": {
+    "TrainMedian": {},
+    "Ridge": {
+      "alpha": 10
+    },
+    "ExtraTrees": {
+      "n_estimators": 100,
+      "min_samples_leaf": 2,
+      "max_features": 1.0,
+      "n_jobs": 2
+    },
+    "MLP": {
+      "hidden_layer_sizes": [
+        64,
+        32
+      ],
+      "alpha": 0.01,
+      "learning_rate_init": 0.001,
+      "max_iter": 1000,
+      "early_stopping": false,
+      "target": "train-only standardized log lifetime"
+    }
+  },
+  "primary_model": "ExtraTrees",
+  "primary_prediction": "arithmetic mean of three seed predictions",
+  "primary_fixed_before_fitting": "Strong existing feature baseline; no new calibration or val selection of model",
+  "units": {
+    "main_feature_fits": 56,
+    "main_median_predictions": 8,
+    "matched_profile_feature_fits": 6,
+    "matched_profile_medians": 2,
+    "K100_neural_fits": 4
+  },
+  "matched_control_reason": "24-fit/8-select neural cohort differs from main 37/81 refit cohort; fit six cheap feature controls on the identical profile cells at K100",
+  "neural": {
+    "budget": 100,
+    "fit_cells_per_source": 24,
+    "select_cells_per_source": 8,
+    "seed": 42,
+    "epochs_max": 5,
+    "cost_measurement_epoch": 1,
+    "batch_max": 8,
+    "models": [
+      "H0_encoder_total_life_adapter",
+      "Official_CPTransformer"
+    ],
+    "continuation_reason": "Record first-epoch cost, then continue the same run up to five epochs within cap; avoids treating random/one-epoch weights as a competitive baseline",
+    "not_convergence_or_published_score_reproduction": true,
+    "lr": 0.0003,
+    "weight_decay": 0.0001
+  },
+  "controls": {
+    "relative_error_event": 0.2,
+    "risk_target": 0.1,
+    "coverage_floor": 0.8,
+    "fixed_K": [
+      10,
+      20,
+      50,
+      100
+    ],
+    "random_mixture_grid_step": 0.25,
+    "random_mixture_draw": "K selected before observing cell features or labels; exact expected metrics over 35 simplex weights",
+    "acceptance_modes": [
+      "all",
+      "confidence_gate"
+    ],
+    "confidence_score": "std of log-life predictions across the 300 ExtraTrees members",
+    "confidence_gate": "per-source per-K 80th percentile of unlabeled calibration scores; ties accepted",
+    "policy_selection": "Among predeclared fixed or nondegenerate random candidates meeting pooled calibration risk/coverage, choose least expected cost; ties by accepted MAPE then stable id",
+    "abstention_cost": "Every cell pays its selected K, including rejected predictions",
+    "no_risk_certification": true
+  },
+  "limits_seconds": {
+    "feature_phase": 300,
+    "neural_phase": 480,
+    "per_neural_model": 120,
+    "per_source_curve_preparation": 120,
+    "total_compute": 900
+  },
+  "device": "CPU",
+  "threads": 2,
+  "official_test_model_evaluations": 0,
+  "validation_role": "previously exposed development validation, not an untouched confirmation set",
+  "adaptive_policy_training": false,
+  "code_hashes": {
+    "baselines.py": "c3c021dd0f0d777c6c02a6ce9b09dd4c60d76d4c17ddeac8ea2a91627ef05837",
+    "prefix.py": "9d36c3fdcf111ab7e9cc597ec6ae8f99cd067e5891754e431bc1f6a3debd6dae",
+    "neural_smoke.py": "ee8bcd649b084bf10cc6d471c5fce64d62a1a299176c32ae987e577000256f04"
+  },
+  "H0_frozen_source_sha256": "532155990787149100f666a6afd47b78e4b14b3bf65e6e8037ba3e1502c0505d"
+}
