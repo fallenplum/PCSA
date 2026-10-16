@@ -1,0 +1,20 @@
+flowchart LR
+    X[Observed RAW and SOH prefix] --> E[SOC and Temporal encoders]
+    E --> D[Complete ACDecoder]
+    D --> P[Direct projection and forecast head]
+    P --> LP[Prediction loss]
+    D --> Q[Memory query]
+    M[Learned memory slots] --> V[Top-2 retrieved vector]
+    Q --> V
+    V --> G[GatedFusion]
+    G --> P
+    V --> LA[Alignment loss]
+    Y[Source-train future labels] --> T[TrajectoryEncoder teacher]
+    T --> LA
+    T --> R[TrajectoryDecoder]
+    R --> LR[Recovery loss]
+    Y --> LP
+    Y --> LR
+    LP -. gradients .-> C[One global clip across registered gradients]
+    LA -. gradients .-> C
+    LR -. gradients .-> C
