@@ -1,0 +1,213 @@
+{
+  "protocol_id": "DQ_VOLTAGE_VS_RECORD_INDEX_FIXED30_FINAL_V1",
+  "status": "APPROVED_FINAL_REQUIRES_SYNTHETIC_AND_CODE_FREEZE_BEFORE_REAL_READ",
+  "submission_evidence_commit": "5a1b821797413bbba4ff2ac9565024fd86aa329b",
+  "hypothesis_confidence": "LOW",
+  "cached_metadata_only": true,
+  "new_raw_reads": 0,
+  "new_feature_extractions": 0,
+  "candidate_Y_reads": 0,
+  "new_fits": 0,
+  "candidate_battery_scores": 0,
+  "selection": {
+    "existing_universe": 87,
+    "known_phase_scope": 35,
+    "cached_counts": {
+      "CALCE": 5,
+      "HUST": 10,
+      "RWTH": 10,
+      "Stanford_2": 10
+    },
+    "primary_sources": [
+      "HUST",
+      "RWTH",
+      "Stanford_2"
+    ],
+    "primary_fixed_entities": 30,
+    "CALCE_role": "excluded by this candidate NEW preregistered count/even-role design: cached n5; not a previous frozen exclusion; no segmentation/outcome criterion",
+    "minimum_total_usable": 30,
+    "minimum_sources": 3,
+    "minimum_usable_each_primary_source": 8,
+    "design_requires_all30": true,
+    "replacement": false,
+    "current_strict_curve_usable_count": null,
+    "current_feasibility": "UNKNOWN_NOT_RUN",
+    "rule_timing": "approved now before candidate raw/feature/Y reads; counts were already known from cache"
+  },
+  "input_target": {
+    "input_retained_records": [
+      1,
+      100
+    ],
+    "curve_retained_ordinals": [
+      10,
+      100
+    ],
+    "history": "Qr/Q100 for r=1..100",
+    "target": "Q200/Q100",
+    "capacity": "positive finite within-record max discharge_capacity_in_Ah; existing cached target only",
+    "physical_cycle_number_certified": false,
+    "processed_SOH_or_nominal_SOC_or_future_metadata": false
+  },
+  "extraction": {
+    "phase_convention": "CURRENT_CODE_VERIFIED sources only, I<0 discharge",
+    "aligned_finite_1D_fields": [
+      "current_in_A",
+      "voltage_in_V",
+      "time_in_s",
+      "discharge_capacity_in_Ah"
+    ],
+    "provided_time": "nondecreasing order only, not physical rest/calendar time or capacity integration",
+    "discharge_runs_required": 1,
+    "minimum_original_discharge_samples": 32,
+    "capacity_counter": "nonnegative nondecreasing; no resets, zero shift, abs or integration",
+    "phase_max_matches_record_max": "abs difference <=max(1e-8Ah,1e-6*Qr)",
+    "max_upward_excursion_V": 0.01,
+    "duplicate_voltage_equality": "exact raw floating-point equality; no rounding",
+    "maximum_duplicate_Q_span_over_Q100": 0.002,
+    "monotone_representation": "keep first point then only strict new minimum actual-voltage observations; earliest duplicate",
+    "minimum_unique_voltage_points": 16,
+    "interpolation": "piecewise linear only",
+    "maximum_bracketing_voltage_gap_V": 0.1,
+    "physical_V_and_Ah_preserved": true,
+    "cycle_minmax_voltage_peak_alignment_or_extrapolation": false
+  },
+  "training_voltage_grid": {
+    "L": "max curve minima across both observations of current fitting role",
+    "U": "min curve maxima across both observations of current fitting role",
+    "minimum_span_V": 0.3,
+    "query_points": 16,
+    "grid": "closed linspace(L,U,16) in volts",
+    "inner_scope": "inner-fit only, no validation",
+    "final_scope": "outer-train only, no held-source",
+    "held_curve_policy": "must cover full frozen training interval and all query support; otherwise entire experiment INFEASIBLE"
+  },
+  "branches": {
+    "A": {
+      "dimension": 100,
+      "features": "normalized prefix capacity history"
+    },
+    "B": {
+      "dimension": 116,
+      "features": "A plus (Q100(v)-Q10(v))/Q100 at16 physical-voltage points"
+    },
+    "C": {
+      "dimension": 116,
+      "features": "A plus16 Q differences on original sample-index coordinate within same training-voltage window"
+    },
+    "D": {
+      "dimension": 116,
+      "features": "A_i plus entire already-normalized B difference vector of matched donor in same source and role"
+    }
+  },
+  "swap": {
+    "within_source_and_role_only": true,
+    "roles": [
+      "inner_fit",
+      "inner_validation",
+      "outer_final_train",
+      "outer_eval"
+    ],
+    "max_prefix_RMS_ratio": 0.01,
+    "max_prefix_maxabs_ratio": 0.02,
+    "max_symmetric_relative_Q100_difference": 0.05,
+    "algorithm": "deterministic minimum-total-prefix-RMS disjoint perfect matching, fixed opaque-ID-order ties; no self-pairs",
+    "permutation": "pair swaps, pi(pi(i))=i",
+    "post_matching_minimum_B_vector_pair_RMS_ratio": 0.001,
+    "post_matching_check_never_changes_matching": true,
+    "uses_Y_or_future": false,
+    "failure": "INFEASIBLE_SWAP_SUPPORT or INFEASIBLE_WEAK_SWAP_CONTROL; no new split or tolerance",
+    "interpretation": "offline batch conditional negative control, not causal randomization or single-record deployment"
+  },
+  "evaluation": {
+    "outer_source_folds": 3,
+    "outer_train_entities": 20,
+    "outer_eval_entities": 10,
+    "inner_fit_per_source": 6,
+    "inner_validation_per_source": 4,
+    "inner_fit_total": 12,
+    "inner_validation_total": 8,
+    "fixed_split_seed": 20261017,
+    "split_policy": "sort existing stable_id lexicographically within each source; fresh NumPy Generator(PCG64(20261017)) permutation per source; first6 fit, last4 validation; no alternate seed",
+    "exposure_status": "all records previously exposed development data; no new confirmation",
+    "all_X_feasibility_checked_before_any_candidate_Y": true,
+    "alphas": [
+      0.1,
+      1,
+      10,
+      100
+    ],
+    "alpha_selection": "inner-validation equal-source MAE; tie<=1e-12 chooses larger alpha",
+    "standardization": "per-feature mean/population std fitted only on current fitting role; zero std ->scale1; A shared all branches, B scaler shared D",
+    "ridge": "float64/SVD, sum squared loss +alpha L2, unpenalized intercept, no target scaling or prediction clipping",
+    "final_refit": "selected alpha; recompute train-only grid, scale and train-role matching on20 outer-train entities",
+    "outer_labels": "per-fold permissions: only that fold inner-fit Y for candidate fits, inner-validation Y for alpha selection, outer-train Y for refit; held-source Y for scoring after all fold predictions locked. Same entity may be training in other folds; no global never-read claim.",
+    "primary_metric": "mean of3 source-level MAEs",
+    "auxiliary_metrics": [
+      "mean of3 source-level RMSEs",
+      "equal-source bias"
+    ],
+    "comparisons": [
+      "A_minus_B",
+      "C_minus_B",
+      "D_minus_B"
+    ],
+    "independence_unit": "record entity, physical same-cell aliases uncertified",
+    "outer_eval_disjoint_swap_pairs_total": 15,
+    "new_p_values_or_CIs": false,
+    "label_access_scope": "fold-local allowlists and separate scoring permission, not global blindness"
+  },
+  "fit_budget": {
+    "if_feasibility_fails": 0,
+    "inner": 48,
+    "final_refits": 12,
+    "maximum_total": 60,
+    "GPU": false,
+    "CPU_threads": 1,
+    "extra_seeds_or_retries_or_models": false
+  },
+  "decision_gates": {
+    "current": "FEASIBILITY_UNKNOWN_NOT_RUN",
+    "feasibility_failure": "INFEASIBLE: current fixed design untestable, zero fits, no candidate Y access; not a performance negative result or evidence that physical coordinates lack information",
+    "GO_name": "GO_KEEP_COORDINATE_FOR_REVIEW",
+    "GO_requires_all": [
+      "B beats each of A,C,D in equal-source MAE by >=max(0.002,0.05*comparator_MAE)",
+      "For each comparator B improves >=2/3 sources and worsens no single source MAE by>0.005",
+      "B equal-source RMSE <= each comparator equal-source RMSE"
+    ],
+    "performance_failure": "NO_GO_INCREMENTAL_PHYSICAL_COORDINATE",
+    "implementation_failure": "INVALID_EXECUTION, not a scientific falsification",
+    "GO_is_not": "novelty, causal mechanism, universal OOD generalization, power guarantee or permission to expand"
+  },
+  "literature": [
+    {
+      "url": "https://proceedings.mlr.press/v306/lim26b.html",
+      "boundary": "official page checked; PDF not obtained; irregular-query embedding precedent, not evidence this battery feature works"
+    },
+    {
+      "url": "https://www.nature.com/articles/s42256-024-00972-x",
+      "author_version_checked": "https://arxiv.org/html/2310.05052v3",
+      "boundary": "Nature redirect restricted; intra-cycle100-vs10 differences and capacity-indexed features already have precedent"
+    },
+    {
+      "url": "https://arxiv.org/html/2604.16580v1",
+      "boundary": "continuous voltage-capacity representations precede proposal; INR/EOL tasks differ"
+    }
+  ],
+  "old_stops_remain": [
+    "scalar-wave NO_GO",
+    "N46 STOP_PRIMARY",
+    "raw-only ambiguity candidate stopped",
+    "condition STOP_CANDIDATE_NO_EXPANSION"
+  ],
+  "automatic_training_feature_read_or_new_audit": false,
+  "runtime_order": [
+    "synthetic tests only; correct implementation mismatch if any",
+    "freeze final protocol and execution source hashes",
+    "fail-fast X-only checks fixed30, no scientific changes after first raw read",
+    "only if every X gate passes allow at most60 CPU single-thread Ridge fits",
+    "local report for review, no publication"
+  ],
+  "real_input_failure_policy": "stop immediately at first failing entity or layer gate; report remaining records as not checked; never replace/relax/resplit",
+  "publication": "NOT_AUTHORIZED_THIS_ROUND_LOCAL_REVIEW_ONLY"
+}
