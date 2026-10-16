@@ -12,4 +12,4 @@ ISU `clean_cell` 删除RPT后的相关循环并重编号；冻结审计已使用
 
 CALB v11修正独立追溯，不在本次TRAIN-only重放内。主复现保留官方冻结v10 eligible labels，版本敏感性另列。总寿命标量回归与既有SOH轨迹预测分开报告，所有正式test模型评分仍为0。
 
-发布说明：首阶段53文件按409c4a70的Git内容镜像发布，另加本补充和独立恢复材料；API提交与本地提交SHA不同，必须按文件blob SHA核对。原 `data_summary.json.raw_frozen` 保留初始审计描述，其中“其他资产仅stat”已经被后续 `full_data_manifest.json` / `immutability.json` 的1570文件SHA256冻结证据补充；不应把该旧描述作为最终冻结范围。
+发布说明：本轮仅分批发布核心代码、配置、测试、报告及精简结果，不声称原53文件或补充包63文件全部上传。大型完整审计附件暂留本地，具体状态、大小和SHA256见 `PUBLICATION_INDEX.json`。API逐文件提交与本地409c4a70的SHA不同，内容映射逐项核对。原 `data_summary.json.raw_frozen` 保留初始审计描述，其中“其他资产仅stat”已经被后续完整清单与 `immutability.json` 的1570文件SHA256冻结证据补充；不应把该旧描述作为最终冻结范围。
