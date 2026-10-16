@@ -1,0 +1,21 @@
+{
+  "design_version": "N46_PRFA_v0.1",
+  "implementation_revision": "N46_PRFA_v0.1-E01",
+  "scientific_formula_or_parameter_changes": false,
+  "amendments": [
+    {
+      "id": "N46-E01",
+      "category": "precision_contract_fix",
+      "discovered_before_formal_training": true,
+      "original_reference_observation": "PyTorch 2.4.1+cu121 CUDA outer autocast(FP16): ResponseFunctionHead query correction was torch.float16 although coefficients were torch.float32; torch.einsum is an autocast operation even with float32 operands.",
+      "fix": "Disable autocast around the complete ResponseFunctionHead correction and around both generic control heads. ConditionalBasis and coefficient solver already disabled autocast. All added head operations now satisfy the registered FP32 contract.",
+      "changed_files": [
+        "src/models/n46_prefix_response/model.py",
+        "src/models/n46_prefix_response/control_heads.py"
+      ],
+      "unchanged": ["equations", "parameter counts", "initialization", "support locations", "ridge", "covariance", "optimizer contract", "hyperparameters"],
+      "verification": "P0_ENGINEERING_AUDIT.json: GPU correction and both controls FP32 under outer FP16 autocast; solver solution equal for identical FP32 inputs. Supplied and ported synthetic suites each pass all 20 tests.",
+      "interpretation": "Engineering correction to meet supplied specification, not a new empirical claim or selected scientific variant. Original package remains unchanged."
+    }
+  ]
+}

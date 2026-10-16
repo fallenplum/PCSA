@@ -1,0 +1,238 @@
+{
+  "schema_version": "1.0",
+  "verification_date": "2026-10-17",
+  "scope": "Focused independent verification of the supplied N46 package, no architecture redesign, no forecasting training, no benchmark reproduction.",
+  "search_transport": {
+    "engine": "available web search tool and direct official pages; GitHub connector for exact source blobs",
+    "google_direct_attempt": "https://www.google.com/search?q=Real-time+Adaptation+for+Time-series+Signal+Prediction+using+Label-aware+Neural+Processes+110833",
+    "google_status": "UNAVAILABLE_VIA_TOOL; do not describe available web results as Google Search",
+    "third_party_fulltext_saved": false
+  },
+  "access_limits": [
+    {
+      "url": "https://openreview.net/forum?id=8vzMLo8LDN",
+      "status": "BROWSER_VERIFICATION_CHALLENGE",
+      "fallback": "author arXiv v6"
+    },
+    {
+      "url": "https://doi.org/10.1016/j.ress.2025.110833",
+      "status": "UNAVAILABLE_VIA_WEB_TOOL",
+      "fallback": "author acceptance record and arXiv journal reference/method text"
+    }
+  ],
+  "papers": [
+    {
+      "id": "FE2025",
+      "title": "Function Encoders: A Principled Approach to Transfer Learning in Hilbert Spaces",
+      "venue": "ICML 2025, PMLR 267:26464-26489",
+      "primary_urls": [
+        "https://proceedings.mlr.press/v267/ingebrand25a.html",
+        "https://arxiv.org/html/2501.18373v2#A5"
+      ],
+      "verified_scope": [
+        "Proceedings metadata",
+        "Section 3 least-squares coefficients",
+        "Appendix E residual mean and basis-only loss",
+        "Official compute_representation/predict/train_model"
+      ],
+      "scope_limit": "Not a reproduction of the four original benchmarks; universal approximation does not establish BatteryLife LODO identifiability or accuracy.",
+      "status": "VERIFIED_WITH_PAPER_CODE_GRADIENT_DIFFERENCE",
+      "code_id": "fe"
+    },
+    {
+      "id": "DynaInfer2025",
+      "title": "Environment Inference for Learning Generalizable Dynamical System",
+      "venue": "NeurIPS 2025 Main Conference, volume 38",
+      "primary_urls": [
+        "https://proceedings.neurips.cc/paper_files/paper/2025/hash/f00649987484cba88e5a3699249df65c-Abstract-Conference.html"
+      ],
+      "verified_scope": [
+        "Official proceedings metadata and motivation",
+        "Official ei.py ordinary train/infer paths and prefix slicing"
+      ],
+      "scope_limit": "Prediction-error environment inference is prior art. N46 does not reproduce its full architecture, discrete assignment or optimization theorem.",
+      "status": "VERIFIED",
+      "code_id": "dy"
+    },
+    {
+      "id": "NCF2025",
+      "title": "Neural Context Flows for Meta-Learning of Dynamical Systems",
+      "venue": "ICLR 2025",
+      "primary_urls": [
+        "https://arxiv.org/abs/2405.02154v6",
+        "https://arxiv.org/html/2405.02154v6"
+      ],
+      "verified_scope": [
+        "arXiv v6 publication metadata",
+        "Sections 3.1-3.2",
+        "Official PyTorch Lotka-Volterra example"
+      ],
+      "scope_limit": "The reviewed PyTorch example is first-order ordinary alternating minimization with inactive context regularizer, not a reproduction of the paper's strongest second-order proximal variant.",
+      "status": "VERIFIED_WITH_EXAMPLE_SCOPE_LIMIT",
+      "code_id": "ncf"
+    },
+    {
+      "id": "UniCA2026",
+      "title": "UniCA: Unified Covariate Adaptation for Time Series Foundation Model",
+      "venue": "ICLR 2026",
+      "primary_urls": [
+        "https://proceedings.iclr.cc/paper_files/paper/2026/hash/0b5eb45a22ff33956c043dd271f244ea-Abstract-Conference.html",
+        "https://github.com/hanlu-nju/UniCA"
+      ],
+      "verified_scope": [
+        "Official proceedings title and venue",
+        "Official adapter constructor and future-fusion function",
+        "FMWrapperBase.freeze_model"
+      ],
+      "scope_limit": "The repository/preprint use a different expanded title. Future covariates require actual availability. Freezing parameters is not a no-negative-transfer guarantee.",
+      "status": "VERIFIED",
+      "code_id": "unica"
+    },
+    {
+      "id": "ALPaCA2018",
+      "title": "Meta-Learning Priors for Efficient Online Bayesian Regression",
+      "venue": "WAFR 2018",
+      "primary_urls": [
+        "https://arxiv.org/abs/1807.08912",
+        "https://arxiv.org/html/1807.08912v2"
+      ],
+      "verified_scope": [
+        "Metadata",
+        "Sections 3-4 linear-Gaussian last-layer model",
+        "Appendix A.2 dependent samples and A.5 known noise covariance"
+      ],
+      "scope_limit": "No official code audit or benchmark reproduction; N46 uses a fixed working response covariance and does not implement calibrated posterior prediction.",
+      "status": "VERIFIED_METHOD_ONLY",
+      "code_id": null
+    },
+    {
+      "id": "LANP",
+      "title": "Real-time Adaptation for Time-series Signal Prediction using Label-aware Neural Processes",
+      "preprint_title": "Real-time Adaptation for Condition Monitoring Signal Prediction using Label-aware Neural Processes",
+      "venue": "Reliability Engineering & System Safety, 2025",
+      "doi": "10.1016/j.ress.2025.110833",
+      "primary_urls": [
+        "https://arxiv.org/abs/2403.16377",
+        "https://arxiv.org/html/2403.16377v1",
+        "https://seokhyun-chung.github.io/"
+      ],
+      "verified_scope": [
+        "Author acceptance/title record",
+        "arXiv journal reference and DOI",
+        "Preprint Section 3.2 prefix-restricted context sampling",
+        "Preprint battery case Section 5.2"
+      ],
+      "scope_limit": "Final publisher typeset article was not retrieved; final title follows author record. Battery case is 23 CALCE cells in leave-one-battery-out with qualification labels, not BatteryLife cross-dataset LODO.",
+      "status": "VERIFIED_PREPRINT_AND_PUBLICATION_METADATA",
+      "code_id": null
+    }
+  ],
+  "code_snapshots": [
+    {
+      "id": "fe",
+      "repository": "tyler-ingebrand/FunctionEncoder",
+      "path": "FunctionEncoder/Model/FunctionEncoder.py",
+      "read_branch": "main",
+      "verified_commit_sha": "12ca3b5f313da71c6a2907944b9c8d38fc932780",
+      "verified_blob_sha": "3fab84441253def894524e5a7e231913486c53cd",
+      "package_blob_matches": true,
+      "pinned_url": "https://github.com/tyler-ingebrand/FunctionEncoder/blob/12ca3b5f313da71c6a2907944b9c8d38fc932780/FunctionEncoder/Model/FunctionEncoder.py"
+    },
+    {
+      "id": "dy",
+      "repository": "shixuanliu-andy/DynaInfer",
+      "path": "ei.py",
+      "read_branch": "main",
+      "verified_commit_sha": "714f2462f76b87c8c7b21377bb5486306f96965d",
+      "verified_blob_sha": "22974be69fb34281b9d15945454997350deaa48f",
+      "package_blob_matches": true,
+      "pinned_url": "https://github.com/shixuanliu-andy/DynaInfer/blob/714f2462f76b87c8c7b21377bb5486306f96965d/ei.py"
+    },
+    {
+      "id": "ncf",
+      "repository": "ddrous/ncflow-torch",
+      "path": "examples/lotka/main.py",
+      "read_branch": "main",
+      "verified_commit_sha": "453e1f2c963d64e5d3859d6baf2a5690fe04b6d9",
+      "verified_blob_sha": "6836e3542f350e4f2e8dbf1bc7ee170ecc33336b",
+      "package_blob_matches": true,
+      "pinned_url": "https://github.com/ddrous/ncflow-torch/blob/453e1f2c963d64e5d3859d6baf2a5690fe04b6d9/examples/lotka/main.py"
+    },
+    {
+      "id": "unica",
+      "repository": "hanlu-nju/UniCA",
+      "path": "models/adapter/unica/module.py",
+      "read_branch": "master",
+      "verified_commit_sha": "727d3670e9b7993472b19f47e42ac0d75142b127",
+      "verified_blob_sha": "2b272f784fa1b3ac4910170e31d64ace587a4453",
+      "package_blob_matches": true,
+      "pinned_url": "https://github.com/hanlu-nju/UniCA/blob/727d3670e9b7993472b19f47e42ac0d75142b127/models/adapter/unica/module.py"
+    }
+  ],
+  "additional_code": {
+    "repository": "hanlu-nju/UniCA",
+    "path": "models/wrapper/fm/base.py",
+    "commit": "727d3670e9b7993472b19f47e42ac0d75142b127",
+    "blob": "fcbd79ce80241eac3f33c1df4f35c0604eb2316d",
+    "checked_lines": "40-42: freeze_model sets requires_grad=False"
+  },
+  "discrepancies": [
+    {
+      "id": "FE_GRADIENT_PAPER_VS_CODE",
+      "severity": "reporting",
+      "blocks_screening": false,
+      "observation": "Appendix E Eq36 says residual prediction loss trains basis only. The verified code detaches average only when forming support targets; predict adds differentiable average_function to query prediction, and train_model includes this prediction loss.",
+      "evidence": [
+        "compute_representation lines 161-165 support no_grad",
+        "predict lines 307-309 query average added without detach",
+        "train_model lines 424-439 prediction_loss included"
+      ],
+      "required_wording": "N46 follows the paper's residual separation rationale and implements stricter graph separation; it is not a line-by-line gradient replica of this official file."
+    },
+    {
+      "id": "NCF_EXAMPLE_NOT_STRONGEST_VARIANT",
+      "severity": "scope",
+      "blocks_screening": false,
+      "observation": "The reviewed example sets taylor_order=1 and loss_val=term1; the paper's NCF-t2 includes second-order Taylor and proximal alternating training.",
+      "required_wording": "Limit code claims to the named example and do not export its behavior to all NCF experiments."
+    },
+    {
+      "id": "LANP_VERSION_AND_PROTOCOL",
+      "severity": "scope",
+      "blocks_screening": false,
+      "observation": "Final title/venue and 2024 preprint method are distinct sources; preprint uses within-CALCE leave-one-cell-out, not cross-dataset LODO.",
+      "required_wording": "Label as direct domain prior art, not a matched BatteryLife result or a completed final-typeset replication."
+    }
+  ],
+  "novelty_boundary": {
+    "nearest_algorithmic_prior": "Function Encoder residual least-squares adaptation",
+    "historical_prior": "ALPaCA learned feature-space online linear inference",
+    "direct_battery_prior": "LANP prefix-conditioned battery capacity forecasting",
+    "candidate_increment": "Chronologically valid same-battery forecast responses, anchor-incidence-inspired fixed GLS preconditioning and controlled short-response-to-long-future adaptation.",
+    "not_novel_by_itself": [
+      "low rank",
+      "least squares",
+      "ridge or GLS",
+      "shared mean plus residual",
+      "zero-start correction",
+      "individualized battery forecasting"
+    ],
+    "required_controls": [
+      "B0_SADT",
+      "B1_AUX_SADT",
+      "C_POOL",
+      "C_RESP",
+      "P_IID",
+      "P_ISO",
+      "P_SHUFFLE",
+      "FE-ANCHOR"
+    ],
+    "exhaustive_nearest_prior_search_completed": false
+  },
+  "verdict": {
+    "status": "NO_LITERATURE_BLOCKER_FOR_PREREGISTERED_SCREEN",
+    "confidence": "high for checked metadata and exact source blobs; no empirical success claim",
+    "novelty_or_publication_claim_supported": false
+  }
+}
+
