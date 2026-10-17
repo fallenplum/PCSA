@@ -2,7 +2,7 @@
 
 ## SMHT 新提案：P0 与 S0
 
-分支 `codex/smht-support-matched-trajectory` 从下述 N46 归档提交建立，单独检验 SOH-only 的完整监督、分层坐标和支持正则。原包已补齐并通过本地37项测试，另有38项集成及参考数值对齐测试。四任务 P0 通过并远端登记执行锁后，才可开始40组合 S0；不复用历史 fit。实际状态以 [P0 工件](report/smht/P0_SOURCE_AUDIT.json) 和逐组合 SELECTED/DONE 为准，复现入口见 [SMHT_REPRODUCE](report/smht/REPRODUCE.md)。旧部分审计保留在 `report/smht/p0_partial_6f8aef9c/`，N46 原停止决定及其工件保持原样。S1、第三 seed 和 outer/Na/Zn 不自动运行。
+分支 `codex/smht-support-matched-trajectory` 从下述 N46 归档提交建立，单独检验 SOH-only 的完整监督、分层坐标和支持正则。**P0 与 S0 已完整执行：40/40 个新 fit、40/40 个选中状态独立重放通过，H_FULL 决定为 STOP_PRIMARY。** 原包37项与本地38项测试通过，执行锁在首个正式 fit 前远端登记，历史 fit 复用为0。完整结果见 [SMHT S0 报告](report/smht/SMHT_S0_REPORT.md)，有限结论见 [结果解读](report/smht/SMHT_S0_FINDINGS.md)，验收见 [S0_DELIVERY_VERIFICATION](report/smht/S0_DELIVERY_VERIFICATION.json)，复现入口见 [SMHT_REPRODUCE](report/smht/REPRODUCE.md)。旧部分审计、全部负结果及本机权重保留，N46 原停止决定及其工件保持原样。S1、第三 seed 和 outer/Na/Zn 未运行，不自动生成新矩阵。
 
 ## N46 研究归档决定 2026-10-17
 
