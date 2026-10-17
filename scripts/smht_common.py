@@ -19,6 +19,10 @@ TASKS = [dict(outer_fold=a, inner_holdout=b) for a, b in
 VARIANTS = ("F_QUERY", "F_DENSE", "H0", "H_FULL", "F_WIDE_DENSE")
 SEEDS = (42, 2024)
 PARENT_SHA = "01439623d7a1065cfbcce8bb04c6bf8fcff9fe63"
+DESIGN_LOCK = ROOT/"configs/SMHT_DESIGN_LOCK.json"
+EXECUTION_LOCK = ROOT/"configs/SMHT_EXECUTION_LOCK.json"
+OUT = ROOT/"results/smht/S0"
+STATE = ROOT/".cache/smht/S0"
 
 
 def sha(path):
@@ -62,6 +66,37 @@ def state_sha(module):
     for name, tensor in sorted(module.state_dict().items()):
         value.update(name.encode()); value.update(tensor.detach().cpu().contiguous().numpy().tobytes())
     return value.hexdigest()
+
+
+def source_hashes():
+    """All new scientific scripts/tests/configs plus local import dependencies."""
+    paths = set((ROOT/"src/models/smht").glob("*.py"))
+    paths.update((ROOT/"scripts").glob("*smht*.py"))
+    paths.update((ROOT/"tests").glob("test_smht*.py"))
+    paths.update(p for p in PACKAGE.iterdir() if p.is_file() and p.suffix in (".py", ".json", ".md"))
+    paths.update(ROOT/p for p in ("src/models/__init__.py", "src/models/n1_history_query/__init__.py",
+                 "src/models/n1_history_query/model.py", "configs/N46_E02_EXECUTION_LOCK.json",
+                 "configs/N46_EXECUTION_LOCK.json", "configs/SMHT_DESIGN_LOCK.json"))
+    return {p.relative_to(ROOT).as_posix(): sha(p) for p in sorted(paths) if p.is_file()}
+
+
+def run_path(variant, task, sd):
+    return OUT/variant/taskname(task)/f"seed{sd}"
+
+
+def read_csv(path):
+    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def verify_execution_registration():
+    lock = read_json(EXECUTION_LOCK)
+    if lock["source_sha256"] != source_hashes() or lock["design_sha256"] != sha(DESIGN_LOCK):
+        raise ValueError("SMHT registered source/design identity changed")
+    receipt = read_json(REPORT/"EXECUTION_REMOTE_RECEIPT.json")
+    if receipt.get("remote_verified") is not True or receipt["execution_lock_sha256"] != sha(EXECUTION_LOCK):
+        raise ValueError("SMHT execution lock has no verified remote preregistration")
+    return lock
 
 
 def seed(value):

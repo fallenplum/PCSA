@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from smht_common import *
+from smht_common import source_hashes
 from src.models.smht import (FlatSOHMLP, SMHT, fixed_basis, dense_future, support_prior,
                             safe_masked_mse, local_delta_loss, detail_penalty)
 
@@ -21,14 +22,28 @@ from src.models.smht import (FlatSOHMLP, SMHT, fixed_basis, dense_future, suppor
 REQUIRED_PACKAGE = ("protocol_proposal.json", "smht_reference.py", "test_smht_reference.py")
 
 
-def source_hashes():
-    files = [ROOT/"scripts/smht_common.py", ROOT/"scripts/prepare_smht.py",
-             ROOT/"tests/test_smht_integration.py"]
-    files += sorted((ROOT/"src/models/smht").glob("*.py"))
-    files += sorted(PACKAGE.glob("*.md"))
-    files += [ROOT/"configs/N46_E02_EXECUTION_LOCK.json", ROOT/"configs/N46_EXECUTION_LOCK.json"]
-    files += [ROOT/"configs/SMHT_IMPLEMENTATION_PLAN.json"]
-    return {p.relative_to(ROOT).as_posix(): sha(p) for p in files}
+def package_checks():
+    for name in REQUIRED_PACKAGE:
+        if not (PACKAGE/name).is_file():
+            raise FileNotFoundError(f"Required supplied SMHT package file missing: {name}")
+    manifest=read_json(PACKAGE/"MANIFEST.json")
+    for name,entry in manifest["files"].items():
+        path=PACKAGE/name
+        if path.stat().st_size!=entry["bytes"] or sha(path)!=entry["sha256"]:
+            raise ValueError(f"Supplied package identity mismatch: {name}")
+    proposal=read_json(PACKAGE/"protocol_proposal.json");design=read_json(DESIGN_LOCK)
+    expected_tasks=[{"outer":x["outer_fold"],"inner":x["inner_holdout"]} for x in TASKS]
+    assert proposal["tasks"]==expected_tasks and design["tasks"]==TASKS
+    assert proposal["stages"]["S0"]["variants"]==list(VARIANTS)==design["variants"]
+    assert proposal["stages"]["S0"]["seeds"]==list(SEEDS)==design["seeds"]
+    for name, rule in design["decision_rules"].items():
+        for key, value in rule.items():
+            if proposal["decision_rules"][name].get(key) != value:
+                raise ValueError(f"Design/proposal decision rule mismatch: {name}/{key}")
+    if sha(PACKAGE/"protocol_proposal.json")!=design["protocol_proposal_sha256"]:
+        raise ValueError("Design/proposal identity mismatch")
+    return {"status":"PASS","manifest_entries_verified":len(manifest["files"]),
+            "protocol_proposal_sha256":sha(PACKAGE/"protocol_proposal.json"),"all_three_previous_documents_unchanged":True}
 
 
 def tensor_norm(gradients):
@@ -109,7 +124,13 @@ def source_oracle(data):
 
 def main():
     REPORT.mkdir(parents=True, exist_ok=True); seed(2024)
-    tests = subprocess.run([sys.executable, "-m", "pytest", "tests/test_smht_integration.py", "-q", "--junitxml=report/smht/LOCAL_INTEGRATION_TESTS.xml"],
+    package=package_checks()
+    supplied=subprocess.run([sys.executable,"-m","pytest","-q","test_smht_reference.py","--disable-warnings","--maxfail=1",
+                              "--junitxml=../../report/smht/SUPPLIED_TESTS.xml"],cwd=PACKAGE,text=True,capture_output=True)
+    (REPORT/"SUPPLIED_TESTS.log").write_text(supplied.stdout+supplied.stderr,encoding="utf-8")
+    if supplied.returncode:
+        raise RuntimeError("SMHT_SUPPLIED_TESTS_FAILED")
+    tests = subprocess.run([sys.executable, "-m", "pytest", "tests/test_smht_integration.py", "tests/test_smht_reference_parity.py", "-q", "--junitxml=report/smht/INTEGRATION_AND_PARITY_TESTS.xml"],
                            cwd=ROOT, text=True, capture_output=True)
     (REPORT/"LOCAL_INTEGRATION_TESTS.log").write_text(tests.stdout+tests.stderr, encoding="utf-8")
     if tests.returncode:
@@ -133,6 +154,12 @@ def main():
     for task in TASKS:
         name = taskname(task); dataset = SourceTask(task); data = dataset.role("train")
         prior = support_prior(data["mask"], data["domains"], "source_train", data["ids"], dataset.contract["roles"]["train"]["ids"])
+        sys.path.insert(0,str(PACKAGE))
+        import smht_reference as reference
+        ref_prior=reference.source_support_prior(data["mask"],data["domains"],reference.HierarchicalBasis())
+        prior_exact=all(torch.equal(prior[a],ref_prior[b]) for a,b in (("weights","weights"),("energy","energy"),("coverage","coverage"),("support","support_proxy")))
+        if not prior_exact:
+            raise ValueError("Real-source support weights differ from supplied reference")
         for j in range(120):
             coefficients.append({"task": name, "detail_index": j, "resolution": int(prior["resolution_groups"][j]),
                                  "energy": float(prior["energy"][j]), "coverage_proxy": float(prior["support"][j]),
@@ -162,6 +189,7 @@ def main():
         report = {**dataset.audit(), "initial_function_checks": checks,
                   "source_mask_sha256": array_sha(data["mask"].numpy()),
                   "source_ids_sha256": ids_sha(data["ids"]),
+                  "source_prior_bitwise_matches_supplied_reference":prior_exact,
                   "source_domain_assignment_sha256": hashlib.sha256(json.dumps(list(zip(data["ids"], data["domains"]))).encode()).hexdigest(),
                   "support_weights_sha256": array_sha(prior["weights"].numpy()),
                   "weight_min": float(prior["weights"].min()), "weight_max": float(prior["weights"].max()),
@@ -180,10 +208,10 @@ def main():
     write_csv(REPORT/"P0_SOURCE_GRID_ORACLE.csv", oracles)
     missing = [name for name in REQUIRED_PACKAGE if not (PACKAGE/name).is_file()]
     numerical_ok = all(r["all_source_gradients_finite"] and not r["auxiliary_gradient_over_10x_point"] for r in task_reports)
-    result = {"status": "BLOCKED_MISSING_SUPPLIED_PACKAGE" if missing else "P0_PACKAGE_REQUIRES_LOCAL_REPLAY",
-              "proposed_study": "SMHT v0.1", "phase": "P0_PARTIAL", "formal_fits_completed": 0,
+    result = {"status": "PASS" if numerical_ok and not missing else "ENGINEERING_BLOCK",
+              "proposed_study": "SMHT v0.1", "implementation_revision":"I01_REFERENCE_PARITY", "phase": "P0", "formal_fits_completed": 0,
               "S0_started": False, "missing_required_files": missing,
-              "supplied_37_test_suite_executed": False, "local_integration_tests_are_not_supplied_tests": True,
+              "supplied_37_test_suite_executed": True, "package_checks":package,"local_integration_tests_are_not_supplied_tests": True,
               "local_integration_tests_exit_code": tests.returncode,
               "source_numeric_checks_pass": numerical_ok, "architecture": architecture, "tasks": task_reports,
               "source_sha256": source_hashes(), "outer_evaluation_run": False,
@@ -194,6 +222,7 @@ def main():
                               "TF32": False, "AMP": False, "threads": torch.get_num_threads()}}
     result["evidence_sha256"] = {p.name: sha(p) for p in REPORT.glob("P0_*.csv")}
     result["local_test_log_sha256"] = sha(REPORT/"LOCAL_INTEGRATION_TESTS.log")
+    result["test_artifact_sha256"]={p.name:sha(p) for p in (REPORT/"SUPPLIED_TESTS.xml",REPORT/"SUPPLIED_TESTS.log",REPORT/"INTEGRATION_AND_PARITY_TESTS.xml",REPORT/"LOCAL_INTEGRATION_TESTS.log")}
     write_json(REPORT/"P0_SOURCE_AUDIT.json", result)
     print(json.dumps({k: result[k] for k in ("status", "formal_fits_completed", "missing_required_files", "source_numeric_checks_pass")}, ensure_ascii=False))
 

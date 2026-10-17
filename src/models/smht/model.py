@@ -7,6 +7,7 @@ coordinates and optimization rather than the represented function space.
 from __future__ import annotations
 import copy
 from dataclasses import dataclass
+from functools import lru_cache
 import torch
 from torch import nn
 
@@ -33,24 +34,30 @@ def dense_future(queries):
                           torch.arange(100, 5000, device=queries.device, dtype=torch.float32))
 
 
-def fixed_basis():
-    # Construct using the exact FP32 parent knots converted to FP64.
+def basis_at(horizons):
+    """Direct FP64 physical hats, matching the supplied reference rounding."""
     x = torch.cat([torch.zeros(1, dtype=torch.float64), query_grid().double()-99.])
-    coarse = list(range(0, 129, 16))
-    nodal = torch.eye(9, dtype=torch.float64)[:, 1:]
-    cols = [interpolate_at(nodal.T, x[coarse], x[1:]).T]
-    groups = [0]*8
+    points = horizons.double().cpu()
+    if points.ndim != 1 or not torch.isfinite(points).all() or (points < 0).any() or (points > 4900).any():
+        raise ValueError("Outside fixed physical prediction interval")
+    descriptions = [(0, j-16, j, min(j+16, 128)) for j in range(16, 129, 16)]
     for level, step in enumerate((8, 4, 2, 1), 1):
-        apex = torch.arange(step, 128, 2*step)
-        l, m, r = x[apex-step], x[apex], x[apex+step]
-        hats = torch.minimum((x[1:, None]-l)/(m-l), (r-x[1:, None])/(r-m)).clamp_min(0.)
-        cols.append(hats)
-        groups.extend([level]*len(apex))
-    transform = torch.cat(cols, dim=1)
+        descriptions.extend((level, j-step, j, j+step) for j in range(step, 128, 2*step))
+    columns = []
+    for _, left, apex, right in descriptions:
+        rise = (points-x[left])/(x[apex]-x[left])
+        values = rise.clamp(0., 1.) if apex == right else torch.minimum(rise, (x[right]-points)/(x[right]-x[apex])).clamp(0., 1.)
+        columns.append(values)
+    return torch.stack(columns, -1), torch.tensor([v[0] for v in descriptions], dtype=torch.int64)
+
+
+@lru_cache(maxsize=1)
+def fixed_basis():
+    transform, groups = basis_at(query_grid().double()-99.)
     require = transform.shape == (128, 128) and torch.linalg.matrix_rank(transform) == 128
     if not require:
         raise RuntimeError("SMHT_BASIS_NOT_FULL_RANK")
-    return transform, torch.tensor(groups, dtype=torch.int64)
+    return transform, groups
 
 
 def validate_prefix(standardized_soh, encoded_prefix, observed):
@@ -58,7 +65,7 @@ def validate_prefix(standardized_soh, encoded_prefix, observed):
         raise ValueError("SMHT requires two [B,100] SOH tensors")
     if not torch.isfinite(standardized_soh).all() or not torch.isfinite(encoded_prefix).all():
         raise ValueError("Nonfinite observed SOH prefix")
-    if observed is not None and (observed.shape != encoded_prefix.shape or not observed.bool().all()):
+    if observed is not None and (observed.dtype != torch.bool or observed.shape != encoded_prefix.shape or not observed.all()):
         raise ValueError("All K100 SOH observations must be visible")
 
 
@@ -102,12 +109,12 @@ def support_prior(mask, domains, role, ids, expected_train_ids):
     """
     if role != "source_train" or sorted(ids) != sorted(expected_train_ids):
         raise ValueError("Support prior requires exact registered source_train IDs")
-    if mask.ndim != 2 or mask.shape != (len(ids), 4900) or len(set(ids)) != len(ids):
+    if mask.dtype != torch.bool or mask.ndim != 2 or mask.shape != (len(ids), 4900) or len(set(ids)) != len(ids):
         raise ValueError("Invalid source_train mask/ID dimensions")
     t, groups = fixed_basis()
-    basis = dense_future(t.T.float()).T.double()
-    detail_squared = basis[:, 8:].square()
-    energy = detail_squared.mean(0)
+    basis, _ = basis_at(torch.arange(1, 4901, dtype=torch.float64))
+    detail_squared = basis.float().double()[:, 8:].square()
+    energy = basis[:, 8:].square().mean(0).float().double()
     coverage = mask.double() @ detail_squared / detail_squared.sum(0)
     per_domain = {d: coverage[[i for i, value in enumerate(domains) if value == d]].sum(0)
                   for d in sorted(set(domains))}

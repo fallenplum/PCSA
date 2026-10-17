@@ -1,8 +1,8 @@
 # Battery TSFM BDTF Paper
 
-## SMHT 新提案 P0 部分审计
+## SMHT 新提案：P0 与 S0
 
-分支 `codex/smht-support-matched-trajectory` 从下述 N46 归档提交建立，单独检验 SOH-only 的完整监督、分层坐标和支持正则。当前已实际运行本地集成测试及四任务 source-only P0 审计，**正式训练为 0**。原包协议、参考实现及其 37 项测试尚缺失，未发布正式执行锁、未启动 S0。状态及复核入口见 [SMHT P0 报告](report/smht/SMHT_P0_REPORT.md)。N46 原停止决定及其工件保持原样。
+分支 `codex/smht-support-matched-trajectory` 从下述 N46 归档提交建立，单独检验 SOH-only 的完整监督、分层坐标和支持正则。原包已补齐并通过本地37项测试，另有38项集成及参考数值对齐测试。四任务 P0 通过并远端登记执行锁后，才可开始40组合 S0；不复用历史 fit。实际状态以 [P0 工件](report/smht/P0_SOURCE_AUDIT.json) 和逐组合 SELECTED/DONE 为准，复现入口见 [SMHT_REPRODUCE](report/smht/REPRODUCE.md)。旧部分审计保留在 `report/smht/p0_partial_6f8aef9c/`，N46 原停止决定及其工件保持原样。S1、第三 seed 和 outer/Na/Zn 不自动运行。
 
 ## N46 研究归档决定 2026-10-17
 

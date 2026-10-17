@@ -3,7 +3,7 @@ import torch
 
 
 def clean_valid(prediction, target, mask):
-    if prediction.shape != target.shape or mask.shape != target.shape:
+    if mask.dtype != torch.bool or prediction.shape != target.shape or mask.shape != target.shape:
         raise ValueError("Prediction/label/mask shape mismatch")
     valid = mask.bool()
     if not torch.isfinite(prediction[valid]).all() or not torch.isfinite(target[valid]).all():
@@ -18,23 +18,25 @@ def safe_masked_mse(prediction, target, mask):
 
 def local_delta_loss(prediction, target, mask):
     p, y, valid = clean_valid(prediction, target, mask)
-    total = p.sum()*0.
+    zero = p.sum()*0.
+    losses = []
     diagnostics = {}
     for width in (16, 64, 256, 512):
         length = p.shape[1]//(2*width)*(2*width)
         pp = p[:, :length].reshape(p.shape[0], -1, 2, width)
         yy = y[:, :length].reshape(y.shape[0], -1, 2, width)
         vv = valid[:, :length].reshape(valid.shape[0], -1, 2*width).all(-1)
-        change_error = (pp[:, :, 1].mean(-1)-pp[:, :, 0].mean(-1))-(yy[:, :, 1].mean(-1)-yy[:, :, 0].mean(-1))
+        delta_p = pp[:, :, 1].mean(-1)-pp[:, :, 0].mean(-1)
+        delta_y = yy[:, :, 1].mean(-1)-yy[:, :, 0].mean(-1)
         count = int(vv.sum())
-        item = change_error[vv].square().mean() if count else total*0.
-        total = total+item/4.
+        item = safe_masked_mse(delta_p, delta_y, vv) if length else zero
+        losses.append(item)
         diagnostics[str(width)] = {"valid_pairs": count, "mse": float(item.detach()) if count else None}
-    return total, diagnostics
+    return torch.stack(losses).mean(), diagnostics
 
 
 def detail_penalty(coefficients, prior):
-    return (coefficients[:, 8:].square()*prior["weights"].to(coefficients.device)*prior["energy"].to(coefficients.device)).sum(-1).mean()
+    return (coefficients[:, 8:].square()*prior["energy"].to(coefficients.device)*prior["weights"].to(coefficients.device)).sum(-1).mean()
 
 
 def objective(output, target, mask, variant, prior):

@@ -1,0 +1,2178 @@
+diff --git a/README.md b/README.md
+index e397b38c..3d812262 100644
+--- a/README.md
++++ b/README.md
+@@ -1,8 +1,8 @@
+ # Battery TSFM BDTF Paper
+ 
+-## SMHT 新提案 P0 部分审计
++## SMHT 新提案：P0 与 S0
+ 
+-分支 `codex/smht-support-matched-trajectory` 从下述 N46 归档提交建立，单独检验 SOH-only 的完整监督、分层坐标和支持正则。当前已实际运行本地集成测试及四任务 source-only P0 审计，**正式训练为 0**。原包协议、参考实现及其 37 项测试尚缺失，未发布正式执行锁、未启动 S0。状态及复核入口见 [SMHT P0 报告](report/smht/SMHT_P0_REPORT.md)。N46 原停止决定及其工件保持原样。
++分支 `codex/smht-support-matched-trajectory` 从下述 N46 归档提交建立，单独检验 SOH-only 的完整监督、分层坐标和支持正则。原包已补齐并通过本地37项测试，另有38项集成及参考数值对齐测试。四任务 P0 通过并远端登记执行锁后，才可开始40组合 S0；不复用历史 fit。实际状态以 [P0 工件](report/smht/P0_SOURCE_AUDIT.json) 和逐组合 SELECTED/DONE 为准，复现入口见 [SMHT_REPRODUCE](report/smht/REPRODUCE.md)。旧部分审计保留在 `report/smht/p0_partial_6f8aef9c/`，N46 原停止决定及其工件保持原样。S1、第三 seed 和 outer/Na/Zn 不自动运行。
+ 
+ ## N46 研究归档决定 2026-10-17
+ 
+diff --git a/report/smht/LOCAL_INTEGRATION_TESTS.log b/report/smht/LOCAL_INTEGRATION_TESTS.log
+index 86760047..0e30a7a7 100644
+--- a/report/smht/LOCAL_INTEGRATION_TESTS.log
++++ b/report/smht/LOCAL_INTEGRATION_TESTS.log
+@@ -1,3 +1,3 @@
+-.............................                                            [100%]
+-- generated xml file: D:\develop\patchtst\battery_ai\_smht_support_matched_worktree\report\smht\LOCAL_INTEGRATION_TESTS.xml -
+-29 passed in 4.29s
++......................................                                   [100%]
++- generated xml file: D:\develop\patchtst\battery_ai\_smht_support_matched_worktree\report\smht\INTEGRATION_AND_PARITY_TESTS.xml -
++38 passed in 13.19s
+diff --git a/report/smht/LOCAL_LITERATURE_AND_OLD_ROUTE_AUDIT.md b/report/smht/LOCAL_LITERATURE_AND_OLD_ROUTE_AUDIT.md
+index 37b6d54c..774c4bb5 100644
+--- a/report/smht/LOCAL_LITERATURE_AND_OLD_ROUTE_AUDIT.md
++++ b/report/smht/LOCAL_LITERATURE_AND_OLD_ROUTE_AUDIT.md
+@@ -41,6 +41,6 @@ SMHT 仅借鉴输出分辨率组织，不是完整 N-HiTS。这里固定原物
+ 
+ ## 当前可用证据与风险
+ 
+-本轮本地 29 项独立集成测试通过；这与文件中要求的原包 37 项测试不同。四任务的 P0 源数据数值审计已实际执行，结果与有效范围见 `P0_SOURCE_AUDIT.json`。原包 `protocol_proposal.json`、`smht_reference.py`、`test_smht_reference.py` 缺失，P0 完整验收及正式训练登记仍被阻断。
++用户随后提供完整 ZIP，三份 Markdown 与原交付逐字节一致。原包37项测试已在本机实测通过；本地29项集成测试加9项参考数值/更新路径测试合计38项通过。补齐参考后的工程修订 I01 将帽基、能量、掩码归约及乘法顺序对齐原包，不改变科学设定。四任务 source-only P0 重新审计结果以 `P0_SOURCE_AUDIT.json` 为准。缺包时的完整记录保存在 `p0_partial_6f8aef9c/`，不能将旧部分状态覆盖成当时已通过。
+ 
+ 优势是保留强 SOH-only、同函数空间和掩码支持的可归因控制。风险包括非随机删失、源/目标映射变化、正则抑制真实拐点和多轮历史开发选择；新 split 不能消除这些开发暴露。本轮无新性能结论，也不以文献复核替代真实 S0 训练。
+diff --git a/report/smht/P0_DELIVERY_VERIFICATION.json b/report/smht/P0_DELIVERY_VERIFICATION.json
+index 68c0a0b4..ffc7d0b9 100644
+--- a/report/smht/P0_DELIVERY_VERIFICATION.json
++++ b/report/smht/P0_DELIVERY_VERIFICATION.json
+@@ -1,51 +1,51 @@
+ {
+-  "status": "PASS_FOR_PARTIAL_P0_DELIVERY_ONLY",
+-  "research_status": "BLOCKED_MISSING_SUPPLIED_PACKAGE",
+-  "P0_fully_accepted": false,
+-  "formal_fit_count": 0,
+-  "historical_fit_reuse_approved": 0,
+-  "local_tests": {
+-    "tests": 29,
++  "status": "PASS",
++  "scope": "P0 only; no prediction benefit claim",
++  "P0_fully_accepted": true,
++  "supplied_tests": {
++    "tests": 37,
++    "failures": 0,
++    "errors": 0,
++    "skipped": 0
++  },
++  "local_integration_and_parity_tests": {
++    "tests": 38,
+     "failures": 0,
+     "errors": 0,
+     "skipped": 0
+   },
+-  "supplied_test_suite_executed": false,
+   "original_N46_artifacts_hash_matched": 1063,
+-  "review_base": "01439623d7a1065cfbcce8bb04c6bf8fcff9fe63",
+   "source_sha256": {
+-    "scripts/smht_common.py": "3e4bc6da6c3d00dd0cd3f2517dabc384e68f938b14e04b80d7e008cddede2fff",
+-    "scripts/prepare_smht.py": "bcd541275c80a4929cac80e57ec454681df0b1938dd28fad6234ef172431fa7a",
+-    "tests/test_smht_integration.py": "94c08a472dbcbe98385782b0d4dcbe100a946a1b0448cc99c11ad20bc0c3b7db",
+-    "src/models/smht/__init__.py": "8a1932f96a1fa8ddc43ced55fc3d00c94729966603a6fe68fe3bcef096600dcf",
+-    "src/models/smht/losses.py": "9b803ba2f521b63eb71e3490270e8f9b4bc5b4d8896ceff77ced4f3a3da4ecab",
+-    "src/models/smht/model.py": "d75b0f19b9a68f22417cb4d101f023eb7b558d66bc794d29b972f457d3b7c876",
++    "configs/N46_E02_EXECUTION_LOCK.json": "f76e789bc2983d41bda33639aa4a0cbcfa00f6eadb62341148ab4f427e3d8f88",
++    "configs/N46_EXECUTION_LOCK.json": "7cd1ba7884c7c46ba3cf20dbc419647ac52d7797984fbaec92f7ee312a3a5375",
++    "configs/SMHT_DESIGN_LOCK.json": "a11b41db62f299ee36d33f355dada218a0ee08555f4c030aed61ca8d8ed22f2a",
+     "experiment_packages/smht_v0_1/CODEX_TASK.md": "b283c60348ee49a126ab4fe3a7d490b2cb9a7e81d4b903bfee25bc4a690931d4",
++    "experiment_packages/smht_v0_1/ENGINEERING_RECEIPT.json": "9d121f8cfee550e4f49595272d7c1922426b3a562b083098a0f574c5c0b08018",
+     "experiment_packages/smht_v0_1/LITERATURE_AND_CODE_AUDIT.md": "6ba489541a42b01968fc4dad88aac4ef4998a415b1950ae47c7931376a1f3a0e",
++    "experiment_packages/smht_v0_1/MANIFEST.json": "292510da0ff6da3dd2efa9376072e362d53e434fc889dee4590ab3f6eeb4c36e",
++    "experiment_packages/smht_v0_1/protocol_proposal.json": "aaac9213de45a75c89dc81a62c5a787bce3a7f99f767876e1d85ed2185c8ad23",
++    "experiment_packages/smht_v0_1/README.md": "fc9f200a7068c11e0211787a684897f6549884edd7dcdc2e46589f0a02edeea3",
+     "experiment_packages/smht_v0_1/RESEARCH_AND_LAYER_SPEC.md": "76212f11f304bce0621f7e5654fffda911ad51118ae9b61b0861167aaccf8142",
+-    "configs/N46_E02_EXECUTION_LOCK.json": "f76e789bc2983d41bda33639aa4a0cbcfa00f6eadb62341148ab4f427e3d8f88",
+-    "configs/N46_EXECUTION_LOCK.json": "7cd1ba7884c7c46ba3cf20dbc419647ac52d7797984fbaec92f7ee312a3a5375",
+-    "configs/SMHT_IMPLEMENTATION_PLAN.json": "7c9ac1b7219b54a5e78767fc99fa4ec0d107a62c434ee0177a2a7aa6d0dfcca4"
+-  },
+-  "verification_script_sha256": "69bdf3153292af43991613f44978ed04e5d92e4141a700012a584b3ad4e34c0d",
+-  "artifact_sha256": {
+-    "report/smht/LOCAL_INTEGRATION_TESTS.log": "ed06d0ea60c76b3ab6c03c80102fe606666bfbba81a0728182c4a3c3d283e87c",
+-    "report/smht/LOCAL_INTEGRATION_TESTS.xml": "1cda06b052f251538bc4947cfe906faef6f466221b2ac6e48528ed6d4ca4334e",
+-    "report/smht/LOCAL_LITERATURE_AND_OLD_ROUTE_AUDIT.md": "5da8bb0d295135f6dee540c690e3a9aaf39ad2addc07ccd9fe406fafb1a755a3",
+-    "report/smht/P0_IMPLEMENTATION_PATCH.patch": "7d7d751383f7af269359790d8bf25600b7f5d95adb49028c3053fb9a8d36239a",
+-    "report/smht/P0_SOURCE_AUDIT.json": "f5066ce5d75ae6628a95e484ce8e279d0ff5c049e07cfb0d47c1a740a3f478c8",
+-    "report/smht/P0_SOURCE_DOMAIN_COVERAGE.csv": "03822ed5265e4c43a7ed5b92f14b5fd422eb4cc61ae29fee0ba5397911b2f91e",
+-    "report/smht/P0_SOURCE_GRADIENTS.csv": "f821a5bf6f06d1b0b955621120e5704129025646c60aa320cf89e36b5e30b230",
+-    "report/smht/P0_SOURCE_GRID_ORACLE.csv": "423e408fabeebbe9ff1ceece9ae7616477866f8551c087013bfb007544cdb0d2",
+-    "report/smht/P0_SUPPORT_WEIGHTS.csv": "f1805eed1b0106573ab8281c63448c4dde9af10f3d01393fd86482358ca9659b",
+-    "report/smht/P0_WORKTREE_IDENTITY.json": "5dd40d2eaf43f8b9ea1f91d2b8326cae3390fc87b7aafba0080d7db96451a28d",
+-    "report/smht/SMHT_P0_REPORT.md": "c262e883b025654bd5937f5129fa8a7ab3ea7cae25d9e754d4b818545996ff1a"
++    "experiment_packages/smht_v0_1/smht_reference.py": "2fa926aae8c95afc65fcb2452c684f6f7f942cd425487e3c9e95e085fb4d1138",
++    "experiment_packages/smht_v0_1/test_smht_reference.py": "850e65ab89b6a0839ca888f62b4294a8b247f5d2ab768ffefce2d10484799355",
++    "scripts/finalize_smht.py": "860288fab63e19063cae02535f5daee647312180b61dc843e78b5c10bdf4c512",
++    "scripts/prepare_smht.py": "72233cfeb3cee3e1bb6af253e8d61186ef3dd8823be8e8ec23ac5861fd900576",
++    "scripts/register_smht.py": "2d6c747aa75796ddda772a991e082b2e3c858677eec5704ff8ee46dacc27c931",
++    "scripts/replay_smht.py": "aaf9fc3ace42b0cdc17b494cca07cdab9cf03445b2914f538096550dbb61b250",
++    "scripts/run_smht.py": "a271928ee1c11490477916f41c79a865096cd8105148ed198bec9ce6ca065cce",
++    "scripts/smht_common.py": "6e63eea8cea067ca26cf89ff5f8608103bd20a370f7e3cc6343f78bb1f145ebb",
++    "scripts/verify_smht.py": "5ec9d32dc2666df9f3c5f748dae9f7d34f9a6d4045b1a15b958c63df30b06e03",
++    "src/models/__init__.py": "e0668b82e4b14c01b0702bb68a1978a6dc3572e28be433248efce6d82d16666c",
++    "src/models/n1_history_query/__init__.py": "944e70582a06c155bfb9ad9e9148daa46a3ecd9cb350eba710af5ad47aa458bd",
++    "src/models/n1_history_query/model.py": "532155990787149100f666a6afd47b78e4b14b3bf65e6e8037ba3e1502c0505d",
++    "src/models/smht/__init__.py": "8a1932f96a1fa8ddc43ced55fc3d00c94729966603a6fe68fe3bcef096600dcf",
++    "src/models/smht/losses.py": "aec4aa6abfd5d9abfecbd46d3a14137e216aaa0adfb6553a461a06c32ca76e88",
++    "src/models/smht/model.py": "b248c9c5ca9c75223170dda09085e355f237be2a6d553beffb9f0095398383a5",
++    "tests/test_smht_integration.py": "94c08a472dbcbe98385782b0d4dcbe100a946a1b0448cc99c11ad20bc0c3b7db",
++    "tests/test_smht_reference_parity.py": "f5c8d18f20bf9624ebdf0f74984a2e1e4d09149f79043c3785c62893e56164ec"
+   },
+-  "inner_labels_read": false,
+-  "outer_evaluation_run": false,
+-  "missing_required_files": [
+-    "protocol_proposal.json",
+-    "smht_reference.py",
+-    "test_smht_reference.py"
+-  ]
++  "P0_SOURCE_AUDIT_sha256": "8dc702470d7b7aab128fcd92eac55d016048945fca7ebb492a8d0746c928b6af",
++  "P0_formal_fit_count": 0,
++  "P0_inner_labels_read": false,
++  "outer_evaluation_run": false
+ }
+diff --git a/report/smht/P0_SOURCE_AUDIT.json b/report/smht/P0_SOURCE_AUDIT.json
+index 7ce873ee..6c62f01a 100644
+--- a/report/smht/P0_SOURCE_AUDIT.json
++++ b/report/smht/P0_SOURCE_AUDIT.json
+@@ -1,15 +1,18 @@
+ {
+-  "status": "BLOCKED_MISSING_SUPPLIED_PACKAGE",
++  "status": "PASS",
+   "proposed_study": "SMHT v0.1",
+-  "phase": "P0_PARTIAL",
++  "implementation_revision": "I01_REFERENCE_PARITY",
++  "phase": "P0",
+   "formal_fits_completed": 0,
+   "S0_started": false,
+-  "missing_required_files": [
+-    "protocol_proposal.json",
+-    "smht_reference.py",
+-    "test_smht_reference.py"
+-  ],
+-  "supplied_37_test_suite_executed": false,
++  "missing_required_files": [],
++  "supplied_37_test_suite_executed": true,
++  "package_checks": {
++    "status": "PASS",
++    "manifest_entries_verified": 10,
++    "protocol_proposal_sha256": "aaac9213de45a75c89dc81a62c5a787bce3a7f99f767876e1d85ed2185c8ad23",
++    "all_three_previous_documents_unchanged": true
++  },
+   "local_integration_tests_are_not_supplied_tests": true,
+   "local_integration_tests_exit_code": 0,
+   "source_numeric_checks_pass": true,
+@@ -20,7 +23,7 @@
+     "transform_rank": 128,
+     "basis_buffer_not_trainable": true,
+     "same_full128_function_space": true,
+-    "transform_sha256": "c14679331c1653ec104a69eefb734c201d3af26448e5231e8f137e744a2ad6c1",
++    "transform_sha256": "851a6e9cd2404cf0c828669656fbccd2e32bcf007aee27994d3ea8b2574a240e",
+     "parent_seed2024_initial_state_matches_N46": true,
+     "parent_seed2024_initial_state_sha256": "92f8546610e390f35029976b6440bfb2deafc1ce8ebbb1167756f38dc7e0d417",
+     "historical_fit_reuse_approved": false
+@@ -98,16 +101,17 @@
+       ],
+       "source_mask_sha256": "cb065d1ff8969330918f37a61200e512c9adf80e87b31c53c644861ff125662f",
+       "source_ids_sha256": "a6ef0a5df027b34fbf3957d698ba9eb4ba513a7561aebc929aa13b738fc145ff",
++      "source_prior_bitwise_matches_supplied_reference": true,
+       "source_domain_assignment_sha256": "3b91fe40354986e974d46d5b3e90a7013f49c5a790ebf53ace70a16e9b913a8f",
+-      "support_weights_sha256": "5d2cfd300a2f1ceb345d95afe16ed7bfcc8f9892a9c9f4f997d4a31d9918d8ea",
++      "support_weights_sha256": "0d7bd6a7d03c3f5ae284ad5e81f8c79d40fbde37818e13b31f119829458a0408",
+       "weight_min": 0.1846054643392563,
+       "weight_max": 1.3568501472473145,
+       "weight_std": 0.39258959889411926,
+       "support_weights_degenerate": false,
+-      "support_normalizer": 5.416957672131157,
++      "support_normalizer": 5.416957684310341,
+       "gradient_median_ratios": {
+-        "delta": 0.027045761233788327,
+-        "support": 0.0007094340911276055
++        "delta": 0.027045760419491725,
++        "support": 0.0007094340999802009
+       },
+       "all_source_gradients_finite": true,
+       "auxiliary_gradient_over_10x_point": false,
+@@ -115,11 +119,11 @@
+         {
+           "16": {
+             "valid_pairs": 458,
+-            "mse": 0.011221928521990776
++            "mse": 0.011221927590668201
+           },
+           "64": {
+             "valid_pairs": 103,
+-            "mse": 0.04869109392166138
++            "mse": 0.048691097646951675
+           },
+           "256": {
+             "valid_pairs": 16,
+@@ -133,11 +137,11 @@
+         {
+           "16": {
+             "valid_pairs": 529,
+-            "mse": 0.009341748431324959
++            "mse": 0.009341747500002384
+           },
+           "64": {
+             "valid_pairs": 120,
+-            "mse": 0.03998024761676788
++            "mse": 0.039980243891477585
+           },
+           "256": {
+             "valid_pairs": 19,
+@@ -169,7 +173,7 @@
+         {
+           "16": {
+             "valid_pairs": 529,
+-            "mse": 0.009842943400144577
++            "mse": 0.009842942468822002
+           },
+           "64": {
+             "valid_pairs": 120,
+@@ -177,7 +181,7 @@
+           },
+           "256": {
+             "valid_pairs": 20,
+-            "mse": 0.046409185975790024
++            "mse": 0.046409182250499725
+           },
+           "512": {
+             "valid_pairs": 1,
+@@ -195,7 +199,7 @@
+           },
+           "256": {
+             "valid_pairs": 19,
+-            "mse": 0.04482388496398926
++            "mse": 0.04482388123869896
+           },
+           "512": {
+             "valid_pairs": 2,
+@@ -209,7 +213,7 @@
+           },
+           "64": {
+             "valid_pairs": 117,
+-            "mse": 0.03703349456191063
++            "mse": 0.03703349083662033
+           },
+           "256": {
+             "valid_pairs": 17,
+@@ -249,7 +253,7 @@
+           },
+           "256": {
+             "valid_pairs": 16,
+-            "mse": 0.06700743734836578
++            "mse": 0.06700742989778519
+           },
+           "512": {
+             "valid_pairs": 1,
+@@ -331,16 +335,17 @@
+       ],
+       "source_mask_sha256": "1a272f1edfc5b9d0f81215e5fd600584f88a136331f9196867fb163098ee944a",
+       "source_ids_sha256": "b856836ed6dd28c295f0d54475039872d297afa568af0db7d2dd09fecd7f7f23",
++      "source_prior_bitwise_matches_supplied_reference": true,
+       "source_domain_assignment_sha256": "121e015bcb41c06dc04357e5a86892f0e610fb13c9e7d8e3180da090debac90a",
+       "support_weights_sha256": "7e08a0c4d00f49584cb3ac70287f2879c48232fe3f626e1bbe2642f382fb795d",
+       "weight_min": 0.20089583098888397,
+       "weight_max": 1.4765843152999878,
+       "weight_std": 0.4580245316028595,
+       "support_weights_degenerate": false,
+-      "support_normalizer": 4.977704090756929,
++      "support_normalizer": 4.977704102834655,
+       "gradient_median_ratios": {
+-        "delta": 0.06723919208338151,
+-        "support": 0.00031768054280428035
++        "delta": 0.06723918949396439,
++        "support": 0.00031768053977319845
+       },
+       "all_source_gradients_finite": true,
+       "auxiliary_gradient_over_10x_point": false,
+@@ -348,11 +353,11 @@
+         {
+           "16": {
+             "valid_pairs": 835,
+-            "mse": 0.01300299633294344
++            "mse": 0.013002995401620865
+           },
+           "64": {
+             "valid_pairs": 196,
+-            "mse": 0.05349428206682205
++            "mse": 0.053494278341531754
+           },
+           "256": {
+             "valid_pairs": 39,
+@@ -370,21 +375,21 @@
+           },
+           "64": {
+             "valid_pairs": 161,
+-            "mse": 0.05781063064932823
++            "mse": 0.057810623198747635
+           },
+           "256": {
+             "valid_pairs": 30,
+-            "mse": 0.07223225384950638
++            "mse": 0.07223224639892578
+           },
+           "512": {
+             "valid_pairs": 7,
+-            "mse": 0.27816712856292725
++            "mse": 0.27816715836524963
+           }
+         },
+         {
+           "16": {
+             "valid_pairs": 552,
+-            "mse": 0.012213004752993584
++            "mse": 0.012213005684316158
+           },
+           "64": {
+             "valid_pairs": 125,
+@@ -392,7 +397,7 @@
+           },
+           "256": {
+             "valid_pairs": 20,
+-            "mse": 0.08720361441373825
++            "mse": 0.08720360696315765
+           },
+           "512": {
+             "valid_pairs": 5,
+@@ -402,7 +407,7 @@
+         {
+           "16": {
+             "valid_pairs": 672,
+-            "mse": 0.011255391873419285
++            "mse": 0.01125539094209671
+           },
+           "64": {
+             "valid_pairs": 155,
+@@ -410,7 +415,7 @@
+           },
+           "256": {
+             "valid_pairs": 26,
+-            "mse": 0.06021570414304733
++            "mse": 0.060215696692466736
+           },
+           "512": {
+             "valid_pairs": 5,
+@@ -420,11 +425,11 @@
+         {
+           "16": {
+             "valid_pairs": 589,
+-            "mse": 0.01332562230527401
++            "mse": 0.013325621373951435
+           },
+           "64": {
+             "valid_pairs": 135,
+-            "mse": 0.06178129464387894
++            "mse": 0.06178130581974983
+           },
+           "256": {
+             "valid_pairs": 22,
+@@ -442,7 +447,7 @@
+           },
+           "64": {
+             "valid_pairs": 126,
+-            "mse": 0.039992403239011765
++            "mse": 0.03999239578843117
+           },
+           "256": {
+             "valid_pairs": 21,
+@@ -456,11 +461,11 @@
+         {
+           "16": {
+             "valid_pairs": 622,
+-            "mse": 0.011230403557419777
++            "mse": 0.011230404488742352
+           },
+           "64": {
+             "valid_pairs": 145,
+-            "mse": 0.05057934299111366
++            "mse": 0.05057934671640396
+           },
+           "256": {
+             "valid_pairs": 28,
+@@ -468,17 +473,17 @@
+           },
+           "512": {
+             "valid_pairs": 6,
+-            "mse": 0.30137741565704346
++            "mse": 0.30137738585472107
+           }
+         },
+         {
+           "16": {
+             "valid_pairs": 820,
+-            "mse": 0.010030629113316536
++            "mse": 0.010030628181993961
+           },
+           "64": {
+             "valid_pairs": 193,
+-            "mse": 0.045784804970026016
++            "mse": 0.045784808695316315
+           },
+           "256": {
+             "valid_pairs": 38,
+@@ -486,7 +491,7 @@
+           },
+           "512": {
+             "valid_pairs": 12,
+-            "mse": 0.12567472457885742
++            "mse": 0.12567470967769623
+           }
+         }
+       ],
+@@ -564,16 +569,17 @@
+       ],
+       "source_mask_sha256": "62d4ca27aab26829b96adf9a4e59e431196699bfe6820a1d3c341de2349136f6",
+       "source_ids_sha256": "f80d18c98bb518f9f106ff26216a79313490d645916d78a52a0cec2994f3be57",
++      "source_prior_bitwise_matches_supplied_reference": true,
+       "source_domain_assignment_sha256": "f713247430885a62d172e44b7b572673e125e2f4e2b4c886d617ca3f8e6b528d",
+-      "support_weights_sha256": "e735370cb27eec5766ad959da14bc888b709276b0ccfb2cb83256743c956ff59",
++      "support_weights_sha256": "84c6c68ec611fdcd894d5ef94c16921627b83206699f1277f7e4c5541e7aa79e",
+       "weight_min": 0.2595207691192627,
+       "weight_max": 1.907477617263794,
+       "weight_std": 0.5322039723396301,
+       "support_weights_degenerate": false,
+-      "support_normalizer": 3.8532563049301776,
++      "support_normalizer": 3.8532563178079586,
+       "gradient_median_ratios": {
+-        "delta": 0.052683350297091286,
+-        "support": 0.0004872254201024944
++        "delta": 0.05268334895620014,
++        "support": 0.000487225424651785
+       },
+       "all_source_gradients_finite": true,
+       "auxiliary_gradient_over_10x_point": false,
+@@ -581,19 +587,19 @@
+         {
+           "16": {
+             "valid_pairs": 868,
+-            "mse": 0.007536166347563267
++            "mse": 0.0075361658819019794
+           },
+           "64": {
+             "valid_pairs": 203,
+-            "mse": 0.030488118529319763
++            "mse": 0.030488120391964912
+           },
+           "256": {
+             "valid_pairs": 40,
+-            "mse": 0.028121287003159523
++            "mse": 0.028121288865804672
+           },
+           "512": {
+             "valid_pairs": 12,
+-            "mse": 0.06370632350444794
++            "mse": 0.06370631605386734
+           }
+         },
+         {
+@@ -611,21 +617,21 @@
+           },
+           "512": {
+             "valid_pairs": 14,
+-            "mse": 0.1118994802236557
++            "mse": 0.1118994727730751
+           }
+         },
+         {
+           "16": {
+             "valid_pairs": 734,
+-            "mse": 0.008893908932805061
++            "mse": 0.008893908001482487
+           },
+           "64": {
+             "valid_pairs": 169,
+-            "mse": 0.03650816157460213
++            "mse": 0.03650815784931183
+           },
+           "256": {
+             "valid_pairs": 30,
+-            "mse": 0.05191623792052269
++            "mse": 0.05191623046994209
+           },
+           "512": {
+             "valid_pairs": 8,
+@@ -639,7 +645,7 @@
+           },
+           "64": {
+             "valid_pairs": 234,
+-            "mse": 0.02512984536588192
++            "mse": 0.02512984350323677
+           },
+           "256": {
+             "valid_pairs": 47,
+@@ -647,7 +653,7 @@
+           },
+           "512": {
+             "valid_pairs": 18,
+-            "mse": 0.033930934965610504
++            "mse": 0.033930931240320206
+           }
+         },
+         {
+@@ -657,7 +663,7 @@
+           },
+           "64": {
+             "valid_pairs": 158,
+-            "mse": 0.05720595642924309
++            "mse": 0.057205960154533386
+           },
+           "256": {
+             "valid_pairs": 26,
+@@ -675,15 +681,15 @@
+           },
+           "64": {
+             "valid_pairs": 222,
+-            "mse": 0.050444841384887695
++            "mse": 0.0504448339343071
+           },
+           "256": {
+             "valid_pairs": 47,
+-            "mse": 0.058630671352148056
++            "mse": 0.05863066762685776
+           },
+           "512": {
+             "valid_pairs": 16,
+-            "mse": 0.17787206172943115
++            "mse": 0.17787207663059235
+           }
+         },
+         {
+@@ -697,7 +703,7 @@
+           },
+           "256": {
+             "valid_pairs": 21,
+-            "mse": 0.05444462224841118
++            "mse": 0.05444461852312088
+           },
+           "512": {
+             "valid_pairs": 5,
+@@ -711,7 +717,7 @@
+           },
+           "64": {
+             "valid_pairs": 164,
+-            "mse": 0.028692979365587234
++            "mse": 0.028692981228232384
+           },
+           "256": {
+             "valid_pairs": 29,
+@@ -719,7 +725,7 @@
+           },
+           "512": {
+             "valid_pairs": 9,
+-            "mse": 0.05971324443817139
++            "mse": 0.059713251888751984
+           }
+         }
+       ],
+@@ -797,16 +803,17 @@
+       ],
+       "source_mask_sha256": "3452c08af87b7ac16f92c8e5e0ab4abc072d156e39f2bc511fec308d861dd7e5",
+       "source_ids_sha256": "18574da3eb6b8aeaac50a154cba8a96e1c3dd23956208881b93026d41a92c0e0",
++      "source_prior_bitwise_matches_supplied_reference": true,
+       "source_domain_assignment_sha256": "8dce92d40d669cc1a4e9d4da026c0f2a889e520c32a58f966c796bf2af0fdec7",
+-      "support_weights_sha256": "8a303bfb0807cf609d4e87a4b23b5707044808e41d240c45ff377c3bfeb22483",
++      "support_weights_sha256": "2d55baec6550e95d813d89152d531de617193169194e168ec6120f9142f60a2e",
+       "weight_min": 0.25694143772125244,
+       "weight_max": 1.888519525527954,
+       "weight_std": 0.520682156085968,
+       "support_weights_degenerate": false,
+-      "support_normalizer": 3.8919373988599912,
++      "support_normalizer": 3.8919374116359804,
+       "gradient_median_ratios": {
+-        "delta": 0.05112728229115079,
+-        "support": 0.0004494183503262866
++        "delta": 0.05112727833734724,
++        "support": 0.00044941834826667866
+       },
+       "all_source_gradients_finite": true,
+       "auxiliary_gradient_over_10x_point": false,
+@@ -814,15 +821,15 @@
+         {
+           "16": {
+             "valid_pairs": 743,
+-            "mse": 0.011031398549675941
++            "mse": 0.011031399480998516
+           },
+           "64": {
+             "valid_pairs": 174,
+-            "mse": 0.04385897144675255
++            "mse": 0.043858978897333145
+           },
+           "256": {
+             "valid_pairs": 31,
+-            "mse": 0.060113534331321716
++            "mse": 0.06011354178190231
+           },
+           "512": {
+             "valid_pairs": 8,
+@@ -836,7 +843,7 @@
+           },
+           "64": {
+             "valid_pairs": 217,
+-            "mse": 0.037848010659217834
++            "mse": 0.03784801438450813
+           },
+           "256": {
+             "valid_pairs": 44,
+@@ -850,7 +857,7 @@
+         {
+           "16": {
+             "valid_pairs": 745,
+-            "mse": 0.011134323664009571
++            "mse": 0.011134324595332146
+           },
+           "64": {
+             "valid_pairs": 175,
+@@ -868,11 +875,11 @@
+         {
+           "16": {
+             "valid_pairs": 853,
+-            "mse": 0.011517037637531757
++            "mse": 0.011517038568854332
+           },
+           "64": {
+             "valid_pairs": 201,
+-            "mse": 0.04381944611668587
++            "mse": 0.043819449841976166
+           },
+           "256": {
+             "valid_pairs": 39,
+@@ -890,15 +897,15 @@
+           },
+           "64": {
+             "valid_pairs": 216,
+-            "mse": 0.04222678020596504
++            "mse": 0.04222678393125534
+           },
+           "256": {
+             "valid_pairs": 44,
+-            "mse": 0.05054076388478279
++            "mse": 0.05054076015949249
+           },
+           "512": {
+             "valid_pairs": 14,
+-            "mse": 0.10558614879846573
++            "mse": 0.10558615624904633
+           }
+         },
+         {
+@@ -908,7 +915,7 @@
+           },
+           "64": {
+             "valid_pairs": 186,
+-            "mse": 0.04745163023471832
++            "mse": 0.047451622784137726
+           },
+           "256": {
+             "valid_pairs": 37,
+@@ -922,7 +929,7 @@
+         {
+           "16": {
+             "valid_pairs": 908,
+-            "mse": 0.010915309190750122
++            "mse": 0.010915310122072697
+           },
+           "64": {
+             "valid_pairs": 212,
+@@ -934,13 +941,13 @@
+           },
+           "512": {
+             "valid_pairs": 13,
+-            "mse": 0.09866322576999664
++            "mse": 0.09866321086883545
+           }
+         },
+         {
+           "16": {
+             "valid_pairs": 598,
+-            "mse": 0.01305414829403162
++            "mse": 0.013054149225354195
+           },
+           "64": {
+             "valid_pairs": 139,
+@@ -948,7 +955,7 @@
+           },
+           "256": {
+             "valid_pairs": 25,
+-            "mse": 0.07615183293819427
++            "mse": 0.07615184038877487
+           },
+           "512": {
+             "valid_pairs": 6,
+@@ -960,18 +967,33 @@
+     }
+   ],
+   "source_sha256": {
+-    "scripts/smht_common.py": "3e4bc6da6c3d00dd0cd3f2517dabc384e68f938b14e04b80d7e008cddede2fff",
+-    "scripts/prepare_smht.py": "bcd541275c80a4929cac80e57ec454681df0b1938dd28fad6234ef172431fa7a",
+-    "tests/test_smht_integration.py": "94c08a472dbcbe98385782b0d4dcbe100a946a1b0448cc99c11ad20bc0c3b7db",
+-    "src/models/smht/__init__.py": "8a1932f96a1fa8ddc43ced55fc3d00c94729966603a6fe68fe3bcef096600dcf",
+-    "src/models/smht/losses.py": "9b803ba2f521b63eb71e3490270e8f9b4bc5b4d8896ceff77ced4f3a3da4ecab",
+-    "src/models/smht/model.py": "d75b0f19b9a68f22417cb4d101f023eb7b558d66bc794d29b972f457d3b7c876",
++    "configs/N46_E02_EXECUTION_LOCK.json": "f76e789bc2983d41bda33639aa4a0cbcfa00f6eadb62341148ab4f427e3d8f88",
++    "configs/N46_EXECUTION_LOCK.json": "7cd1ba7884c7c46ba3cf20dbc419647ac52d7797984fbaec92f7ee312a3a5375",
++    "configs/SMHT_DESIGN_LOCK.json": "a11b41db62f299ee36d33f355dada218a0ee08555f4c030aed61ca8d8ed22f2a",
+     "experiment_packages/smht_v0_1/CODEX_TASK.md": "b283c60348ee49a126ab4fe3a7d490b2cb9a7e81d4b903bfee25bc4a690931d4",
++    "experiment_packages/smht_v0_1/ENGINEERING_RECEIPT.json": "9d121f8cfee550e4f49595272d7c1922426b3a562b083098a0f574c5c0b08018",
+     "experiment_packages/smht_v0_1/LITERATURE_AND_CODE_AUDIT.md": "6ba489541a42b01968fc4dad88aac4ef4998a415b1950ae47c7931376a1f3a0e",
++    "experiment_packages/smht_v0_1/MANIFEST.json": "292510da0ff6da3dd2efa9376072e362d53e434fc889dee4590ab3f6eeb4c36e",
++    "experiment_packages/smht_v0_1/protocol_proposal.json": "aaac9213de45a75c89dc81a62c5a787bce3a7f99f767876e1d85ed2185c8ad23",
++    "experiment_packages/smht_v0_1/README.md": "fc9f200a7068c11e0211787a684897f6549884edd7dcdc2e46589f0a02edeea3",
+     "experiment_packages/smht_v0_1/RESEARCH_AND_LAYER_SPEC.md": "76212f11f304bce0621f7e5654fffda911ad51118ae9b61b0861167aaccf8142",
+-    "configs/N46_E02_EXECUTION_LOCK.json": "f76e789bc2983d41bda33639aa4a0cbcfa00f6eadb62341148ab4f427e3d8f88",
+-    "configs/N46_EXECUTION_LOCK.json": "7cd1ba7884c7c46ba3cf20dbc419647ac52d7797984fbaec92f7ee312a3a5375",
+-    "configs/SMHT_IMPLEMENTATION_PLAN.json": "7c9ac1b7219b54a5e78767fc99fa4ec0d107a62c434ee0177a2a7aa6d0dfcca4"
++    "experiment_packages/smht_v0_1/smht_reference.py": "2fa926aae8c95afc65fcb2452c684f6f7f942cd425487e3c9e95e085fb4d1138",
++    "experiment_packages/smht_v0_1/test_smht_reference.py": "850e65ab89b6a0839ca888f62b4294a8b247f5d2ab768ffefce2d10484799355",
++    "scripts/finalize_smht.py": "860288fab63e19063cae02535f5daee647312180b61dc843e78b5c10bdf4c512",
++    "scripts/prepare_smht.py": "72233cfeb3cee3e1bb6af253e8d61186ef3dd8823be8e8ec23ac5861fd900576",
++    "scripts/register_smht.py": "2d6c747aa75796ddda772a991e082b2e3c858677eec5704ff8ee46dacc27c931",
++    "scripts/replay_smht.py": "aaf9fc3ace42b0cdc17b494cca07cdab9cf03445b2914f538096550dbb61b250",
++    "scripts/run_smht.py": "a271928ee1c11490477916f41c79a865096cd8105148ed198bec9ce6ca065cce",
++    "scripts/smht_common.py": "6e63eea8cea067ca26cf89ff5f8608103bd20a370f7e3cc6343f78bb1f145ebb",
++    "scripts/verify_smht.py": "5ec9d32dc2666df9f3c5f748dae9f7d34f9a6d4045b1a15b958c63df30b06e03",
++    "src/models/__init__.py": "e0668b82e4b14c01b0702bb68a1978a6dc3572e28be433248efce6d82d16666c",
++    "src/models/n1_history_query/__init__.py": "944e70582a06c155bfb9ad9e9148daa46a3ecd9cb350eba710af5ad47aa458bd",
++    "src/models/n1_history_query/model.py": "532155990787149100f666a6afd47b78e4b14b3bf65e6e8037ba3e1502c0505d",
++    "src/models/smht/__init__.py": "8a1932f96a1fa8ddc43ced55fc3d00c94729966603a6fe68fe3bcef096600dcf",
++    "src/models/smht/losses.py": "aec4aa6abfd5d9abfecbd46d3a14137e216aaa0adfb6553a461a06c32ca76e88",
++    "src/models/smht/model.py": "b248c9c5ca9c75223170dda09085e355f237be2a6d553beffb9f0095398383a5",
++    "tests/test_smht_integration.py": "94c08a472dbcbe98385782b0d4dcbe100a946a1b0448cc99c11ad20bc0c3b7db",
++    "tests/test_smht_reference_parity.py": "f5c8d18f20bf9624ebdf0f74984a2e1e4d09149f79043c3785c62893e56164ec"
+   },
+   "outer_evaluation_run": false,
+   "inner_labels_read": false,
+@@ -989,10 +1011,16 @@
+     "threads": 4
+   },
+   "evidence_sha256": {
+-    "P0_SOURCE_DOMAIN_COVERAGE.csv": "03822ed5265e4c43a7ed5b92f14b5fd422eb4cc61ae29fee0ba5397911b2f91e",
+-    "P0_SOURCE_GRADIENTS.csv": "f821a5bf6f06d1b0b955621120e5704129025646c60aa320cf89e36b5e30b230",
++    "P0_SOURCE_DOMAIN_COVERAGE.csv": "b57883a62b14d7ee3b6e4e5c7507d0ef824a8bbb0b8be79236c073f8101820fb",
++    "P0_SOURCE_GRADIENTS.csv": "841402b0e71a8ea47b2f8bfa092372113ff614de0a4367af1abca1f828af11f1",
+     "P0_SOURCE_GRID_ORACLE.csv": "423e408fabeebbe9ff1ceece9ae7616477866f8551c087013bfb007544cdb0d2",
+-    "P0_SUPPORT_WEIGHTS.csv": "f1805eed1b0106573ab8281c63448c4dde9af10f3d01393fd86482358ca9659b"
++    "P0_SUPPORT_WEIGHTS.csv": "9b2f671049cdf960f1edc9e2e26e52feebc0110ed849186757c24603db82adae"
+   },
+-  "local_test_log_sha256": "ed06d0ea60c76b3ab6c03c80102fe606666bfbba81a0728182c4a3c3d283e87c"
++  "local_test_log_sha256": "dcaa461ea714fafc20f4f27405b3c2f2b120cdd8457f912ef7d0a6153915954a",
++  "test_artifact_sha256": {
++    "SUPPLIED_TESTS.xml": "a5048a354ddd9409221fe91ff4029a6c040daa2658860195fd3a5a80e4fcb6ba",
++    "SUPPLIED_TESTS.log": "94906083b92cbfc0ea8d7bfa73508185600b9f5003d040c01000f4f7a0760475",
++    "INTEGRATION_AND_PARITY_TESTS.xml": "a9b8560a19079961ebc1e1408faed4b6d7869ae549faf00f0f705d7ff37874e2",
++    "LOCAL_INTEGRATION_TESTS.log": "dcaa461ea714fafc20f4f27405b3c2f2b120cdd8457f912ef7d0a6153915954a"
++  }
+ }
+diff --git a/report/smht/P0_SOURCE_DOMAIN_COVERAGE.csv b/report/smht/P0_SOURCE_DOMAIN_COVERAGE.csv
+index c29ff812..ce2ec067 100644
+--- a/report/smht/P0_SOURCE_DOMAIN_COVERAGE.csv
++++ b/report/smht/P0_SOURCE_DOMAIN_COVERAGE.csv
+@@ -43,7 +43,7 @@ outer_HUST__inner_ISU_ILCC,CALCE,5,5,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,MATR,93,5,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,MICH,27,5,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,RWTH,43,5,0.0,0.0
+-outer_HUST__inner_ISU_ILCC,SNL,29,5,0.0020600375719368458,0.0020600375719368458
++outer_HUST__inner_ISU_ILCC,SNL,29,5,0.0020600378047674894,0.0020600378047674894
+ outer_HUST__inner_ISU_ILCC,Stanford_2,91,5,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,Tongji,62,5,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,UL_PUR,2,5,0.0,0.0
+@@ -82,7 +82,7 @@ outer_HUST__inner_ISU_ILCC,UL_PUR,2,9,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,CALCE,5,10,0.48744621872901917,0.48744621872901917
+ outer_HUST__inner_ISU_ILCC,MATR,93,10,32.902870178222656,20.0
+ outer_HUST__inner_ISU_ILCC,MICH,27,10,0.0,0.0
+-outer_HUST__inner_ISU_ILCC,RWTH,43,10,0.4727240204811096,0.4727240204811096
++outer_HUST__inner_ISU_ILCC,RWTH,43,10,0.472724050283432,0.472724050283432
+ outer_HUST__inner_ISU_ILCC,SNL,29,10,5.195745944976807,5.195745944976807
+ outer_HUST__inner_ISU_ILCC,Stanford_2,91,10,23.029695510864258,20.0
+ outer_HUST__inner_ISU_ILCC,Tongji,62,10,0.0,0.0
+@@ -120,7 +120,7 @@ outer_HUST__inner_ISU_ILCC,Stanford_2,91,14,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,Tongji,62,14,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,UL_PUR,2,14,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,CALCE,5,15,0.0,0.0
+-outer_HUST__inner_ISU_ILCC,MATR,93,15,0.0006547404336743057,0.0006547404336743057
++outer_HUST__inner_ISU_ILCC,MATR,93,15,0.0006547403754666448,0.0006547403754666448
+ outer_HUST__inner_ISU_ILCC,MICH,27,15,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,RWTH,43,15,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,SNL,29,15,4.148228645324707,4.148228645324707
+@@ -226,7 +226,7 @@ outer_HUST__inner_ISU_ILCC,UL_PUR,2,27,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,CALCE,5,28,1.2336516380310059,1.2336516380310059
+ outer_HUST__inner_ISU_ILCC,MATR,93,28,44.81477355957031,20.0
+ outer_HUST__inner_ISU_ILCC,MICH,27,28,0.0,0.0
+-outer_HUST__inner_ISU_ILCC,RWTH,43,28,3.409886360168457,3.409886360168457
++outer_HUST__inner_ISU_ILCC,RWTH,43,28,3.409886598587036,3.409886598587036
+ outer_HUST__inner_ISU_ILCC,SNL,29,28,5.922628879547119,5.922628879547119
+ outer_HUST__inner_ISU_ILCC,Stanford_2,91,28,32.2059211730957,20.0
+ outer_HUST__inner_ISU_ILCC,Tongji,62,28,0.0,0.0
+@@ -522,7 +522,7 @@ outer_HUST__inner_ISU_ILCC,UL_PUR,2,64,0.0,0.0
+ outer_HUST__inner_ISU_ILCC,CALCE,5,65,0.999256432056427,0.999256432056427
+ outer_HUST__inner_ISU_ILCC,MATR,93,65,39.22014236450195,20.0
+ outer_HUST__inner_ISU_ILCC,MICH,27,65,0.0,0.0
+-outer_HUST__inner_ISU_ILCC,RWTH,43,65,0.15408745408058167,0.15408745408058167
++outer_HUST__inner_ISU_ILCC,RWTH,43,65,0.15408746898174286,0.15408746898174286
+ outer_HUST__inner_ISU_ILCC,SNL,29,65,5.397250652313232,5.397250652313232
+ outer_HUST__inner_ISU_ILCC,Stanford_2,91,65,29.032508850097656,20.0
+ outer_HUST__inner_ISU_ILCC,Tongji,62,65,0.0,0.0
+@@ -992,7 +992,7 @@ outer_ISU_ILCC__inner_MATR,Stanford_2,91,3,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,Tongji,62,3,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,UL_PUR,2,3,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,CALCE,5,4,0.0,0.0
+-outer_ISU_ILCC__inner_MATR,HUST,40,4,0.28437814116477966,0.28437814116477966
++outer_ISU_ILCC__inner_MATR,HUST,40,4,0.2843781113624573,0.2843781113624573
+ outer_ISU_ILCC__inner_MATR,MICH,27,4,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,RWTH,43,4,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,SNL,29,4,3.746992588043213,3.746992588043213
+@@ -1003,7 +1003,7 @@ outer_ISU_ILCC__inner_MATR,CALCE,5,5,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,HUST,40,5,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,MICH,27,5,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,RWTH,43,5,0.0,0.0
+-outer_ISU_ILCC__inner_MATR,SNL,29,5,0.0020600375719368458,0.0020600375719368458
++outer_ISU_ILCC__inner_MATR,SNL,29,5,0.0020600378047674894,0.0020600378047674894
+ outer_ISU_ILCC__inner_MATR,Stanford_2,91,5,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,Tongji,62,5,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,UL_PUR,2,5,0.0,0.0
+@@ -1042,7 +1042,7 @@ outer_ISU_ILCC__inner_MATR,UL_PUR,2,9,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,CALCE,5,10,0.48744621872901917,0.48744621872901917
+ outer_ISU_ILCC__inner_MATR,HUST,40,10,40.0,20.0
+ outer_ISU_ILCC__inner_MATR,MICH,27,10,0.0,0.0
+-outer_ISU_ILCC__inner_MATR,RWTH,43,10,0.4727240204811096,0.4727240204811096
++outer_ISU_ILCC__inner_MATR,RWTH,43,10,0.472724050283432,0.472724050283432
+ outer_ISU_ILCC__inner_MATR,SNL,29,10,5.195745944976807,5.195745944976807
+ outer_ISU_ILCC__inner_MATR,Stanford_2,91,10,23.029695510864258,20.0
+ outer_ISU_ILCC__inner_MATR,Tongji,62,10,0.0,0.0
+@@ -1186,7 +1186,7 @@ outer_ISU_ILCC__inner_MATR,UL_PUR,2,27,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,CALCE,5,28,1.2336516380310059,1.2336516380310059
+ outer_ISU_ILCC__inner_MATR,HUST,40,28,40.0,20.0
+ outer_ISU_ILCC__inner_MATR,MICH,27,28,0.0,0.0
+-outer_ISU_ILCC__inner_MATR,RWTH,43,28,3.409886360168457,3.409886360168457
++outer_ISU_ILCC__inner_MATR,RWTH,43,28,3.409886598587036,3.409886598587036
+ outer_ISU_ILCC__inner_MATR,SNL,29,28,5.922628879547119,5.922628879547119
+ outer_ISU_ILCC__inner_MATR,Stanford_2,91,28,32.2059211730957,20.0
+ outer_ISU_ILCC__inner_MATR,Tongji,62,28,0.0,0.0
+@@ -1288,7 +1288,7 @@ outer_ISU_ILCC__inner_MATR,Stanford_2,91,40,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,Tongji,62,40,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,UL_PUR,2,40,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,CALCE,5,41,0.0,0.0
+-outer_ISU_ILCC__inner_MATR,HUST,40,41,0.257822722196579,0.257822722196579
++outer_ISU_ILCC__inner_MATR,HUST,40,41,0.25782275199890137,0.25782275199890137
+ outer_ISU_ILCC__inner_MATR,MICH,27,41,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,RWTH,43,41,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,SNL,29,41,4.0,4.0
+@@ -1482,7 +1482,7 @@ outer_ISU_ILCC__inner_MATR,UL_PUR,2,64,0.0,0.0
+ outer_ISU_ILCC__inner_MATR,CALCE,5,65,0.999256432056427,0.999256432056427
+ outer_ISU_ILCC__inner_MATR,HUST,40,65,40.0,20.0
+ outer_ISU_ILCC__inner_MATR,MICH,27,65,0.0,0.0
+-outer_ISU_ILCC__inner_MATR,RWTH,43,65,0.15408745408058167,0.15408745408058167
++outer_ISU_ILCC__inner_MATR,RWTH,43,65,0.15408746898174286,0.15408746898174286
+ outer_ISU_ILCC__inner_MATR,SNL,29,65,5.397250652313232,5.397250652313232
+ outer_ISU_ILCC__inner_MATR,Stanford_2,91,65,29.032508850097656,20.0
+ outer_ISU_ILCC__inner_MATR,Tongji,62,65,0.0,0.0
+@@ -1952,7 +1952,7 @@ outer_RWTH__inner_Stanford_2,SNL,29,3,4.851894855499268,4.851894855499268
+ outer_RWTH__inner_Stanford_2,Tongji,62,3,0.0,0.0
+ outer_RWTH__inner_Stanford_2,UL_PUR,2,3,0.0,0.0
+ outer_RWTH__inner_Stanford_2,CALCE,5,4,0.0,0.0
+-outer_RWTH__inner_Stanford_2,HUST,40,4,0.28437814116477966,0.28437814116477966
++outer_RWTH__inner_Stanford_2,HUST,40,4,0.2843781113624573,0.2843781113624573
+ outer_RWTH__inner_Stanford_2,ISU_ILCC,128,4,11.713617324829102,11.713617324829102
+ outer_RWTH__inner_Stanford_2,MATR,93,4,0.0,0.0
+ outer_RWTH__inner_Stanford_2,MICH,27,4,0.0,0.0
+@@ -1964,7 +1964,7 @@ outer_RWTH__inner_Stanford_2,HUST,40,5,0.0,0.0
+ outer_RWTH__inner_Stanford_2,ISU_ILCC,128,5,4.333749294281006,4.333749294281006
+ outer_RWTH__inner_Stanford_2,MATR,93,5,0.0,0.0
+ outer_RWTH__inner_Stanford_2,MICH,27,5,0.0,0.0
+-outer_RWTH__inner_Stanford_2,SNL,29,5,0.0020600375719368458,0.0020600375719368458
++outer_RWTH__inner_Stanford_2,SNL,29,5,0.0020600378047674894,0.0020600378047674894
+ outer_RWTH__inner_Stanford_2,Tongji,62,5,0.0,0.0
+ outer_RWTH__inner_Stanford_2,UL_PUR,2,5,0.0,0.0
+ outer_RWTH__inner_Stanford_2,CALCE,5,6,0.0,0.0
+@@ -2042,7 +2042,7 @@ outer_RWTH__inner_Stanford_2,UL_PUR,2,14,0.0,0.0
+ outer_RWTH__inner_Stanford_2,CALCE,5,15,0.0,0.0
+ outer_RWTH__inner_Stanford_2,HUST,40,15,5.628998279571533,5.628998279571533
+ outer_RWTH__inner_Stanford_2,ISU_ILCC,128,15,18.025035858154297,18.025035858154297
+-outer_RWTH__inner_Stanford_2,MATR,93,15,0.0006547404336743057,0.0006547404336743057
++outer_RWTH__inner_Stanford_2,MATR,93,15,0.0006547403754666448,0.0006547403754666448
+ outer_RWTH__inner_Stanford_2,MICH,27,15,0.0,0.0
+ outer_RWTH__inner_Stanford_2,SNL,29,15,4.148228645324707,4.148228645324707
+ outer_RWTH__inner_Stanford_2,Tongji,62,15,0.0,0.0
+@@ -2248,7 +2248,7 @@ outer_RWTH__inner_Stanford_2,SNL,29,40,4.0,4.0
+ outer_RWTH__inner_Stanford_2,Tongji,62,40,0.0,0.0
+ outer_RWTH__inner_Stanford_2,UL_PUR,2,40,0.0,0.0
+ outer_RWTH__inner_Stanford_2,CALCE,5,41,0.0,0.0
+-outer_RWTH__inner_Stanford_2,HUST,40,41,0.257822722196579,0.257822722196579
++outer_RWTH__inner_Stanford_2,HUST,40,41,0.25782275199890137,0.25782275199890137
+ outer_RWTH__inner_Stanford_2,ISU_ILCC,128,41,12.092668533325195,12.092668533325195
+ outer_RWTH__inner_Stanford_2,MATR,93,41,0.0,0.0
+ outer_RWTH__inner_Stanford_2,MICH,27,41,0.0,0.0
+@@ -2361,7 +2361,7 @@ outer_RWTH__inner_Stanford_2,Tongji,62,54,0.0,0.0
+ outer_RWTH__inner_Stanford_2,UL_PUR,2,54,0.0,0.0
+ outer_RWTH__inner_Stanford_2,CALCE,5,55,0.0,0.0
+ outer_RWTH__inner_Stanford_2,HUST,40,55,0.0,0.0
+-outer_RWTH__inner_Stanford_2,ISU_ILCC,128,55,0.3008371889591217,0.3008371889591217
++outer_RWTH__inner_Stanford_2,ISU_ILCC,128,55,0.3008371591567993,0.3008371591567993
+ outer_RWTH__inner_Stanford_2,MATR,93,55,0.0,0.0
+ outer_RWTH__inner_Stanford_2,MICH,27,55,0.0,0.0
+ outer_RWTH__inner_Stanford_2,SNL,29,55,0.0,0.0
+@@ -2912,7 +2912,7 @@ outer_MATR__inner_Tongji,SNL,29,3,4.851894855499268,4.851894855499268
+ outer_MATR__inner_Tongji,Stanford_2,91,3,0.0,0.0
+ outer_MATR__inner_Tongji,UL_PUR,2,3,0.0,0.0
+ outer_MATR__inner_Tongji,CALCE,5,4,0.0,0.0
+-outer_MATR__inner_Tongji,HUST,40,4,0.28437814116477966,0.28437814116477966
++outer_MATR__inner_Tongji,HUST,40,4,0.2843781113624573,0.2843781113624573
+ outer_MATR__inner_Tongji,ISU_ILCC,128,4,11.713617324829102,11.713617324829102
+ outer_MATR__inner_Tongji,MICH,27,4,0.0,0.0
+ outer_MATR__inner_Tongji,RWTH,43,4,0.0,0.0
+@@ -2924,7 +2924,7 @@ outer_MATR__inner_Tongji,HUST,40,5,0.0,0.0
+ outer_MATR__inner_Tongji,ISU_ILCC,128,5,4.333749294281006,4.333749294281006
+ outer_MATR__inner_Tongji,MICH,27,5,0.0,0.0
+ outer_MATR__inner_Tongji,RWTH,43,5,0.0,0.0
+-outer_MATR__inner_Tongji,SNL,29,5,0.0020600375719368458,0.0020600375719368458
++outer_MATR__inner_Tongji,SNL,29,5,0.0020600378047674894,0.0020600378047674894
+ outer_MATR__inner_Tongji,Stanford_2,91,5,0.0,0.0
+ outer_MATR__inner_Tongji,UL_PUR,2,5,0.0,0.0
+ outer_MATR__inner_Tongji,CALCE,5,6,0.0,0.0
+@@ -2963,7 +2963,7 @@ outer_MATR__inner_Tongji,CALCE,5,10,0.48744621872901917,0.48744621872901917
+ outer_MATR__inner_Tongji,HUST,40,10,40.0,20.0
+ outer_MATR__inner_Tongji,ISU_ILCC,128,10,52.28722381591797,20.0
+ outer_MATR__inner_Tongji,MICH,27,10,0.0,0.0
+-outer_MATR__inner_Tongji,RWTH,43,10,0.4727240204811096,0.4727240204811096
++outer_MATR__inner_Tongji,RWTH,43,10,0.472724050283432,0.472724050283432
+ outer_MATR__inner_Tongji,SNL,29,10,5.195745944976807,5.195745944976807
+ outer_MATR__inner_Tongji,Stanford_2,91,10,23.029695510864258,20.0
+ outer_MATR__inner_Tongji,UL_PUR,2,10,0.0,0.0
+@@ -3107,7 +3107,7 @@ outer_MATR__inner_Tongji,CALCE,5,28,1.2336516380310059,1.2336516380310059
+ outer_MATR__inner_Tongji,HUST,40,28,40.0,20.0
+ outer_MATR__inner_Tongji,ISU_ILCC,128,28,60.526214599609375,20.0
+ outer_MATR__inner_Tongji,MICH,27,28,0.0,0.0
+-outer_MATR__inner_Tongji,RWTH,43,28,3.409886360168457,3.409886360168457
++outer_MATR__inner_Tongji,RWTH,43,28,3.409886598587036,3.409886598587036
+ outer_MATR__inner_Tongji,SNL,29,28,5.922628879547119,5.922628879547119
+ outer_MATR__inner_Tongji,Stanford_2,91,28,32.2059211730957,20.0
+ outer_MATR__inner_Tongji,UL_PUR,2,28,0.0,0.0
+@@ -3208,7 +3208,7 @@ outer_MATR__inner_Tongji,SNL,29,40,4.0,4.0
+ outer_MATR__inner_Tongji,Stanford_2,91,40,0.0,0.0
+ outer_MATR__inner_Tongji,UL_PUR,2,40,0.0,0.0
+ outer_MATR__inner_Tongji,CALCE,5,41,0.0,0.0
+-outer_MATR__inner_Tongji,HUST,40,41,0.257822722196579,0.257822722196579
++outer_MATR__inner_Tongji,HUST,40,41,0.25782275199890137,0.25782275199890137
+ outer_MATR__inner_Tongji,ISU_ILCC,128,41,12.092668533325195,12.092668533325195
+ outer_MATR__inner_Tongji,MICH,27,41,0.0,0.0
+ outer_MATR__inner_Tongji,RWTH,43,41,0.0,0.0
+@@ -3321,7 +3321,7 @@ outer_MATR__inner_Tongji,Stanford_2,91,54,0.0,0.0
+ outer_MATR__inner_Tongji,UL_PUR,2,54,0.0,0.0
+ outer_MATR__inner_Tongji,CALCE,5,55,0.0,0.0
+ outer_MATR__inner_Tongji,HUST,40,55,0.0,0.0
+-outer_MATR__inner_Tongji,ISU_ILCC,128,55,0.3008371889591217,0.3008371889591217
++outer_MATR__inner_Tongji,ISU_ILCC,128,55,0.3008371591567993,0.3008371591567993
+ outer_MATR__inner_Tongji,MICH,27,55,0.0,0.0
+ outer_MATR__inner_Tongji,RWTH,43,55,0.0,0.0
+ outer_MATR__inner_Tongji,SNL,29,55,0.0,0.0
+@@ -3403,7 +3403,7 @@ outer_MATR__inner_Tongji,CALCE,5,65,0.999256432056427,0.999256432056427
+ outer_MATR__inner_Tongji,HUST,40,65,40.0,20.0
+ outer_MATR__inner_Tongji,ISU_ILCC,128,65,56.471466064453125,20.0
+ outer_MATR__inner_Tongji,MICH,27,65,0.0,0.0
+-outer_MATR__inner_Tongji,RWTH,43,65,0.15408745408058167,0.15408745408058167
++outer_MATR__inner_Tongji,RWTH,43,65,0.15408746898174286,0.15408746898174286
+ outer_MATR__inner_Tongji,SNL,29,65,5.397250652313232,5.397250652313232
+ outer_MATR__inner_Tongji,Stanford_2,91,65,29.032508850097656,20.0
+ outer_MATR__inner_Tongji,UL_PUR,2,65,0.0,0.0
+diff --git a/report/smht/P0_SOURCE_GRADIENTS.csv b/report/smht/P0_SOURCE_GRADIENTS.csv
+index 01b1337b..db119c1e 100644
+--- a/report/smht/P0_SOURCE_GRADIENTS.csv
++++ b/report/smht/P0_SOURCE_GRADIENTS.csv
+@@ -1,97 +1,97 @@
+ task,source_batch,loss_term,unweighted_loss,multiplier,weighted_gradient_norm,all_gradients_finite,received_gradient_parameters
+-outer_HUST__inner_ISU_ILCC,0,point,0.18634946644306183,1.0,1.2584702308091915,True,29440
+-outer_HUST__inner_ISU_ILCC,0,delta,0.03650756925344467,0.1,0.03532249468560773,True,29440
+-outer_HUST__inner_ISU_ILCC,0,support,0.13391739130020142,0.001,0.0008719331548008382,True,29440
+-outer_HUST__inner_ISU_ILCC,1,point,0.16915923357009888,1.0,1.084280679020501,True,29440
+-outer_HUST__inner_ISU_ILCC,1,delta,0.02015829086303711,0.1,0.019985466807212898,True,29440
+-outer_HUST__inner_ISU_ILCC,1,support,0.12042848765850067,0.001,0.0007970136038372178,True,29440
+-outer_HUST__inner_ISU_ILCC,2,point,0.17295894026756287,1.0,1.3538540130471823,True,29440
+-outer_HUST__inner_ISU_ILCC,2,delta,0.03299141675233841,0.1,0.04295908160040265,True,29440
+-outer_HUST__inner_ISU_ILCC,2,support,0.15945108234882355,0.001,0.001084225502607492,True,29440
+-outer_HUST__inner_ISU_ILCC,3,point,0.1628776639699936,1.0,1.0765577043951755,True,29440
+-outer_HUST__inner_ISU_ILCC,3,delta,0.028656434267759323,0.1,0.03060378884197685,True,29440
+-outer_HUST__inner_ISU_ILCC,3,support,0.1214495599269867,0.001,0.0007612240817361816,True,29440
+-outer_HUST__inner_ISU_ILCC,4,point,0.16610553860664368,1.0,1.251312145903867,True,29440
+-outer_HUST__inner_ISU_ILCC,4,delta,0.03895976021885872,0.1,0.03184754006017973,True,29440
+-outer_HUST__inner_ISU_ILCC,4,support,0.12896676361560822,0.001,0.0008709801284224667,True,29440
+-outer_HUST__inner_ISU_ILCC,5,point,0.16539502143859863,1.0,1.067069695011985,True,29440
+-outer_HUST__inner_ISU_ILCC,5,delta,0.02339090406894684,0.1,0.02844006764460961,True,29440
+-outer_HUST__inner_ISU_ILCC,5,support,0.08074251562356949,0.001,0.0004806615571267418,True,29440
+-outer_HUST__inner_ISU_ILCC,6,point,0.1611347198486328,1.0,1.1215317784711067,True,29440
+-outer_HUST__inner_ISU_ILCC,6,delta,0.04241134598851204,0.1,0.03174139763866647,True,29440
+-outer_HUST__inner_ISU_ILCC,6,support,0.14495329558849335,0.001,0.0009970781647078571,True,29440
+-outer_HUST__inner_ISU_ILCC,7,point,0.18019159138202667,1.0,1.229629172377058,True,29440
+-outer_HUST__inner_ISU_ILCC,7,delta,0.034784961491823196,0.1,0.042739800480557893,True,29440
+-outer_HUST__inner_ISU_ILCC,7,support,0.11017913371324539,0.001,0.0006728937649912838,True,29440
+-outer_ISU_ILCC__inner_MATR,0,point,0.3774535357952118,1.0,2.5283335906063344,True,29440
+-outer_ISU_ILCC__inner_MATR,0,delta,0.07815644145011902,0.1,0.1070426316213314,True,29440
+-outer_ISU_ILCC__inner_MATR,0,support,0.12549662590026855,0.001,0.0007615777508767783,True,29440
+-outer_ISU_ILCC__inner_MATR,1,point,0.34877121448516846,1.0,2.4361093220632255,True,29440
+-outer_ISU_ILCC__inner_MATR,1,delta,0.10505018383264542,0.1,0.16400768250863285,True,29440
+-outer_ISU_ILCC__inner_MATR,1,support,0.09840260446071625,0.001,0.0006168704227085886,True,29440
+-outer_ISU_ILCC__inner_MATR,2,point,0.31484654545783997,1.0,1.9870816750940565,True,29440
+-outer_ISU_ILCC__inner_MATR,2,delta,0.10084488987922668,0.1,0.13586868037201608,True,29440
+-outer_ISU_ILCC__inner_MATR,2,support,0.10656166076660156,0.001,0.0006676136058573909,True,29440
+-outer_ISU_ILCC__inner_MATR,3,point,0.34890177845954895,1.0,2.365377883383822,True,29440
+-outer_ISU_ILCC__inner_MATR,3,delta,0.08356375992298126,0.1,0.16555557966936063,True,29440
+-outer_ISU_ILCC__inner_MATR,3,support,0.08702626824378967,0.001,0.0005358548264581697,True,29440
+-outer_ISU_ILCC__inner_MATR,4,point,0.32610511779785156,1.0,2.2782885217445337,True,29440
+-outer_ISU_ILCC__inner_MATR,4,delta,0.11400765180587769,0.1,0.1654859272678074,True,29440
+-outer_ISU_ILCC__inner_MATR,4,support,0.11668352782726288,0.001,0.0007327456195437716,True,29440
+-outer_ISU_ILCC__inner_MATR,5,point,0.23269735276699066,1.0,1.1726954097047568,True,29440
+-outer_ISU_ILCC__inner_MATR,5,delta,0.05768992379307747,0.1,0.07404541019876268,True,29440
+-outer_ISU_ILCC__inner_MATR,5,support,0.11225484311580658,0.001,0.000791414124177996,True,29440
+-outer_ISU_ILCC__inner_MATR,6,point,0.3164251148700714,1.0,2.0381074462649003,True,29440
+-outer_ISU_ILCC__inner_MATR,6,delta,0.10912801325321198,0.1,0.15436229722890374,True,29440
+-outer_ISU_ILCC__inner_MATR,6,support,0.10983853787183762,0.001,0.0006816567186908633,True,29440
+-outer_ISU_ILCC__inner_MATR,7,point,0.27728965878486633,1.0,1.3571123381739605,True,29440
+-outer_ISU_ILCC__inner_MATR,7,delta,0.057608917355537415,0.1,0.06701714655748563,True,29440
+-outer_ISU_ILCC__inner_MATR,7,support,0.10878327488899231,0.001,0.0006895782953845809,True,29440
+-outer_RWTH__inner_Stanford_2,0,point,0.20947973430156708,1.0,0.9284229308827541,True,29440
+-outer_RWTH__inner_Stanford_2,0,delta,0.03246297314763069,0.1,0.03412479610918084,True,29440
+-outer_RWTH__inner_Stanford_2,0,support,0.10147839039564133,0.001,0.0006731161897840328,True,29440
+-outer_RWTH__inner_Stanford_2,1,point,0.2318139523267746,1.0,1.1708395177456383,True,29440
+-outer_RWTH__inner_Stanford_2,1,delta,0.049775656312704086,0.1,0.05267537655465744,True,29440
+-outer_RWTH__inner_Stanford_2,1,support,0.09633361548185349,0.001,0.0006145688298824691,True,29440
+-outer_RWTH__inner_Stanford_2,2,point,0.27717188000679016,1.0,1.5194787607918532,True,29440
+-outer_RWTH__inner_Stanford_2,2,delta,0.0665915235877037,0.1,0.09881340487452708,True,29440
+-outer_RWTH__inner_Stanford_2,2,support,0.09358499944210052,0.001,0.0005881670901580348,True,29440
+-outer_RWTH__inner_Stanford_2,3,point,0.19024750590324402,1.0,0.6530351787510899,True,29440
+-outer_RWTH__inner_Stanford_2,3,delta,0.02078283205628395,0.1,0.01657672572129265,True,29440
+-outer_RWTH__inner_Stanford_2,3,support,0.10573383420705795,0.001,0.0006857915735839162,True,29440
+-outer_RWTH__inner_Stanford_2,4,point,0.3419852554798126,1.0,2.189160361156422,True,29440
+-outer_RWTH__inner_Stanford_2,4,delta,0.09997738152742386,0.1,0.13295933033046714,True,29440
+-outer_RWTH__inner_Stanford_2,4,support,0.10300207883119583,0.001,0.0006457254586255135,True,29440
+-outer_RWTH__inner_Stanford_2,5,point,0.3076501786708832,1.0,1.9062861978029504,True,29440
+-outer_RWTH__inner_Stanford_2,5,delta,0.07504663616418839,0.1,0.08905960372420081,True,29440
+-outer_RWTH__inner_Stanford_2,5,support,0.12118867039680481,0.001,0.00077090779178015,True,29440
+-outer_RWTH__inner_Stanford_2,6,point,0.2751796543598175,1.0,1.7650851365106444,True,29440
+-outer_RWTH__inner_Stanford_2,6,delta,0.09819696098566055,0.1,0.16421995419401852,True,29440
+-outer_RWTH__inner_Stanford_2,6,support,0.10407862067222595,0.001,0.0006650659948443351,True,29440
+-outer_RWTH__inner_Stanford_2,7,point,0.21667318046092987,1.0,0.7616218748766511,True,29440
+-outer_RWTH__inner_Stanford_2,7,delta,0.03086046129465103,0.1,0.019270072480432925,True,29440
+-outer_RWTH__inner_Stanford_2,7,support,0.08060675114393234,0.001,0.0006132239449978451,True,29440
+-outer_MATR__inner_Tongji,0,point,0.29725348949432373,1.0,1.33583442227482,True,29440
+-outer_MATR__inner_Tongji,0,delta,0.06547345221042633,0.1,0.0725459326410691,True,29440
+-outer_MATR__inner_Tongji,0,support,0.08650098741054535,0.001,0.0005525475196504507,True,29440
+-outer_MATR__inner_Tongji,1,point,0.3037198781967163,1.0,1.2451302454080315,True,29440
+-outer_MATR__inner_Tongji,1,delta,0.056253962218761444,0.1,0.06780874502526199,True,29440
+-outer_MATR__inner_Tongji,1,support,0.07512570917606354,0.001,0.00045831727712642746,True,29440
+-outer_MATR__inner_Tongji,2,point,0.2895110845565796,1.0,1.3642128363848083,True,29440
+-outer_MATR__inner_Tongji,2,delta,0.0604492723941803,0.1,0.06213133849934576,True,29440
+-outer_MATR__inner_Tongji,2,support,0.11956959962844849,0.001,0.0007693716384753277,True,29440
+-outer_MATR__inner_Tongji,3,point,0.30489394068717957,1.0,1.4659254772970718,True,29440
+-outer_MATR__inner_Tongji,3,delta,0.061725009232759476,0.1,0.07023733336767667,True,29440
+-outer_MATR__inner_Tongji,3,support,0.09598278999328613,0.001,0.0006045078862166041,True,29440
+-outer_MATR__inner_Tongji,4,point,0.283221572637558,1.0,1.2635287062080431,True,29440
+-outer_MATR__inner_Tongji,4,delta,0.052345529198646545,0.1,0.04929658957649051,True,29440
+-outer_MATR__inner_Tongji,4,support,0.09430274367332458,0.001,0.0006089428985732186,True,29440
+-outer_MATR__inner_Tongji,5,point,0.31704482436180115,1.0,1.7812684463532897,True,29440
+-outer_MATR__inner_Tongji,5,delta,0.07435279339551926,0.1,0.08563202908397573,True,29440
+-outer_MATR__inner_Tongji,5,support,0.10494043678045273,0.001,0.000657745512647657,True,29440
+-outer_MATR__inner_Tongji,6,point,0.2738269567489624,1.0,1.2233906997855513,True,29440
+-outer_MATR__inner_Tongji,6,delta,0.04733407497406006,0.1,0.05074530853364468,True,29440
+-outer_MATR__inner_Tongji,6,support,0.06652405858039856,0.001,0.0004109230250637725,True,29440
+-outer_MATR__inner_Tongji,7,point,0.32786300778388977,1.0,1.6941884563848675,True,29440
+-outer_MATR__inner_Tongji,7,delta,0.07392220199108124,0.1,0.0796100904270345,True,29440
+-outer_MATR__inner_Tongji,7,support,0.17134204506874084,0.001,0.001177071863492893,True,29440
++outer_HUST__inner_ISU_ILCC,0,point,0.18634946644306183,1.0,1.2584702307853797,True,29440
++outer_HUST__inner_ISU_ILCC,0,delta,0.03650756925344467,0.1,0.03532249468646018,True,29440
++outer_HUST__inner_ISU_ILCC,0,support,0.13391739130020142,0.001,0.0008719331651405179,True,29440
++outer_HUST__inner_ISU_ILCC,1,point,0.16915923357009888,1.0,1.0842806789993582,True,29440
++outer_HUST__inner_ISU_ILCC,1,delta,0.02015828713774681,0.1,0.019985465713638607,True,29440
++outer_HUST__inner_ISU_ILCC,1,support,0.12042848765850067,0.001,0.000797013609838153,True,29440
++outer_HUST__inner_ISU_ILCC,2,point,0.17295894026756287,1.0,1.3538540130562935,True,29440
++outer_HUST__inner_ISU_ILCC,2,delta,0.03299141675233841,0.1,0.042959077190287145,True,29440
++outer_HUST__inner_ISU_ILCC,2,support,0.15945108234882355,0.001,0.0010842255235679447,True,29440
++outer_HUST__inner_ISU_ILCC,3,point,0.1628776639699936,1.0,1.0765577043847447,True,29440
++outer_HUST__inner_ISU_ILCC,3,delta,0.028656434267759323,0.1,0.03060378621834911,True,29440
++outer_HUST__inner_ISU_ILCC,3,support,0.1214495599269867,0.001,0.0007612240951627233,True,29440
++outer_HUST__inner_ISU_ILCC,4,point,0.16610553860664368,1.0,1.2513121459137269,True,29440
++outer_HUST__inner_ISU_ILCC,4,delta,0.03895976021885872,0.1,0.03184754006013571,True,29440
++outer_HUST__inner_ISU_ILCC,4,support,0.12896676361560822,0.001,0.0008709801432915818,True,29440
++outer_HUST__inner_ISU_ILCC,5,point,0.16539502143859863,1.0,1.067069695071844,True,29440
++outer_HUST__inner_ISU_ILCC,5,delta,0.02339090406894684,0.1,0.028440067256355266,True,29440
++outer_HUST__inner_ISU_ILCC,5,support,0.08074251562356949,0.001,0.0004806615627283047,True,29440
++outer_HUST__inner_ISU_ILCC,6,point,0.1611347198486328,1.0,1.121531778471955,True,29440
++outer_HUST__inner_ISU_ILCC,6,delta,0.04241134226322174,0.1,0.03174139572630962,True,29440
++outer_HUST__inner_ISU_ILCC,6,support,0.14495329558849335,0.001,0.000997078180205763,True,29440
++outer_HUST__inner_ISU_ILCC,7,point,0.18019159138202667,1.0,1.229629172455391,True,29440
++outer_HUST__inner_ISU_ILCC,7,delta,0.0347849577665329,0.1,0.042739801254147704,True,29440
++outer_HUST__inner_ISU_ILCC,7,support,0.11017913371324539,0.001,0.0006728937726767745,True,29440
++outer_ISU_ILCC__inner_MATR,0,point,0.3774535357952118,1.0,2.5283335781886707,True,29440
++outer_ISU_ILCC__inner_MATR,0,delta,0.07815643399953842,0.1,0.10704263265824622,True,29440
++outer_ISU_ILCC__inner_MATR,0,support,0.12549662590026855,0.001,0.0007615777461727116,True,29440
++outer_ISU_ILCC__inner_MATR,1,point,0.34877121448516846,1.0,2.4361093225380404,True,29440
++outer_ISU_ILCC__inner_MATR,1,delta,0.10505018383264542,0.1,0.16400768534540403,True,29440
++outer_ISU_ILCC__inner_MATR,1,support,0.09840260446071625,0.001,0.0006168704137254008,True,29440
++outer_ISU_ILCC__inner_MATR,2,point,0.31484654545783997,1.0,1.9870816749093418,True,29440
++outer_ISU_ILCC__inner_MATR,2,delta,0.10084488987922668,0.1,0.13586866883949836,True,29440
++outer_ISU_ILCC__inner_MATR,2,support,0.10656166076660156,0.001,0.0006676136022486305,True,29440
++outer_ISU_ILCC__inner_MATR,3,point,0.34890177845954895,1.0,2.3653778834542236,True,29440
++outer_ISU_ILCC__inner_MATR,3,delta,0.08356375992298126,0.1,0.16555556653082762,True,29440
++outer_ISU_ILCC__inner_MATR,3,support,0.08702626824378967,0.001,0.0005358548209598678,True,29440
++outer_ISU_ILCC__inner_MATR,4,point,0.32610511779785156,1.0,2.278288521867846,True,29440
++outer_ISU_ILCC__inner_MATR,4,delta,0.11400765180587769,0.1,0.16548590816355518,True,29440
++outer_ISU_ILCC__inner_MATR,4,support,0.11668352782726288,0.001,0.0007327456129463081,True,29440
++outer_ISU_ILCC__inner_MATR,5,point,0.23269735276699066,1.0,1.172695411591651,True,29440
++outer_ISU_ILCC__inner_MATR,5,delta,0.05768992006778717,0.1,0.07404541014775326,True,29440
++outer_ISU_ILCC__inner_MATR,5,support,0.11225484311580658,0.001,0.0007914141215708189,True,29440
++outer_ISU_ILCC__inner_MATR,6,point,0.3164251148700714,1.0,2.0381074420494736,True,29440
++outer_ISU_ILCC__inner_MATR,6,delta,0.10912800580263138,0.1,0.15436229730932133,True,29440
++outer_ISU_ILCC__inner_MATR,6,support,0.10983854532241821,0.001,0.0006816567082956072,True,29440
++outer_ISU_ILCC__inner_MATR,7,point,0.27728965878486633,1.0,1.3571123381340144,True,29440
++outer_ISU_ILCC__inner_MATR,7,delta,0.057608917355537415,0.1,0.06701714656740682,True,29440
++outer_ISU_ILCC__inner_MATR,7,support,0.10878327488899231,0.001,0.000689578291396502,True,29440
++outer_RWTH__inner_Stanford_2,0,point,0.20947973430156708,1.0,0.9284229309190628,True,29440
++outer_RWTH__inner_Stanford_2,0,delta,0.03246297314763069,0.1,0.03412479624671164,True,29440
++outer_RWTH__inner_Stanford_2,0,support,0.10147839784622192,0.001,0.0006731161980236244,True,29440
++outer_RWTH__inner_Stanford_2,1,point,0.2318139523267746,1.0,1.1708395134094554,True,29440
++outer_RWTH__inner_Stanford_2,1,delta,0.04977565258741379,0.1,0.05267537254585039,True,29440
++outer_RWTH__inner_Stanford_2,1,support,0.09633360803127289,0.001,0.0006145688350496856,True,29440
++outer_RWTH__inner_Stanford_2,2,point,0.27717188000679016,1.0,1.5194787606624618,True,29440
++outer_RWTH__inner_Stanford_2,2,delta,0.06659151613712311,0.1,0.09881340526124804,True,29440
++outer_RWTH__inner_Stanford_2,2,support,0.09358499944210052,0.001,0.0005881670931878515,True,29440
++outer_RWTH__inner_Stanford_2,3,point,0.19024750590324402,1.0,0.6530351771684136,True,29440
++outer_RWTH__inner_Stanford_2,3,delta,0.0207828301936388,0.1,0.016576725046934086,True,29440
++outer_RWTH__inner_Stanford_2,3,support,0.10573383420705795,0.001,0.0006857915835279121,True,29440
++outer_RWTH__inner_Stanford_2,4,point,0.3419852554798126,1.0,2.1891603642192883,True,29440
++outer_RWTH__inner_Stanford_2,4,delta,0.09997738897800446,0.1,0.13295932953539832,True,29440
++outer_RWTH__inner_Stanford_2,4,support,0.10300207138061523,0.001,0.000645725464934548,True,29440
++outer_RWTH__inner_Stanford_2,5,point,0.3076501786708832,1.0,1.9062862002134056,True,29440
++outer_RWTH__inner_Stanford_2,5,delta,0.07504663616418839,0.1,0.0890596038903225,True,29440
++outer_RWTH__inner_Stanford_2,5,support,0.1211886778473854,0.001,0.0007709077970475103,True,29440
++outer_RWTH__inner_Stanford_2,6,point,0.2751796543598175,1.0,1.7650851361038675,True,29440
++outer_RWTH__inner_Stanford_2,6,delta,0.09819695353507996,0.1,0.16421994103158988,True,29440
++outer_RWTH__inner_Stanford_2,6,support,0.10407862067222595,0.001,0.0006650659985985993,True,29440
++outer_RWTH__inner_Stanford_2,7,point,0.21667318046092987,1.0,0.761621874882443,True,29440
++outer_RWTH__inner_Stanford_2,7,delta,0.03086046501994133,0.1,0.019270072429619634,True,29440
++outer_RWTH__inner_Stanford_2,7,support,0.08060675859451294,0.001,0.000613223964292817,True,29440
++outer_MATR__inner_Tongji,0,point,0.29725348949432373,1.0,1.3358344222787604,True,29440
++outer_MATR__inner_Tongji,0,delta,0.06547345221042633,0.1,0.07254593267939641,True,29440
++outer_MATR__inner_Tongji,0,support,0.08650098741054535,0.001,0.0005525475150550896,True,29440
++outer_MATR__inner_Tongji,1,point,0.3037198781967163,1.0,1.2451302454433957,True,29440
++outer_MATR__inner_Tongji,1,delta,0.056253962218761444,0.1,0.0678087383970144,True,29440
++outer_MATR__inner_Tongji,1,support,0.07512570917606354,0.001,0.0004583172737105286,True,29440
++outer_MATR__inner_Tongji,2,point,0.2895110845565796,1.0,1.3642128364234738,True,29440
++outer_MATR__inner_Tongji,2,delta,0.0604492723941803,0.1,0.06213133850055114,True,29440
++outer_MATR__inner_Tongji,2,support,0.11956959962844849,0.001,0.0007693716323708577,True,29440
++outer_MATR__inner_Tongji,3,point,0.30489394068717957,1.0,1.465925477263868,True,29440
++outer_MATR__inner_Tongji,3,delta,0.061725009232759476,0.1,0.07023732932264616,True,29440
++outer_MATR__inner_Tongji,3,support,0.09598278999328613,0.001,0.0006045078832930563,True,29440
++outer_MATR__inner_Tongji,4,point,0.283221572637558,1.0,1.2635287060345015,True,29440
++outer_MATR__inner_Tongji,4,delta,0.052345532923936844,0.1,0.04929658824611653,True,29440
++outer_MATR__inner_Tongji,4,support,0.09430274367332458,0.001,0.0006089428959548756,True,29440
++outer_MATR__inner_Tongji,5,point,0.31704482436180115,1.0,1.7812684482281924,True,29440
++outer_MATR__inner_Tongji,5,delta,0.07435279339551926,0.1,0.0856320214158849,True,29440
++outer_MATR__inner_Tongji,5,support,0.10494043678045273,0.001,0.0006577455092495055,True,29440
++outer_MATR__inner_Tongji,6,point,0.2738269567489624,1.0,1.2233906996264339,True,29440
++outer_MATR__inner_Tongji,6,delta,0.04733407124876976,0.1,0.05074530705659414,True,29440
++outer_MATR__inner_Tongji,6,support,0.06652405858039856,0.001,0.00041092302148742414,True,29440
++outer_MATR__inner_Tongji,7,point,0.32786300778388977,1.0,1.6941884561617182,True,29440
++outer_MATR__inner_Tongji,7,delta,0.07392219454050064,0.1,0.07961009077579324,True,29440
++outer_MATR__inner_Tongji,7,support,0.17134204506874084,0.001,0.0011770718607983998,True,29440
+diff --git a/report/smht/P0_SUPPORT_WEIGHTS.csv b/report/smht/P0_SUPPORT_WEIGHTS.csv
+index c6b775db..1bffc7ae 100644
+--- a/report/smht/P0_SUPPORT_WEIGHTS.csv
++++ b/report/smht/P0_SUPPORT_WEIGHTS.csv
+@@ -1,23 +1,23 @@
+ task,detail_index,resolution,energy,coverage_proxy,weight,battery_coverage_mean
+ outer_HUST__inner_ISU_ILCC,0,1,0.039430271834135056,112.84733581542969,0.2042720913887024,0.8127453327178955
+-outer_HUST__inner_ISU_ILCC,1,1,0.04198617488145828,30.703292846679688,0.5352118611335754,0.08722525835037231
++outer_HUST__inner_ISU_ILCC,1,1,0.041986171156167984,30.703292846679688,0.5352118611335754,0.08722525835037231
+ outer_HUST__inner_ISU_ILCC,2,1,0.04198608174920082,11.601191520690918,0.8587335348129272,0.032957933843135834
+ outer_HUST__inner_ISU_ILCC,3,1,0.04198608919978142,5.678311824798584,1.0568063259124756,0.01613156870007515
+ outer_HUST__inner_ISU_ILCC,4,1,0.041986193507909775,3.746992588043213,1.142755389213562,0.010644865222275257
+-outer_HUST__inner_ISU_ILCC,5,1,0.04198640212416649,0.0020600375719368458,1.356710433959961,5.852380127180368e-06
++outer_HUST__inner_ISU_ILCC,5,1,0.04198640212416649,0.0020600378047674894,1.356710433959961,5.852380127180368e-06
+ outer_HUST__inner_ISU_ILCC,6,1,0.04198618233203888,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,7,1,0.04198607802391052,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,8,2,0.01843687891960144,125.86906433105469,0.18603673577308655,0.9702386260032654
+-outer_HUST__inner_ISU_ILCC,9,2,0.020992951467633247,78.79164123535156,0.274689257144928,0.6152164936065674
++outer_HUST__inner_ISU_ILCC,9,2,0.020992949604988098,78.79164123535156,0.274689257144928,0.6152164936065674
+ outer_HUST__inner_ISU_ILCC,10,2,0.020993340760469437,46.155914306640625,0.4101976752281189,0.1763877272605896
+-outer_HUST__inner_ISU_ILCC,11,2,0.02099286951124668,14.811525344848633,0.7795407772064209,0.04207819700241089
++outer_HUST__inner_ISU_ILCC,11,2,0.020992867648601532,14.811525344848633,0.7795407772064209,0.04207819700241089
+ outer_HUST__inner_ISU_ILCC,12,2,0.020993253216147423,12.0,0.8480313420295715,0.034090910106897354
+ outer_HUST__inner_ISU_ILCC,13,2,0.020992999896407127,10.722600936889648,0.8832911849021912,0.030461935326457024
+ outer_HUST__inner_ISU_ILCC,14,2,0.020992949604988098,6.965137481689453,1.006373643875122,0.019787322729825974
+ outer_HUST__inner_ISU_ILCC,15,2,0.02099333517253399,4.14888334274292,1.1237374544143677,0.011786598712205887
+ outer_HUST__inner_ISU_ILCC,16,2,0.020992867648601532,4.0,1.1307084560394287,0.011363636702299118
+ outer_HUST__inner_ISU_ILCC,17,2,0.020993268117308617,3.033432960510254,1.178157091140747,0.008617707528173923
+-outer_HUST__inner_ISU_ILCC,18,2,0.020992983132600784,0.016480447724461555,1.355733036994934,4.681945210904814e-05
++outer_HUST__inner_ISU_ILCC,18,2,0.020992983132600784,0.016480447724461555,1.355733036994934,4.6819448471069336e-05
+ outer_HUST__inner_ISU_ILCC,19,2,0.020992983132600784,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,20,2,0.02099328488111496,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,21,2,0.020992884412407875,0.0,1.3568501472473145,0.0
+@@ -27,12 +27,12 @@ outer_HUST__inner_ISU_ILCC,24,3,0.007939830422401428,126.79498291015625,0.184863
+ outer_HUST__inner_ISU_ILCC,25,3,0.010496843606233597,125.02032470703125,0.18712551891803741,0.9246063232421875
+ outer_HUST__inner_ISU_ILCC,26,3,0.010496667586266994,92.16119384765625,0.24194645881652832,0.7242903113365173
+ outer_HUST__inner_ISU_ILCC,27,3,0.01049610786139965,72.28739929199219,0.29404884576797485,0.5122810006141663
+-outer_HUST__inner_ISU_ILCC,28,3,0.010496498085558414,50.566165924072266,0.38456112146377563,0.24882632493972778
++outer_HUST__inner_ISU_ILCC,28,3,0.01049649715423584,50.566165924072266,0.38456112146377563,0.24882632493972778
+ outer_HUST__inner_ISU_ILCC,29,3,0.01049707643687725,37.010498046875,0.4760001301765442,0.1051434576511383
+ outer_HUST__inner_ISU_ILCC,30,3,0.01049619261175394,18.30559539794922,0.7084344625473022,0.052004531025886536
+ outer_HUST__inner_ISU_ILCC,31,3,0.01049625501036644,13.09652042388916,0.8199352622032166,0.037206023931503296
+-outer_HUST__inner_ISU_ILCC,32,3,0.010497262701392174,12.0,0.8480313420295715,0.034090910106897354
+-outer_HUST__inner_ISU_ILCC,33,3,0.01049638818949461,12.0,0.8480313420295715,0.034090910106897354
++outer_HUST__inner_ISU_ILCC,32,3,0.010497263632714748,12.0,0.8480313420295715,0.034090910106897354
++outer_HUST__inner_ISU_ILCC,33,3,0.010496389120817184,12.0,0.8480313420295715,0.034090910106897354
+ outer_HUST__inner_ISU_ILCC,34,3,0.010496135801076889,11.03269100189209,0.8744650483131409,0.031342871487140656
+ outer_HUST__inner_ISU_ILCC,35,3,0.010496811009943485,9.415550231933594,0.9225394129753113,0.026748722419142723
+ outer_HUST__inner_ISU_ILCC,36,3,0.010496695525944233,7.0080485343933105,1.0047746896743774,0.01990923099219799
+@@ -41,9 +41,9 @@ outer_HUST__inner_ISU_ILCC,38,3,0.010496479459106922,4.857273578643799,1.0917128
+ outer_HUST__inner_ISU_ILCC,39,3,0.010497121140360832,4.0,1.1307084560394287,0.011363636702299118
+ outer_HUST__inner_ISU_ILCC,40,3,0.010496212169528008,4.0,1.1307084560394287,0.011363636702299118
+ outer_HUST__inner_ISU_ILCC,41,3,0.010496232658624649,4.0,1.1307084560394287,0.011363636702299118
+-outer_HUST__inner_ISU_ILCC,42,3,0.01049723383039236,3.268216371536255,1.1662691831588745,0.009284705854952335
++outer_HUST__inner_ISU_ILCC,42,3,0.010497232899069786,3.268216371536255,1.1662691831588745,0.009284705854952335
+ outer_HUST__inner_ISU_ILCC,43,3,0.01049640029668808,2.999232292175293,1.179909110069275,0.008520546369254589
+-outer_HUST__inner_ISU_ILCC,44,3,0.010496131144464016,0.13184811174869537,1.347963809967041,0.0003745685098692775
++outer_HUST__inner_ISU_ILCC,44,3,0.010496130213141441,0.13184811174869537,1.347963809967041,0.00037456845166161656
+ outer_HUST__inner_ISU_ILCC,45,3,0.0104967737570405,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,46,3,0.010496731847524643,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,47,3,0.01049612183123827,0.0,1.3568501472473145,0.0
+@@ -67,7 +67,7 @@ outer_HUST__inner_ISU_ILCC,64,4,0.005248367786407471,57.71709060668945,0.3491767
+ outer_HUST__inner_ISU_ILCC,65,4,0.005247639026492834,46.550594329833984,0.4077650010585785,0.21250921487808228
+ outer_HUST__inner_ISU_ILCC,66,4,0.005247387569397688,42.35980224609375,0.43516820669174194,0.1343163549900055
+ outer_HUST__inner_ISU_ILCC,67,4,0.0052476138807833195,32.426631927490234,0.5176186561584473,0.09212111681699753
+-outer_HUST__inner_ISU_ILCC,68,4,0.0052483174949884415,21.592327117919922,0.6524521708488464,0.06134183332324028
++outer_HUST__inner_ISU_ILCC,68,4,0.005248317960649729,21.592327117919922,0.6524521708488464,0.06134183332324028
+ outer_HUST__inner_ISU_ILCC,69,4,0.0052494811825454235,15.152031898498535,0.771989643573761,0.04304554685950279
+ outer_HUST__inner_ISU_ILCC,70,4,0.005249135661870241,13.710190773010254,0.8050088882446289,0.038949403911828995
+ outer_HUST__inner_ISU_ILCC,71,4,0.0052480800077319145,12.979447364807129,0.8228459358215332,0.036873430013656616
+@@ -78,7 +78,7 @@ outer_HUST__inner_ISU_ILCC,75,4,0.005248628556728363,12.0,0.8480313420295715,0.0
+ outer_HUST__inner_ISU_ILCC,76,4,0.005249958019703627,11.261436462402344,0.8680664300918579,0.03199271857738495
+ outer_HUST__inner_ISU_ILCC,77,4,0.005248753819614649,11.0,0.8753871917724609,0.03125
+ outer_HUST__inner_ISU_ILCC,78,4,0.005247847177088261,10.58108901977539,0.8873785734176636,0.03005991131067276
+-outer_HUST__inner_ISU_ILCC,79,4,0.005247429013252258,8.183785438537598,0.9628587365150452,0.023249393329024315
++outer_HUST__inner_ISU_ILCC,79,4,0.005247429013252258,8.183785438537598,0.9628586769104004,0.023249393329024315
+ outer_HUST__inner_ISU_ILCC,80,4,0.005247470922768116,7.064400672912598,1.0026825666427612,0.020069319754838943
+ outer_HUST__inner_ISU_ILCC,81,4,0.005248004570603371,7.0,1.0050742626190186,0.019886363297700882
+ outer_HUST__inner_ISU_ILCC,82,4,0.005248985718935728,7.0,1.0050742626190186,0.019886363297700882
+@@ -105,14 +105,14 @@ outer_HUST__inner_ISU_ILCC,102,4,0.005248921923339367,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,103,4,0.005249734967947006,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,104,4,0.00524845439940691,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,105,4,0.005247697699815035,0.0,1.3568501472473145,0.0
+-outer_HUST__inner_ISU_ILCC,106,4,0.0052473959513008595,0.0,1.3568501472473145,0.0
++outer_HUST__inner_ISU_ILCC,106,4,0.005247395485639572,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,107,4,0.005247555207461119,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,108,4,0.005248236935585737,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,109,4,0.005249328445643187,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,110,4,0.005249258130788803,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,111,4,0.005248191300779581,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,112,4,0.00524753425270319,0.0,1.3568501472473145,0.0
+-outer_HUST__inner_ISU_ILCC,113,4,0.005247415974736214,0.0,1.3568501472473145,0.0
++outer_HUST__inner_ISU_ILCC,113,4,0.005247416440397501,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,114,4,0.005247709807008505,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,115,4,0.00524850795045495,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,116,4,0.0052498155273497105,0.0,1.3568501472473145,0.0
+@@ -120,24 +120,24 @@ outer_HUST__inner_ISU_ILCC,117,4,0.00524885905906558,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,118,4,0.005247944965958595,0.0,1.3568501472473145,0.0
+ outer_HUST__inner_ISU_ILCC,119,4,0.005247434601187706,0.0,1.3568501472473145,0.0
+ outer_ISU_ILCC__inner_MATR,0,1,0.039430271834135056,112.84733581542969,0.22229792177677155,0.7920590043067932
+-outer_ISU_ILCC__inner_MATR,1,1,0.04198617488145828,33.9449348449707,0.547441303730011,0.18041785061359406
++outer_ISU_ILCC__inner_MATR,1,1,0.041986171156167984,33.9449348449707,0.547441303730011,0.18041785061359406
+ outer_ISU_ILCC__inner_MATR,2,1,0.04198608174920082,25.0,0.6562597155570984,0.12457574158906937
+ outer_ISU_ILCC__inner_MATR,3,1,0.04198608919978142,15.018750190734863,0.8433107137680054,0.050229936838150024
+ outer_ISU_ILCC__inner_MATR,4,1,0.041986193507909775,4.031370639801025,1.2288806438446045,0.013482845388352871
+-outer_ISU_ILCC__inner_MATR,5,1,0.04198640212416649,0.0020600375719368458,1.4764323234558105,6.8897584242222365e-06
++outer_ISU_ILCC__inner_MATR,5,1,0.04198640212416649,0.0020600378047674894,1.4764323234558105,6.8897584242222365e-06
+ outer_ISU_ILCC__inner_MATR,6,1,0.04198618233203888,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,7,1,0.04198607802391052,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,8,2,0.01843687891960144,125.86906433105469,0.2024533897638321,0.9649885892868042
+-outer_ISU_ILCC__inner_MATR,9,2,0.020992951467633247,78.79164123535156,0.29892900586128235,0.6096885800361633
++outer_ISU_ILCC__inner_MATR,9,2,0.020992949604988098,78.79164123535156,0.29892900586128235,0.6096885800361633
+ outer_ISU_ILCC__inner_MATR,10,2,0.020993340760469437,46.155914306640625,0.44639524817466736,0.23138999938964844
+-outer_ISU_ILCC__inner_MATR,11,2,0.02099286951124668,25.938884735107422,0.6428472995758057,0.15364176034927368
++outer_ISU_ILCC__inner_MATR,11,2,0.020992867648601532,25.938884735107422,0.6428472995758057,0.15364176034927368
+ outer_ISU_ILCC__inner_MATR,12,2,0.020993253216147423,25.0,0.6562597155570984,0.1376550793647766
+ outer_ISU_ILCC__inner_MATR,13,2,0.020992999896407127,25.0,0.6562597155570984,0.11037110537290573
+ outer_ISU_ILCC__inner_MATR,14,2,0.020992949604988098,19.667236328125,0.74448561668396,0.06577671319246292
+ outer_ISU_ILCC__inner_MATR,15,2,0.02099333517253399,9.777226448059082,0.9917541146278381,0.03269975632429123
+ outer_ISU_ILCC__inner_MATR,16,2,0.020992867648601532,5.674910068511963,1.150215744972229,0.0189796332269907
+ outer_ISU_ILCC__inner_MATR,17,2,0.020993268117308617,3.033432960510254,1.2821227312088013,0.010145260952413082
+-outer_ISU_ILCC__inner_MATR,18,2,0.020992983132600784,0.016480447724461555,1.475368618965149,5.511855488293804e-05
++outer_ISU_ILCC__inner_MATR,18,2,0.020992983132600784,0.016480447724461555,1.475368618965149,5.511854760698043e-05
+ outer_ISU_ILCC__inner_MATR,19,2,0.020992983132600784,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,20,2,0.02099328488111496,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,21,2,0.020992884412407875,0.0,1.4765843152999878,0.0
+@@ -147,12 +147,12 @@ outer_ISU_ILCC__inner_MATR,24,3,0.007939830422401428,126.79498291015625,0.201176
+ outer_ISU_ILCC__inner_MATR,25,3,0.010496843606233597,125.02032470703125,0.20363827049732208,0.9114196300506592
+ outer_ISU_ILCC__inner_MATR,26,3,0.010496667586266994,92.16119384765625,0.26329684257507324,0.687249481678009
+ outer_ISU_ILCC__inner_MATR,27,3,0.01049610786139965,72.28739929199219,0.31999698281288147,0.5189470648765564
+-outer_ISU_ILCC__inner_MATR,28,3,0.010496498085558414,50.566165924072266,0.41849640011787415,0.2768297493457794
++outer_ISU_ILCC__inner_MATR,28,3,0.01049649715423584,50.566165924072266,0.41849640011787415,0.2768297493457794
+ outer_ISU_ILCC__inner_MATR,29,3,0.01049707643687725,37.81342697143555,0.5108101963996887,0.19335594773292542
+ outer_ISU_ILCC__inner_MATR,30,3,0.01049619261175394,26.90797233581543,0.629566490650177,0.15688283741474152
+ outer_ISU_ILCC__inner_MATR,31,3,0.01049625501036644,25.099082946777344,0.6548179388046265,0.15083305537700653
+-outer_ISU_ILCC__inner_MATR,32,3,0.010497262701392174,25.0,0.6562597155570984,0.14622651040554047
+-outer_ISU_ILCC__inner_MATR,33,3,0.01049638818949461,25.0,0.6562597155570984,0.13106881082057953
++outer_ISU_ILCC__inner_MATR,32,3,0.010497263632714748,25.0,0.6562597155570984,0.14622651040554047
++outer_ISU_ILCC__inner_MATR,33,3,0.010496389120817184,25.0,0.6562597155570984,0.13106881082057953
+ outer_ISU_ILCC__inner_MATR,34,3,0.010496135801076889,25.0,0.6562597155570984,0.12079792469739914
+ outer_ISU_ILCC__inner_MATR,35,3,0.010496811009943485,25.0,0.6562597155570984,0.09496316313743591
+ outer_ISU_ILCC__inner_MATR,36,3,0.010496695525944233,22.040363311767578,0.7024602890014648,0.07371359318494797
+@@ -161,9 +161,9 @@ outer_ISU_ILCC__inner_MATR,38,3,0.010496479459106922,12.772335052490234,0.901116
+ outer_ISU_ILCC__inner_MATR,39,3,0.010497121140360832,8.988092422485352,1.0187523365020752,0.030060509219765663
+ outer_ISU_ILCC__inner_MATR,40,3,0.010496212169528008,6.0,1.1358340978622437,0.020066889002919197
+ outer_ISU_ILCC__inner_MATR,41,3,0.010496232658624649,4.257822513580322,1.2174087762832642,0.014240210875868797
+-outer_ISU_ILCC__inner_MATR,42,3,0.01049723383039236,3.268216371536255,1.2691856622695923,0.010930490680038929
++outer_ISU_ILCC__inner_MATR,42,3,0.010497232899069786,3.268216371536255,1.2691856622695923,0.010930489748716354
+ outer_ISU_ILCC__inner_MATR,43,3,0.01049640029668808,2.999232292175293,1.284029245376587,0.010030876845121384
+-outer_ISU_ILCC__inner_MATR,44,3,0.010496131144464016,0.13184811174869537,1.4669138193130493,0.00044096357305534184
++outer_ISU_ILCC__inner_MATR,44,3,0.010496130213141441,0.13184811174869537,1.4669138193130493,0.0004409635439515114
+ outer_ISU_ILCC__inner_MATR,45,3,0.0104967737570405,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,46,3,0.010496731847524643,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,47,3,0.01049612183123827,0.0,1.4765843152999878,0.0
+@@ -187,7 +187,7 @@ outer_ISU_ILCC__inner_MATR,64,4,0.005248367786407471,57.71709060668945,0.3799896
+ outer_ISU_ILCC__inner_MATR,65,4,0.005247639026492834,46.550594329833984,0.4437479078769684,0.2527862787246704
+ outer_ISU_ILCC__inner_MATR,66,4,0.005247387569397688,42.35980224609375,0.47356927394866943,0.20856121182441711
+ outer_ISU_ILCC__inner_MATR,67,4,0.0052476138807833195,36.15473175048828,0.5258984565734863,0.18780846893787384
+-outer_ISU_ILCC__inner_MATR,68,4,0.0052483174949884415,28.471342086791992,0.6092607975006104,0.16211152076721191
++outer_ISU_ILCC__inner_MATR,68,4,0.005248317960649729,28.471342086791992,0.6092607975006104,0.16211152076721191
+ outer_ISU_ILCC__inner_MATR,69,4,0.0052494811825454235,26.003141403198242,0.6419493556022644,0.15385666489601135
+ outer_ISU_ILCC__inner_MATR,70,4,0.005249135661870241,25.710126876831055,0.6460644006729126,0.15287669003009796
+ outer_ISU_ILCC__inner_MATR,71,4,0.0052480800077319145,25.0,0.6562597155570984,0.15050166845321655
+@@ -225,14 +225,14 @@ outer_ISU_ILCC__inner_MATR,102,4,0.005248921923339367,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,103,4,0.005249734967947006,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,104,4,0.00524845439940691,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,105,4,0.005247697699815035,0.0,1.4765843152999878,0.0
+-outer_ISU_ILCC__inner_MATR,106,4,0.0052473959513008595,0.0,1.4765843152999878,0.0
++outer_ISU_ILCC__inner_MATR,106,4,0.005247395485639572,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,107,4,0.005247555207461119,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,108,4,0.005248236935585737,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,109,4,0.005249328445643187,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,110,4,0.005249258130788803,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,111,4,0.005248191300779581,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,112,4,0.00524753425270319,0.0,1.4765843152999878,0.0
+-outer_ISU_ILCC__inner_MATR,113,4,0.005247415974736214,0.0,1.4765843152999878,0.0
++outer_ISU_ILCC__inner_MATR,113,4,0.005247416440397501,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,114,4,0.005247709807008505,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,115,4,0.00524850795045495,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,116,4,0.0052498155273497105,0.0,1.4765843152999878,0.0
+@@ -240,17 +240,17 @@ outer_ISU_ILCC__inner_MATR,117,4,0.00524885905906558,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,118,4,0.005247944965958595,0.0,1.4765843152999878,0.0
+ outer_ISU_ILCC__inner_MATR,119,4,0.005247434601187706,0.0,1.4765843152999878,0.0
+ outer_RWTH__inner_Stanford_2,0,1,0.039430271834135056,112.84733581542969,0.28716835379600525,0.8006317615509033
+-outer_RWTH__inner_Stanford_2,1,1,0.04198617488145828,61.84375762939453,0.46612659096717834,0.2689342498779297
++outer_RWTH__inner_Stanford_2,1,1,0.041986171156167984,61.84375762939453,0.46612659096717834,0.2689342498779297
+ outer_RWTH__inner_Stanford_2,2,1,0.04198608174920082,51.601192474365234,0.5328060984611511,0.1772007942199707
+ outer_RWTH__inner_Stanford_2,3,1,0.04198608919978142,34.57383346557617,0.6990447640419006,0.08956950902938843
+ outer_RWTH__inner_Stanford_2,4,1,0.041986193507909775,15.744988441467285,1.0672699213027954,0.040790122002363205
+-outer_RWTH__inner_Stanford_2,5,1,0.04198640212416649,4.335809707641602,1.5676302909851074,0.011232667602598667
++outer_RWTH__inner_Stanford_2,5,1,0.04198640212416649,4.335809230804443,1.5676302909851074,0.011232667602598667
+ outer_RWTH__inner_Stanford_2,6,1,0.04198618233203888,3.1641628742218018,1.6469212770462036,0.00819731317460537
+ outer_RWTH__inner_Stanford_2,7,1,0.04198607802391052,2.878108024597168,1.667513370513916,0.007456238381564617
+ outer_RWTH__inner_Stanford_2,8,2,0.01843687891960144,125.86906433105469,0.26153284311294556,0.9673125147819519
+-outer_RWTH__inner_Stanford_2,9,2,0.020992951467633247,78.79164123535156,0.386161744594574,0.594914436340332
++outer_RWTH__inner_Stanford_2,9,2,0.020992949604988098,78.79164123535156,0.386161744594574,0.594914436340332
+ outer_RWTH__inner_Stanford_2,10,2,0.020993340760469437,65.68318939208984,0.4452396035194397,0.33904996514320374
+-outer_RWTH__inner_Stanford_2,11,2,0.02099286951124668,53.872642517089844,0.5164232850074768,0.22843964397907257
++outer_RWTH__inner_Stanford_2,11,2,0.020992867648601532,53.872642517089844,0.5164232850074768,0.22843964397907257
+ outer_RWTH__inner_Stanford_2,12,2,0.020993253216147423,52.0,0.5298548936843872,0.19762779772281647
+ outer_RWTH__inner_Stanford_2,13,2,0.020992999896407127,50.72260284423828,0.5394251942634583,0.15462879836559296
+ outer_RWTH__inner_Stanford_2,14,2,0.020992949604988098,40.63237380981445,0.629194438457489,0.10526522994041443
+@@ -267,12 +267,12 @@ outer_RWTH__inner_Stanford_2,24,3,0.007939830422401428,126.79498291015625,0.2598
+ outer_RWTH__inner_Stanford_2,25,3,0.010496843606233597,125.02032470703125,0.2630634903907776,0.9173330068588257
+ outer_RWTH__inner_Stanford_2,26,3,0.010496667586266994,92.16119384765625,0.3401314616203308,0.7035120129585266
+ outer_RWTH__inner_Stanford_2,27,3,0.01049610786139965,72.28739929199219,0.41337770223617554,0.5084373354911804
+-outer_RWTH__inner_Stanford_2,28,3,0.010496498085558414,67.15628051757812,0.4377143085002899,0.3950706422328949
++outer_RWTH__inner_Stanford_2,28,3,0.01049649715423584,67.15628051757812,0.4377143085002899,0.3950706422328949
+ outer_RWTH__inner_Stanford_2,29,3,0.01049707643687725,64.19706726074219,0.453098326921463,0.2846756875514984
+ outer_RWTH__inner_Stanford_2,30,3,0.01049619261175394,56.39762496948242,0.4993552267551422,0.2429894357919693
+ outer_RWTH__inner_Stanford_2,31,3,0.01049625501036644,52.997440338134766,0.5226149559020996,0.2201090008020401
+-outer_RWTH__inner_Stanford_2,32,3,0.010497262701392174,52.0,0.5298548936843872,0.20855456590652466
+-outer_RWTH__inner_Stanford_2,33,3,0.01049638818949461,52.0,0.5298548936843872,0.1883278489112854
++outer_RWTH__inner_Stanford_2,32,3,0.010497263632714748,52.0,0.5298548936843872,0.20855456590652466
++outer_RWTH__inner_Stanford_2,33,3,0.010496389120817184,52.0,0.5298548936843872,0.1883278489112854
+ outer_RWTH__inner_Stanford_2,34,3,0.010496135801076889,51.032691955566406,0.5370703339576721,0.1692480742931366
+ outer_RWTH__inner_Stanford_2,35,3,0.010496811009943485,49.321781158447266,0.5503255724906921,0.13656935095787048
+ outer_RWTH__inner_Stanford_2,36,3,0.010496695525944233,43.04841232299805,0.6050834655761719,0.11152439564466476
+@@ -281,9 +281,9 @@ outer_RWTH__inner_Stanford_2,38,3,0.010496479459106922,30.977998733520508,0.7483
+ outer_RWTH__inner_Stanford_2,39,3,0.010497121140360832,26.987958908081055,0.8119006156921387,0.0699169933795929
+ outer_RWTH__inner_Stanford_2,40,3,0.010496212169528008,20.992816925048828,0.930639922618866,0.054385535418987274
+ outer_RWTH__inner_Stanford_2,41,3,0.010496232658624649,16.35049057006836,1.0494920015335083,0.04235878214240074
+-outer_RWTH__inner_Stanford_2,42,3,0.01049723383039236,14.269542694091797,1.1132203340530396,0.03696772828698158
++outer_RWTH__inner_Stanford_2,42,3,0.010497232899069786,14.269542694091797,1.1132203340530396,0.03696772828698158
+ outer_RWTH__inner_Stanford_2,43,3,0.01049640029668808,12.998556137084961,1.156097650527954,0.03367501497268677
+-outer_RWTH__inner_Stanford_2,44,3,0.010496131144464016,8.284119606018066,1.3487975597381592,0.021461449563503265
++outer_RWTH__inner_Stanford_2,44,3,0.010496130213141441,8.284119606018066,1.3487975597381592,0.021461449563503265
+ outer_RWTH__inner_Stanford_2,45,3,0.0104967737570405,4.092997074127197,1.5834290981292725,0.010603617876768112
+ outer_RWTH__inner_Stanford_2,46,3,0.010496731847524643,4.0,1.5895646810531616,0.010362694039940834
+ outer_RWTH__inner_Stanford_2,47,3,0.01049612183123827,4.0,1.5895646810531616,0.010362694039940834
+@@ -294,7 +294,7 @@ outer_RWTH__inner_Stanford_2,51,3,0.010496236383914948,3.0,1.6586761474609375,0.
+ outer_RWTH__inner_Stanford_2,52,3,0.010497193783521652,3.0,1.6586761474609375,0.0077720205299556255
+ outer_RWTH__inner_Stanford_2,53,3,0.010496404021978378,3.0,1.6586761474609375,0.0077720205299556255
+ outer_RWTH__inner_Stanford_2,54,3,0.010496125556528568,2.9961795806884766,1.658951759338379,0.007762123364955187
+-outer_RWTH__inner_Stanford_2,55,3,0.010496760718524456,0.3008371889591217,1.8792107105255127,0.0007793708937242627
++outer_RWTH__inner_Stanford_2,55,3,0.010496760718524456,0.3008371591567993,1.8792107105255127,0.0007793708937242627
+ outer_RWTH__inner_Stanford_2,56,4,0.0027270594146102667,127.0,0.2595207691192627,0.9991382956504822
+ outer_RWTH__inner_Stanford_2,57,4,0.00524869142100215,126.13482666015625,0.2610572278499603,0.9938579201698303
+ outer_RWTH__inner_Stanford_2,58,4,0.00524781784042716,125.70448303222656,0.2618282735347748,0.9511299133300781
+@@ -307,7 +307,7 @@ outer_RWTH__inner_Stanford_2,64,4,0.005248367786407471,67.95515441894531,0.43373
+ outer_RWTH__inner_Stanford_2,65,4,0.005247639026492834,66.3965072631836,0.44156357645988464,0.368103951215744
+ outer_RWTH__inner_Stanford_2,66,4,0.005247387569397688,65.0,0.44881826639175415,0.3061363995075226
+ outer_RWTH__inner_Stanford_2,67,4,0.0052476138807833195,61.27190017700195,0.4694064259529114,0.2695464789867401
+-outer_RWTH__inner_Stanford_2,68,4,0.0052483174949884415,58.1209831237793,0.488339364528656,0.254104346036911
++outer_RWTH__inner_Stanford_2,68,4,0.005248317960649729,58.1209831237793,0.488339364528656,0.254104346036911
+ outer_RWTH__inner_Stanford_2,69,4,0.0052494811825454235,54.14889144897461,0.514499306678772,0.23274140059947968
+ outer_RWTH__inner_Stanford_2,70,4,0.005249135661870241,53.000064849853516,0.5225961208343506,0.22293490171432495
+ outer_RWTH__inner_Stanford_2,71,4,0.0052480800077319145,52.97944641113281,0.5227437615394592,0.2171141505241394
+@@ -320,7 +320,7 @@ outer_RWTH__inner_Stanford_2,77,4,0.005248753819614649,51.0,0.5373176336288452,0
+ outer_RWTH__inner_Stanford_2,78,4,0.005247847177088261,50.58108901977539,0.5405067205429077,0.14689065515995026
+ outer_RWTH__inner_Stanford_2,79,4,0.005247429013252258,47.48649978637695,0.5652915835380554,0.1281762719154358
+ outer_RWTH__inner_Stanford_2,80,4,0.005247470922768116,45.48487091064453,0.5825704336166382,0.11783645302057266
+-outer_RWTH__inner_Stanford_2,81,4,0.005248004570603371,41.99829864501953,0.6153322458267212,0.1088038831949234
++outer_RWTH__inner_Stanford_2,81,4,0.005248004570603371,41.99829864501953,0.6153321862220764,0.1088038831949234
+ outer_RWTH__inner_Stanford_2,82,4,0.005248985718935728,38.64773941040039,0.6504862904548645,0.10012367367744446
+ outer_RWTH__inner_Stanford_2,83,4,0.005249641835689545,36.80381774902344,0.6716018915176392,0.09534668177366257
+ outer_RWTH__inner_Stanford_2,84,4,0.0052484190091490746,32.90944290161133,0.721034824848175,0.0852576270699501
+@@ -345,36 +345,36 @@ outer_RWTH__inner_Stanford_2,102,4,0.005248921923339367,4.0,1.5895646810531616,0
+ outer_RWTH__inner_Stanford_2,103,4,0.005249734967947006,4.0,1.5895646810531616,0.010362694039940834
+ outer_RWTH__inner_Stanford_2,104,4,0.00524845439940691,4.0,1.5895646810531616,0.010362694039940834
+ outer_RWTH__inner_Stanford_2,105,4,0.005247697699815035,4.0,1.5895646810531616,0.010362694039940834
+-outer_RWTH__inner_Stanford_2,106,4,0.0052473959513008595,3.944382429122925,1.5932568311691284,0.010218607261776924
++outer_RWTH__inner_Stanford_2,106,4,0.005247395485639572,3.944382429122925,1.5932568311691284,0.010218607261776924
+ outer_RWTH__inner_Stanford_2,107,4,0.005247555207461119,3.0,1.6586761474609375,0.0077720205299556255
+ outer_RWTH__inner_Stanford_2,108,4,0.005248236935585737,3.0,1.6586761474609375,0.0077720205299556255
+ outer_RWTH__inner_Stanford_2,109,4,0.005249328445643187,3.0,1.6586761474609375,0.0077720205299556255
+ outer_RWTH__inner_Stanford_2,110,4,0.005249258130788803,3.0,1.6586761474609375,0.0077720205299556255
+ outer_RWTH__inner_Stanford_2,111,4,0.005248191300779581,3.0,1.6586761474609375,0.0077720205299556255
+ outer_RWTH__inner_Stanford_2,112,4,0.00524753425270319,3.0,1.6586761474609375,0.0077720205299556255
+-outer_RWTH__inner_Stanford_2,113,4,0.005247415974736214,3.0,1.6586761474609375,0.0077720205299556255
++outer_RWTH__inner_Stanford_2,113,4,0.005247416440397501,3.0,1.6586761474609375,0.0077720205299556255
+ outer_RWTH__inner_Stanford_2,114,4,0.005247709807008505,3.0,1.6586761474609375,0.0077720205299556255
+ outer_RWTH__inner_Stanford_2,115,4,0.00524850795045495,3.0,1.6586761474609375,0.0077720205299556255
+ outer_RWTH__inner_Stanford_2,116,4,0.0052498155273497105,3.0,1.6586761474609375,0.0077720205299556255
+ outer_RWTH__inner_Stanford_2,117,4,0.00524885905906558,2.9694411754608154,1.660882830619812,0.0076928529888391495
+-outer_RWTH__inner_Stanford_2,118,4,0.005247944965958595,1.5614575147628784,1.76934015750885,0.004045227076858282
++outer_RWTH__inner_Stanford_2,118,4,0.005247944965958595,1.5614575147628784,1.7693400382995605,0.004045227076858282
+ outer_RWTH__inner_Stanford_2,119,4,0.005247434601187706,0.0,1.907477617263794,0.0
+ outer_MATR__inner_Tongji,0,1,0.039430271834135056,112.84733581542969,0.28431427478790283,0.878430187702179
+-outer_MATR__inner_Tongji,1,1,0.04198617488145828,53.9449348449707,0.5107907652854919,0.26276659965515137
++outer_MATR__inner_Tongji,1,1,0.041986171156167984,53.9449348449707,0.5107907652854919,0.26276659965515137
+ outer_MATR__inner_Tongji,2,1,0.04198608174920082,45.0,0.5810829401016235,0.16931043565273285
+ outer_MATR__inner_Tongji,3,1,0.04198608919978142,33.747413635253906,0.7027387619018555,0.09245866537094116
+ outer_MATR__inner_Tongji,4,1,0.041986193507909775,15.744988441467285,1.0566625595092773,0.04313695803284645
+-outer_MATR__inner_Tongji,5,1,0.04198640212416649,4.335809707641602,1.552049994468689,0.01187892910093069
++outer_MATR__inner_Tongji,5,1,0.04198640212416649,4.335809230804443,1.552049994468689,0.01187892910093069
+ outer_MATR__inner_Tongji,6,1,0.04198618233203888,3.1641628742218018,1.630552887916565,0.008668939583003521
+ outer_MATR__inner_Tongji,7,1,0.04198607802391052,2.878108024597168,1.6509402990341187,0.007885227911174297
+ outer_MATR__inner_Tongji,8,2,0.01843687891960144,125.86906433105469,0.25893354415893555,0.981991708278656
+-outer_MATR__inner_Tongji,9,2,0.020992951467633247,96.51705932617188,0.32416191697120667,0.757830798625946
++outer_MATR__inner_Tongji,9,2,0.020992949604988098,96.51705932617188,0.32416191697120667,0.757830798625946
+ outer_MATR__inner_Tongji,10,2,0.020993340760469437,66.15591430664062,0.43839579820632935,0.33280229568481445
+-outer_MATR__inner_Tongji,11,2,0.02099286951124668,45.93888473510742,0.572809100151062,0.2198464572429657
++outer_MATR__inner_Tongji,11,2,0.020992867648601532,45.93888473510742,0.572809100151062,0.2198464572429657
+ outer_MATR__inner_Tongji,12,2,0.020993253216147423,45.0,0.5810829401016235,0.1898200809955597
+ outer_MATR__inner_Tongji,13,2,0.020992999896407127,45.0,0.5810829401016235,0.14784687757492065
+ outer_MATR__inner_Tongji,14,2,0.020992949604988098,38.667236328125,0.6438072323799133,0.10593763738870621
+-outer_MATR__inner_Tongji,15,2,0.02099333517253399,27.802263259887695,0.7901381850242615,0.07617058604955673
++outer_MATR__inner_Tongji,15,2,0.02099333517253399,27.802263259887695,0.7901381254196167,0.07617058604955673
+ outer_MATR__inner_Tongji,16,2,0.020992867648601532,19.197237014770508,0.9635983109474182,0.052595168352127075
+ outer_MATR__inner_Tongji,17,2,0.020993268117308617,13.574983596801758,1.1249563694000244,0.037191737443208694
+ outer_MATR__inner_Tongji,18,2,0.020992983132600784,6.385990142822266,1.4314563274383545,0.017495865002274513
+@@ -387,12 +387,12 @@ outer_MATR__inner_Tongji,24,3,0.007939830422401428,126.79498291015625,0.25730028
+ outer_MATR__inner_Tongji,25,3,0.010496843606233597,125.02032470703125,0.26044896245002747,0.9476016759872437
+ outer_MATR__inner_Tongji,26,3,0.010496667586266994,101.39110565185547,0.3111462891101837,0.83465576171875
+ outer_MATR__inner_Tongji,27,3,0.01049610786139965,92.1044921875,0.3369213044643402,0.6405314207077026
+-outer_MATR__inner_Tongji,28,3,0.010496498085558414,70.56616973876953,0.4170474708080292,0.39259812235832214
++outer_MATR__inner_Tongji,28,3,0.01049649715423584,70.56616973876953,0.4170474708080292,0.39259812235832214
+ outer_MATR__inner_Tongji,29,3,0.01049707643687725,57.81342697143555,0.4853968322277069,0.28356486558914185
+ outer_MATR__inner_Tongji,30,3,0.01049619261175394,46.90797424316406,0.5645125508308411,0.2309705913066864
+ outer_MATR__inner_Tongji,31,3,0.01049625501036644,45.099082946777344,0.5801985263824463,0.21113348007202148
+-outer_MATR__inner_Tongji,32,3,0.010497262701392174,45.0,0.5810829401016235,0.20137549936771393
+-outer_MATR__inner_Tongji,33,3,0.01049638818949461,45.0,0.5810829401016235,0.17998506128787994
++outer_MATR__inner_Tongji,32,3,0.010497263632714748,45.0,0.5810829401016235,0.20137549936771393
++outer_MATR__inner_Tongji,33,3,0.010496389120817184,45.0,0.5810829401016235,0.17998506128787994
+ outer_MATR__inner_Tongji,34,3,0.010496135801076889,45.0,0.5810829401016235,0.16245771944522858
+ outer_MATR__inner_Tongji,35,3,0.010496811009943485,44.90623474121094,0.5819224119186401,0.13232935965061188
+ outer_MATR__inner_Tongji,36,3,0.010496695525944233,41.04036331176758,0.6187772750854492,0.11243936419487
+@@ -401,9 +401,9 @@ outer_MATR__inner_Tongji,38,3,0.010496479459106922,30.972761154174805,0.74099165
+ outer_MATR__inner_Tongji,39,3,0.010497121140360832,26.987958908081055,0.8038312792778015,0.07393961399793625
+ outer_MATR__inner_Tongji,40,3,0.010496212169528008,20.992816925048828,0.9213904738426208,0.05751456692814827
+ outer_MATR__inner_Tongji,41,3,0.010496232658624649,16.35049057006836,1.039061427116394,0.04479586333036423
+-outer_MATR__inner_Tongji,42,3,0.01049723383039236,14.269542694091797,1.1021562814712524,0.03909463807940483
++outer_MATR__inner_Tongji,42,3,0.010497232899069786,14.269542694091797,1.1021562814712524,0.03909463807940483
+ outer_MATR__inner_Tongji,43,3,0.01049640029668808,12.998556137084961,1.144607424736023,0.035612478852272034
+-outer_MATR__inner_Tongji,44,3,0.010496131144464016,8.284119606018066,1.3353921175003052,0.02269621752202511
++outer_MATR__inner_Tongji,44,3,0.010496130213141441,8.284119606018066,1.3353921175003052,0.02269621752202511
+ outer_MATR__inner_Tongji,45,3,0.0104967737570405,4.092997074127197,1.567691683769226,0.011213689111173153
+ outer_MATR__inner_Tongji,46,3,0.010496731847524643,4.0,1.5737663507461548,0.010958904400467873
+ outer_MATR__inner_Tongji,47,3,0.01049612183123827,4.0,1.5737663507461548,0.010958904400467873
+@@ -414,20 +414,20 @@ outer_MATR__inner_Tongji,51,3,0.010496236383914948,3.0,1.642190933227539,0.00821
+ outer_MATR__inner_Tongji,52,3,0.010497193783521652,3.0,1.642190933227539,0.008219177834689617
+ outer_MATR__inner_Tongji,53,3,0.010496404021978378,3.0,1.642190933227539,0.008219177834689617
+ outer_MATR__inner_Tongji,54,3,0.010496125556528568,2.9961795806884766,1.6424638032913208,0.008208711631596088
+-outer_MATR__inner_Tongji,55,3,0.010496760718524456,0.3008371889591217,1.8605337142944336,0.000824211398139596
++outer_MATR__inner_Tongji,55,3,0.010496760718524456,0.3008371591567993,1.8605337142944336,0.000824211398139596
+ outer_MATR__inner_Tongji,56,4,0.0027270594146102667,127.0,0.25694143772125244,0.9990887641906738
+ outer_MATR__inner_Tongji,57,4,0.00524869142100215,126.13482666015625,0.2584626376628876,0.9945070743560791
+ outer_MATR__inner_Tongji,58,4,0.00524781784042716,125.70448303222656,0.2592260241508484,0.976188600063324
+ outer_MATR__inner_Tongji,59,4,0.005247415509074926,116.05168914794922,0.2776179611682892,0.9091822504997253
+-outer_MATR__inner_Tongji,60,4,0.00524749094620347,104.3933334350586,0.3036367893218994,0.8592230677604675
++outer_MATR__inner_Tongji,60,4,0.00524749094620347,104.3933334350586,0.303636759519577,0.8592230677604675
+ outer_MATR__inner_Tongji,61,4,0.005248041357845068,98.70735931396484,0.31818071007728577,0.8078823685646057
+ outer_MATR__inner_Tongji,62,4,0.00524906488135457,94.59269714355469,0.3296055793762207,0.7143808603286743
+-outer_MATR__inner_Tongji,63,4,0.005249560810625553,89.05193328857422,0.34635233879089355,0.5565912127494812
++outer_MATR__inner_Tongji,63,4,0.005249560810625553,89.05193328857422,0.34635230898857117,0.5565912127494812
+ outer_MATR__inner_Tongji,64,4,0.005248367786407471,77.71708679199219,0.38652801513671875,0.4404728412628174
+-outer_MATR__inner_Tongji,65,4,0.005247639026492834,66.55059814453125,0.43639668822288513,0.3617933392524719
++outer_MATR__inner_Tongji,65,4,0.005247639026492834,66.55059814453125,0.43639665842056274,0.3617933392524719
+ outer_MATR__inner_Tongji,66,4,0.005247387569397688,62.35980224609375,0.45860224962234497,0.303038090467453
+ outer_MATR__inner_Tongji,67,4,0.0052476138807833195,56.15473175048828,0.4959690570831299,0.27103501558303833
+-outer_MATR__inner_Tongji,68,4,0.0052483174949884415,48.47134017944336,0.5516233444213867,0.24228666722774506
++outer_MATR__inner_Tongji,68,4,0.005248317960649729,48.47134017944336,0.5516233444213867,0.24228666722774506
+ outer_MATR__inner_Tongji,69,4,0.0052494811825454235,46.00313949584961,0.5722514390945435,0.22381487488746643
+ outer_MATR__inner_Tongji,70,4,0.005249135661870241,45.71012878417969,0.5748032331466675,0.21578887104988098
+ outer_MATR__inner_Tongji,71,4,0.0052480800077319145,45.0,0.5810829401016235,0.20774415135383606
+@@ -465,14 +465,14 @@ outer_MATR__inner_Tongji,102,4,0.005248921923339367,4.0,1.5737663507461548,0.010
+ outer_MATR__inner_Tongji,103,4,0.005249734967947006,4.0,1.5737663507461548,0.010958904400467873
+ outer_MATR__inner_Tongji,104,4,0.00524845439940691,4.0,1.5737663507461548,0.010958904400467873
+ outer_MATR__inner_Tongji,105,4,0.005247697699815035,4.0,1.5737663507461548,0.010958904400467873
+-outer_MATR__inner_Tongji,106,4,0.0052473959513008595,3.944382429122925,1.57742178440094,0.010806526988744736
++outer_MATR__inner_Tongji,106,4,0.005247395485639572,3.944382429122925,1.57742178440094,0.010806526988744736
+ outer_MATR__inner_Tongji,107,4,0.005247555207461119,3.0,1.642190933227539,0.008219177834689617
+ outer_MATR__inner_Tongji,108,4,0.005248236935585737,3.0,1.642190933227539,0.008219177834689617
+ outer_MATR__inner_Tongji,109,4,0.005249328445643187,3.0,1.642190933227539,0.008219177834689617
+ outer_MATR__inner_Tongji,110,4,0.005249258130788803,3.0,1.642190933227539,0.008219177834689617
+ outer_MATR__inner_Tongji,111,4,0.005248191300779581,3.0,1.642190933227539,0.008219177834689617
+ outer_MATR__inner_Tongji,112,4,0.00524753425270319,3.0,1.642190933227539,0.008219177834689617
+-outer_MATR__inner_Tongji,113,4,0.005247415974736214,3.0,1.642190933227539,0.008219177834689617
++outer_MATR__inner_Tongji,113,4,0.005247416440397501,3.0,1.642190933227539,0.008219177834689617
+ outer_MATR__inner_Tongji,114,4,0.005247709807008505,3.0,1.642190933227539,0.008219177834689617
+ outer_MATR__inner_Tongji,115,4,0.00524850795045495,3.0,1.642190933227539,0.008219177834689617
+ outer_MATR__inner_Tongji,116,4,0.0052498155273497105,3.0,1.642190933227539,0.008219177834689617
+diff --git a/report/smht/SMHT_P0_REPORT.md b/report/smht/SMHT_P0_REPORT.md
+index c1f83703..86c22ae6 100644
+--- a/report/smht/SMHT_P0_REPORT.md
++++ b/report/smht/SMHT_P0_REPORT.md
+@@ -1,49 +1,26 @@
+-# SMHT P0 本地执行报告
++# SMHT P0 本地验收报告
+ 
+-日期：2026-10-17（Asia/Shanghai）。**状态：P0 部分完成，缺少原包前置材料；S0 尚未启动，正式 fit 为 0。** 此状态是工程材料缺口，不是 SMHT 的科学失败或有效性结论。
++**P0 通过：原包 37 项测试与本地 38 项集成/数值对齐测试全部通过。P0 本身未执行正式 fit 或 inner 评价。**
+ 
+-## 已实际执行
++原始缺包时的部分审计保存在 p0_partial_6f8aef9c；补齐 ZIP 的三份 Markdown 与此前逐字节一致，10 项 MANIFEST 身份全部通过。
+ 
+-- 从 PCSA `01439623d7a1065cfbcce8bb04c6bf8fcff9fe63` 建立独立分支 `codex/smht-support-matched-trajectory`；三份用户文档逐字节复制到 `experiment_packages/smht_v0_1/`。未覆盖 N46 原实现、锁或结果。
+-- 独立实现 flat SOH-only、可逆 128 维分层输出、掩码安全主损失、有效相邻块均值差与 source-only 支持正则。
+-- **29/29 本地集成测试通过**，含 CPU/CUDA 相同 dropout RNG 初始化、无效 NaN/极值梯度不变、有效非有限值报错、空支持 NA、角色/ID 守卫与物理坐标一致性。它们不是文档要求的原包 37 项测试。
+-- 四任务既有 cache 哈希、N14 角色 ID、N46 原 source scaler 逐项相同；全部 K100 可见，P0 只保留 source-train 的 future 标签。没有 inner 标签选型、outer loader、EOL 列读取或新 split。
+-- parent 与 hierarchy 参数均为 **29,440**，宽 MLP **58,752**；固定 basis 为 buffer，T 满秩 128。seed2024 parent 随机初始权重 SHA 与旧 N46 SOH_MLP 相同，但这不构成历史 fit 全合同复用验收。
+-- 真实源批次同 dropout RNG 的最大输出差异 **4.76837158e-07 encoded SOH**；转换保持 CPU/CUDA RNG。
+-- 对源训练的 1402 个 task-battery 条目执行固定网格目标投影诊断。这些条目跨任务有物理电池重叠，不能计作同数量独立样本；投影使用每条源目标自身标签，不是可部署预测或新神经 fit。
++工程修订 I01_REFERENCE_PARITY 在正式训练前对齐参考实现的直接 FP64 帽基、能量舍入、局部差分掩码归约及乘法顺序。合成 loss/gradient 和四任务真实 source-prior 均对齐。未改变科学公式、alpha=.1、lambda=.001、网格、split 或门槛。
+ 
+-## Source-only 支持与梯度审计
++| task | train / val / inner | 细节权重范围 | 0.1×delta / point 梯度比 | 0.001×support / point 梯度比 |
++|---|---:|---:|---:|---:|
++| outer_HUST__inner_ISU_ILCC | 352 / 38 / 142 | 0.18461–1.35685 | 0.0270458 | 0.0007094 |
++| outer_ISU_ILCC__inner_MATR | 299 / 32 / 103 | 0.20090–1.47658 | 0.0672392 | 0.0003177 |
++| outer_RWTH__inner_Stanford_2 | 386 / 41 / 101 | 0.25952–1.90748 | 0.0526833 | 0.0004872 |
++| outer_MATR__inner_Tongji | 365 / 39 / 69 | 0.25694–1.88852 | 0.0511273 | 0.0004494 |
+ 
+-| outer / inner | train / val / inner 电池数 | 归一化细节权重范围 | 0.1×delta / point 中位梯度比 | 0.001×support / point 中位梯度比 |
+-| --- | --- | --- | --- | --- |
+-| HUST / ISU_ILCC | 352 / 38 / 142 | 0.1846–1.3569 | 0.027046 | 0.000709 |
+-| ISU_ILCC / MATR | 299 / 32 / 103 | 0.2009–1.4766 | 0.067239 | 0.000318 |
+-| RWTH / Stanford_2 | 386 / 41 / 101 | 0.2595–1.9075 | 0.052683 | 0.000487 |
+-| MATR / Tongji | 365 / 39 / 69 | 0.2569–1.8885 | 0.051127 | 0.000449 |
++以上梯度只作 source-train 前后向检查，optimizer 更新为 0，未以 inner 调整尺度。源统计与 N46 原始统计逐位相同；train/val/inner ID 互斥，outer 整域剔除，全100圈可见。NPZ 会临时解压整列，不宣称操作系统从未读取 outer 字节；outer 样本不保留、不构造评价 loader。
+ 
+-以上为源数据前向/反向诊断，**optimizer 更新为 0**。支持权重均非退化常数，各项梯度有限且未超过主项十倍；没有据此改变 alpha、lambda、grid 或启动开发调参。support 梯度较小只是记录事实，不能预判其有效或无效。
++flat/hierarchy 参数29,440，宽 MLP58,752；固定128维变换满秩，两者函数空间相同。源实际批次相同 dropout RNG 下初始化一致，转换不消耗 CPU/CUDA RNG。前向只接收可观测前缀；future mask/target/EOL 不作为输入。
+ 
+-完整细节权重、域覆盖、梯度及 mask 哈希见 `P0_SUPPORT_WEIGHTS.csv`、`P0_SOURCE_DOMAIN_COVERAGE.csv`、`P0_SOURCE_GRADIENTS.csv`、`P0_SOURCE_AUDIT.json`。目标投影单列于 `P0_SOURCE_GRID_ORACLE.csv`，不得混入性能主表。
++源目标网格投影仅为表示上限诊断，使用各条源轨迹自身标签，不能写作可部署预测。P0 的1402个 task-battery 条目跨任务存在重叠，不是1402个独立电池。
+ 
+-## 尚未满足的门槛
++本轮从头训练全部40个 S0 组合；不复用历史 fit。相同初始权重并不足以证明完整 AdamW/更新路径匹配。执行锁及远端登记必须早于第一轮正式更新。S1、seed3407、outer/Na/Zn 不自动运行。
+ 
+-当前未找到原包 `protocol_proposal.json`、`smht_reference.py`、`test_smht_reference.py`，因而未执行原包 37 项测试，也未核对原协议 JSON 与参考实现的完整身份。已向用户请求其本地目录/压缩包路径。集成测试或本报告不能替代该门槛。
++优势是原参考数值对齐、强 SOH-only/dense/宽 MLP 控制及明确身份；风险是历史开发暴露、域移位与非随机删失尚在。工程验收置信度高，预测收益必须等待 S0 工件，不由 P0 推定。
+ 
+-`configs/SMHT_IMPLEMENTATION_PLAN.json` 是从已提供文档提取的计划，**不是正式执行锁**。尚未登记/推送 `SMHT_EXECUTION_LOCK.json`，未批准历史 F_QUERY fit 复用，未启动 40 组合 S0、S1 或 seed3407。材料补齐后先做差异和本地测试复核、完整 P0 验收与远端执行登记，再开始正式训练。
+-
+-## 研究边界与风险
+-
+-本轮只实现观测 SOH 历史到真实未来的直接监督问题，不验证共享预测器残差外推或 RAW 给定 SOH 的条件增量。完整分层128与flat128共享函数空间，Adam/weight decay 坐标及监督权重变化才可能解释未来训练差异；不将其称为新增表达能力。
+-
+-优势是强 SOH-only 起点、初始化对齐和明确支持/信息预算。风险是源/目标映射变化、非随机删失、真实拐点被正则压平，以及多轮开发暴露。P0 工程检查的置信度高，实际预测增益尚无新证据。旧 N46 STOP_PRIMARY 与全部负结果保留。
+-
+-本地重新打开的原论文/官方代码及与 N5/N6、SAED、N34、N43、N45、N46 的对齐见 [文献和旧路线审计](LOCAL_LITERATURE_AND_OLD_ROUTE_AUDIT.md)；所附更早的审计陈述与本轮实际阅读范围分开记录。
+-
+-## 复核命令
+-
+-```powershell
+-& 'D:/Anaconda/envs/tslib/python.exe' scripts/prepare_smht.py
+-& 'D:/Anaconda/envs/tslib/python.exe' scripts/verify_smht.py
+-```
+-
+-第一个命令只重新执行本地测试及 source-only P0，不训练部署模型；第二个只核对工件并生成本报告。两者不会自动启动 S0，也不会把缺失材料视为通过。
++复核：`python scripts/prepare_smht.py`（仅 P0）；`python scripts/verify_smht.py p0`。正式训练开始后不要重跑 P0 覆盖其训练前证据；交付使用 `python scripts/verify_smht.py delivery`。
+diff --git a/scripts/prepare_smht.py b/scripts/prepare_smht.py
+index f2921ba9..1d9a441f 100644
+--- a/scripts/prepare_smht.py
++++ b/scripts/prepare_smht.py
+@@ -14,6 +14,7 @@ from pathlib import Path
+ import numpy as np
+ import torch
+ from smht_common import *
++from smht_common import source_hashes
+ from src.models.smht import (FlatSOHMLP, SMHT, fixed_basis, dense_future, support_prior,
+                             safe_masked_mse, local_delta_loss, detail_penalty)
+ 
+@@ -21,14 +22,28 @@ from src.models.smht import (FlatSOHMLP, SMHT, fixed_basis, dense_future, suppor
+ REQUIRED_PACKAGE = ("protocol_proposal.json", "smht_reference.py", "test_smht_reference.py")
+ 
+ 
+-def source_hashes():
+-    files = [ROOT/"scripts/smht_common.py", ROOT/"scripts/prepare_smht.py",
+-             ROOT/"tests/test_smht_integration.py"]
+-    files += sorted((ROOT/"src/models/smht").glob("*.py"))
+-    files += sorted(PACKAGE.glob("*.md"))
+-    files += [ROOT/"configs/N46_E02_EXECUTION_LOCK.json", ROOT/"configs/N46_EXECUTION_LOCK.json"]
+-    files += [ROOT/"configs/SMHT_IMPLEMENTATION_PLAN.json"]
+-    return {p.relative_to(ROOT).as_posix(): sha(p) for p in files}
++def package_checks():
++    for name in REQUIRED_PACKAGE:
++        if not (PACKAGE/name).is_file():
++            raise FileNotFoundError(f"Required supplied SMHT package file missing: {name}")
++    manifest=read_json(PACKAGE/"MANIFEST.json")
++    for name,entry in manifest["files"].items():
++        path=PACKAGE/name
++        if path.stat().st_size!=entry["bytes"] or sha(path)!=entry["sha256"]:
++            raise ValueError(f"Supplied package identity mismatch: {name}")
++    proposal=read_json(PACKAGE/"protocol_proposal.json");design=read_json(DESIGN_LOCK)
++    expected_tasks=[{"outer":x["outer_fold"],"inner":x["inner_holdout"]} for x in TASKS]
++    assert proposal["tasks"]==expected_tasks and design["tasks"]==TASKS
++    assert proposal["stages"]["S0"]["variants"]==list(VARIANTS)==design["variants"]
++    assert proposal["stages"]["S0"]["seeds"]==list(SEEDS)==design["seeds"]
++    for name, rule in design["decision_rules"].items():
++        for key, value in rule.items():
++            if proposal["decision_rules"][name].get(key) != value:
++                raise ValueError(f"Design/proposal decision rule mismatch: {name}/{key}")
++    if sha(PACKAGE/"protocol_proposal.json")!=design["protocol_proposal_sha256"]:
++        raise ValueError("Design/proposal identity mismatch")
++    return {"status":"PASS","manifest_entries_verified":len(manifest["files"]),
++            "protocol_proposal_sha256":sha(PACKAGE/"protocol_proposal.json"),"all_three_previous_documents_unchanged":True}
+ 
+ 
+ def tensor_norm(gradients):
+@@ -109,7 +124,13 @@ def source_oracle(data):
+ 
+ def main():
+     REPORT.mkdir(parents=True, exist_ok=True); seed(2024)
+-    tests = subprocess.run([sys.executable, "-m", "pytest", "tests/test_smht_integration.py", "-q", "--junitxml=report/smht/LOCAL_INTEGRATION_TESTS.xml"],
++    package=package_checks()
++    supplied=subprocess.run([sys.executable,"-m","pytest","-q","test_smht_reference.py","--disable-warnings","--maxfail=1",
++                              "--junitxml=../../report/smht/SUPPLIED_TESTS.xml"],cwd=PACKAGE,text=True,capture_output=True)
++    (REPORT/"SUPPLIED_TESTS.log").write_text(supplied.stdout+supplied.stderr,encoding="utf-8")
++    if supplied.returncode:
++        raise RuntimeError("SMHT_SUPPLIED_TESTS_FAILED")
++    tests = subprocess.run([sys.executable, "-m", "pytest", "tests/test_smht_integration.py", "tests/test_smht_reference_parity.py", "-q", "--junitxml=report/smht/INTEGRATION_AND_PARITY_TESTS.xml"],
+                            cwd=ROOT, text=True, capture_output=True)
+     (REPORT/"LOCAL_INTEGRATION_TESTS.log").write_text(tests.stdout+tests.stderr, encoding="utf-8")
+     if tests.returncode:
+@@ -133,6 +154,12 @@ def main():
+     for task in TASKS:
+         name = taskname(task); dataset = SourceTask(task); data = dataset.role("train")
+         prior = support_prior(data["mask"], data["domains"], "source_train", data["ids"], dataset.contract["roles"]["train"]["ids"])
++        sys.path.insert(0,str(PACKAGE))
++        import smht_reference as reference
++        ref_prior=reference.source_support_prior(data["mask"],data["domains"],reference.HierarchicalBasis())
++        prior_exact=all(torch.equal(prior[a],ref_prior[b]) for a,b in (("weights","weights"),("energy","energy"),("coverage","coverage"),("support","support_proxy")))
++        if not prior_exact:
++            raise ValueError("Real-source support weights differ from supplied reference")
+         for j in range(120):
+             coefficients.append({"task": name, "detail_index": j, "resolution": int(prior["resolution_groups"][j]),
+                                  "energy": float(prior["energy"][j]), "coverage_proxy": float(prior["support"][j]),
+@@ -162,6 +189,7 @@ def main():
+         report = {**dataset.audit(), "initial_function_checks": checks,
+                   "source_mask_sha256": array_sha(data["mask"].numpy()),
+                   "source_ids_sha256": ids_sha(data["ids"]),
++                  "source_prior_bitwise_matches_supplied_reference":prior_exact,
+                   "source_domain_assignment_sha256": hashlib.sha256(json.dumps(list(zip(data["ids"], data["domains"]))).encode()).hexdigest(),
+                   "support_weights_sha256": array_sha(prior["weights"].numpy()),
+                   "weight_min": float(prior["weights"].min()), "weight_max": float(prior["weights"].max()),
+@@ -180,10 +208,10 @@ def main():
+     write_csv(REPORT/"P0_SOURCE_GRID_ORACLE.csv", oracles)
+     missing = [name for name in REQUIRED_PACKAGE if not (PACKAGE/name).is_file()]
+     numerical_ok = all(r["all_source_gradients_finite"] and not r["auxiliary_gradient_over_10x_point"] for r in task_reports)
+-    result = {"status": "BLOCKED_MISSING_SUPPLIED_PACKAGE" if missing else "P0_PACKAGE_REQUIRES_LOCAL_REPLAY",
+-              "proposed_study": "SMHT v0.1", "phase": "P0_PARTIAL", "formal_fits_completed": 0,
++    result = {"status": "PASS" if numerical_ok and not missing else "ENGINEERING_BLOCK",
++              "proposed_study": "SMHT v0.1", "implementation_revision":"I01_REFERENCE_PARITY", "phase": "P0", "formal_fits_completed": 0,
+               "S0_started": False, "missing_required_files": missing,
+-              "supplied_37_test_suite_executed": False, "local_integration_tests_are_not_supplied_tests": True,
++              "supplied_37_test_suite_executed": True, "package_checks":package,"local_integration_tests_are_not_supplied_tests": True,
+               "local_integration_tests_exit_code": tests.returncode,
+               "source_numeric_checks_pass": numerical_ok, "architecture": architecture, "tasks": task_reports,
+               "source_sha256": source_hashes(), "outer_evaluation_run": False,
+@@ -194,6 +222,7 @@ def main():
+                               "TF32": False, "AMP": False, "threads": torch.get_num_threads()}}
+     result["evidence_sha256"] = {p.name: sha(p) for p in REPORT.glob("P0_*.csv")}
+     result["local_test_log_sha256"] = sha(REPORT/"LOCAL_INTEGRATION_TESTS.log")
++    result["test_artifact_sha256"]={p.name:sha(p) for p in (REPORT/"SUPPLIED_TESTS.xml",REPORT/"SUPPLIED_TESTS.log",REPORT/"INTEGRATION_AND_PARITY_TESTS.xml",REPORT/"LOCAL_INTEGRATION_TESTS.log")}
+     write_json(REPORT/"P0_SOURCE_AUDIT.json", result)
+     print(json.dumps({k: result[k] for k in ("status", "formal_fits_completed", "missing_required_files", "source_numeric_checks_pass")}, ensure_ascii=False))
+ 
+diff --git a/scripts/smht_common.py b/scripts/smht_common.py
+index 95628be7..76892b02 100644
+--- a/scripts/smht_common.py
++++ b/scripts/smht_common.py
+@@ -19,6 +19,10 @@ TASKS = [dict(outer_fold=a, inner_holdout=b) for a, b in
+ VARIANTS = ("F_QUERY", "F_DENSE", "H0", "H_FULL", "F_WIDE_DENSE")
+ SEEDS = (42, 2024)
+ PARENT_SHA = "01439623d7a1065cfbcce8bb04c6bf8fcff9fe63"
++DESIGN_LOCK = ROOT/"configs/SMHT_DESIGN_LOCK.json"
++EXECUTION_LOCK = ROOT/"configs/SMHT_EXECUTION_LOCK.json"
++OUT = ROOT/"results/smht/S0"
++STATE = ROOT/".cache/smht/S0"
+ 
+ 
+ def sha(path):
+@@ -64,6 +68,37 @@ def state_sha(module):
+     return value.hexdigest()
+ 
+ 
++def source_hashes():
++    """All new scientific scripts/tests/configs plus local import dependencies."""
++    paths = set((ROOT/"src/models/smht").glob("*.py"))
++    paths.update((ROOT/"scripts").glob("*smht*.py"))
++    paths.update((ROOT/"tests").glob("test_smht*.py"))
++    paths.update(p for p in PACKAGE.iterdir() if p.is_file() and p.suffix in (".py", ".json", ".md"))
++    paths.update(ROOT/p for p in ("src/models/__init__.py", "src/models/n1_history_query/__init__.py",
++                 "src/models/n1_history_query/model.py", "configs/N46_E02_EXECUTION_LOCK.json",
++                 "configs/N46_EXECUTION_LOCK.json", "configs/SMHT_DESIGN_LOCK.json"))
++    return {p.relative_to(ROOT).as_posix(): sha(p) for p in sorted(paths) if p.is_file()}
++
++
++def run_path(variant, task, sd):
++    return OUT/variant/taskname(task)/f"seed{sd}"
++
++
++def read_csv(path):
++    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
++        return list(csv.DictReader(stream))
++
++
++def verify_execution_registration():
++    lock = read_json(EXECUTION_LOCK)
++    if lock["source_sha256"] != source_hashes() or lock["design_sha256"] != sha(DESIGN_LOCK):
++        raise ValueError("SMHT registered source/design identity changed")
++    receipt = read_json(REPORT/"EXECUTION_REMOTE_RECEIPT.json")
++    if receipt.get("remote_verified") is not True or receipt["execution_lock_sha256"] != sha(EXECUTION_LOCK):
++        raise ValueError("SMHT execution lock has no verified remote preregistration")
++    return lock
++
++
+ def seed(value):
+     random.seed(value); np.random.seed(value); torch.manual_seed(value)
+     if torch.cuda.is_available():
+diff --git a/scripts/verify_smht.py b/scripts/verify_smht.py
+index 7d9e077b..2f1ecd85 100644
+--- a/scripts/verify_smht.py
++++ b/scripts/verify_smht.py
+@@ -1,114 +1,155 @@
+-"""Verify partial SMHT P0 evidence and render its bounded status report.
+-
+-No training, inference, raw-data loading, score selection or old-result writes.
+-"""
+-import csv
+-import json
++"""Fail-closed P0/S0 artifact, checkpoint, update-path and selection audit."""
++from __future__ import annotations
++import argparse
++import hashlib
++import itertools
++import math
+ import subprocess
+-import sys
+ import xml.etree.ElementTree as ET
+-from pathlib import Path
+-from smht_common import ROOT, REPORT, PACKAGE, PARENT_SHA, read_json, sha, write_json
+-
+-
+-def main():
+-    audit = read_json(REPORT/"P0_SOURCE_AUDIT.json")
+-    for path, expected in audit["source_sha256"].items():
+-        if sha(ROOT/path) != expected:
+-            raise ValueError(f"P0 source changed since audit: {path}")
+-    for name, expected in audit["evidence_sha256"].items():
+-        if sha(REPORT/name) != expected:
+-            raise ValueError(f"P0 evidence changed: {name}")
+-    if sha(REPORT/"LOCAL_INTEGRATION_TESTS.log") != audit["local_test_log_sha256"]:
+-        raise ValueError("Local test log changed")
+-    suites = ET.parse(REPORT/"LOCAL_INTEGRATION_TESTS.xml").getroot()
+-    suite = suites if suites.tag == "testsuite" else suites.find("testsuite")
+-    tests = {k: int(suite.get(k, "0")) for k in ("tests", "failures", "errors", "skipped")}
+-    if tests != {"tests": 29, "failures": 0, "errors": 0, "skipped": 0}:
+-        raise ValueError(f"Incomplete local test evidence: {tests}")
+-    delivery = read_json(ROOT/"report/n46/DELIVERY_MANIFEST.json")
+-    for path, expected in delivery["artifact_sha256"].items():
+-        if sha(ROOT/path) != expected:
+-            raise ValueError(f"Original N46 evidence modified: {path}")
+-    for name in ("CODEX_TASK.md", "RESEARCH_AND_LAYER_SPEC.md", "LITERATURE_AND_CODE_AUDIT.md"):
+-        if sha(PACKAGE/name) != sha(ROOT.parent/name):
+-            raise ValueError(f"Supplied document snapshot differs: {name}")
+-    expected_missing = [name for name in ("protocol_proposal.json", "smht_reference.py", "test_smht_reference.py") if not (PACKAGE/name).is_file()]
+-    if audit["missing_required_files"] != expected_missing:
+-        raise ValueError("Package inventory changed; rerun integration and P0 before proceeding")
+-    if audit["formal_fits_completed"] != 0 or audit["S0_started"] or audit["inner_labels_read"] or audit["outer_evaluation_run"]:
+-        raise ValueError("Partial P0 status incorrectly claims further execution")
+-    if (ROOT/"configs/SMHT_EXECUTION_LOCK.json").exists() or list((ROOT/"results/smht").glob("**/DONE.json")):
+-        raise ValueError("Unexpected formal registration or completion in partial P0 delivery")
+-    if subprocess.run(["git", "merge-base", "--is-ancestor", PARENT_SHA, "HEAD"], cwd=ROOT).returncode:
+-        raise ValueError("Study changed the registered review base")
+-    rows = []
+-    for task in audit["tasks"]:
+-        name = f"{task['task']['outer_fold']} / {task['task']['inner_holdout']}"
+-        rows.append(f"| {name} | {task['roles']['train']['count']} / {task['roles']['val']['count']} / {task['roles']['inner']['count']} | {task['weight_min']:.4f}–{task['weight_max']:.4f} | {task['gradient_median_ratios']['delta']:.6f} | {task['gradient_median_ratios']['support']:.6f} |")
+-    max_error = max(x["same_dropout_max_abs_encoded"] for task in audit["tasks"] for x in task["initial_function_checks"])
+-    oracle_count = sum(task["source_oracle_target_count"] for task in audit["tasks"])
+-    report = f"""# SMHT P0 本地执行报告
+-
+-日期：2026-10-17（Asia/Shanghai）。**状态：P0 部分完成，缺少原包前置材料；S0 尚未启动，正式 fit 为 0。** 此状态是工程材料缺口，不是 SMHT 的科学失败或有效性结论。
+-
+-## 已实际执行
+-
+-- 从 PCSA `{{PARENT}}` 建立独立分支 `codex/smht-support-matched-trajectory`；三份用户文档逐字节复制到 `experiment_packages/smht_v0_1/`。未覆盖 N46 原实现、锁或结果。
+-- 独立实现 flat SOH-only、可逆 128 维分层输出、掩码安全主损失、有效相邻块均值差与 source-only 支持正则。
+-- **29/29 本地集成测试通过**，含 CPU/CUDA 相同 dropout RNG 初始化、无效 NaN/极值梯度不变、有效非有限值报错、空支持 NA、角色/ID 守卫与物理坐标一致性。它们不是文档要求的原包 37 项测试。
+-- 四任务既有 cache 哈希、N14 角色 ID、N46 原 source scaler 逐项相同；全部 K100 可见，P0 只保留 source-train 的 future 标签。没有 inner 标签选型、outer loader、EOL 列读取或新 split。
+-- parent 与 hierarchy 参数均为 **29,440**，宽 MLP **58,752**；固定 basis 为 buffer，T 满秩 128。seed2024 parent 随机初始权重 SHA 与旧 N46 SOH_MLP 相同，但这不构成历史 fit 全合同复用验收。
+-- 真实源批次同 dropout RNG 的最大输出差异 **{max_error:.9g} encoded SOH**；转换保持 CPU/CUDA RNG。
+-- 对源训练的 {oracle_count} 个 task-battery 条目执行固定网格目标投影诊断。这些条目跨任务有物理电池重叠，不能计作同数量独立样本；投影使用每条源目标自身标签，不是可部署预测或新神经 fit。
+-
+-## Source-only 支持与梯度审计
+-
+-| outer / inner | train / val / inner 电池数 | 归一化细节权重范围 | 0.1×delta / point 中位梯度比 | 0.001×support / point 中位梯度比 |
+-| --- | --- | --- | --- | --- |
+-{chr(10).join(rows)}
+-
+-以上为源数据前向/反向诊断，**optimizer 更新为 0**。支持权重均非退化常数，各项梯度有限且未超过主项十倍；没有据此改变 alpha、lambda、grid 或启动开发调参。support 梯度较小只是记录事实，不能预判其有效或无效。
+-
+-完整细节权重、域覆盖、梯度及 mask 哈希见 `P0_SUPPORT_WEIGHTS.csv`、`P0_SOURCE_DOMAIN_COVERAGE.csv`、`P0_SOURCE_GRADIENTS.csv`、`P0_SOURCE_AUDIT.json`。目标投影单列于 `P0_SOURCE_GRID_ORACLE.csv`，不得混入性能主表。
+-
+-## 尚未满足的门槛
+-
+-当前未找到原包 `protocol_proposal.json`、`smht_reference.py`、`test_smht_reference.py`，因而未执行原包 37 项测试，也未核对原协议 JSON 与参考实现的完整身份。已向用户请求其本地目录/压缩包路径。集成测试或本报告不能替代该门槛。
+-
+-`configs/SMHT_IMPLEMENTATION_PLAN.json` 是从已提供文档提取的计划，**不是正式执行锁**。尚未登记/推送 `SMHT_EXECUTION_LOCK.json`，未批准历史 F_QUERY fit 复用，未启动 40 组合 S0、S1 或 seed3407。材料补齐后先做差异和本地测试复核、完整 P0 验收与远端执行登记，再开始正式训练。
+-
+-## 研究边界与风险
+-
+-本轮只实现观测 SOH 历史到真实未来的直接监督问题，不验证共享预测器残差外推或 RAW 给定 SOH 的条件增量。完整分层128与flat128共享函数空间，Adam/weight decay 坐标及监督权重变化才可能解释未来训练差异；不将其称为新增表达能力。
+-
+-优势是强 SOH-only 起点、初始化对齐和明确支持/信息预算。风险是源/目标映射变化、非随机删失、真实拐点被正则压平，以及多轮开发暴露。P0 工程检查的置信度高，实际预测增益尚无新证据。旧 N46 STOP_PRIMARY 与全部负结果保留。
+-
+-本地重新打开的原论文/官方代码及与 N5/N6、SAED、N34、N43、N45、N46 的对齐见 [文献和旧路线审计](LOCAL_LITERATURE_AND_OLD_ROUTE_AUDIT.md)；所附更早的审计陈述与本轮实际阅读范围分开记录。
+-
+-## 复核命令
+-
+-```powershell
+-& 'D:/Anaconda/envs/tslib/python.exe' scripts/prepare_smht.py
+-& 'D:/Anaconda/envs/tslib/python.exe' scripts/verify_smht.py
+-```
+-
+-第一个命令只重新执行本地测试及 source-only P0，不训练部署模型；第二个只核对工件并生成本报告。两者不会自动启动 S0，也不会把缺失材料视为通过。
+-""".replace("{PARENT}", PARENT_SHA)
+-    (REPORT/"SMHT_P0_REPORT.md").write_text(report, encoding="utf-8")
+-    files = [p for p in REPORT.iterdir() if p.is_file() and p.name != "P0_DELIVERY_VERIFICATION.json"]
+-    payload = {"status": "PASS_FOR_PARTIAL_P0_DELIVERY_ONLY", "research_status": audit["status"],
+-               "P0_fully_accepted": False, "formal_fit_count": 0, "historical_fit_reuse_approved": 0,
+-               "local_tests": tests, "supplied_test_suite_executed": False,
+-               "original_N46_artifacts_hash_matched": len(delivery["artifact_sha256"]),
+-               "review_base": PARENT_SHA, "source_sha256": audit["source_sha256"],
+-               "verification_script_sha256": sha(Path(__file__)),
+-               "artifact_sha256": {p.relative_to(ROOT).as_posix(): sha(p) for p in sorted(files)},
+-               "inner_labels_read": False, "outer_evaluation_run": False,
+-               "missing_required_files": expected_missing}
+-    write_json(REPORT/"P0_DELIVERY_VERIFICATION.json", payload)
+-    print(json.dumps({k: v for k, v in payload.items() if k not in ("artifact_sha256", "source_sha256")}, ensure_ascii=False))
+-
+-
+-if __name__ == "__main__":
+-    main()
++import numpy as np
++import torch
++from smht_common import *
++
++
++def require(value, reason):
++    if not value:
++        raise ValueError(reason)
++
++
++def verify_files(base, hashes):
++    for path, expected in hashes.items():
++        require(sha(base/path) == expected, f"Artifact identity changed: {path}")
++
++
++def xml_counts(name, expected):
++    root=ET.parse(REPORT/name).getroot()
++    suites=[root] if root.tag=="testsuite" else list(root.iter("testsuite"))
++    counts={k:sum(int(s.get(k,"0")) for s in suites) for k in ("tests","failures","errors","skipped")}
++    require(counts==dict(tests=expected,failures=0,errors=0,skipped=0), f"Incomplete test evidence: {name}: {counts}")
++    return counts
++
++
++def tensor_state_sha(state):
++    value=hashlib.sha256()
++    for name,tensor in sorted(state.items()):
++        value.update(name.encode());value.update(tensor.cpu().contiguous().numpy().tobytes())
++    return value.hexdigest()
++
++
++def p0():
++    audit=read_json(REPORT/"P0_SOURCE_AUDIT.json")
++    require(audit["status"]=="PASS" and audit["source_numeric_checks_pass"], "P0 not accepted")
++    require(audit["source_sha256"]==source_hashes(), "Source set changed since P0")
++    verify_files(ROOT,audit["source_sha256"]);verify_files(REPORT,audit["evidence_sha256"])
++    verify_files(REPORT,audit["test_artifact_sha256"])
++    supplied=xml_counts("SUPPLIED_TESTS.xml",37);local=xml_counts("INTEGRATION_AND_PARITY_TESTS.xml",38)
++    manifest=read_json(PACKAGE/"MANIFEST.json")
++    for name,entry in manifest["files"].items():
++        require(sha(PACKAGE/name)==entry["sha256"] and (PACKAGE/name).stat().st_size==entry["bytes"], "Supplied package changed")
++    old=read_json(ROOT/"report/n46/DELIVERY_MANIFEST.json")
++    verify_files(ROOT,old["artifact_sha256"])
++    require(not audit["inner_labels_read"] and not audit["outer_evaluation_run"] and audit["formal_fits_completed"]==0, "P0 role boundary failed")
++    require(not subprocess.run(["git","merge-base","--is-ancestor",PARENT_SHA,"HEAD"],cwd=ROOT).returncode, "Review parent changed")
++    require(len(audit["tasks"])==4 and all(t["source_prior_bitwise_matches_supplied_reference"] for t in audit["tasks"]), "Source prior parity missing")
++    payload={"status":"PASS","scope":"P0 only; no prediction benefit claim","P0_fully_accepted":True,
++             "supplied_tests":supplied,"local_integration_and_parity_tests":local,
++             "original_N46_artifacts_hash_matched":len(old["artifact_sha256"]),"source_sha256":audit["source_sha256"],
++             "P0_SOURCE_AUDIT_sha256":sha(REPORT/"P0_SOURCE_AUDIT.json"),"P0_formal_fit_count":0,
++             "P0_inner_labels_read":False,"outer_evaluation_run":False}
++    write_json(REPORT/"P0_DELIVERY_VERIFICATION.json",payload)
++    table=[]
++    for t in audit["tasks"]:
++        table.append(f"| {taskname(t['task'])} | {t['roles']['train']['count']} / {t['roles']['val']['count']} / {t['roles']['inner']['count']} | {t['weight_min']:.5f}–{t['weight_max']:.5f} | {t['gradient_median_ratios']['delta']:.7f} | {t['gradient_median_ratios']['support']:.7f} |")
++    text=["# SMHT P0 本地验收报告","","**P0 通过：原包 37 项测试与本地 38 项集成/数值对齐测试全部通过。P0 本身未执行正式 fit 或 inner 评价。**",
++          "","原始缺包时的部分审计保存在 p0_partial_6f8aef9c；补齐 ZIP 的三份 Markdown 与此前逐字节一致，10 项 MANIFEST 身份全部通过。",
++          "","工程修订 I01_REFERENCE_PARITY 在正式训练前对齐参考实现的直接 FP64 帽基、能量舍入、局部差分掩码归约及乘法顺序。合成 loss/gradient 和四任务真实 source-prior 均对齐。未改变科学公式、alpha=.1、lambda=.001、网格、split 或门槛。",
++          "","| task | train / val / inner | 细节权重范围 | 0.1×delta / point 梯度比 | 0.001×support / point 梯度比 |","|---|---:|---:|---:|---:|",*table,
++          "","以上梯度只作 source-train 前后向检查，optimizer 更新为 0，未以 inner 调整尺度。源统计与 N46 原始统计逐位相同；train/val/inner ID 互斥，outer 整域剔除，全100圈可见。NPZ 会临时解压整列，不宣称操作系统从未读取 outer 字节；outer 样本不保留、不构造评价 loader。",
++          "","flat/hierarchy 参数29,440，宽 MLP58,752；固定128维变换满秩，两者函数空间相同。源实际批次相同 dropout RNG 下初始化一致，转换不消耗 CPU/CUDA RNG。前向只接收可观测前缀；future mask/target/EOL 不作为输入。",
++          "","源目标网格投影仅为表示上限诊断，使用各条源轨迹自身标签，不能写作可部署预测。P0 的1402个 task-battery 条目跨任务存在重叠，不是1402个独立电池。",
++          "","本轮从头训练全部40个 S0 组合；不复用历史 fit。相同初始权重并不足以证明完整 AdamW/更新路径匹配。执行锁及远端登记必须早于第一轮正式更新。S1、seed3407、outer/Na/Zn 不自动运行。",
++          "","优势是原参考数值对齐、强 SOH-only/dense/宽 MLP 控制及明确身份；风险是历史开发暴露、域移位与非随机删失尚在。工程验收置信度高，预测收益必须等待 S0 工件，不由 P0 推定。",
++          "","复核：`python scripts/prepare_smht.py`（仅 P0）；`python scripts/verify_smht.py p0`。正式训练开始后不要重跑 P0 覆盖其训练前证据；交付使用 `python scripts/verify_smht.py delivery`。"]
++    (REPORT/"SMHT_P0_REPORT.md").write_text("\n".join(text)+"\n",encoding="utf-8")
++    print({"P0":"PASS","supplied_tests":37,"integration_and_parity_tests":38,"N46_artifacts":len(old["artifact_sha256"])},flush=True)
++    return payload
++
++
++def delivery():
++    lock=verify_execution_registration();p0()
++    require(lock["P0_SOURCE_AUDIT_sha256"]==sha(REPORT/"P0_SOURCE_AUDIT.json"), "Registered P0 changed")
++    barrier=read_json(REPORT/"ALL_SOURCE_SELECTIONS_COMPLETE.json")
++    require(barrier["source_selections"]==40 and barrier["execution_lock_sha256"]==sha(EXECUTION_LOCK), "All40 barrier incomplete")
++    verify_files(ROOT,barrier["marker_sha256"])
++    checks=[];orders={};first_start=math.inf
++    for task,sd,variant in itertools.product(TASKS,SEEDS,VARIANTS):
++        run=run_path(variant,task,sd);selected=read_json(run/"SELECTED.json");done=read_json(run/"DONE.json")
++        require(done["status"]=="COMPLETE", "Incomplete formal fit")
++        for marker in (selected,done):
++            require(marker["execution_lock_sha256"]==sha(EXECUTION_LOCK), "Different run lock")
++            verify_files(run,marker["artifact_sha256"])
++        verify_files(ROOT,selected["checkpoint_file_sha256"])
++        man=read_json(run/"run_manifest.json");history=read_csv(run/"training_history.csv")
++        require(man["status"]=="SOURCE_SELECTION_COMPLETE" and 40<=len(history)<=300, "Budget incomplete")
++        require([int(r["epoch"]) for r in history]==list(range(1,len(history)+1)), "Missing training epochs")
++        require(man["epochs_executed"]==len(history) and man["source_contract"]==lock["source_contracts"][taskname(task)], "Source identity changed")
++        best=min(history,key=lambda r:float(r["source_val_mape_percent"]))
++        require(int(best["epoch"])==man["selected_epoch"], "Checkpoint not source-selected argmin")
++        if len(history)<300:
++            require(len(history)-man["selected_epoch"]>=30 or len(history)==40, "Stopped before registered patience")
++        total=sum(int(r["optimizer_steps"]) for r in history)
++        require(total==man["optimizer_updates"], "Update count mismatch")
++        expected_batches=math.ceil(man["source_contract"]["roles"]["train"]["count"]/32)
++        for r in history:
++            require(int(r["optimizer_steps"])+int(r["skipped_no_labels_batches"])==expected_batches, "Single-update batch contract failed")
++            orderkey=(taskname(task),sd,int(r["epoch"]))
++            if orderkey in orders:
++                require(orders[orderkey]==r["training_order_sha256"], "Training data order differs across models")
++            orders[orderkey]=r["training_order_sha256"]
++        states={key:torch.load(ROOT/man[key],map_location="cpu",weights_only=False) for key in ("selected_checkpoint_path","budget40_checkpoint_path","resume_checkpoint_path")}
++        chosen=states["selected_checkpoint_path"];budget=states["budget40_checkpoint_path"];resume=states["resume_checkpoint_path"]
++        for state in states.values():
++            require(state["execution_lock_sha256"]==sha(EXECUTION_LOCK) and state["initial_state_sha256"]==man["initial_state_sha256"], "State lineage mismatch")
++        require(tensor_state_sha(chosen["model"])==chosen["state_sha256"]==man["selected_state_sha256"], "Selected tensor identity failed")
++        require(chosen["epoch"]==man["selected_epoch"], "Selected epoch mismatch")
++        require(budget["epoch"]==int(min(history[:40],key=lambda r:float(r["source_val_mape_percent"]))["epoch"]), "Budget40 selection mismatch")
++        require(tensor_state_sha(budget["model"])==budget["state_sha256"], "Budget40 tensor identity failed")
++        require(resume["epoch"]==len(history) and resume["updates"]==total, "Resume path incomplete")
++        require(len(resume["optimizer"]["state"])==len(resume["optimizer"]["param_groups"][0]["params"]), "Missing optimizer parameter states")
++        require(all(int(v["step"].item())==total for v in resume["optimizer"]["state"].values()), "AdamW steps not single batch update")
++        parameter=read_json(run/"PARAMETER_AUDIT.json")
++        require(parameter["total_parameters"]==parameter["received_gradient_parameters"]==man["parameter_count"], "Unused parameter compensation")
++        rows=read_csv(run/"inner_per_battery.csv");identity=read_json(run/"ASSESSMENT_IDENTITY.json")
++        expected_ids=set(man["source_contract"]["roles"]["inner"]["ids"])
++        for segment in ("full","101_200","201_500","501_1000","1001_plus"):
++            require({r["battery_id"] for r in rows if r["segment"]==segment}==expected_ids, "Inner support or segment missing")
++        require(len(rows)==5*len(expected_ids), "Duplicate inner rows")
++        score=float(np.mean([float(r["mape_percent"]) for r in rows if r["segment"]=="full"]))
++        require(abs(score-read_json(run/"inner_metrics.json")["dataset_macro_mape_percent"])<=1e-10, "CSV metrics mismatch")
++        require(identity["selected_state_sha256"]==man["selected_state_sha256"] and identity["selected_checkpoint_file_sha256"]==sha(ROOT/man["selected_checkpoint_path"]), "Evaluated checkpoint changed")
++        require(identity["barrier_sha256"]==sha(REPORT/"ALL_SOURCE_SELECTIONS_COMPLETE.json") and identity["formal_inner_prediction_passes"]==1, "Assessment identity failed")
++        require(man["source_selection_completed_unix"]<=barrier["sealed_before_inner_unix"]<identity["assessment_completed_unix"], "Inner evaluated before all selections sealed")
++        require(not identity["outer_evaluation_run"] and not man["inner_used_for_selection"] and not man["inner_used_for_training"], "Role boundary failed")
++        first_start=min(first_start,man["source_selection_started_unix"])
++        checks.append({"variant":variant,"task":taskname(task),"seed":sd,"epochs":len(history),"updates":total,"selected_epoch":man["selected_epoch"],
++                       "selected_tensor_sha256":man["selected_state_sha256"],"budget40_tensor_sha256":budget["state_sha256"],
++                       "all_parameters_received_gradients":True,"single_update_count_verified":True,"inner_batteries":len(expected_ids)})
++    receipt=read_json(REPORT/"EXECUTION_REMOTE_RECEIPT.json")
++    require(receipt["verified_before_first_fit_unix"]<first_start and receipt["formal_fit_count_at_registration"]==0, "Remote registration not prior to training")
++    decision=read_json(REPORT/"S0_DECISION.json");verify_files(REPORT,decision["artifact_sha256"])
++    replay=read_json(REPORT/"SELECTED_STATE_REPLAY.json")
++    require(replay["status"]=="PASS" and replay["models_replayed"]==40 and replay["execution_lock_sha256"]==sha(EXECUTION_LOCK), "Independent selected replay incomplete")
++    payload={"status":"PASS","stage":"S0","new_fits_verified":40,"historical_reuse":0,"selected_state_replays":40,
++             "execution_lock_sha256":sha(EXECUTION_LOCK),"decision":decision["decision"],"training_order_and_single_updates_verified":True,
++             "all40_source_selected_before_inner":True,"outer_evaluation_run":False,"S1_started":False,"third_seed_started":False,
++             "selected_state_and_budget40_checks":checks,"formal_inner_passes_per_selected_model":1,"additional_replay_is_diagnostic":True,
++             "artifact_sha256":{p.relative_to(ROOT).as_posix():sha(p) for p in sorted(REPORT.glob("S0_*.csv"))},
++             "decision_sha256":sha(REPORT/"S0_DECISION.json"),"replay_sha256":sha(REPORT/"SELECTED_STATE_REPLAY.json")}
++    write_json(REPORT/"S0_DELIVERY_VERIFICATION.json",payload)
++    print({"S0_DELIVERY":"PASS","new_fits":40,"replayed":40,"decision":decision["decision"]},flush=True)
++    return payload
++
++
++if __name__=="__main__":
++    parser=argparse.ArgumentParser();parser.add_argument("action",choices=("p0","delivery"),default="p0",nargs="?")
++    args=parser.parse_args();p0() if args.action=="p0" else delivery()
+diff --git a/src/models/smht/losses.py b/src/models/smht/losses.py
+index ffdc0def..8aed3a7f 100644
+--- a/src/models/smht/losses.py
++++ b/src/models/smht/losses.py
+@@ -3,7 +3,7 @@ import torch
+ 
+ 
+ def clean_valid(prediction, target, mask):
+-    if prediction.shape != target.shape or mask.shape != target.shape:
++    if mask.dtype != torch.bool or prediction.shape != target.shape or mask.shape != target.shape:
+         raise ValueError("Prediction/label/mask shape mismatch")
+     valid = mask.bool()
+     if not torch.isfinite(prediction[valid]).all() or not torch.isfinite(target[valid]).all():
+@@ -18,23 +18,25 @@ def safe_masked_mse(prediction, target, mask):
+ 
+ def local_delta_loss(prediction, target, mask):
+     p, y, valid = clean_valid(prediction, target, mask)
+-    total = p.sum()*0.
++    zero = p.sum()*0.
++    losses = []
+     diagnostics = {}
+     for width in (16, 64, 256, 512):
+         length = p.shape[1]//(2*width)*(2*width)
+         pp = p[:, :length].reshape(p.shape[0], -1, 2, width)
+         yy = y[:, :length].reshape(y.shape[0], -1, 2, width)
+         vv = valid[:, :length].reshape(valid.shape[0], -1, 2*width).all(-1)
+-        change_error = (pp[:, :, 1].mean(-1)-pp[:, :, 0].mean(-1))-(yy[:, :, 1].mean(-1)-yy[:, :, 0].mean(-1))
++        delta_p = pp[:, :, 1].mean(-1)-pp[:, :, 0].mean(-1)
++        delta_y = yy[:, :, 1].mean(-1)-yy[:, :, 0].mean(-1)
+         count = int(vv.sum())
+-        item = change_error[vv].square().mean() if count else total*0.
+-        total = total+item/4.
++        item = safe_masked_mse(delta_p, delta_y, vv) if length else zero
++        losses.append(item)
+         diagnostics[str(width)] = {"valid_pairs": count, "mse": float(item.detach()) if count else None}
+-    return total, diagnostics
++    return torch.stack(losses).mean(), diagnostics
+ 
+ 
+ def detail_penalty(coefficients, prior):
+-    return (coefficients[:, 8:].square()*prior["weights"].to(coefficients.device)*prior["energy"].to(coefficients.device)).sum(-1).mean()
++    return (coefficients[:, 8:].square()*prior["energy"].to(coefficients.device)*prior["weights"].to(coefficients.device)).sum(-1).mean()
+ 
+ 
+ def objective(output, target, mask, variant, prior):
+diff --git a/src/models/smht/model.py b/src/models/smht/model.py
+index a8edf536..1c69e4a5 100644
+--- a/src/models/smht/model.py
++++ b/src/models/smht/model.py
+@@ -7,6 +7,7 @@ coordinates and optimization rather than the represented function space.
+ from __future__ import annotations
+ import copy
+ from dataclasses import dataclass
++from functools import lru_cache
+ import torch
+ from torch import nn
+ 
+@@ -33,24 +34,30 @@ def dense_future(queries):
+                           torch.arange(100, 5000, device=queries.device, dtype=torch.float32))
+ 
+ 
+-def fixed_basis():
+-    # Construct using the exact FP32 parent knots converted to FP64.
++def basis_at(horizons):
++    """Direct FP64 physical hats, matching the supplied reference rounding."""
+     x = torch.cat([torch.zeros(1, dtype=torch.float64), query_grid().double()-99.])
+-    coarse = list(range(0, 129, 16))
+-    nodal = torch.eye(9, dtype=torch.float64)[:, 1:]
+-    cols = [interpolate_at(nodal.T, x[coarse], x[1:]).T]
+-    groups = [0]*8
++    points = horizons.double().cpu()
++    if points.ndim != 1 or not torch.isfinite(points).all() or (points < 0).any() or (points > 4900).any():
++        raise ValueError("Outside fixed physical prediction interval")
++    descriptions = [(0, j-16, j, min(j+16, 128)) for j in range(16, 129, 16)]
+     for level, step in enumerate((8, 4, 2, 1), 1):
+-        apex = torch.arange(step, 128, 2*step)
+-        l, m, r = x[apex-step], x[apex], x[apex+step]
+-        hats = torch.minimum((x[1:, None]-l)/(m-l), (r-x[1:, None])/(r-m)).clamp_min(0.)
+-        cols.append(hats)
+-        groups.extend([level]*len(apex))
+-    transform = torch.cat(cols, dim=1)
++        descriptions.extend((level, j-step, j, j+step) for j in range(step, 128, 2*step))
++    columns = []
++    for _, left, apex, right in descriptions:
++        rise = (points-x[left])/(x[apex]-x[left])
++        values = rise.clamp(0., 1.) if apex == right else torch.minimum(rise, (x[right]-points)/(x[right]-x[apex])).clamp(0., 1.)
++        columns.append(values)
++    return torch.stack(columns, -1), torch.tensor([v[0] for v in descriptions], dtype=torch.int64)
++
++
++@lru_cache(maxsize=1)
++def fixed_basis():
++    transform, groups = basis_at(query_grid().double()-99.)
+     require = transform.shape == (128, 128) and torch.linalg.matrix_rank(transform) == 128
+     if not require:
+         raise RuntimeError("SMHT_BASIS_NOT_FULL_RANK")
+-    return transform, torch.tensor(groups, dtype=torch.int64)
++    return transform, groups
+ 
+ 
+ def validate_prefix(standardized_soh, encoded_prefix, observed):
+@@ -58,7 +65,7 @@ def validate_prefix(standardized_soh, encoded_prefix, observed):
+         raise ValueError("SMHT requires two [B,100] SOH tensors")
+     if not torch.isfinite(standardized_soh).all() or not torch.isfinite(encoded_prefix).all():
+         raise ValueError("Nonfinite observed SOH prefix")
+-    if observed is not None and (observed.shape != encoded_prefix.shape or not observed.bool().all()):
++    if observed is not None and (observed.dtype != torch.bool or observed.shape != encoded_prefix.shape or not observed.all()):
+         raise ValueError("All K100 SOH observations must be visible")
+ 
+ 
+@@ -102,12 +109,12 @@ def support_prior(mask, domains, role, ids, expected_train_ids):
+     """
+     if role != "source_train" or sorted(ids) != sorted(expected_train_ids):
+         raise ValueError("Support prior requires exact registered source_train IDs")
+-    if mask.ndim != 2 or mask.shape != (len(ids), 4900) or len(set(ids)) != len(ids):
++    if mask.dtype != torch.bool or mask.ndim != 2 or mask.shape != (len(ids), 4900) or len(set(ids)) != len(ids):
+         raise ValueError("Invalid source_train mask/ID dimensions")
+     t, groups = fixed_basis()
+-    basis = dense_future(t.T.float()).T.double()
+-    detail_squared = basis[:, 8:].square()
+-    energy = detail_squared.mean(0)
++    basis, _ = basis_at(torch.arange(1, 4901, dtype=torch.float64))
++    detail_squared = basis.float().double()[:, 8:].square()
++    energy = basis[:, 8:].square().mean(0).float().double()
+     coverage = mask.double() @ detail_squared / detail_squared.sum(0)
+     per_domain = {d: coverage[[i for i, value in enumerate(domains) if value == d]].sum(0)
+                   for d in sorted(set(domains))}

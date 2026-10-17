@@ -1,0 +1,334 @@
+{
+  "status": "PROPOSAL_NOT_EXECUTED",
+  "date": "2026-10-17",
+  "working_name": "SMHT",
+  "scientific_version": "0.1",
+  "suggested_experiment_id": "N47_PROPOSAL",
+  "private_repo": "fallenplum/PCSA",
+  "reviewed_commit": "01439623d7a1065cfbcce8bb04c6bf8fcff9fe63",
+  "N46_reopened": false,
+  "real_BatteryLife_fits_in_this_session": 0,
+  "config": {
+    "context": 100,
+    "total_cycles": 5000,
+    "queries": 128,
+    "coarse_stride": 16,
+    "hidden": 128,
+    "dropout": 0.1,
+    "block_widths": [
+      16,
+      64,
+      256,
+      512
+    ],
+    "delta_weight": 0.1,
+    "support_weight": 0.001,
+    "support_domain_cap": 20.0,
+    "support_pseudocount": 20.0,
+    "support_ratio_cap": 10.0
+  },
+  "model": {
+    "input": "source-standardized encoded SOH, first100; anchor uses unstandardized encoded SOH100",
+    "layers": [
+      {
+        "linear": [
+          100,
+          128
+        ]
+      },
+      {
+        "activation": "GELU"
+      },
+      {
+        "dropout": 0.1
+      },
+      {
+        "linear": [
+          128,
+          128
+        ]
+      }
+    ],
+    "parameter_count": 29440,
+    "output_coefficient_groups": [
+      8,
+      8,
+      16,
+      32,
+      64
+    ],
+    "function_space_expansion_claim": false,
+    "initialization": "same-seed fresh FlatSOHMLP then fixed FP64 change of output coordinates",
+    "test_time_optimization": false,
+    "forecast_correction_solver": false,
+    "RAW_in_primary_forward": false,
+    "horizon": "fixed indices100..4999, never scaled by EOL",
+    "forward_calls_per_cell": 1
+  },
+  "support_prior": {
+    "fit_role": "source_train_only",
+    "uses_target_values": false,
+    "uses_masks": true,
+    "uses_domain_ids": "offline source coverage aggregation only; not inference input",
+    "coverage": "basis squared-energy weighted per-physical-battery coverage",
+    "normalization": "energy-weighted average detail weight equals1",
+    "not_claimed": [
+      "independent effective sample size",
+      "estimated noise covariance",
+      "posterior confidence",
+      "censoring correction"
+    ]
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "batch_size": 32,
+    "precision": "FP32",
+    "TF32": false,
+    "max_epochs": 300,
+    "minimum_executed_epochs": 40,
+    "early_stop_patience": 30,
+    "checkpoint_eligible_from_epoch": 1,
+    "gradient_clip_norm": 1.0,
+    "optimizer_steps_per_batch": 1,
+    "source_validation_selection": "equal-dataset per-battery K100 full-future real-SOH MAPE",
+    "loader_seeds": [
+      42,
+      2024
+    ],
+    "drop_last": false,
+    "main_mask": "original future mask; no extra real-SOH threshold in train",
+    "eval_mask": "index>=100 & trajectory_mask & (0.8+0.2*encoded_target>0.01)"
+  },
+  "tasks": [
+    {
+      "outer": "HUST",
+      "inner": "ISU_ILCC"
+    },
+    {
+      "outer": "ISU_ILCC",
+      "inner": "MATR"
+    },
+    {
+      "outer": "RWTH",
+      "inner": "Stanford_2"
+    },
+    {
+      "outer": "MATR",
+      "inner": "Tongji"
+    }
+  ],
+  "core_variants": {
+    "F_QUERY": {
+      "representation": "flat",
+      "objective": "legacy rounded-query MSE"
+    },
+    "F_DENSE": {
+      "representation": "flat",
+      "objective": "dense MSE"
+    },
+    "H0": {
+      "representation": "hierarchical",
+      "alpha": 0,
+      "lambda": 0
+    },
+    "H_DELTA": {
+      "representation": "hierarchical",
+      "alpha": 0.1,
+      "lambda": 0
+    },
+    "H_SUPPORT": {
+      "representation": "hierarchical",
+      "alpha": 0,
+      "lambda": 0.001,
+      "prior": "source support"
+    },
+    "H_FULL": {
+      "representation": "hierarchical",
+      "alpha": 0.1,
+      "lambda": 0.001,
+      "prior": "source support",
+      "primary": true
+    },
+    "H_UNIFORM": {
+      "representation": "hierarchical",
+      "alpha": 0.1,
+      "lambda": 0.001,
+      "prior": "uniform"
+    },
+    "H_PERM": {
+      "representation": "hierarchical",
+      "alpha": 0.1,
+      "lambda": 0.001,
+      "prior": "within-level permuted, energy-renormalized",
+      "permutation_seed": 47017
+    }
+  },
+  "stages": {
+    "P0": {
+      "scope": "source-only data/role/grid/gradient/basis/support audit",
+      "real_forecast_fits": 0
+    },
+    "S0": {
+      "variants": [
+        "F_QUERY",
+        "F_DENSE",
+        "H0",
+        "H_FULL",
+        "F_WIDE_DENSE"
+      ],
+      "seeds": [
+        42,
+        2024
+      ],
+      "combinations": 40,
+      "potential_historical_reuse": 4,
+      "new_fits_if_all_reuse_eligible": 36,
+      "automatic_start_now": false
+    },
+    "uncertainty_supplement": {
+      "seeds": [
+        3407
+      ],
+      "same_S0_variants": true,
+      "combinations": 20,
+      "max_invocations": 1,
+      "architecture_or_hyperparameter_changes_allowed": false,
+      "requires_recorded_decision": true
+    },
+    "S1": {
+      "core_additional_variants": [
+        "H_DELTA",
+        "H_SUPPORT",
+        "H_UNIFORM",
+        "H_PERM"
+      ],
+      "core_fits": 32,
+      "F_EQ_F_FFT_NHITS_fits": 24,
+      "FE_four_configuration_combinations": 32,
+      "FE_possible_reuse": 16,
+      "requires_review_after_S0": true
+    },
+    "S0_S1_total": {
+      "neural_combinations": 128,
+      "possible_reuse": 20,
+      "new_fits_if_eligible": 108,
+      "uncertainty_supplement_included": false,
+      "Ridge_neural_fit_count": 0
+    },
+    "confirmation_outer_crosschem": {
+      "automatic_authorization": false
+    }
+  },
+  "development_policy": {
+    "source_only_revision_window_before_inner": true,
+    "max_extra_hyperparameter_proposals": 2,
+    "alpha_options": [
+      0.03,
+      0.1
+    ],
+    "lambda_options": [
+      0.0001,
+      0.001
+    ],
+    "trigger": "median weighted auxiliary-gradient norm > 10x main on registered real source diagnostic, or numerical failure",
+    "equal_selection_budget_for_necessary_controls": true,
+    "requires_version_and_lock": true,
+    "cannot_retroactively_apply_after_inner_seen": true,
+    "these_runs_are_not_in_fixed_S0_S1_fit_count": true
+  },
+  "decision_rules": {
+    "GO_TO_ABLATION": {
+      "positive_mean_vs": [
+        "F_QUERY",
+        "F_DENSE",
+        "F_WIDE_DENSE"
+      ],
+      "mean_gain_vs_F_DENSE_min_pp": 0.03,
+      "positive_domain_means_min": 3,
+      "positive_seed_macro_means_required": 2,
+      "worst_domain_harm_max_pp": 0.2
+    },
+    "PROMISING_UNCERTAIN": {
+      "mean_gain_vs_F_DENSE_gt_pp": 0.01,
+      "worst_domain_harm_max_pp": 0.2,
+      "does_not_pass_full_GO": true,
+      "allow_once_third_seed_unchanged": true
+    },
+    "STOP_PRIMARY": {
+      "mean_gain_vs_F_DENSE_le_pp": 0.01,
+      "or_worst_domain_harm_gt_pp": 0.2,
+      "provided_no_engineering_failure": true
+    },
+    "not_statistical_significance_or_acceptance_guarantee": true
+  },
+  "related_control_details": {
+    "F_WIDE_DENSE": {
+      "layers": [
+        100,
+        256,
+        128
+      ],
+      "parameters": 58752,
+      "dropout": 0.1
+    },
+    "F_EQ": "flat with differentiable fixed inverse-coordinate theta penalty and same delta loss",
+    "F_FFT": {
+      "architecture": "flat small",
+      "base_loss": "dense MSE",
+      "complex_L1_weight": 0.01,
+      "block": 128,
+      "only_fully_observed_blocks": true,
+      "FFT_norm": "ortho",
+      "not_full_FreDF_replication": true
+    },
+    "NHITS_ADAPT": {
+      "stacks": 3,
+      "blocks_each": 1,
+      "hidden_each": [
+        128,
+        128
+      ],
+      "pools": [
+        4,
+        2,
+        1
+      ],
+      "forecast_knots": [
+        16,
+        64,
+        128
+      ],
+      "output_length": 4900,
+      "future_exogenous": false,
+      "anchor": true,
+      "loss": "dense masked MSE",
+      "not_complete_paper_replication": true
+    },
+    "FE_ANCHOR": {
+      "ranks": [
+        4,
+        16
+      ],
+      "ridge": [
+        0.001,
+        0.1
+      ],
+      "selection": "source-validation per task/seed only",
+      "native_query_training_vs_dense_primary_disclosed": true
+    }
+  },
+  "required_artifacts": [
+    "all source IDs/mask/scaler/code hashes",
+    "per-battery/seed/domain metrics",
+    "training and source-validation history",
+    "selected and budget40 local checkpoint hashes",
+    "source support weights and coverage",
+    "all negative transfer",
+    "loss gradient audits",
+    "actual timing/peak VRAM",
+    "reuse ledger",
+    "no invented missing results"
+  ]
+}

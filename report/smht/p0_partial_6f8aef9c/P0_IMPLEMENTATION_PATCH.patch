@@ -1,0 +1,1600 @@
+diff --git a/.gitattributes b/.gitattributes
+index 9a643017..d0167abb 100644
+--- a/.gitattributes
++++ b/.gitattributes
+@@ -128,3 +128,12 @@ report/n46/verification_history/INFERENCE_WDDM_VENDOR_TABLE.txt -text whitespace
+ 
+ # Preserve the user-directed research hold policy byte identity.
+ status/N46_RESEARCH_HOLD.json -text whitespace=cr-at-eol
++
++# Preserve SMHT proposal and partial P0 evidence byte identity.
++experiment_packages/smht_v0_1/** -text whitespace=cr-at-eol,-blank-at-eof
++src/models/smht/** -text whitespace=cr-at-eol
++scripts/*smht*.py -text whitespace=cr-at-eol
++tests/test_smht*.py -text whitespace=cr-at-eol
++configs/SMHT*.json -text whitespace=cr-at-eol
++report/smht/** -text whitespace=cr-at-eol
++report/smht/*.patch -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
+diff --git a/.gitignore b/.gitignore
+index 9c6fdbef..e797b0d8 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -93,5 +93,6 @@ results/n45/*.log
+ 
+ # N46 selected/resume states remain local, with hashes in compact run receipts.
+ .cache/n46/
++.cache/smht/
+ results/n46/*.log
+ results/n46/*_PID.txt
+diff --git a/README.md b/README.md
+index eaf56ba2..e397b38c 100644
+--- a/README.md
++++ b/README.md
+@@ -1,5 +1,9 @@
+ # Battery TSFM BDTF Paper
+ 
++## SMHT 新提案 P0 部分审计
++
++分支 `codex/smht-support-matched-trajectory` 从下述 N46 归档提交建立，单独检验 SOH-only 的完整监督、分层坐标和支持正则。当前已实际运行本地集成测试及四任务 source-only P0 审计，**正式训练为 0**。原包协议、参考实现及其 37 项测试尚缺失，未发布正式执行锁、未启动 S0。状态及复核入口见 [SMHT P0 报告](report/smht/SMHT_P0_REPORT.md)。N46 原停止决定及其工件保持原样。
++
+ ## N46 研究归档决定 2026-10-17
+ 
+ **完整执行，主候选不晋级；保留前缀辅助训练的有限方向性信号，停止PRFA/GLS独立有效性的当前主张。** 暂不启动 N46 C，不生成缺乏新证据的 N47 训练矩阵。重新立项以同信息下的强 SOH-only 及直接函数基线为最低比较标准，事前区分观测历史函数外推、共享预测器残差外推和 RAW 给定 SOH 后的条件增量。
+diff --git a/configs/SMHT_IMPLEMENTATION_PLAN.json b/configs/SMHT_IMPLEMENTATION_PLAN.json
+new file mode 100644
+index 00000000..af8b7bde
+--- /dev/null
++++ b/configs/SMHT_IMPLEMENTATION_PLAN.json
+@@ -0,0 +1,56 @@
++{
++  "study": "SMHT v0.1",
++  "status": "P0_PARTIAL_BLOCKED_MISSING_SUPPLIED_PACKAGE",
++  "authority": "user request to continue with the three named SMHT documents",
++  "branch": "codex/smht-support-matched-trajectory",
++  "review_base": "01439623d7a1065cfbcce8bb04c6bf8fcff9fe63",
++  "is_formal_execution_lock": false,
++  "original_protocol_proposal_present": false,
++  "supplied_37_tests_executed": false,
++  "formal_training_permitted_by_this_file": false,
++  "implementation_inputs": [
++    "experiment_packages/smht_v0_1/CODEX_TASK.md",
++    "experiment_packages/smht_v0_1/RESEARCH_AND_LAYER_SPEC.md",
++    "experiment_packages/smht_v0_1/LITERATURE_AND_CODE_AUDIT.md"
++  ],
++  "missing_original_package_files": ["protocol_proposal.json", "smht_reference.py", "test_smht_reference.py"],
++  "proposed_S0_not_started": {
++    "variants": ["F_QUERY", "F_DENSE", "H0", "H_FULL", "F_WIDE_DENSE"],
++    "seeds": [42, 2024],
++    "tasks": [
++      {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
++      {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
++      {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
++      {"outer_fold": "MATR", "inner_holdout": "Tongji"}
++    ],
++    "combinations": 40,
++    "optimizer": "AdamW",
++    "learning_rate": 0.0003,
++    "weight_decay": 0.0001,
++    "batch_size": 32,
++    "dropout": 0.1,
++    "precision": "FP32",
++    "tf32": false,
++    "maximum_epochs": 300,
++    "minimum_executed_epochs": 40,
++    "patience": 30,
++    "checkpoint_eligible_from_epoch": 1,
++    "gradient_clip_norm": 1.0,
++    "optimizer_steps_per_valid_batch": 1,
++    "selection": "source-validation domain-equal full-future MAPE",
++    "alpha_delta": 0.1,
++    "lambda_support": 0.001,
++    "delta_widths": [16, 64, 256, 512],
++    "support_domain_cap": 20,
++    "support_raw_weight_clip": [1, 10],
++    "train_mask": "original future mask without additional SOH>.01 filtering",
++    "evaluation_mask": "original future mask and real SOH>.01",
++    "historical_reuse_approved": 0,
++    "all_source_selections_must_precede_new_inner_evaluation": true
++  },
++  "outer_test": "SEALED_NOT_RUN",
++  "N46_reopened": false,
++  "S1_authorized": false,
++  "extra_seed_authorized": false,
++  "new_split_erases_history": false
++}
+diff --git a/experiment_packages/smht_v0_1/CODEX_TASK.md b/experiment_packages/smht_v0_1/CODEX_TASK.md
+new file mode 100644
+index 00000000..0e5d87ef
+--- /dev/null
++++ b/experiment_packages/smht_v0_1/CODEX_TASK.md
+@@ -0,0 +1,92 @@
++# 给Codex：SMHT v0.1新立项与首轮验证
++
++请先完整阅读本目录`RESEARCH_AND_LAYER_SPEC.md`、`LITERATURE_AND_CODE_AUDIT.md`和`protocol_proposal.json`。
++
++这是用户后续转交时使用的任务说明，不表示本对话已经启动训练。SMHT是新提案，不重开N46。默认交付范围是**P0与S0**；S1、第三seed补充及outer/Na/Zn按文档条件和新增登记执行，不自动开展大规模架构搜索。
++
++## A. 仓库与保存
++
++1. 检查当前私有仓库、工作树和所有未提交改动；保留用户内容，不reset或覆盖。
++2. 以`01439623d7a1065cfbcce8bb04c6bf8fcff9fe63`为审阅基准，若远端变化，先读差异，不能默默换数据/父实现。
++3. 建议创建新研究分支`codex/smht-support-matched-trajectory`，实际名称写入manifest。不要在N46分支覆盖已有结果。
++4. 只读取既有fold corpora；沿用N46显式缓存定位与N14角色剔除。缺少cache时报告BLOCKED，不自动重建数据、不下载其他原始数据。
++5. 新源码、配置、P0与轻量结果推送到新分支。selected/budget40权重保留本地独立`.cache/smht/`，写入hash；不要把权重hash说成远程二进制备份。
++
++## B. P0之前的文献/实现审核
++
++逐项核对SMHT与旧N5/N6、SAED、N34、N43、N45、N46的实质差异。确认其是直接SOH监督，而不是又一个短响应到长期残差求解。
++
++不要整段复制FreDF训练脚本。所审版本有每epoch test计算和AMP分支外额外step；本runner必须全FP32、每batch单次更新、source-validation选模、不构造outer预测loader。
++
++我们的代码是独立参考，不是完整已接通项目的runner。核对每个公式与实现后再集成。
++
++## C. 推荐文件布局
++
++- `src/models/smht/model.py`：FlatSOHMLP、SMHT、固定basis；禁止未来标签接口。
++- `src/models/smht/losses.py`：masked MSE、有效块增量、detail penalty。
++- `scripts/smht_common.py`：显式数据加载、role audit、源统计、原指标。
++- `scripts/prepare_smht.py`：P0/支持权重/锁，不自动启动训练。
++- `scripts/run_smht.py`：阶段S0，显式variants/tasks/seeds及resume。
++- `scripts/finalize_smht.py`：从逐电池CSV复算，不手填分数。
++- `scripts/verify_smht.py`：哈希、身份、计数、选择轨迹、mask/梯度/坐标。
++- `configs/SMHT_DESIGN_LOCK.json`、`SMHT_EXECUTION_LOCK.json`。
++- `report/smht/`、`results/smht/`，不写回旧目录。
++
++实际CLI可以按工程需要命名，但必须在REPRODUCE中记录全部命令。不要把本任务里的示例文件路径冒称已存在。
++
++## D. 必须先通过的P0
++
++- 运行本包37项合成测试，记录本地版本和输出；不要沿用提供环境的PASS当本地实测。
++- 检查四个task的train/val/inner ID互不重叠、outer整域已剔除。检查全100圈SOH可见，否则停下而非静默删样本。
++- source scaler必须与原N46统计一致；source_prior只用source-train原mask，保存每层支持覆盖、域分布、权重及mask哈希。
++- 正式标签范围：[100:5000]，训练mask不增补SOH>.01阈值，eval保持原阈值。
++- 逐项核对父模型参数29,440及F_WIDE参数58,752；basis是buffer不是trainable计数。
++- 在真实source小批上确认相同parent初始化下，flat/hierarchy的FP32输出一致；相同dropout RNG训练模式一致。
++- 初始化转换应保留CPU/CUDA RNG，不额外改变dataset order。复制的是同seed随机初始模型，不是旧selected权重。
++- 不含target/EOL/future mask/dataset ID的forward签名；干扰future数据和EOL不影响输出。
++- 无效target改NaN/极大值时loss和梯度不变；valid NaN报错；欠支持aux窗口不计零误差。
++- 对每项loss分别记录source梯度norm和非有限检查。确有源数据级失配时，按spec有限开发修订，不在inner后调参。
++- 允许source-only目标逼近oracle分析固定网格表示上限，明确不是部署模型性能。
++- 保存依赖全部Python/JSON hash、Torch/CUDA/硬件版本、工作树dirty patch；检查时间身份与远端登记。
++
++P0全部完成后先保存并推送执行锁，再开始真实fit。工程修订有数值变化时必须新版本；无数值变化也保存修订和等价证据。
++
++## E. S0矩阵
++
++四个既有任务：
++
++- outer_HUST / inner_ISU_ILCC
++- outer_ISU_ILCC / inner_MATR
++- outer_RWTH / inner_Stanford_2
++- outer_MATR / inner_Tongji
++
++seed42、2024；variants=`F_QUERY,F_DENSE,H0,H_FULL,F_WIDE_DENSE`，合计40个组合。
++
++N46的seed2024 SOH_MLP仅可复用为F_QUERY：必须数据、统计、信息、原query loss、初始化、optimizer、更新次数、source选择、指标均符合，记录原manifest与hash。否则重跑，不能复制分数冒称新fit。
++
++训练：AdamW3e-4/1e-4，batch32，dropout0.1，全FP32，max300/min执行40/patience30，单次step，clip1，source-validation等域全未来MAPE。epoch1即可参与checkpoint选择。保存budget40，但不能在inner上选择40或300主分数。
++
++H_FULL：dense MSE + .1*局部块均值差 + .001*support detail penalty；其余精确按spec。没有额外前缀aux，无RAW，无测试时优化。
++
++训练前冻结全部S0设定，所有模型都完成source选择后才正式inner评价。保存真实epoch、更新次数、train/val曲线、selected state hash、逐cell分数、完整source统计，合成测试与真实训练分开计数。
++
++## F. 必须汇报
++
++1. H_FULL相对强SOH-only、dense控制、宽MLP的逐域/逐seed差值；总改善是否仅由dense监督解释？
++2. 128节点完整表示与层次表示是否同函数空间？实际差异是否主要来自优化？
++3. 低支持区段的细节幅度是否减小，同时是否牺牲真实拐点/恢复段？不作因果机理命名。
++4. 全未来、101–200、201–500、501–1000、1001+相同支持集指标及cell数；没有标签的段写NA。
++5. source梯度、weight decay和loss尺度；是否欠训练？是否有域/seed集中效应？
++6. 参数/训练时长/真实一次forward时延/峰值显存；不要用参数量推定加速比。
++7. mask和source-only支持统计的无泄漏证据；全部复用项真实身份。
++8. 按GO/PROMISING_UNCERTAIN/STOP/ENGINEERING_BLOCK给建议，不单靠阈值包装显著性。
++
++所有表由原始CSV程序生成，禁止挑选有利域、结果行、种子或超参。CI必须说明域/电池/种子重采样结构以及历史开发暴露。
++
++## G. 后续边界与应对
++
++S0完成后先提交报告。出现PROMISING_UNCERTAIN，可提出spec预定义的20个第三seed补充，但不自行改alpha/lambda/grid。
++
++进入S1时按spec补齐2×2和uniform/permuted/F_EQ、局部FreDF、N-HiTS与FE强参考。若简化模型优于完整模型，保留有效结果并建议修订主张；不能把原机制判成功，也不能以“组件已存在”自动否定有效任务贡献。
++
++未经新增锁定不运行outer、Na/Zn、全baseline重训、RAW新支路、新数据下载或更多骨干。报告失败原因时区分事实、可证伪解释与纯推测。
+diff --git a/experiment_packages/smht_v0_1/LITERATURE_AND_CODE_AUDIT.md b/experiment_packages/smht_v0_1/LITERATURE_AND_CODE_AUDIT.md
+new file mode 100644
+index 00000000..018fcf42
+--- /dev/null
++++ b/experiment_packages/smht_v0_1/LITERATURE_AND_CODE_AUDIT.md
+@@ -0,0 +1,126 @@
++# SMHT 文献与代码阅读记录
++
++日期：2026-10-17。只讨论本轮实际查阅范围，不声称穷尽领域或独立复现论文benchmark。
++
++## 1. 核心设计来源
++
++| 工作 | 核验身份与读取范围 | 原问题/可用模块 | 迁移到PCSA时的区别 |
++|---|---|---|---|
++| FreDF | ICLR2025；重点读取作者v2 §3、Theorem3.1/3.3、Eq3/4；核对官方训练文件 | 关注未来标签结构，time+frequency loss | 不向未观测尾部补零做FFT；只借结构监督思想，保留局部FFT直接对照 |
++| WaveletMixer | AAAI2025正式PDF；正文多分辨率部分与§3.1–3.2，PDF页3/4（印刷22743/22744）截图核对 | Haar分解、多层预测、局部/全局误差传递 | 不复制多模型ensemble/三阶段训练；用有效物理时间块的均值差辅助监督；不是完整复现 |
++| N-HiTS | AAAI2023；作者v6 §3，官方IdentityBasis/_NHITSBlock | 多采样率输入、多分辨率插值、双残差堆叠 | 主模型只迁移局部插值/分辨率组织；输入不做N-HiTS全堆叠，作者原生适配作为直接基线 |
++| BatteryLife | KDD2025；作者v4摘要、任务/预处理和benchmark说明 | 异质电池来源、比较协议、通用模型适用边界 | 原文主要是life标量预测，PCSA是完整SOH轨迹；数据量/分数不能直接混用 |
++| BatteryMFormer | KDD2026；作者v1方法、任务/信息描述；本项目完整模型身份已有N44/N46审计 | 多层次规律、RAW多视角、条件解码、memory | 本轮不引入额外工况；完整原生训练参考与同损失机制消融分表 |
++| iMOE | Nature Communications2026；PubMed作者摘要、图1文字说明和期刊身份。出版社/PMC全文本轮访问遇到挑战 | 二次寿命轨迹、松弛信号、退化模式与使用条件 | 存在不同物理信号及future-operational条件；不能把其低误差当作当前零样本前缀协议的直接排名 |
++
++### 参考入口
++
++- FreDF正式身份：https://openreview.net/forum?id=4A9IdSa1ul
++- 本轮FreDF方法版本：https://arxiv.org/html/2402.02399v2 （2025-05-06）
++- FreDF索引页目前还有2026-10-06的v3；本轮未将v3新内容混入v2结论。
++- WaveletMixer正式页面：https://ojs.aaai.org/index.php/AAAI/article/view/34434
++- WaveletMixer正式PDF：https://ojs.aaai.org/index.php/AAAI/article/view/34434/36589
++- N-HiTS身份：https://arxiv.org/abs/2201.12886 （作者页面注明AAAI-23）
++- N-HiTS方法版本：https://arxiv.org/html/2201.12886v6
++- BatteryLife：https://arxiv.org/html/2502.18807v4
++- BatteryLife DOI：10.1145/3711896.3737372
++- BatteryMFormer：https://arxiv.org/html/2605.27044v1
++- BatteryMFormer DOI：10.1145/3770855.3818948
++- iMOE：https://pubmed.ncbi.nlm.nih.gov/41663415/
++- iMOE DOI：10.1038/s41467-026-69369-1
++
++## 2. 重点代码核对
++
++### 2.1 FreDF
++
++仓库：`Master-PLC/FreDF`
++
++- 快照commit：`ff7c571b247e714ecfcd3d4f8457af58bd1a858d`
++- 文件：`exp/exp_long_term_forecasting.py`
++- blob：`e9783bf553ece425815437ddd8048bed1324d145`
++- 固定链接：https://github.com/Master-PLC/FreDF/blob/ff7c571b247e714ecfcd3d4f8457af58bd1a858d/exp/exp_long_term_forecasting.py
++
++读取该文件1–260行，并在固定commit复核166–207行。活动代码按时间dim=1做fft/rfft；complex difference可用abs.mean或平方形式，配置决定真实loss。论文Eq3的核心是complex L1，不可误写为无差别的频域L2。
++
++**不能直接复制runner：**
++
++1. 每个epoch执行test_loss计算；这不符合PCSA的封存外层评估要求。
++2. 所读版本`use_amp`分支调用`scaler.step(model_optim)`后，分支外还有无条件`model_optim.step()`；如果这一路径被启用且scaler没有跳过，可能出现二次更新。没有证据由此推断所有原论文实验均受影响，也不对作者实验做未经重放的指控。
++3. 本轮只迁移损失思想，由独立FP32 runner保证每batch一次更新、source-val选模和不访问outer；代码中有synthetic Parseval与mask安全测试。
++4. 本轮local-FreDF是完整128点合法块上的`fft(norm='ortho')` complex-L1。原完整预测序列transform与本地块不同，论文性能和理论不能直接继承。
++
++### 2.2 N-HiTS
++
++仓库：`cchallu/n-hits`
++
++- 快照commit：`d882ee60b34c0ab6b67b31001f735b181a9efb93`
++- 文件：`src/models/nhits/nhits.py`
++- blob：`dd1a9e6ac0f8b4941dcd7576f3010595ce24c9e9`
++- 固定链接：https://github.com/cchallu/n-hits/blob/d882ee60b34c0ab6b67b31001f735b181a9efb93/src/models/nhits/nhits.py
++
++重点读`IdentityBasis.forward`、`_NHITSBlock.__init__/forward`。代码从theta切分backcast与forecast knots，利用F.interpolate做输出重建；输入端max/average pooling使用ceil_mode；启用n_x时会读取outsample外生信息。
++
++迁移差异：PCSA使用固定物理cycle网格，不能忽略align_corners/坐标语义直接套F.interpolate。主参考采用显式searchsorted物理距离插值。未来外生变量默认禁用。我们的网络没有N-HiTS全部双残差stack，不称完整复现；S1中的N-HiTS任务适配要另行注明架构设置。
++
++### 2.3 WaveletMixer
++
++正式PDF核对了Haar滤波、DWT/IDWT关系、多层学习器、局部/全局训练阶段和融合公式。**本轮未定位并审读完整官方代码**，不能声称实现逐行等价。独立实现只使用可直接定义和测试的局部均值差，不复制论文整个模型。
++
++### 2.4 私有PCSA最低依赖
++
++快照：`fallenplum/PCSA@01439623d7a1065cfbcce8bb04c6bf8fcff9fe63`。
++
++- `scripts/n46_common.py`，blob `9944a64a3695b31eb6df66fdaec2af1bd7e3c1b9`：核对SOHMLP、load_task、标准化、query_grid、metric_rows。
++- `report/n46/SCREEN_AGGREGATE.csv`，blob `a90d5345facb078176b2b86be70ecaa5ffc2328e`：当前同协议强SOH-only依据。
++- `report/N34_REPAIRED_DECISION.md`，blob `8f1163070cfd97a398966f2494706a15b7976d99`：已有spline/平滑/ODE控制，避免误判所有平滑表示都是新问题。
++- `report/n46/RESEARCH_DECISION_20261017.md`：当前停止范围与新立项需满足的证据标准。
++- 后续真实runner需按实际import递归锁定N14/N32/N35等依赖及源统计，不只锁一个新model.py。
++
++## 3. 其它检索到但不当作“已精读”的相关工作
++
++### DeepRRTime
++
++官方仓库与作者机构标为**TMLR2025**，不是ICLR2025。研究INR basis与正则的时序预测，可用作相关方法讨论。此前对话读过其部分代码，但本轮没有重做完整固定commit审计，因此不把它作为本轮新完成的全方法精读。
++
++- https://github.com/BorealisAI/DeepRRTime
++- https://rbcborealis.com/publications/deeprrtime-robust-time-series-forecasting-with-a-regularized-inr-basis/
++
++### 能源/电池问题参考
++
++- EES2025，`Non-destructive degradation pattern decoupling for early battery trajectory prediction via physics-informed learning`，DOI10.1039/D4EE03839H：本轮核验出版社/作者记录与摘要，全文访问受限。不能从其退化模式动机推出当前SOH-only模型具备真实机理解释。
++- Applied Energy2025，`Coupling a capacity fade model with machine learning for early prediction of the battery capacity trajectory`，DOI10.1016/j.apenergy.2025.125703：本轮题名/摘要层，非逐式精读。
++- Batteries & Supercaps2026，`An Ultra-Early Prediction Framework for Battery Capacity Degradation Trajectories Using Visualized Single-Cycle Data`，DOI10.1002/batt.70427：检索摘要已经出现节点预测+PCHIP，单循环视觉输入与PCSA不同。它不否定模块迁移，但提醒“节点插值预测轨迹”不能独立称为首创。
++
++这些记录用来拓宽问题与先例边界，不以论文数量充当方法已验证的证据。
++
++## 4. 数学适用性审核
++
++### 4.1 相关标签与平方误差
++
++对完整观测随机向量Y，在平方误差下：
++
++`E[||Y-g(X)||²|X] = tr Cov(Y|X) + ||E[Y|X]-g(X)||²`。
++
++所以标签相关并不改变无限制总体最优条件均值。FreDF的Theorem3.1讨论相对于特定相关NLL的目标差异；不能等同于“直接MSE必然估计有偏”。有限样本、模型容量与优化下的结构监督收益仍然可以成立。
++
++FreDF Theorem3.3的频率渐近去相关要求零均值、广义平稳和长度趋于无穷。当前非平稳退化曲线、短窗口与变长mask不能直接套这些条件。
++
++### 4.2 缺失/删失不由平滑自动修复
++
++若M依赖未观测Y，则观测损失的总体目标可能对应`E[MY|X]/E[M|X]`，不一定是所有未来Y的条件均值。本提案不声称修复MNAR/censoring，只在继承的合法评价目标下验证泛化。不要在没有假设/数据支持时自动添加IPCW或把记录终止当寿命事件。
++
++### 4.3 层次可逆与归纳偏置
++
++固定T可逆，因此full128层次与flat128共享函数空间。显式细节正则改变优化目标；dense+multiscale监督改变经验风险权重，但都不是额外未来信息。是否有效，需要对照fullspan、等价flat penalty、uniform penalty和正确mask支持关系。
++
++### 4.4 为什么组件复用仍可能是创新
++
++本研究可贡献的是一种在**异质源域、变长真实标签支持与有限前缀信息共同条件**下的完整学习策略与实验发现；其价值来自解决问题和可归因证据，而不是独占MLP或插值算子。
++
++若最终只是普通dense监督更好，也应保留这一有效发现，重新界定论文贡献；但不能把support/层次未成立的主张保留在标题和摘要中。
++
++## 5. 阅读/复现范围声明
++
++本轮完成原文重点方法阅读、部分正式图示截图核对、两个公开官方关键代码文件与私有模型接口的实际核对；未从头训练任何论文benchmark，没有新的真实电池性能结果，没有穷尽式新颖性搜索。
++
++检索使用当前可用web工具和官方来源，不将未使用的专用Google接口冒称为已执行。公开源码未在交付包中复制；只打包独立撰写的参考实现及引用记录。
+diff --git a/experiment_packages/smht_v0_1/RESEARCH_AND_LAYER_SPEC.md b/experiment_packages/smht_v0_1/RESEARCH_AND_LAYER_SPEC.md
+new file mode 100644
+index 00000000..e5cc6afc
+--- /dev/null
++++ b/experiment_packages/smht_v0_1/RESEARCH_AND_LAYER_SPEC.md
+@@ -0,0 +1,328 @@
++# PCSA 新立项提案：SMHT v0.1
++## 面向变长观测支持的健康状态锚定分层轨迹预测
++
++日期：2026-10-17。工作编号建议 N47；该编号仅表示新提案，不表示仓库已经建立或实验已经启动。
++
++**状态：文献与源码对照后的可实施研究提案，附合成工程验证；没有新的 BatteryLife 训练或性能结果。**
++
++输入代码快照：`fallenplum/PCSA@01439623d7a1065cfbcce8bb04c6bf8fcff9fe63`。该提交保留 N46 STOP 决定。本提案不重开 N46，也不覆盖其数据、执行锁、权重或结果。
++
++## 0. 研究定位与创新判断
++
++已有组件可通过问题驱动的迁移、耦合与训练形成新方法。这里不以“插值、MLP、小波、正则是否首次出现”作为否定标准；判断重点是：对当前任务尚未解决的哪种困难有可复核改进，为什么现有直接方法不足，新设计改变了什么，增益是否具有独立验证。
++
++本提案的目标问题是：**只观察前100圈时，不同源数据域、不同未来时段的监督覆盖差异很大；能否让未来曲线的局部复杂度与真实可用监督相匹配，在不丢弃健康水平、也不假定额外工况可用的条件下，提高未见数据域的完整 SOH 轨迹预测？**
++
++这是待检验的问题，不是已经证明的失败根因。支持不足、拐点难预测、标签缺失和非可忽略删失是不同问题；本方法只针对有限样本下的表示/正则/监督组织，不解决所有删失偏差和工况不可辨识。
++
++与 N46 不同：预测目标是源训练电池的真实未来 SOH；不从测试前缀内部的预测残差解析反推长期误差，不需要三次前缀编码，没有测试时系数优化，不生成环境 ID。
++
++工作名：**SMHT — Support-Matched Hierarchical Trajectory network**。不是既有发表模型名，也不预先宣称 SOTA 或录用概率。
++
++## 1. 已有证据与最低对照
++
++N46 四任务 seed2024 同协议结果：SOH-only MLP 2.8278638%，PRFA P_FULL 3.2833211%，B1 AUX-SADT 3.2852730%。因此本轮以强 SOH-only 模型为起点，而不是再次只要求击败 SADT。
++
++实际 SOHMLP 位于 `scripts/n46_common.py`，blob `9944a64a3695b31eb6df66fdaec2af1bd7e3c1b9`：
++
++`source-standardized SOH[100] → Linear100→128 → GELU → Dropout0.1 → Linear128→128 → 加未标准化encoded SOH100`。
++
++参数为29,440，不是早期其他脚本中的18,944参数模型。N46旧分数只可用于原生query-loss参考，不能充当新dense-loss重训结果。
++
++### 旧路线差异
++
++| 旧研究 | 本次保留或改变 | 不应做的解释 |
++|---|---|---|
++| N5/N6寿命—形状分解 | 不预测真实寿命、不按EOL归一化，不用未来教师潜变量；直接输出固定物理周期坐标 | 不宣称“第一次分解轨迹” |
++| SAED早期参考/差分 | 不使用首五圈RAW参考或同电池模板差分 | 不重新命名同一早期参考模块 |
++| N34 spline/平滑控制 | 旧平滑控制是重要先例；本次区分表示、完整监督、局部支持权重和多尺度目标 | 不将任意spline改善解释成支持匹配成功 |
++| N43 SOH强探针 | 将简单SOH模型升级为主对照；不预设RAW必有条件增量 | 不把简单模型强解释为RAW物理上没有信息 |
++| N45检索 | 不建立跨电池future-value bank、不依赖测试相似度检索 | 不把监督训练与未来检索混同 |
++| N46 PRFA | 不做前缀误差→未来误差迁移；只一次前缀前向 | 不通过调gamma/ridge/GLS挽救旧结论 |
++
++## 2. 文献到设计的映射
++
++主参考：FreDF（ICLR2025，作者v2）、WaveletMixer（AAAI2025）、N-HiTS（AAAI2023）。它们分别提供变换域监督、多分辨率学习和分层插值的可操作设计。BatteryLife（KDD2025）、BatteryMFormer（KDD2026）及 iMOE（Nature Communications2026）用于任务与信息条件对照，详见 `LITERATURE_AND_CODE_AUDIT.md`。
++
++这里迁移的是**局部支撑的未来曲线表示与多尺度监督**；不是复现完整WaveletMixer/N-HiTS，也没有声称这些论文已经验证了本任务的mask策略。
++
++两个理论注意事项：
++
++1. 条件平方误差的总体最优解仍为条件均值，输出标签相关并不自动使 MSE 的条件均值估计有偏。FreDF 对NLL的分析不能扩写成这一结论。
++2. 完整正交FFT上的L2误差由Parseval与时域L2等价；真正改变训练的是变换后L1、选择性权重或受约束函数类等。我们的局部均值差损失是一种结构权重，**不增加额外标签信息**。
++
++## 3. 信息合同
++
++主模型只读取：
++
++- `standardized_soh[B,100]`：原source-train统计标准化后的encoded SOH；对应physical[:,:,0]。
++- `encoded_prefix[B,100]`：未source z-score的encoded SOH，`SOH = 0.8 + 0.2*z`。
++- 可选`observed[B,100]`，只作合同检查。v0.1要求完整有效100圈；发现缺失不得静默删电池或补未来值。
++
++`forward`不读取RAW、未来SOH、future mask、EOL、dataset ID、材料或未来工况。源域名称仅用于训练前支持统计与评价分组，不进入预测网络。
++
++future labels和mask只在loss、source支持先验拟合及评估中使用。支持先验只能由source-train拟合，validation、inner、outer标签mask均不可参与。该限制不仅约束标签数值，也约束测试寿命/终止长度等元信息。
++
++**不改变已有处理：** K100；当前canonical数据；原分割与source统计；不重新把第四曲线通道解释为SOC，不把记录结束等同于80%容量EOL。
++
++## 4. 逐层网络
++
++### 4.1 神经层
++
++| 层 | 输入→输出 | 设置 | 参数 |
++|---|---|---|---:|
++| SOH输入 | B×100 | 原source统计，不作每电池再中心化 | 0 |
++| 隐层线性 | 100→128 | bias=True | 12,928 |
++| 非线性 | 128→128 | GELU | 0 |
++| 正则 | 128→128 | Dropout0.1 | 0 |
++| 系数头 | 128→128 | bias=True，输出分为8/8/16/32/64组 | 16,512 |
++| 固定分层合成 | 128系数→128原网格值 | 无学习参数 | 0 |
++| 健康锚点 | 加z100一次 | 不用physical中的z-scored值作锚点 | 0 |
++| 原线性插值 | 128→4900合法未来位置 | fixed physical index | 0 |
++| **总计** | — | 一次MLP前向 | **29,440** |
++
++没有额外adapter、专家、可训练路由、JVP或ODE。全部神经层从未来监督端到端训练。参数数不等于实际速度；插值与额外训练损失成本必须计量。
++
++### 4.2 物理时间节点
++
++原网格`g = torch.linspace(100.,4999.,128,dtype=float32)`必须保持。
++
++令相对时距`h_j=g[j-1]-99`，j=1..128；附加h0=0，残差值固定为0。第一预测点为物理cycle101，最后为cycle5000。时间轴不依赖电池真实寿命。
++
++粗层节点索引为0,16,32,...128，其中第0节点固定0，剩余8个值由网络预测。然后分别插入步长8、4、2、1的中点surplus，数量为8、16、32、64。全部128维自由度保留。
++
++每个细节基函数是局部三角帽：在其apex节点值为1，在左右已存在节点为0，区间外为0；斜率按实际h距离计算。它不是把每个新增点的绝对SOH当作系数，而是预测相对于较粗插值的surplus。
++
++对于细节j及左右端l,r：
++
++`B_j(h)=max(0,min((h-h_l)/(h_j-h_l),(h_r-h)/(h_r-h_j)))`。
++
++输出：
++
++`z_hat_b(100+h) = z_b(100) + sum_j B_j(h)*theta_bj`。
++
++粗尺度/细尺度是数值分辨率，不等于已识别的“共性机理/个性机理”。允许局部恢复、非单调和拐点；不硬加凸性或SEI物理名称。
++
++### 4.3 公平初始化与等价性
++
++T为基函数在128原预测节点处的取值矩阵。T可逆，因此完整分层输出与原128点线性输出拥有相同函数空间。
++
++给同种子flat MLP的最后一层W_f,b_f，初始化分层头：
++
++`T W_h = W_f, T b_h = b_f`。
++
++只在初始化时用FP64 solve计算，之后训练/推理没有解析个体求解。初始函数须在FP32真实source批次、相同dropout RNG下对齐。不是装入旧selected checkpoint进行不等预算的微调。
++
++**必须披露：** Adam和weight decay不对坐标变换保持不变。H0与flat的训练差异可以来自优化和隐式正则，不能称作新增表达能力。H_F_EQ控制将在flat坐标中施加数学等价的theta正则，检查增益是否必须依赖“网络层次”。
++
++## 5. 支持匹配的局部复杂度先验
++
++### 5.1 训练前拟合
++
++只对120个细节基函数，使用source-train原future mask M_b(h)。
++
++`v_bj = sum_h M_b(h)*B_j(h)^2 / sum_h B_j(h)^2`。
++
++v∈[0,1]，表示一块电池覆盖该局部细节能量支撑的比例，不把同一电池的4900个点计作独立样本。
++
++按source域d汇总`N_dj=sum_{b in d}v_bj`，域贡献封顶20：
++
++`s_j=sum_d min(N_dj,20)`。
++
++这是**域平衡覆盖代理量**，不是严格有效样本量，也不是已知泛化误差或预测置信度。封顶20是本提案固定超参，不由inner选择。
++
++定义`u_j=clip((max_i s_i+20)/(s_j+20),1,10)`。
++
++令`e_j=mean_{h=1..4900}B_j(h)^2`。为使均匀控制与加权控制具有同一整体惩罚尺度：
++
++`w_j = u_j / (sum_i e_i*u_i / sum_i e_i)`。
++
++权重是固定训练先验，在部署时不需要任何目标电池future mask。不做输入依赖门控，也不基于未见域分数截断预测。
++
++### 5.2 真实作用于目标，不是假门控
++
++`L_support = mean_b sum_{j in details} w_j*e_j*theta_bj^2`。
++
++粗8维不受该项惩罚，仍受统一weight decay。细节不被硬置零，尾部从未观测的位置仍有预测，但必须说明其依赖正则先验而非新增标签。
++
++此项是对角系数能量惩罚。不同帽函数重叠，它**不等于合成曲线总能量**，不当作Bayesian后验。
++
++与固定乘权重不同，显式penalty不能简单靠输出层反向缩放完全取消。与此同时，该惩罚也可在flat坐标中表达为二次型；这属于方法/归纳偏置，不是新函数族。
++
++### 5.3 必要控制
++
++- 均匀w=1，lambda相同。
++- 同分辨率层内固定置乱w，seed47017；置乱后再次对总能量尺度归一。因第一边界帽宽略不同，记录归一因子。
++- P0若得到近乎全相同w，必须报告支持机制实质退化；不能强行宣称自适应复杂度。若完全相同，对应重复训练可按函数/梯度等价证据合并，不能虚报独立fit。
++
++## 6. 掩码安全的多尺度变化监督
++
++### 6.1 主目标
++
++主方案使用完整合法未来整数点dense masked MSE：
++
++`L_point = sum_b,h M_bh*(z_hat_bh-z_bh)^2 / sum_b,h M_bh`。
++
++这是原point-mean reduction，而不是N15中的per-battery训练平均。**dense监督不同于历史query gather训练，必须有flat+dense控制。** 旧query训练采用np.rint(float64 linspace)整数位置，原预测用float网格，两者身份区别必须保留；不能为“复现”静默修正旧文件。
++
++### 6.2 局部块均值差
++
++固定物理future位置从cycle101开始，w∈{16,64,256,512}。每个2w区间分为左右相邻w点：
++
++`D_w(y)=mean(y_right)-mean(y_left)`。
++
++仅当两块合计2w个标签全部有效时使用该对；有一个洞也不跨洞计算，尾部不足2w不补零、不延长、不寿命归一化。省略只发生于辅助项，主目标仍评分所有合法点。
++
++`L_delta = (1/4)*sum_w mean_valid_pairs (D_w(z_hat)-D_w(z))^2`。
++
++没有有效对的scale对优化贡献0，但其诊断必须写NA/有效对数0，不能当作误差为0的成功。尺度集合始终固定，不因某电池短寿命重新归一权重。该选择对短寿命细胞辅助训练更少，需在域/寿命支持诊断中披露。
++
++这是Haar均值差方向的局部监督，不复制WaveletMixer整个多网络分解/重构流程。差值单位仍为encoded SOH，不除w声称真实退化速率。
++
++### 6.3 完整损失
++
++`L = L_point + 0.1*L_delta + 0.001*L_support`。
++
++alpha0.1、lambda0.001为事前初始版本固定值，未在真实数据上校准最优。所有项保留梯度，只有source支持统计是冻结buffer。无辅助前缀训练，不混入N46 B1的额外目标。
++
++### 6.4 稳健性与缺失安全
++
++必须先where/索引掉无效值再相减，不能NaN*0；有效标签出现NaN应报错。全无标签batch不得只靠prior更新，应由runner跳过并计数；若经常出现应修复抽样/数据合同而非默默训练。
++
++不对未观测尾部做FFT。用于直接相关控制的FreDF变体仅在完整128圈局部块内计算ortho FFT complex-L1，与完整FreDF区别清楚标注，固定其权重0.01，保留dense MSE。该权重也是提案值，不是实测最优值。
++
++## 7. 训练、选模与计算合同
++
++| 项目 | 固定设置 |
++|---|---|
++| optimizer | AdamW，单优化器，lr3e-4，wd1e-4 |
++| batch | 32，shuffle=True，drop_last=False；与N46一致的loader RNG |
++| 精度 | 全FP32，TF32关闭；本轮不使用AMP |
++| epochs | 最大300，最少实际执行40，patience30 |
++| checkpoint资格 | epoch1开始即可入选；min40不是禁止选早期checkpoint |
++| 梯度 | 总norm clip1；每batch恰好一次optimizer.step |
++| seed | 首轮42和2024，第三种子3407作预定义补充/确认 |
++| 选模 | source-validation等域完整future MAPE；不以train loss或inner挑epoch |
++| 预算40 | 保存仅source-validation选的前40预算状态，纯预算诊断；主分数仍由300/30选择 |
++| 推断 | 只前100圈一次MLP；不读source支持mask、测试mask或EOL |
++
++source支持统计预先冻结，源域名称与训练mask哈希写入lock。改变训练角色、mask或缩放后必须重新拟合统计，不可跨任务复用。
++
++所有未来分段在评估阶段用同一批合法点，报告有效物理电池数；聚合先cell再domain等权。MAPE评估原real-SOH>.01规则，不能把该阈值额外偷偷用于训练query mask。
++
++## 8. 核心矩阵与分阶段预算
++
++### 8.1 预先指定模型
++
++| ID | 表示 | 训练目标 | 作用 |
++|---|---|---|---|
++| F_QUERY | 原flat128 | 原query MSE | 原N46 SOH_MLP的精确参考 |
++| F_DENSE | 原flat128 | dense MSE | 监督覆盖控制 |
++| H0 | 分层128 | dense MSE | 参数化/优化控制 |
++| H_DELTA | 分层128 | dense+delta | 多尺度目标单因素 |
++| H_SUPPORT | 分层128 | dense+support | 支持先验单因素 |
++| **H_FULL** | 分层128 | dense+delta+support | 事前主候选 |
++| H_UNIFORM | 分层128 | dense+delta+uniform detail penalty | 一般正则强度控制 |
++| H_PERM | 分层128 | dense+delta+permuted support penalty | 正确支持位置对应控制 |
++
++四个H0/H_DELTA/H_SUPPORT/H_FULL组成2×2因子设计。交互效应是配对差值的差值，不只通过“删模块都变差”宣布协同；样本量不足时不作显著协同声明。
++
++补充强参考：F_WIDE_DENSE（100→256→128，58,752参数）、flat等价theta penalty（F_EQ）、局部FreDF（F_FFT）、N-HiTS任务适配、FE-ANCHOR原4配置、Ridge，以及已存在完整六baseline。
++
++### 8.2 P0：CPU/source-only审计
++
++先完成：代码/hash、角色/源统计、mask分段覆盖、域支持代理、局部变化能量、固定网格可表达性、初始化对齐、梯度分布和真实source batch前向。源码不允许自动物化/下载新corpus。
++
++可表达性审计允许用source-train未来真值做**目标函数近似oracle**，只分析固定128节点的逼近上限，不训练部署网络、不报告为预测性能、不接触inner标签。若明显受表示分辨率限制，必须先形成版本修订，再看正式结果；不能训练后用inner挑256/512节点。
++
++### 8.3 S0：实际效果筛选
++
++F_QUERY/F_DENSE/H0/H_FULL四组 + F_WIDE_DENSE强参考，4任务×2seed：**40个组合**。若4条N46 seed2024 F_QUERY身份通过严格复用条件，最多36个新fit；若不能复用则40个，不能挪用旧分数省略训练。
++
++冻结所有模型/损失/门槛后才允许inner评价。每个selected checkpoint只评价一次正式inner主结果；额外确定性诊断单独计数，不声称完全没有访问。
++
++### 8.4 事前决策不是单次硬阈值万能判断
++
++先分开工程有效性与研究效果。
++
++- **GO_TO_ABLATION**：H_FULL相对F_QUERY、F_DENSE、F_WIDE_DENSE的两种子等域平均均为正；对F_DENSE至少+0.03pp；对F_DENSE至少3/4域均值正、两个seed宏均值均正，最差域损害≤0.20pp。不是统计显著或最后SOTA保证。
++- **PROMISING_UNCERTAIN**：对F_DENSE总平均>+0.01pp、最差域损害≤0.20pp，但稳定性/幅度门未满足。允许一次**完全不改结构和超参**的seed3407补充，对S0五组×4任务共20个fit；报告选择历史，不把它说成新外部验证。
++- **STOP_PRIMARY**：总平均≤+0.01pp或最坏域损害>0.20pp且无工程错误；不按inner增加层数、修改lambda或挑有利域。
++- **ENGINEERING_BLOCK**：身份、mask、梯度、初始化或数值异常。先修复/等价验证，重新登记；不把bug产生的结果当科学负结果。
++
++若子模型/flat模型更好，不丢弃有效结果。可以作为开发阶段选出的简化候选，重新陈述贡献并独立确认；但不能把原H_FULL全部主张宣布通过。已用来选型的inner不再是确认集。
++
++### 8.5 S1：机制与直接相关方法
++
++仅在上述GO或有记录的补充后进入：
++
++- 补齐H_DELTA/H_SUPPORT/H_UNIFORM/H_PERM，4组×4任务×2seed=32个fit。
++- F_EQ、F_FFT、N-HiTS小型任务适配，各4任务×2seed=24个fit。
++- FE-ANCHOR（rank4/16 × ridge.001/.1）4配置×4任务×2seed=32个组合，其中原seed2024的16条只有身份一致才能复用。按每task/seed源验证选配置，不能按inner最低值。
++
++S0+S1总上限128个神经fit组合；两类历史复用全部成立时新增108个。不同阶段实际完成计数、复用数、失败数分开。确定性Ridge单独计，不因两个seed重复报独立fit。
++
++N-HiTS小型参考建议input100、output4900、三stack每stack一block、hidden128×2、pool[4,2,1]、输出knots[16,64,128]、仅SOH及state anchor、无未来外生变量；mask-safe dense loss。它是披露过的任务适配，不是作者完整超参搜索重现。其参数/训练充分性记录，不要求靠闲置参数匹配。
++
++F_EQ使用flat residual q，经固定T逆变换得到theta，施加与H_FULL相同的delta/prior；无需生成新信息。比较H_FULL与F_EQ用于判别参数化/优化的独立影响，若相近则论文贡献应定位于学习方案而非专属网络结构。
++
++### 8.6 确认与最终主表
++
++主候选与核心必要对照通过后再建立六任务×三seed确认，报告CALCE仅5块等限制。六个域均有历史研究暴露，不能宣称是全新域。
++
++最终10-domain outer LODO、Na/Zn和全部六baseline需要新的确认锁和资源计划。原六baseline的信息、训练目标、算力预算可能不同：性能比较允许合理原生优化，机制比较必须等条件；两个表分别呈现。
++
++对外部数据的真正独立验证须核对物理电池身份重叠、标签定义和可观测输入；未经授权不自动下载。未来获准下载时统一原dataset目录，不在多处复制数据。
++
++## 9. 失败场景与应对措施
++
++| 观察 | 先查什么 | 允许的处理与解释边界 |
++|---|---|---|
++| F_DENSE自己就提升 | query稀疏、整数/浮点网格、短尾标签数 | 保留有效监督改进；必须从H_FULL总收益中分离，不伪称层次网络全部贡献 |
++| H0提高而support没增量 | 初始函数、Adam/WD坐标差异、F_EQ | 可以是优化贡献；不宣称支持自适应必要 |
++| uniform与support相同 | 权重是否退化、域覆盖是否真的变化 | 报告正则有效但支持位置机制未成立；不为了故事扩大权重范围 |
++| support权重严重压平拐点 | source中细节能量、penalty/data梯度比、局部曲率偏差 | 正式inner前的source-only诊断可提出一版更弱lambda并重登记；已看inner后不自动调参 |
++| 远期改善、近端变差 | 分段同集结果、coarse bias、短寿命辅助覆盖 | 不改主指标/不删短域；报告trade-off，必要时仅定位适用条件 |
++| 近端好、1000+变差 | 实际标签支持/域组成、外推范围 | 不假定尾部只需平滑；不能用最远端无标签点充当已验证预测 |
++| 长尺度loss几乎无样本 | 各w有效对数/域数 | 报NA，不补0标签；可将缺乏支持列为不适用，不声称learned全尺度 |
++| 缺失尾部或内部洞 | loss before arithmetic、窗口all-mask逻辑 | 无效标签改成NaN/极端值不应改变loss或gradient；失败先修工程 |
++| 源验证改善但inner恶化 | source验证域组成、极小样本域、source条件依赖 | 不能看inner挑epoch。后续仅在source内部重建嵌套域开发协议，披露旧测试曝光 |
++| 到300epoch仍未收敛 | 训练/源验证曲线与更新计数 | 披露预算截断。下一版本统一给相应候选和强对照扩预算，不只延长新模型 |
++| MAPE与MSE方向不一致 | 原real-SOH分母、长短电池训练权重 | 不临时换主指标。要改MAPE/Huber训练需新目标对照，不与架构增益混合 |
++| 模型对前缀噪声敏感 | 固定扰动强度、anchor和历史一致扰动 | 噪声鲁棒性为独立诊断；不能只给新方法去噪而不给baseline |
++| 新模型均值好但单域损害明显 | 配对cell分布、CI、域尺度 | 保留负迁移；不能因总体均值改善承诺所有电池安全 |
++| 各组合只有某seed好 | 相同初始化规则、重复计算正确性 | 用事前第三seed补充，不做seed扫描挑赢家 |
++| 算法没有提升但实现正确 | 主问题是否在本数据可见，模型是否已满足简单先验 | 保留完整负结果，停止该主张；不把所有函数/多尺度方法判死刑 |
++| 局部变化与未观测工况关联 | 可观测元数据及条件共同支持 | 不把无测量潜变量命名真实机理；缺失未来条件不能靠注意力补成已知事实 |
++
++### 9.1 有限开发修订，不是“任何负结果都不许改”
++
++为了避免把不合适的默认超参误当机制失败，允许**正式inner解封前**一次source-only开发修订窗口，且最多两套额外超参组合：
++
++- 固定先运行原配置的真实source小批梯度审计，分别记录L_point、alpha*L_delta、lambda*L_support梯度norm。
++- 若任一辅助项的中位norm超过主项10倍，或主项梯度非有限，必须暂停并诊断；不把此作为已证实的新模型失败。
++- 可提出lambda∈{1e-4,1e-3}与alpha∈{0.03,0.1}中**最多两套事前写出的**source-only试运行方案；对uniform/F_EQ等必要控制使用同等选择预算。选择只用source内部开发验证，锁定后全部正式S0从头训练，不用试运行checkpoint偷加预算。
++- 该窗口若启动，主配置和总成本必须版本化，原v0.1与新版本不混排；不是边看inner边调参。
++- 若inner已经被查看，这个窗口不能追认。必须作为新探索版本并另设确认材料。
++
++## 10. RAW与复杂骨干的后续路线
++
++本轮不是“以后不使用RAW/Transformer/Mamba”。选择SOH-first是为了从当前有效路径出发。
++
++RAW条件增量应另行立项：固定所选SOH模型和相同训练曝光，比较SOH+真实RAW、同容量SOH扩展、SOH+错配RAW、SOH+置零RAW。第一目标是source内部条件增量，而不是直接再做多专家或物理解耦。若该证据存在，可把RAW编码器只用于细节/特定分辨率路径，同时保留健康主路径；模块可来自近年attention/Mamba论文，仍需从真实条件出发选择。
++
++本包不自动实施这一路线，因为它会混入新信息、容量和训练阶段，与当前三个目标的归因不同。
++
++## 11. 统计、资源与验收
++
++主表：逐cell MAPE→逐domain平均→domain等权，seed先分别汇报，再报告均值与样本SD；不把seed×cell行都当独立样本。配对bootstrap按domain/cell/seed结构保留配对，区间明确条件性；四domain样本少，显著性不足不以某个固定gate替代。
++
++所有模型报告总参数、实际梯度路径、训练更新数、epoch、训练/验证/推断时间、峰值显存、全部额外预处理与模型选择预算。参照网络同信息、但原生训练目标不同时单独标注。
++
++预测损失、支持先验、局部变化损失都要有hash和测试。支持权重拟合调用必须由runner核对role='source_train'及ID集合，参考函数无法凭张量自己证明角色正确。
++
++不能承诺一定有效。本方案的优势是把已有强SOH路径、已知有效的层次表示思想和可证伪的变长监督适配结合起来，并把失败的来源拆开。主要风险是新先验可能与未见域真实拐点不匹配、mask带有非随机删失信息，以及小数据多轮探索的选择偏差。
++
++## 12. 工件边界
++
++提供的`smht_reference.py`为独立撰写的数学/网络接口参考，不是可直接替代PCSA runner的完整训练工程。`test_smht_reference.py`为合成工程测试；真实数据归一化、复用身份、指标匹配、训练充分性与性能仍由Codex在本机验证。文献作者代码只阅读，不打包复制。
+diff --git a/scripts/prepare_smht.py b/scripts/prepare_smht.py
+new file mode 100644
+index 00000000..f2921ba9
+--- /dev/null
++++ b/scripts/prepare_smht.py
+@@ -0,0 +1,202 @@
++"""Run source-only SMHT P0 evidence; never starts a formal fit.
++
++The originally referenced protocol/reference/37-test package is a separate
++required gate. Local integration tests cannot silently replace that package.
++"""
++from __future__ import annotations
++import importlib.metadata
++import json
++import math
++import platform
++import subprocess
++import sys
++from pathlib import Path
++import numpy as np
++import torch
++from smht_common import *
++from src.models.smht import (FlatSOHMLP, SMHT, fixed_basis, dense_future, support_prior,
++                            safe_masked_mse, local_delta_loss, detail_penalty)
++
++
++REQUIRED_PACKAGE = ("protocol_proposal.json", "smht_reference.py", "test_smht_reference.py")
++
++
++def source_hashes():
++    files = [ROOT/"scripts/smht_common.py", ROOT/"scripts/prepare_smht.py",
++             ROOT/"tests/test_smht_integration.py"]
++    files += sorted((ROOT/"src/models/smht").glob("*.py"))
++    files += sorted(PACKAGE.glob("*.md"))
++    files += [ROOT/"configs/N46_E02_EXECUTION_LOCK.json", ROOT/"configs/N46_EXECUTION_LOCK.json"]
++    files += [ROOT/"configs/SMHT_IMPLEMENTATION_PLAN.json"]
++    return {p.relative_to(ROOT).as_posix(): sha(p) for p in files}
++
++
++def tensor_norm(gradients):
++    return math.sqrt(sum(float(g.double().square().sum()) for g in gradients if g is not None))
++
++
++def grad_audit(model, batch, prior):
++    output = model(batch["standardized_soh"], batch["encoded_prefix"], batch["observed"])
++    pred = dense_future(output.queries)
++    point = safe_masked_mse(pred, batch["target"], batch["mask"])
++    delta, diag = local_delta_loss(pred, batch["target"], batch["mask"])
++    support = detail_penalty(output.coefficients, prior)
++    rows = []
++    parameters = tuple(model.parameters())
++    for key, value, multiplier in (("point", point, 1.), ("delta", delta, .1), ("support", support, .001)):
++        grads = torch.autograd.grad(multiplier*value, parameters, retain_graph=True, allow_unused=True)
++        finite = all(torch.isfinite(g).all() for g in grads if g is not None)
++        rows.append({"loss_term": key, "unweighted_loss": float(value.detach()), "multiplier": multiplier,
++                     "weighted_gradient_norm": tensor_norm(grads), "all_gradients_finite": bool(finite),
++                     "received_gradient_parameters": sum(p.numel() for p, g in zip(parameters, grads) if g is not None)})
++    return rows, diag
++
++
++def real_contract_checks(data, prior):
++    """No optimizer updates; source-only output, mask and loss checks."""
++    dev = "cuda" if torch.cuda.is_available() else "cpu"
++    checks = []
++    for sd in SEEDS:
++        seed(sd)
++        parent = FlatSOHMLP()
++        cpu, cuda = torch.get_rng_state().clone(), [s.clone() for s in torch.cuda.get_rng_state_all()]
++        hierarchical = SMHT(parent)
++        rng_equal = torch.equal(cpu, torch.get_rng_state()) and all(torch.equal(a, b) for a, b in zip(cuda, torch.cuda.get_rng_state_all()))
++        parent.to(dev); hierarchical.to(dev)
++        x, z, obs = [data[k][:32].to(dev) for k in ("standardized_soh", "encoded_prefix", "observed")]
++        parent.eval(); hierarchical.eval()
++        with torch.no_grad():
++            eval_difference = float((parent(x, z, obs).queries-hierarchical(x, z, obs).queries).abs().max())
++        parent.train(); hierarchical.train()
++        cpu, cuda = torch.get_rng_state(), torch.cuda.get_rng_state_all()
++        a = parent(x, z, obs).queries
++        torch.set_rng_state(cpu); torch.cuda.set_rng_state_all(cuda)
++        b = hierarchical(x, z, obs).queries
++        dropout_difference = float((a-b).detach().abs().max())
++        if not rng_equal or eval_difference > 2e-6 or dropout_difference > 2e-6:
++            raise RuntimeError("SMHT_REAL_SOURCE_INITIALIZATION_MISMATCH")
++        checks.append({"seed": sd, "device": dev, "conversion_preserves_rng": rng_equal,
++                       "eval_output_max_abs_encoded": eval_difference, "same_dropout_max_abs_encoded": dropout_difference})
++    return checks
++
++
++def source_oracle(data):
++    """Per-source-target grid projection; NO deployable predictor is fitted.
++
++    The projection uses each source-train trajectory's own legal labels. It is
++    a representation ceiling diagnostic and never enters selection or gates.
++    """
++    design = dense_future(torch.eye(128)).T.double()
++    rows = []
++    for i, bid in enumerate(data["ids"]):
++        valid = data["mask"][i]
++        if not valid.any():
++            continue
++        aa = design[valid]
++        y = data["target"][i, valid].double()
++        if not torch.isfinite(y).all():
++            raise ValueError("Nonfinite valid source label in oracle")
++        active = aa.abs().sum(0) > 0.
++        fit = torch.linalg.lstsq(aa[:, active], y[:, None], rcond=1e-10, driver="gelsd")
++        error = aa[:, active] @ fit.solution[:, 0]-y
++        real = y*.2+.8; metric_valid = real > .01
++        rows.append({"battery_id": bid, "dataset": data["domains"][i], "valid_points": int(valid.sum()),
++                     "observed_design_rank": int(fit.rank), "source_only_target_projection": True,
++                     "is_deployable_prediction": False, "encoded_mse": float(error.square().mean()),
++                     "representation_projection_mape_percent": float((error[metric_valid].abs()*.2/real[metric_valid]).mean()*100.) if metric_valid.any() else None})
++    return rows
++
++
++def main():
++    REPORT.mkdir(parents=True, exist_ok=True); seed(2024)
++    tests = subprocess.run([sys.executable, "-m", "pytest", "tests/test_smht_integration.py", "-q", "--junitxml=report/smht/LOCAL_INTEGRATION_TESTS.xml"],
++                           cwd=ROOT, text=True, capture_output=True)
++    (REPORT/"LOCAL_INTEGRATION_TESTS.log").write_text(tests.stdout+tests.stderr, encoding="utf-8")
++    if tests.returncode:
++        raise RuntimeError("SMHT_LOCAL_TESTS_FAILED")
++    t, groups = fixed_basis()
++    seed(2024)
++    parent_initial = state_sha(FlatSOHMLP())
++    prior_init = read_json(ROOT/"results/n46/S/SOH_MLP/outer_HUST__inner_ISU_ILCC/seed2024/run_manifest.json")["initial_state_sha"]
++    assert parent_initial == prior_init
++    architecture = {"parent_parameters": sum(p.numel() for p in FlatSOHMLP().parameters()),
++                    "wide_parameters": sum(p.numel() for p in FlatSOHMLP(256).parameters()),
++                    "hierarchy_parameters": sum(p.numel() for p in SMHT(FlatSOHMLP()).parameters()),
++                    "transform_rank": int(torch.linalg.matrix_rank(t)), "basis_buffer_not_trainable": True,
++                    "same_full128_function_space": True, "transform_sha256": array_sha(t.numpy()),
++                    "parent_seed2024_initial_state_matches_N46": True,
++                    "parent_seed2024_initial_state_sha256": parent_initial,
++                    "historical_fit_reuse_approved": False}
++    assert architecture["parent_parameters"] == architecture["hierarchy_parameters"] == 29440
++    assert architecture["wide_parameters"] == 58752
++    task_reports, coefficients, domains, gradients, oracles = [], [], [], [], []
++    for task in TASKS:
++        name = taskname(task); dataset = SourceTask(task); data = dataset.role("train")
++        prior = support_prior(data["mask"], data["domains"], "source_train", data["ids"], dataset.contract["roles"]["train"]["ids"])
++        for j in range(120):
++            coefficients.append({"task": name, "detail_index": j, "resolution": int(prior["resolution_groups"][j]),
++                                 "energy": float(prior["energy"][j]), "coverage_proxy": float(prior["support"][j]),
++                                 "weight": float(prior["weights"][j]), "battery_coverage_mean": float(prior["coverage"][:, j].mean())})
++            for domain, value in prior["per_domain"].items():
++                domains.append({"task": name, "dataset": domain, "source_train_batteries": data["domains"].count(domain),
++                                "detail_index": j, "coverage_sum": float(value[j]), "capped_coverage": float(value[j].clamp_max(20.))})
++        checks = real_contract_checks(data, prior)
++        dev = "cuda" if torch.cuda.is_available() else "cpu"
++        seed(2024); model = SMHT(FlatSOHMLP()).to(dev).train()
++        rng = torch.Generator().manual_seed(47017)
++        order = torch.randperm(len(data["ids"]), generator=rng)
++        batch_diags = []
++        for start in range(0, min(len(order), 8*32), 32):
++            ix = order[start:start+32]
++            batch = {k: v[ix].to(dev) for k, v in data.items() if torch.is_tensor(v)}
++            rows, diag = grad_audit(model, batch, prior)
++            for row in rows:
++                gradients.append({"task": name, "source_batch": start//32, **row})
++            batch_diags.append(diag)
++        local = [r for r in gradients if r["task"] == name]
++        point_median = float(np.median([r["weighted_gradient_norm"] for r in local if r["loss_term"] == "point"]))
++        ratios = {term: float(np.median([r["weighted_gradient_norm"] for r in local if r["loss_term"] == term]))/max(point_median, 1e-30)
++                  for term in ("delta", "support")}
++        source_rows = source_oracle(data)
++        oracles.extend({"task": name, **r} for r in source_rows)
++        report = {**dataset.audit(), "initial_function_checks": checks,
++                  "source_mask_sha256": array_sha(data["mask"].numpy()),
++                  "source_ids_sha256": ids_sha(data["ids"]),
++                  "source_domain_assignment_sha256": hashlib.sha256(json.dumps(list(zip(data["ids"], data["domains"]))).encode()).hexdigest(),
++                  "support_weights_sha256": array_sha(prior["weights"].numpy()),
++                  "weight_min": float(prior["weights"].min()), "weight_max": float(prior["weights"].max()),
++                  "weight_std": float(prior["weights"].std()), "support_weights_degenerate": bool(prior["weights"].std() < 1e-6),
++                  "support_normalizer": prior["normalization_factor"], "gradient_median_ratios": ratios,
++                  "all_source_gradients_finite": all(r["all_gradients_finite"] for r in local),
++                  "auxiliary_gradient_over_10x_point": any(v > 10. for v in ratios.values()),
++                  "local_delta_pair_counts": batch_diags, "source_oracle_target_count": len(source_rows)}
++        task_reports.append(report)
++        print(json.dumps({"source_audit_completed": name, "weights": [report["weight_min"], report["weight_max"]], "gradient_ratios": ratios, "inner_labels_read": False}), flush=True)
++        del model, dataset, data, prior
++        torch.cuda.empty_cache()
++    write_csv(REPORT/"P0_SUPPORT_WEIGHTS.csv", coefficients)
++    write_csv(REPORT/"P0_SOURCE_DOMAIN_COVERAGE.csv", domains)
++    write_csv(REPORT/"P0_SOURCE_GRADIENTS.csv", gradients)
++    write_csv(REPORT/"P0_SOURCE_GRID_ORACLE.csv", oracles)
++    missing = [name for name in REQUIRED_PACKAGE if not (PACKAGE/name).is_file()]
++    numerical_ok = all(r["all_source_gradients_finite"] and not r["auxiliary_gradient_over_10x_point"] for r in task_reports)
++    result = {"status": "BLOCKED_MISSING_SUPPLIED_PACKAGE" if missing else "P0_PACKAGE_REQUIRES_LOCAL_REPLAY",
++              "proposed_study": "SMHT v0.1", "phase": "P0_PARTIAL", "formal_fits_completed": 0,
++              "S0_started": False, "missing_required_files": missing,
++              "supplied_37_test_suite_executed": False, "local_integration_tests_are_not_supplied_tests": True,
++              "local_integration_tests_exit_code": tests.returncode,
++              "source_numeric_checks_pass": numerical_ok, "architecture": architecture, "tasks": task_reports,
++              "source_sha256": source_hashes(), "outer_evaluation_run": False,
++              "inner_labels_read": False, "original_N46_files_modified": False,
++              "environment": {"python": sys.version, "executable": sys.executable, "platform": platform.platform(),
++                              "torch": torch.__version__, "numpy": np.__version__, "cuda": torch.version.cuda,
++                              "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
++                              "TF32": False, "AMP": False, "threads": torch.get_num_threads()}}
++    result["evidence_sha256"] = {p.name: sha(p) for p in REPORT.glob("P0_*.csv")}
++    result["local_test_log_sha256"] = sha(REPORT/"LOCAL_INTEGRATION_TESTS.log")
++    write_json(REPORT/"P0_SOURCE_AUDIT.json", result)
++    print(json.dumps({k: result[k] for k in ("status", "formal_fits_completed", "missing_required_files", "source_numeric_checks_pass")}, ensure_ascii=False))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/smht_common.py b/scripts/smht_common.py
+new file mode 100644
+index 00000000..95628be7
+--- /dev/null
++++ b/scripts/smht_common.py
+@@ -0,0 +1,195 @@
++"""SMHT source-only IO. Never reconstruct corpora or construct outer loaders."""
++from __future__ import annotations
++import csv
++import hashlib
++import json
++import os
++import random
++import sys
++from pathlib import Path
++import numpy as np
++import torch
++
++ROOT = Path(__file__).resolve().parents[1]
++sys.path[:0] = [str(ROOT), str(ROOT/"scripts")]
++REPORT = ROOT/"report/smht"
++PACKAGE = ROOT/"experiment_packages/smht_v0_1"
++TASKS = [dict(outer_fold=a, inner_holdout=b) for a, b in
++         [("HUST", "ISU_ILCC"), ("ISU_ILCC", "MATR"), ("RWTH", "Stanford_2"), ("MATR", "Tongji")]]
++VARIANTS = ("F_QUERY", "F_DENSE", "H0", "H_FULL", "F_WIDE_DENSE")
++SEEDS = (42, 2024)
++PARENT_SHA = "01439623d7a1065cfbcce8bb04c6bf8fcff9fe63"
++
++
++def sha(path):
++    value = hashlib.sha256()
++    with Path(path).open("rb") as stream:
++        for chunk in iter(lambda: stream.read(1024*1024), b""):
++            value.update(chunk)
++    return value.hexdigest()
++
++
++def array_sha(value):
++    return hashlib.sha256(np.asarray(value).tobytes()).hexdigest()
++
++
++def ids_sha(ids):
++    return hashlib.sha256("\n".join(sorted(map(str, ids))).encode()).hexdigest()
++
++
++def read_json(path):
++    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
++
++
++def write_json(path, payload):
++    path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
++    tmp = path.with_suffix(path.suffix+".tmp")
++    tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False)+"\n", encoding="utf-8")
++    tmp.replace(path)
++
++
++def write_csv(path, rows):
++    path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
++    if not rows:
++        raise ValueError("Empty evidence table")
++    with path.open("w", encoding="utf-8", newline="") as stream:
++        writer = csv.DictWriter(stream, fieldnames=list(dict.fromkeys(k for r in rows for k in r)))
++        writer.writeheader(); writer.writerows(rows)
++
++
++def state_sha(module):
++    value = hashlib.sha256()
++    for name, tensor in sorted(module.state_dict().items()):
++        value.update(name.encode()); value.update(tensor.detach().cpu().contiguous().numpy().tobytes())
++    return value.hexdigest()
++
++
++def seed(value):
++    random.seed(value); np.random.seed(value); torch.manual_seed(value)
++    if torch.cuda.is_available():
++        torch.cuda.manual_seed_all(value)
++    torch.set_num_threads(4)
++    torch.backends.cudnn.deterministic = True
++    torch.backends.cudnn.benchmark = False
++    torch.backends.cuda.matmul.allow_tf32 = False
++    torch.backends.cudnn.allow_tf32 = False
++
++
++def taskname(task):
++    return f"outer_{task['outer_fold']}__inner_{task['inner_holdout']}"
++
++
++class SourceTask:
++    """Reuse N14's exact role rule with registered N46 IDs and scalers.
++
++    NPZ decompresses a whole column temporarily. Only registered source rows
++    survive; outer targets and EOL columns are never retained or evaluated.
++    P0 opens future arrays only for source-train. Inner future access is an
++    explicit separate operation guarded by all-model-selection completion.
++    """
++    def __init__(self, task):
++        self.task = task
++        choices = ([Path(os.environ["PCSA_N46_CORPUS_CACHE"])] if os.environ.get("PCSA_N46_CORPUS_CACHE") else [])
++        choices += [ROOT/"cache/fold_corpora", ROOT.parent/"_n40_prefix_adaptive_refinement_worktree/cache/fold_corpora"]
++        base = next((p for p in choices if (p/f"{task['outer_fold']}.npz").is_file()), None)
++        if base is None:
++            raise FileNotFoundError("BLOCKED_EXISTING_FOLD_CACHE_MISSING_NO_REBUILD")
++        self.path = base/f"{task['outer_fold']}.npz"
++        contract = read_json(ROOT/"configs/N46_E02_EXECUTION_LOCK.json")["source_contracts"][taskname(task)]
++        if sha(self.path) != contract["corpus_sha256"]:
++            raise ValueError("Registered N46 corpus identity changed")
++        self.contract = contract
++        self.stats = {k: np.asarray(v, dtype=np.float32) for k, v in contract["source_train_statistics"].items()}
++        with np.load(self.path, allow_pickle=False) as pack:
++            split_all = pack["split"].astype(str)
++            self.keep = np.flatnonzero(np.isin(split_all, ["train", "val"]))
++            self.ids = pack["file_name"][self.keep].astype(str)
++            self.domains = pack["canonical_dataset_id"][self.keep].astype(str)
++            split = split_all[self.keep]
++            if np.any(split == "test") or np.any(self.domains == task["outer_fold"]):
++                raise ValueError("Outer domain survived source pruning")
++            unseen = self.domains == task["inner_holdout"]
++            self.indices = {"train": np.flatnonzero((split == "train") & ~unseen),
++                            "val": np.flatnonzero((split == "val") & ~unseen), "inner": np.flatnonzero(unseen)}
++            self.prefix = pack["soh_input"][self.keep].astype(np.float32)
++            self.observed = pack["cycle_attn_mask"][self.keep].astype(bool) & np.isfinite(self.prefix)
++            if self.prefix.shape[1] != 100 or not self.observed.all():
++                raise ValueError("Incomplete K100 observations; no sample removal allowed")
++            for role, ix in self.indices.items():
++                if not len(ix) or sorted(self.ids[ix]) != contract["roles"][role]["ids"]:
++                    raise ValueError(f"Registered N14/N46 ID mismatch: {role}")
++            groups = [set(self.ids[ix]) for ix in self.indices.values()]
++            if any(a & b for i, a in enumerate(groups) for b in groups[i+1:]):
++                raise ValueError("Physical battery role overlap")
++            train_global = self.keep[self.indices["train"]]
++            # Recompute the original statistics with its original FP32 order.
++            curves = pack["cycle_curve_data"][train_global].astype(np.float32)
++            features = pack["cycle_features"][self.keep].astype(np.float32)
++            physical = np.concatenate([self.prefix[..., None], features], axis=-1).astype(np.float32)
++            train_physical = physical[self.indices["train"]]
++            actual = {"curve_mean": curves.mean(axis=(0, 1, 3)), "curve_std": curves.std(axis=(0, 1, 3)),
++                      "physical_mean": train_physical.mean(axis=(0, 1)), "physical_std": train_physical.std(axis=(0, 1))}
++            for key in ("curve_std", "physical_std"):
++                actual[key][actual[key] < 1e-6] = 1.
++            if not all(np.array_equal(actual[k], self.stats[k]) for k in actual):
++                raise ValueError("Original N46 source scaler mismatch")
++        self.standardized = ((self.prefix-self.stats["physical_mean"][0])/self.stats["physical_std"][0]).astype(np.float32)
++        self.labels_read_for_roles = []
++
++    def role(self, role, include_future=True, all_source_selections_complete=False):
++        if role not in self.indices:
++            raise ValueError("No outer/test role is supported")
++        if role == "inner" and include_future and not all_source_selections_complete:
++            raise ValueError("Inner labels sealed until all S0 model selections complete")
++        ix = self.indices[role]
++        result = {"standardized_soh": torch.from_numpy(self.standardized[ix].copy()),
++                  "encoded_prefix": torch.from_numpy(self.prefix[ix].copy()),
++                  "observed": torch.from_numpy(self.observed[ix].copy()),
++                  "source_index": torch.from_numpy(ix.copy()),
++                  "ids": self.ids[ix].tolist(), "domains": self.domains[ix].tolist()}
++        if include_future:
++            with np.load(self.path, allow_pickle=False) as pack:
++                global_ix = self.keep[ix]
++                result["target"] = torch.from_numpy(pack["soh_trajectory"][global_ix, 100:5000].astype(np.float32))
++                result["mask"] = torch.from_numpy(pack["trajectory_mask"][global_ix, 100:5000].astype(bool))
++            self.labels_read_for_roles.append(role)
++        return result
++
++    def audit(self):
++        return {"task": self.task, "corpus_path": str(self.path), "corpus_sha256": sha(self.path),
++                "roles": {r: {"count": len(ix), "id_sha256": ids_sha(self.ids[ix])} for r, ix in self.indices.items()},
++                "source_scaler_exactly_matches_N46": True,
++                "source_statistics": {k: v.tolist() for k, v in self.stats.items()},
++                "all_K100_visible": bool(self.observed.all()), "outer_rows_retained": 0,
++                "inner_labels_read": "inner" in self.labels_read_for_roles,
++                "future_label_roles_retained": self.labels_read_for_roles,
++                "EOL_column_loaded": False,
++                "npz_note": "Complete columns temporarily decoded; source rows immediately copied. No claim that the OS never reads outer bytes."}
++
++
++def metric_rows(dense, target, mask, ids, domains):
++    # Match N46 FP32 arithmetic and unchanged real-SOH > .01 eval rule.
++    pred = dense.detach().cpu().numpy().astype(np.float32)
++    y = target.detach().cpu().numpy().astype(np.float32)
++    valid_mask = mask.detach().cpu().numpy().astype(bool)
++    actual = y*.2+.8; error = (pred-y)*.2; rows = []
++    for i, bid in enumerate(ids):
++        for name, a, b in (("full", 0, 4900), ("101_200", 0, 100), ("201_500", 100, 400),
++                           ("501_1000", 400, 900), ("1001_plus", 900, 4900)):
++            vv = valid_mask[i, a:b] & (actual[i, a:b] > .01)
++            e = error[i, a:b][vv]; yy = actual[i, a:b][vv]
++            rows.append({"battery_id": bid, "dataset": domains[i], "segment": name, "valid_points": int(vv.sum()),
++                         "mape_percent": float(np.mean(np.abs(e)/yy)*100) if len(e) else None,
++                         "mae": float(np.mean(np.abs(e))) if len(e) else None,
++                         "rmse": float(np.sqrt(np.mean(e*e))) if len(e) else None,
++                         "signed_bias_soh": float(np.mean(e)) if len(e) else None})
++    return rows
++
++
++def summarize(rows, segment="full"):
++    rows = [r for r in rows if r["segment"] == segment and r["valid_points"] > 0]
++    domains = sorted({r["dataset"] for r in rows})
++    if not rows:
++        return {"dataset_macro_mape_percent": None, "battery_count": 0, "valid_points": 0}
++    return {"dataset_macro_mape_percent": float(np.mean([np.mean([r["mape_percent"] for r in rows if r["dataset"] == d]) for d in domains])),
++            "battery_count": len(rows), "dataset_count": len(domains), "valid_points": sum(r["valid_points"] for r in rows)}
+diff --git a/scripts/verify_smht.py b/scripts/verify_smht.py
+new file mode 100644
+index 00000000..7d9e077b
+--- /dev/null
++++ b/scripts/verify_smht.py
+@@ -0,0 +1,114 @@
++"""Verify partial SMHT P0 evidence and render its bounded status report.
++
++No training, inference, raw-data loading, score selection or old-result writes.
++"""
++import csv
++import json
++import subprocess
++import sys
++import xml.etree.ElementTree as ET
++from pathlib import Path
++from smht_common import ROOT, REPORT, PACKAGE, PARENT_SHA, read_json, sha, write_json
++
++
++def main():
++    audit = read_json(REPORT/"P0_SOURCE_AUDIT.json")
++    for path, expected in audit["source_sha256"].items():
++        if sha(ROOT/path) != expected:
++            raise ValueError(f"P0 source changed since audit: {path}")
++    for name, expected in audit["evidence_sha256"].items():
++        if sha(REPORT/name) != expected:
++            raise ValueError(f"P0 evidence changed: {name}")
++    if sha(REPORT/"LOCAL_INTEGRATION_TESTS.log") != audit["local_test_log_sha256"]:
++        raise ValueError("Local test log changed")
++    suites = ET.parse(REPORT/"LOCAL_INTEGRATION_TESTS.xml").getroot()
++    suite = suites if suites.tag == "testsuite" else suites.find("testsuite")
++    tests = {k: int(suite.get(k, "0")) for k in ("tests", "failures", "errors", "skipped")}
++    if tests != {"tests": 29, "failures": 0, "errors": 0, "skipped": 0}:
++        raise ValueError(f"Incomplete local test evidence: {tests}")
++    delivery = read_json(ROOT/"report/n46/DELIVERY_MANIFEST.json")
++    for path, expected in delivery["artifact_sha256"].items():
++        if sha(ROOT/path) != expected:
++            raise ValueError(f"Original N46 evidence modified: {path}")
++    for name in ("CODEX_TASK.md", "RESEARCH_AND_LAYER_SPEC.md", "LITERATURE_AND_CODE_AUDIT.md"):
++        if sha(PACKAGE/name) != sha(ROOT.parent/name):
++            raise ValueError(f"Supplied document snapshot differs: {name}")
++    expected_missing = [name for name in ("protocol_proposal.json", "smht_reference.py", "test_smht_reference.py") if not (PACKAGE/name).is_file()]
++    if audit["missing_required_files"] != expected_missing:
++        raise ValueError("Package inventory changed; rerun integration and P0 before proceeding")
++    if audit["formal_fits_completed"] != 0 or audit["S0_started"] or audit["inner_labels_read"] or audit["outer_evaluation_run"]:
++        raise ValueError("Partial P0 status incorrectly claims further execution")
++    if (ROOT/"configs/SMHT_EXECUTION_LOCK.json").exists() or list((ROOT/"results/smht").glob("**/DONE.json")):
++        raise ValueError("Unexpected formal registration or completion in partial P0 delivery")
++    if subprocess.run(["git", "merge-base", "--is-ancestor", PARENT_SHA, "HEAD"], cwd=ROOT).returncode:
++        raise ValueError("Study changed the registered review base")
++    rows = []
++    for task in audit["tasks"]:
++        name = f"{task['task']['outer_fold']} / {task['task']['inner_holdout']}"
++        rows.append(f"| {name} | {task['roles']['train']['count']} / {task['roles']['val']['count']} / {task['roles']['inner']['count']} | {task['weight_min']:.4f}–{task['weight_max']:.4f} | {task['gradient_median_ratios']['delta']:.6f} | {task['gradient_median_ratios']['support']:.6f} |")
++    max_error = max(x["same_dropout_max_abs_encoded"] for task in audit["tasks"] for x in task["initial_function_checks"])
++    oracle_count = sum(task["source_oracle_target_count"] for task in audit["tasks"])
++    report = f"""# SMHT P0 本地执行报告
++
++日期：2026-10-17（Asia/Shanghai）。**状态：P0 部分完成，缺少原包前置材料；S0 尚未启动，正式 fit 为 0。** 此状态是工程材料缺口，不是 SMHT 的科学失败或有效性结论。
++
++## 已实际执行
++
++- 从 PCSA `{{PARENT}}` 建立独立分支 `codex/smht-support-matched-trajectory`；三份用户文档逐字节复制到 `experiment_packages/smht_v0_1/`。未覆盖 N46 原实现、锁或结果。
++- 独立实现 flat SOH-only、可逆 128 维分层输出、掩码安全主损失、有效相邻块均值差与 source-only 支持正则。
++- **29/29 本地集成测试通过**，含 CPU/CUDA 相同 dropout RNG 初始化、无效 NaN/极值梯度不变、有效非有限值报错、空支持 NA、角色/ID 守卫与物理坐标一致性。它们不是文档要求的原包 37 项测试。
++- 四任务既有 cache 哈希、N14 角色 ID、N46 原 source scaler 逐项相同；全部 K100 可见，P0 只保留 source-train 的 future 标签。没有 inner 标签选型、outer loader、EOL 列读取或新 split。
++- parent 与 hierarchy 参数均为 **29,440**，宽 MLP **58,752**；固定 basis 为 buffer，T 满秩 128。seed2024 parent 随机初始权重 SHA 与旧 N46 SOH_MLP 相同，但这不构成历史 fit 全合同复用验收。
++- 真实源批次同 dropout RNG 的最大输出差异 **{max_error:.9g} encoded SOH**；转换保持 CPU/CUDA RNG。
++- 对源训练的 {oracle_count} 个 task-battery 条目执行固定网格目标投影诊断。这些条目跨任务有物理电池重叠，不能计作同数量独立样本；投影使用每条源目标自身标签，不是可部署预测或新神经 fit。
++
++## Source-only 支持与梯度审计
++
++| outer / inner | train / val / inner 电池数 | 归一化细节权重范围 | 0.1×delta / point 中位梯度比 | 0.001×support / point 中位梯度比 |
++| --- | --- | --- | --- | --- |
++{chr(10).join(rows)}
++
++以上为源数据前向/反向诊断，**optimizer 更新为 0**。支持权重均非退化常数，各项梯度有限且未超过主项十倍；没有据此改变 alpha、lambda、grid 或启动开发调参。support 梯度较小只是记录事实，不能预判其有效或无效。
++
++完整细节权重、域覆盖、梯度及 mask 哈希见 `P0_SUPPORT_WEIGHTS.csv`、`P0_SOURCE_DOMAIN_COVERAGE.csv`、`P0_SOURCE_GRADIENTS.csv`、`P0_SOURCE_AUDIT.json`。目标投影单列于 `P0_SOURCE_GRID_ORACLE.csv`，不得混入性能主表。
++
++## 尚未满足的门槛
++
++当前未找到原包 `protocol_proposal.json`、`smht_reference.py`、`test_smht_reference.py`，因而未执行原包 37 项测试，也未核对原协议 JSON 与参考实现的完整身份。已向用户请求其本地目录/压缩包路径。集成测试或本报告不能替代该门槛。
++
++`configs/SMHT_IMPLEMENTATION_PLAN.json` 是从已提供文档提取的计划，**不是正式执行锁**。尚未登记/推送 `SMHT_EXECUTION_LOCK.json`，未批准历史 F_QUERY fit 复用，未启动 40 组合 S0、S1 或 seed3407。材料补齐后先做差异和本地测试复核、完整 P0 验收与远端执行登记，再开始正式训练。
++
++## 研究边界与风险
++
++本轮只实现观测 SOH 历史到真实未来的直接监督问题，不验证共享预测器残差外推或 RAW 给定 SOH 的条件增量。完整分层128与flat128共享函数空间，Adam/weight decay 坐标及监督权重变化才可能解释未来训练差异；不将其称为新增表达能力。
++
++优势是强 SOH-only 起点、初始化对齐和明确支持/信息预算。风险是源/目标映射变化、非随机删失、真实拐点被正则压平，以及多轮开发暴露。P0 工程检查的置信度高，实际预测增益尚无新证据。旧 N46 STOP_PRIMARY 与全部负结果保留。
++
++本地重新打开的原论文/官方代码及与 N5/N6、SAED、N34、N43、N45、N46 的对齐见 [文献和旧路线审计](LOCAL_LITERATURE_AND_OLD_ROUTE_AUDIT.md)；所附更早的审计陈述与本轮实际阅读范围分开记录。
++
++## 复核命令
++
++```powershell
++& 'D:/Anaconda/envs/tslib/python.exe' scripts/prepare_smht.py
++& 'D:/Anaconda/envs/tslib/python.exe' scripts/verify_smht.py
++```
++
++第一个命令只重新执行本地测试及 source-only P0，不训练部署模型；第二个只核对工件并生成本报告。两者不会自动启动 S0，也不会把缺失材料视为通过。
++""".replace("{PARENT}", PARENT_SHA)
++    (REPORT/"SMHT_P0_REPORT.md").write_text(report, encoding="utf-8")
++    files = [p for p in REPORT.iterdir() if p.is_file() and p.name != "P0_DELIVERY_VERIFICATION.json"]
++    payload = {"status": "PASS_FOR_PARTIAL_P0_DELIVERY_ONLY", "research_status": audit["status"],
++               "P0_fully_accepted": False, "formal_fit_count": 0, "historical_fit_reuse_approved": 0,
++               "local_tests": tests, "supplied_test_suite_executed": False,
++               "original_N46_artifacts_hash_matched": len(delivery["artifact_sha256"]),
++               "review_base": PARENT_SHA, "source_sha256": audit["source_sha256"],
++               "verification_script_sha256": sha(Path(__file__)),
++               "artifact_sha256": {p.relative_to(ROOT).as_posix(): sha(p) for p in sorted(files)},
++               "inner_labels_read": False, "outer_evaluation_run": False,
++               "missing_required_files": expected_missing}
++    write_json(REPORT/"P0_DELIVERY_VERIFICATION.json", payload)
++    print(json.dumps({k: v for k, v in payload.items() if k not in ("artifact_sha256", "source_sha256")}, ensure_ascii=False))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/src/models/smht/__init__.py b/src/models/smht/__init__.py
+new file mode 100644
+index 00000000..742ccc20
+--- /dev/null
++++ b/src/models/smht/__init__.py
+@@ -0,0 +1,2 @@
++from .model import FlatSOHMLP, SMHT, TrajectoryOutput, dense_future, fixed_basis, query_grid, support_prior
++from .losses import safe_masked_mse, local_delta_loss, detail_penalty, objective
+diff --git a/src/models/smht/losses.py b/src/models/smht/losses.py
+new file mode 100644
+index 00000000..ffdc0def
+--- /dev/null
++++ b/src/models/smht/losses.py
+@@ -0,0 +1,54 @@
++"""Mask-safe dense/query loss and the specified local-change/detail losses."""
++import torch
++
++
++def clean_valid(prediction, target, mask):
++    if prediction.shape != target.shape or mask.shape != target.shape:
++        raise ValueError("Prediction/label/mask shape mismatch")
++    valid = mask.bool()
++    if not torch.isfinite(prediction[valid]).all() or not torch.isfinite(target[valid]).all():
++        raise ValueError("Nonfinite value on a valid target")
++    return torch.where(valid, prediction.float(), 0.), torch.where(valid, target.float(), 0.), valid
++
++
++def safe_masked_mse(prediction, target, mask):
++    p, y, valid = clean_valid(prediction, target, mask)
++    return (p-y).square().sum()/valid.sum().clamp_min(1)
++
++
++def local_delta_loss(prediction, target, mask):
++    p, y, valid = clean_valid(prediction, target, mask)
++    total = p.sum()*0.
++    diagnostics = {}
++    for width in (16, 64, 256, 512):
++        length = p.shape[1]//(2*width)*(2*width)
++        pp = p[:, :length].reshape(p.shape[0], -1, 2, width)
++        yy = y[:, :length].reshape(y.shape[0], -1, 2, width)
++        vv = valid[:, :length].reshape(valid.shape[0], -1, 2*width).all(-1)
++        change_error = (pp[:, :, 1].mean(-1)-pp[:, :, 0].mean(-1))-(yy[:, :, 1].mean(-1)-yy[:, :, 0].mean(-1))
++        count = int(vv.sum())
++        item = change_error[vv].square().mean() if count else total*0.
++        total = total+item/4.
++        diagnostics[str(width)] = {"valid_pairs": count, "mse": float(item.detach()) if count else None}
++    return total, diagnostics
++
++
++def detail_penalty(coefficients, prior):
++    return (coefficients[:, 8:].square()*prior["weights"].to(coefficients.device)*prior["energy"].to(coefficients.device)).sum(-1).mean()
++
++
++def objective(output, target, mask, variant, prior):
++    from .model import dense_future
++    if not mask.bool().any():
++        raise ValueError("NO_VALID_LABELS_SKIP_BATCH_WITHOUT_OPTIMIZER_STEP")
++    if variant == "F_QUERY":
++        import numpy as np
++        query = torch.tensor(np.rint(np.linspace(100, 4999, 128)).astype(np.int64)-100, device=target.device)
++        return safe_masked_mse(output.queries, target[:, query], mask[:, query]), {}
++    dense = dense_future(output.queries)
++    point = safe_masked_mse(dense, target, mask)
++    if variant == "H_FULL":
++        delta, diagnostic = local_delta_loss(dense, target, mask)
++        support = detail_penalty(output.coefficients, prior)
++        return point+.1*delta+.001*support, {"point": point, "delta": delta, "support": support, "delta_support": diagnostic}
++    return point, {"point": point}
+diff --git a/src/models/smht/model.py b/src/models/smht/model.py
+new file mode 100644
+index 00000000..a8edf536
+--- /dev/null
++++ b/src/models/smht/model.py
+@@ -0,0 +1,121 @@
++"""Independent implementation of the supplied SMHT layer specification.
++
++Only observed K=100 SOH tensors enter forward. Fixed matrices are buffers;
++all 128 nodal degrees of freedom are retained, so the hierarchy changes
++coordinates and optimization rather than the represented function space.
++"""
++from __future__ import annotations
++import copy
++from dataclasses import dataclass
++import torch
++from torch import nn
++
++
++@dataclass
++class TrajectoryOutput:
++    queries: torch.Tensor
++    coefficients: torch.Tensor | None
++
++
++def query_grid():
++    return torch.linspace(100., 4999., 128, dtype=torch.float32)
++
++
++def interpolate_at(values, knots, positions):
++    right = torch.searchsorted(knots, positions.contiguous()).clamp(1, len(knots)-1)
++    left = right - 1
++    a = (positions-knots[left])/(knots[right]-knots[left])
++    return values[..., left] + a * (values[..., right]-values[..., left])
++
++
++def dense_future(queries):
++    return interpolate_at(queries.float(), query_grid().to(queries.device),
++                          torch.arange(100, 5000, device=queries.device, dtype=torch.float32))
++
++
++def fixed_basis():
++    # Construct using the exact FP32 parent knots converted to FP64.
++    x = torch.cat([torch.zeros(1, dtype=torch.float64), query_grid().double()-99.])
++    coarse = list(range(0, 129, 16))
++    nodal = torch.eye(9, dtype=torch.float64)[:, 1:]
++    cols = [interpolate_at(nodal.T, x[coarse], x[1:]).T]
++    groups = [0]*8
++    for level, step in enumerate((8, 4, 2, 1), 1):
++        apex = torch.arange(step, 128, 2*step)
++        l, m, r = x[apex-step], x[apex], x[apex+step]
++        hats = torch.minimum((x[1:, None]-l)/(m-l), (r-x[1:, None])/(r-m)).clamp_min(0.)
++        cols.append(hats)
++        groups.extend([level]*len(apex))
++    transform = torch.cat(cols, dim=1)
++    require = transform.shape == (128, 128) and torch.linalg.matrix_rank(transform) == 128
++    if not require:
++        raise RuntimeError("SMHT_BASIS_NOT_FULL_RANK")
++    return transform, torch.tensor(groups, dtype=torch.int64)
++
++
++def validate_prefix(standardized_soh, encoded_prefix, observed):
++    if standardized_soh.ndim != 2 or standardized_soh.shape[1] != 100 or encoded_prefix.shape != standardized_soh.shape:
++        raise ValueError("SMHT requires two [B,100] SOH tensors")
++    if not torch.isfinite(standardized_soh).all() or not torch.isfinite(encoded_prefix).all():
++        raise ValueError("Nonfinite observed SOH prefix")
++    if observed is not None and (observed.shape != encoded_prefix.shape or not observed.bool().all()):
++        raise ValueError("All K100 SOH observations must be visible")
++
++
++class FlatSOHMLP(nn.Module):
++    def __init__(self, hidden=128):
++        super().__init__()
++        self.net = nn.Sequential(nn.Linear(100, hidden), nn.GELU(), nn.Dropout(.1), nn.Linear(hidden, 128))
++
++    def forward(self, standardized_soh, encoded_prefix, observed=None):
++        validate_prefix(standardized_soh, encoded_prefix, observed)
++        return TrajectoryOutput(self.net(standardized_soh)+encoded_prefix[:, 99, None], None)
++
++
++class SMHT(nn.Module):
++    def __init__(self, parent):
++        super().__init__()
++        if parent.net[0].out_features != 128:
++            raise ValueError("SMHT v0.1 requires the hidden128 parent")
++        # deepcopy and deterministic solve consume no training RNG.
++        self.net = copy.deepcopy(parent.net)
++        t, groups = fixed_basis()
++        self.register_buffer("transform", t.float())
++        self.register_buffer("inverse_transform", torch.linalg.inv(t).float())
++        self.register_buffer("resolution_groups", groups)
++        with torch.no_grad():
++            self.net[-1].weight.copy_(torch.linalg.solve(t, parent.net[-1].weight.detach().cpu().double()))
++            self.net[-1].bias.copy_(torch.linalg.solve(t, parent.net[-1].bias.detach().cpu().double()))
++
++    def forward(self, standardized_soh, encoded_prefix, observed=None):
++        validate_prefix(standardized_soh, encoded_prefix, observed)
++        theta = self.net(standardized_soh)
++        q = theta @ self.transform.T + encoded_prefix[:, 99, None]
++        return TrajectoryOutput(q, theta)
++
++
++def support_prior(mask, domains, role, ids, expected_train_ids):
++    """Fit only the domain-balanced coverage proxy of registered source-train.
++
++    Caller must supply the expected registered ID set. No validation/inner mask
++    is accepted; neither future masks nor domain IDs enter model.forward.
++    """
++    if role != "source_train" or sorted(ids) != sorted(expected_train_ids):
++        raise ValueError("Support prior requires exact registered source_train IDs")
++    if mask.ndim != 2 or mask.shape != (len(ids), 4900) or len(set(ids)) != len(ids):
++        raise ValueError("Invalid source_train mask/ID dimensions")
++    t, groups = fixed_basis()
++    basis = dense_future(t.T.float()).T.double()
++    detail_squared = basis[:, 8:].square()
++    energy = detail_squared.mean(0)
++    coverage = mask.double() @ detail_squared / detail_squared.sum(0)
++    per_domain = {d: coverage[[i for i, value in enumerate(domains) if value == d]].sum(0)
++                  for d in sorted(set(domains))}
++    support = torch.stack([v.clamp_max(20.) for v in per_domain.values()]).sum(0)
++    u = ((support.max()+20.)/(support+20.)).clamp(1., 10.)
++    normalizer = (energy*u).sum()/energy.sum()
++    weights = u/normalizer
++    return {"weights": weights.float(), "energy": energy.float(), "support": support.float(),
++            "coverage": coverage.float(), "per_domain": {d: v.float() for d, v in per_domain.items()},
++            "resolution_groups": groups[8:], "normalization_factor": float(normalizer),
++            "mask_role": role, "domain_cap": 20, "coverage_proxy_not_effective_sample_size": True}
+diff --git a/tests/test_smht_integration.py b/tests/test_smht_integration.py
+new file mode 100644
+index 00000000..403ccfb3
+--- /dev/null
++++ b/tests/test_smht_integration.py
+@@ -0,0 +1,202 @@
++"""Independent local integration tests, NOT the missing supplied 37 tests."""
++import inspect
++import sys
++from pathlib import Path
++ROOT = Path(__file__).resolve().parents[1]
++sys.path[:0] = [str(ROOT), str(ROOT/"scripts")]
++import numpy as np
++import pytest
++import torch
++from src.models.smht import (FlatSOHMLP, SMHT, dense_future, fixed_basis, query_grid,
++                            support_prior, safe_masked_mse, local_delta_loss, detail_penalty, objective)
++from src.models.n1_history_query.model import interpolate_queries
++
++torch.set_num_threads(4)
++
++
++@pytest.fixture
++def prefix():
++    torch.manual_seed(47100)
++    return torch.randn(4, 100), torch.randn(4, 100)
++
++
++def test_parent_parameter_count():
++    assert sum(p.numel() for p in FlatSOHMLP().parameters()) == 29440
++
++
++def test_wide_parameter_count():
++    assert sum(p.numel() for p in FlatSOHMLP(256).parameters()) == 58752
++
++
++def test_hierarchy_parameter_count_and_fixed_buffers():
++    model = SMHT(FlatSOHMLP())
++    assert sum(p.numel() for p in model.parameters()) == 29440
++    assert not any("transform" in n for n, _ in model.named_parameters())
++
++
++def test_basis_inverse_and_resolution_sizes():
++    t, groups = fixed_basis()
++    assert t.shape == (128, 128)
++    assert torch.linalg.matrix_rank(t) == 128
++    assert [int((groups == i).sum()) for i in range(5)] == [8, 8, 16, 32, 64]
++    torch.testing.assert_close(t @ torch.linalg.inv(t), torch.eye(128, dtype=torch.float64), atol=1e-10, rtol=1e-10)
++
++
++def test_detail_apices_are_unit_and_local():
++    t, _ = fixed_basis()
++    for k in range(8, 128):
++        assert t[:, k].min() >= 0. and t[:, k].max() == 1.
++        active = torch.where(t[:, k] > 0.)[0]
++        assert len(active) == int(active[-1]-active[0]+1)
++
++
++def test_conversion_preserves_cpu_and_cuda_rng():
++    model = FlatSOHMLP()
++    cpu = torch.get_rng_state().clone()
++    cuda = [s.clone() for s in torch.cuda.get_rng_state_all()]
++    SMHT(model)
++    assert torch.equal(cpu, torch.get_rng_state())
++    assert all(torch.equal(a, b) for a, b in zip(cuda, torch.cuda.get_rng_state_all()))
++
++
++def test_parent_unmodified_by_conversion():
++    p = FlatSOHMLP(); before = {k: v.clone() for k, v in p.state_dict().items()}
++    SMHT(p)
++    assert all(torch.equal(v, p.state_dict()[k]) for k, v in before.items())
++
++
++@pytest.mark.parametrize("device", ["cpu", "cuda"])
++def test_function_equivalence_eval(prefix, device):
++    x, z = (v.to(device) for v in prefix)
++    p = FlatSOHMLP(); h = SMHT(p); p.to(device).eval(); h.to(device).eval()
++    torch.testing.assert_close(p(x, z).queries, h(x, z).queries, atol=1e-6, rtol=1e-6)
++
++
++@pytest.mark.parametrize("device", ["cpu", "cuda"])
++def test_same_dropout_rng_equivalence(prefix, device):
++    x, z = (v.to(device) for v in prefix)
++    p = FlatSOHMLP(); h = SMHT(p); p.to(device).train(); h.to(device).train()
++    cpu = torch.get_rng_state(); cuda = torch.cuda.get_rng_state_all()
++    a = p(x, z).queries
++    torch.set_rng_state(cpu); torch.cuda.set_rng_state_all(cuda)
++    torch.testing.assert_close(a, h(x, z).queries, atol=1e-6, rtol=1e-6)
++
++
++def test_forward_signature_is_prefix_only():
++    for cls in (FlatSOHMLP, SMHT):
++        assert tuple(inspect.signature(cls.forward).parameters) == ("self", "standardized_soh", "encoded_prefix", "observed")
++
++
++def test_future_and_eol_are_rejected_by_interface(prefix):
++    p = FlatSOHMLP()
++    with pytest.raises(TypeError):
++        p(*prefix, future=torch.zeros(4, 4900), eol=torch.zeros(4))
++
++
++def test_anchor_is_unstandardized_and_added_once(prefix):
++    p = FlatSOHMLP()
++    for parameter in p.parameters():
++        parameter.data.zero_()
++    out = p(*prefix).queries
++    torch.testing.assert_close(out, prefix[1][:, 99, None].expand(-1, 128))
++
++
++def test_missing_prefix_rejected(prefix):
++    observed = torch.ones(4, 100, dtype=torch.bool); observed[0, 2] = False
++    with pytest.raises(ValueError):
++        FlatSOHMLP()(*prefix, observed)
++
++
++def test_nonfinite_prefix_rejected(prefix):
++    prefix[0][0, 0] = float("nan")
++    with pytest.raises(ValueError):
++        FlatSOHMLP()(*prefix)
++
++
++def test_integer_dense_interpolation_matches_parent():
++    q = torch.randn(5, 128)
++    torch.testing.assert_close(dense_future(q), interpolate_queries(q, query_grid(), 5000)[:, 100:], atol=0., rtol=0.)
++
++
++def test_float_grid_and_historical_integer_query_are_distinct():
++    old = torch.from_numpy(np.rint(np.linspace(100, 4999, 128)).astype(np.int64))
++    assert not torch.equal(old.float(), query_grid())
++    assert int(old[0]) == 100 and int(old[-1]) == 4999
++
++
++def test_masked_mse_invalid_nan_and_extreme_keep_loss_and_gradients():
++    mask = torch.rand(3, 40) > .5; target = torch.randn(3, 40)
++    values = torch.randn(3, 40)
++    losses, grads = [], []
++    for invalid in (0., float("nan"), 1e30):
++        pred = values.clone().requires_grad_(); y = target.clone(); y[~mask] = invalid
++        loss = safe_masked_mse(pred, y, mask); loss.backward()
++        losses.append(loss.detach()); grads.append(pred.grad)
++    assert all(torch.equal(losses[0], v) for v in losses)
++    assert all(torch.equal(grads[0], v) for v in grads)
++
++
++@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
++def test_valid_nonfinite_target_raises(bad):
++    y = torch.tensor([[bad]])
++    with pytest.raises(ValueError):
++        safe_masked_mse(torch.ones_like(y), y, torch.ones_like(y, dtype=torch.bool))
++
++
++def test_aux_delta_invalid_nan_and_gradients():
++    mask = torch.ones(2, 4900, dtype=torch.bool); mask[0, 120] = False; mask[1, 1000:] = False
++    target = torch.randn(2, 4900); values = torch.randn(2, 4900)
++    checks = []
++    for fill in (0., float("nan"), 1e30):
++        p = values.clone().requires_grad_(); y = target.clone(); y[~mask] = fill
++        loss, info = local_delta_loss(p, y, mask); loss.backward(); checks.append((loss.detach(), p.grad))
++    assert all(torch.equal(checks[0][0], v[0]) and torch.equal(checks[0][1], v[1]) for v in checks)
++
++
++def test_aux_holes_exclude_entire_pair_and_no_support_reports_na():
++    y = torch.zeros(1, 4900); mask = torch.zeros_like(y, dtype=torch.bool); mask[:, :32] = True
++    _, a = local_delta_loss(y, y, mask)
++    assert a["16"]["valid_pairs"] == 1
++    assert a["512"] == {"valid_pairs": 0, "mse": None}
++    mask[:, 1] = False; _, b = local_delta_loss(y, y, mask)
++    assert b["16"] == {"valid_pairs": 0, "mse": None}
++
++
++def test_delta_retains_fixed_four_scale_reduction():
++    y = torch.zeros(1, 32); p = y.clone(); p[:, 16:] = 2.
++    result, info = local_delta_loss(p, y, torch.ones_like(y, dtype=torch.bool))
++    assert float(result) == 1. and info["16"]["mse"] == 4.
++
++
++def test_support_prior_rejects_wrong_role_and_ids():
++    for role, expected in (("inner", ["a"]), ("source_train", ["b"])):
++        with pytest.raises(ValueError):
++            support_prior(torch.ones(1, 4900, dtype=torch.bool), ["A"], role, ["a"], expected)
++
++
++def test_full_coverage_domain_cap_and_energy_normalization():
++    ids = [str(i) for i in range(50)]
++    prior = support_prior(torch.ones(50, 4900, dtype=torch.bool), ["A"]*25+["B"]*25, "source_train", ids, ids)
++    torch.testing.assert_close(prior["support"], torch.full((120,), 40.))
++    torch.testing.assert_close(prior["weights"], torch.ones(120))
++    torch.testing.assert_close((prior["energy"]*prior["weights"]).sum(), prior["energy"].sum())
++
++
++def test_support_weights_increase_when_future_coverage_is_low():
++    ids = [str(i) for i in range(30)]; mask = torch.zeros(30, 4900, dtype=torch.bool); mask[:, :800] = True
++    prior = support_prior(mask, ["A"]*30, "source_train", ids, ids)
++    assert prior["weights"].max() > prior["weights"].min()
++    assert torch.isfinite(prior["weights"]).all()
++
++
++def test_detail_penalty_does_not_penalize_coarse_coefficients():
++    theta = torch.zeros(4, 128, requires_grad=True); theta.data[:, :8] = 3.
++    prior = {"weights": torch.ones(120), "energy": torch.ones(120)}
++    loss = detail_penalty(theta, prior); loss.backward()
++    assert float(loss) == 0. and theta.grad.abs().sum() == 0.
++
++
++def test_no_valid_batch_cannot_optimize_prior(prefix):
++    h = SMHT(FlatSOHMLP()); output = h(*prefix)
++    with pytest.raises(ValueError, match="SKIP_BATCH"):
++        objective(output, torch.zeros(4, 4900), torch.zeros(4, 4900, dtype=torch.bool), "H_FULL", {})

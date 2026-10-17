@@ -1,0 +1,76 @@
+{
+  "study": "SMHT",
+  "scientific_version": "0.1",
+  "implementation_revision": "I01_REFERENCE_PARITY",
+  "scope": "P0 and S0 only",
+  "authority": "User requested continuation with the three SMHT documents and supplied their missing proposal ZIP",
+  "review_base": "01439623d7a1065cfbcce8bb04c6bf8fcff9fe63",
+  "partial_P0_commit": "6f8aef9c518b2549ed6dae09e159cf5077baa329",
+  "package_zip_sha256": "4415e944f809cea853cd7597cc99f75d767491af661a627b1135d12db69043e3",
+  "protocol_proposal_sha256": "aaac9213de45a75c89dc81a62c5a787bce3a7f99f767876e1d85ed2185c8ad23",
+  "tasks": [
+    {"outer_fold": "HUST", "inner_holdout": "ISU_ILCC"},
+    {"outer_fold": "ISU_ILCC", "inner_holdout": "MATR"},
+    {"outer_fold": "RWTH", "inner_holdout": "Stanford_2"},
+    {"outer_fold": "MATR", "inner_holdout": "Tongji"}
+  ],
+  "variants": ["F_QUERY", "F_DENSE", "H0", "H_FULL", "F_WIDE_DENSE"],
+  "seeds": [42, 2024],
+  "S0_combinations": 40,
+  "new_fits": 40,
+  "historical_fit_reuse": 0,
+  "historical_reference_policy": "Retrain all 40 under the current audited path; identical random initialization alone is not full optimizer/update-path reuse evidence",
+  "input": "Source-standardized first100 encoded SOH and unstandardized encoded prefix anchor; no RAW or future metadata in forward",
+  "horizon": "Physical zero-based indices100..4999, floating FP32 query grid and original interpolation",
+  "train_mask": "Original future mask, no additional real-SOH threshold",
+  "evaluation_mask": "Original future mask and real-SOH>.01",
+  "query_loss_indices": "np.rint(np.linspace(100,4999,128)).astype(int64)",
+  "source_support_prior": {
+    "role": "source_train only, registered IDs and mask hash",
+    "domain_cap": 20,
+    "pseudocount": 20,
+    "raw_ratio_clip": [1, 10],
+    "normalization": "basis-energy weighted mean weight=1",
+    "basis_precision": "Match supplied direct FP64 hats, cast dense basis/energies as in reference"
+  },
+  "objectives": {
+    "F_QUERY": "Legacy rounded-query masked MSE",
+    "F_DENSE": "Dense masked MSE",
+    "H0": "Dense masked MSE in full128 hierarchical coordinates",
+    "H_FULL": "Dense masked MSE + .1*local mean difference MSE + .001*support-weighted diagonal detail energy",
+    "F_WIDE_DENSE": "Dense masked MSE with hidden256"
+  },
+  "training": {
+    "optimizer": "AdamW", "lr": 0.0003, "weight_decay": 0.0001,
+    "batch_size": 32, "dropout": 0.1, "drop_last": false,
+    "precision": "FP32", "TF32": false, "AMP": false,
+    "max_epochs": 300, "min_executed_epochs": 40, "patience": 30,
+    "checkpoint_eligible_from_epoch": 1, "gradient_clip": 1.0,
+    "optimizer_steps_per_valid_batch": 1, "loader_seed": "same as fit seed",
+    "source_selection": "equal-domain full-future per-battery MAPE",
+    "gpu_concurrency": 1, "num_workers": 0,
+    "budget40": "Source-validation-selected best within first40 executed epochs; diagnostic only"
+  },
+  "inner_access": "Only after all40 source-validation checkpoint selections are sealed; each selected model assessed once",
+  "primary_candidate": "H_FULL",
+  "decision_rules": {
+    "GO_TO_ABLATION": {"positive_mean_vs": ["F_QUERY", "F_DENSE", "F_WIDE_DENSE"], "mean_gain_vs_F_DENSE_min_pp": 0.03, "positive_domain_means_min": 3, "positive_seed_macro_means_required": 2, "worst_domain_harm_max_pp": 0.2},
+    "PROMISING_UNCERTAIN": {"mean_gain_vs_F_DENSE_gt_pp": 0.01, "worst_domain_harm_max_pp": 0.2, "does_not_pass_full_GO": true},
+    "STOP_PRIMARY": {"mean_gain_vs_F_DENSE_le_pp": 0.01, "or_worst_domain_harm_gt_pp": 0.2, "provided_no_engineering_failure": true}
+  },
+  "post_selection_diagnostics": {
+    "segments": [[100, 5000], [100, 200], [200, 500], [500, 1000], [1000, 5000]],
+    "detail_support_groups": "Lowest/highest source-prior weight quartiles fixed from source-train, descriptive coefficient energy only",
+    "recovery_proxy": "Fully observed nonoverlapping adjacent16-point block pairs with true positive mean change; report prediction change MSE",
+    "curvature_proxy": "Fully observed consecutive64-point triples, second difference of block means; no physiological knee label",
+    "purpose": "Posthoc descriptive behavior, never training or model selection"
+  },
+  "bootstrap": {"repeats": 2000, "seed": 47017, "structure": "paired source-internal domains, physical cells within domain, optimization seeds; conditional on historical development exposure"},
+  "no_hyperparameter_revision_used": true,
+  "third_seed_not_automatically_run": true,
+  "S1_not_automatically_run": true,
+  "outer_Na_Zn": "SEALED_NOT_RUN",
+  "new_split_created": false,
+  "historical_development_exposure_disclosed": true,
+  "N46_reopened": false
+}
