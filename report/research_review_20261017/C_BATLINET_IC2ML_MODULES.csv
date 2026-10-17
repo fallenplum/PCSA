@@ -1,0 +1,13 @@
+﻿paper,module,training_information,inference_information,target,old_pcsa_relation,substantive_difference_or_risk,minimum_controls,review_status
+BatLiNet,Q坐标六通道图,早期V/I/Q和额定容量,同一前缀曲线,变换后的标量寿命,SAED/N43 RAW编码器,新编码不自动证明给定SOH后的RAW条件增量,同信息直接编码器、SOH-only、RAW对应打乱,仅候选算子；不自动训练
+BatLiNet,同电池跨cycle差分,目标早期曲线,同一目标曲线,标量寿命直接预测,SAED self与global参考,同电池参考已有特异性未通过结果,同容量absolute/self/global/错配参考,本身不是新机制证据
+BatLiNet,监督跨电池差值,目标与参考早期RAW、源标签,参考早期RAW及已知参考寿命,变换后寿命差,N45用SOH描述符/Pearson；RAW仅身份去重,学习RAW成对关系不同于固定SOH检索；N45负结果不排除此路线,同容量direct、错配pair、均值参考、非共享头,迁移假设未通过；当前训练资格0
+BatLiNet,共享无偏置线性头,两套编码分支,两分支与参考标签,同单位直接与相对输出,N46解析响应,没有测试时Gram求逆或残差响应外推,非共享头与同参数通用pair分支,仅潜在关系正则
+BatLiNet,参考中位数聚合,source-train参考池,所审配置32个source参考及标签,标量寿命,N45固定混合,已知源寿命属于部署信息预算,同标签/参考数、标签打乱、均值value、覆盖,禁止用目标标签选oracle参考
+BatLiNet,扩展至轨迹差,原标量模型未实现,需要每个h的source未来value,SOH_i(h)-SOH_j(h),N5/N6寿命形状与N45未来bank,原标量证据不验证逐时距迁移,固定物理坐标、合法mask、均值/错配value,未验证扩展；不拼更大adapter
+IC2ML,逐cycle MLP嵌入,每圈10个容量增量,同一可观测增量,历史容量估计,PCSA RAW嵌入/SAED,电压坐标容量增量不同于canonical RAW通道,同输入MLP/CNN与强SOH-only,输入来源审计后方可考虑
+IC2ML,周期乘采样点2D Inception,同一观测矩阵的二维组织,同一观测矩阵,RUL表征,M4局部混合/N43 RAW,组织方式改变表征，不增加观测,同参数局部CNN、同信息1D基线,可作编码器对照；非独立信息
+IC2ML,跨cycle self-attention,观测历史滑窗,同一观测滑窗,有限未来时距轨迹,Anchored Transformer与SMHT直接头,默认10到50圈滑窗，不是前100到5000,固定早期前缀、anchor、mask、MLP/Ridge/局部CNN,论文分数不可直接参与PCSA排名
+IC2ML,三任务监督MSE,历史/未来容量及source RUL标签,仅RAW增量输入,三个分别监督的头,N46前缀辅助训练,不是SOH-EOL-RUL硬一致性，不支持PRFA归因,辅助only、等更新预算、无RUL基线,仅辅助监督假设
+IC2ML,跨模态attention,池化context与池化CNN,单个key/value token,RUL,新增gate/adapter提案,固定版本attention恒1；无query残差,单token数学验证；普通value投影等价,不能声称选择性融合；轨迹self-attention不受此结论影响
+IC2ML,RUL终点标签,全source轨迹标注阈值,不作模型输入,距阈值/记录终点的行号差除100,N5/N6 EOL坐标与阶段A标签审计,删行/终点回退不同于真实物理cycle EOL,删失标志、明确cycle坐标、仅观测forward,独立合同前不得替换PCSA EOL

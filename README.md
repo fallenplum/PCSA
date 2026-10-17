@@ -1,5 +1,9 @@
 # Battery TSFM BDTF Paper
 
+## A–D 数据、历史证据与文献审查
+
+本分支 `codex/soh-evidence-literature-review` 完成只读审查：16项信息/标签矩阵、16条假设账本、三篇原文与26份固定源码审读，以及1个条件候选的逐层评审。**因果SOH前缀与逐点标签来源未闭环，当前训练资格为0。** 详见 [审查总报告](report/research_review_20261017/REVIEW_REPORT.md) 和 [候选评审](report/research_review_20261017/D_CANDIDATE_REVIEW.md)。未新增训练、数据split或outer评价，N46/SMHT原停止决定保持；不将历史开发暴露称为被新split消除。
+
 ## SMHT 新提案：P0 与 S0
 
 分支 `codex/smht-support-matched-trajectory` 从下述 N46 归档提交建立，单独检验 SOH-only 的完整监督、分层坐标和支持正则。**P0 与 S0 已完整执行：40/40 个新 fit、40/40 个选中状态独立重放通过，H_FULL 决定为 STOP_PRIMARY。** 原包37项与本地38项测试通过，执行锁在首个正式 fit 前远端登记，历史 fit 复用为0。完整结果见 [SMHT S0 报告](report/smht/SMHT_S0_REPORT.md)，有限结论见 [结果解读](report/smht/SMHT_S0_FINDINGS.md)，验收见 [S0_DELIVERY_VERIFICATION](report/smht/S0_DELIVERY_VERIFICATION.json)，复现入口见 [SMHT_REPRODUCE](report/smht/REPRODUCE.md)。旧部分审计、全部负结果及本机权重保留，N46 原停止决定及其工件保持原样。S1、第三 seed 和 outer/Na/Zn 未运行，不自动生成新矩阵。

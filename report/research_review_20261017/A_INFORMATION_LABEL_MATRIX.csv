@@ -1,0 +1,17 @@
+﻿id,information_or_label,definition,dependency,inference_visibility,model_input_role,training_or_evaluation_role,status,evidence,limits
+I01,每圈放电容量及SOH原始定义,max(discharge_capacity_in_Ah)/(nominal_capacity_in_Ah * SOC_depth); RWTH=1.85Ah,单个已完成循环+静态规格,若仅前缀生成则可见,不是当前cache的直接生成入口,生成SOH与清洗标签,当前代码明确；历史执行版本未锁,A03:68-98,不得改称首圈归一化SOH
+I02,processed_SOH及encoded前100圈,SOH先全序列修复再encoded=(SOH-.8)/.2，之后切[:100],可能依赖后续恢复点或PCHIP后锚点,当前模型接收可见；在线因果性未证明,N46/SMHT的SOH历史,与future共用处理序列,CAUSALITY_NOT_ESTABLISHED,A04:78-107;A05:124-189;A23:819-875,需按K重算并比较未来扰动不变性；尚未执行
+I03,SOH100 anchor,"encoded_prefix[:,99]，不是z-score physical[:,0]",第100个缓存SOH值,是；前提继承I02,输出只加一次,不从future labels读取,forward已证明；上游因果未知,A28:136-160;A29:280-304;A31:77-101,true-anchor表示同一电池提供值；不是最终future真值
+I04,RAW曲线,V/I/Q+synthetic coordinate；float16->FP32,前100圈内循环曲线；旧cache准确生成版本未完全绑定,在RAW预算模型中可见；SMHT不可见,RAW+SOH模型输入,future RAW不进入新forward,已锁定缓存合同；严格源前缀构建仅独立adapter代码证据,A21:18-37;A33:66-88;A34:23-49,未来曲线截断不等于SOH预处理因果
+I05,曲线第4坐标,既有normalized_coordinate；不是实测SOC,确定性采样坐标,是,曲线token定位,无,高；通道语义代码明确,A21:18-37;A33:84-88,不可称电化学SOC实测传感量
+I06,名义容量与SOC_interval,静态额定容量；充放电深度,静态元数据；并非全生命周期最大容量,协议假定可见，需实际部署保证,生成SOH/C-rate及重采样,不是未来标签,当前代码明确；现场元数据可得性需确认,A03:68-70;A33:73-76,RWTH的SOH额定容量特例与曲线原始nominal可能不同
+I07,CE/EE辅助physical,cycle_features two slots,每个循环内容量/能量统计,部分旧模型可见；N46和SMHT不使用,N46置零；SMHT无输入槽,无,高；代码合同,A26:99-110;A29:300-301;A30:174-190,不要把全physical与V4/SMHT称同信息
+I08,future SOH监督,soh_trajectory[100:5000],完整退化轨迹；可能已修复/外推,否,不进入forward,source-train损失；source-val选epoch；inner评估,角色边界高；逐点测量来源未知,A23:869-887;A30:174-202,合成尾部出现率UNKNOWN
+I09,trajectory_mask,按useable_cycle_number到processed序列长度置1,标签支持范围，含寿命/删失信息,否；禁止forward/推理门控,不进入forward,损失/指标支持；SMHT只用source-train拟合支持先验,高；不是测量来源mask,A23:869-873;A24:68-84;A31:104-121,不得将mask=1解释为实测标签
+I10,训练query与推理坐标,"np.rint(linspace(100,4999,128)) vs FP32 float grid",固定全局array index；不依赖EOL,是,128节点及4900整数future插值,F_QUERY监督取整数；dense监督整数全点,高；原始cycle_number连续性未证明,A27:23-41;A31:21-34;A32:44-58,index99=第100位置；index100=第101位置，不是归一化寿命
+I11,eol_index缓存,优化loader=len(processed_SOH); canonical=最后有效mask index+1,全轨迹终点,否,当前N46/SMHT不加载EOL列,旧模型可当监督；不是本轮输入,高；不保证实际阈值寿命,A23:828-832;A21:65-95;A30:201-202,阈值crossing、序列长度与官方life scalar须分开
+I12,BatteryLife官方Life labels,按精确文件名匹配，Tongji -# -> --,外部scalar标签文件,否,不用于当前SMHT输入或EOL定义,独立EOL/RUL任务可监督,索引代码高；各域scalar定义此轮未验证,A11:32-74;A11:97-121,不把官方label数值补为未测trajectory
+I13,样本纳入与删失,末SOH>.825排除；到.8截断；最多50圈外推；要求K100+future,依赖生命周期结尾,部署前不可据未来决定纳入,历史队列筛选,改变可评估总体与tail支持,当前生成器明确；具体锁定cache影响数量UNKNOWN,A03:104-184;A21:65-86,存在future-conditioned cohort风险；不能泛化所有寿命电池
+I14,source归一化统计,"curve/physical mean,std from registered source-train only",源训练前缀,以训练常量部署,N46/SMHT统计合同,不使用inner/outer拟合,高；4/4 opaque fold hash一致,A25:63-74;A30:158-171,统计合法不能补足processed因果性
+I15,跨电池相对信息/参考库,只能来自登记source-train的前缀或合法监督bank,源电池信息+测试自身前缀,取决于具体方法；target未来禁用,需要银行成员/权重/可见量另锁,源标签可训练但不得被误称目标可见,本阶段仅定义信息预算，未证明增量,A30:140-157;A37:1-16,目标电池/同域donor或目标标签bank必须单列独立协议
+I16,RAW phase边界与对齐,前150点charge、后150点discharge；分phase重采样；第四坐标为合成linspace0..1,每圈内Q/C-rate；旧cache分支有identity冲突,是；没有额外真实SOC/同电压网格,可用明确phase位置特征；不得声称物理SOC对齐,无future target依赖，但来源合同仍需版本锁,6个source-train样本支持CAPACITY精确重建；不推全corpus,A23:547-638;A23:699-763;A39:64-99;A40:1-25,SOC字段由容量和协议区间推算；索引对齐不等于物理状态相同
