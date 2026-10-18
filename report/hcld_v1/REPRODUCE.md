@@ -30,3 +30,18 @@ $hcldTestFiles = (Get-ChildItem -Path tests/test_hcld*.py).FullName
 driver严格按 source-matrix → barrier → inner → summary → final verification 执行，任一非零退出不继续；全部日志留 `.cache/hcld_v1/logs/`。source每epoch持久化模型/Adam/RNG/loader/耐心历史，可同身份精确恢复；已完成当前版本单元核验hash后跳过，不复用旧版本fit。所有source选中权重、独立重放、source-only五权重ensemble封存完成前，独立inner loader同样拒绝读取未来监督。
 
 首次开训还须先生成 execution lock、推送并由 register_hcld.py remote-receipt 核验远端实际字节，再提交receipt并推送。本分支发布的锁与receipt才是执行身份，protocol_proposal.json不是执行锁。outer/P2/P3/第三正式seed不在driver范围。
+
+输出辅助工具在训练登记后独立发布，不参与训练和选模。固定首task、seed2024，按source-val域内ID字典序首条画图，按全体ID字典序前32条测时延；选择规则不读取误差。CPU自检只用toy数据：
+
+```powershell
+& 'D:/Anaconda/envs/tslib/python.exe' report/hcld_v1/delivery_tools.py self-test
+& 'D:/Anaconda/envs/tslib/python.exe' -m pytest report/hcld_v1/delivery_tools_toy_tests.py -q --basetemp=.cache/hcld_v1/delivery-tools-local
+```
+
+正式driver完成56个source、56个neural inner、8个ensemble inner及最终hash校验后，才执行真实source输出与部署测量：
+
+```powershell
+& 'D:/Anaconda/envs/tslib/python.exe' report/hcld_v1/delivery_tools.py all --device cuda
+```
+
+输出含固定source代表曲线、选中权重的真实batch1/32纯推理时延/显存、实际双模型B_ENS成本和可观测失败账本。工具不读取inner标签，不改主summary或执行锁；共享GPU上的测量有工作负载限制。辅助CPU自检通过不等于这些真实输出已经完成。
