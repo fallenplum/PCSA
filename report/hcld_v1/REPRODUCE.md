@@ -2,6 +2,8 @@
 
 在该分支工作树中执行，使用本机既有 Python；无需安装所有 SSM/xLSTM/ODE 依赖。数据和权重不进入 Git。
 
+公开仓库中 `*.PUBLIC.*` 是匿名投影，不能代替执行器所需的本地冻结原件。原合同、源文件检查及选中权重凭据保留原字节于执行工作树；原SHA与公开投影SHA见 `PUBLICATION_PROJECTIONS.json`。恢复执行必须具备原始数据与这些原件，并通过原执行锁校验；不能用公开投影冒充原合同。此处理未重写旧Git历史，不能声称抹除了此前已公开的本地路径或一个source产品标识。
+
 ```powershell
 New-Item -ItemType Directory -Force -Path .cache/hcld_v1 | Out-Null
 $hcldTestFiles = (Get-ChildItem -Path tests/test_hcld*.py).FullName
