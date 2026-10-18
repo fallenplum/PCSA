@@ -159,5 +159,5 @@ def test_identity_resolution_records_explicit_tongji_alias_only():
 
 
 def test_missing_package_stays_blocked():
-    with pytest.raises(DataContractBlocked, match="01_DATA_CONTRACT"):
+    with pytest.raises(DataContractBlocked, match="01_STUDY_AND_DATA"):
         require_c_contract(Path(__file__).resolve().parent / "__missing_contract_fixture_never_materialised__")

@@ -1,8 +1,8 @@
 # Battery TSFM BDTF Paper
 
-## HCLD v1：工程实现，正式实验待 C 数据合同
+## HCLD v1：C 数据与 P0 通过，登记 P1
 
-当前 `codex/hcld-observation-dynamics-v1` 以四份新 HCLD 规格实现六组 Transformer 载体与完整同信息 BatteryMFormer。80 项工程测试通过，七组完成 GPU 合成 batch1/32 推理及 effective32 更新 profile。**缺失 01 最小 C 数据合同，C 物化、真实 source debug、正式 P1 与 inner/outer 评分均未执行。** 详见 [本轮报告](report/hcld_v1/RESEARCH_REPORT.md)、[数据缺口](report/hcld_v1/DATA_CONTRACT_GAPS.md) 和 [工程复现](report/hcld_v1/REPRODUCE.md)。下文保留历史阶段结论；不将此前 review-only 范围冒充新 HCLD 的永久禁止，也不将工程检查冒充预测收益。
+当前 `codex/hcld-observation-dynamics-v1` 已收到完整 HCLD 包，576 电池 C 前缀、source-only scaler 和逐点来源封存通过；138 项工程测试、7组真实八源可学习性与 GPU batch32 检查通过。**现登记七组×四任务×两种子的56个全新 P1 单元，全部 source 选择及权重重放完成之前不评分本批 inner，outer 不运行。** 详见 [P0报告](report/hcld_v1/P0_REPORT.md)、[数据规则](report/hcld_v1/C_DATA_RULES.md) 与 [最新状态](report/hcld_v1/EXPERIMENT_STATUS.json)。先期缺包报告及旧负结果保留；新 C 变换不抹去历史开发暴露，也不冒称仪器级上游认证。
 
 ## A–D 数据、历史证据与文献审查
 

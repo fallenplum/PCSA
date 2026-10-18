@@ -1,22 +1,30 @@
-# 复现本轮 HCLD 工程检查
+# 复现 HCLD C01：P0 与冻结 P1
 
 在该分支工作树中执行，使用本机既有 Python；无需安装所有 SSM/xLSTM/ODE 依赖。数据和权重不进入 Git。
 
 ```powershell
 New-Item -ItemType Directory -Force -Path .cache/hcld_v1 | Out-Null
-& 'D:/Anaconda/envs/tslib/python.exe' -m pytest tests/test_hcld_contracts.py tests/test_hcld_data.py tests/test_hcld_training.py tests/test_hcld_bmf.py -q --basetemp=.cache/hcld_v1/pytest-local --junitxml=report/hcld_v1/ENGINEERING_TESTS.xml
-& 'D:/Anaconda/envs/tslib/python.exe' scripts/profile_hcld.py --device cuda
-& 'D:/Anaconda/envs/tslib/python.exe' scripts/finalize_hcld.py
-& 'D:/Anaconda/envs/tslib/python.exe' scripts/verify_hcld.py
+$hcldTestFiles = (Get-ChildItem -Path tests/test_hcld*.py).FullName
+& 'D:/Anaconda/envs/tslib/python.exe' -m pytest @hcldTestFiles -q --basetemp=.cache/hcld_v1/pytest-local --junitxml=report/hcld_v1/ENGINEERING_TESTS.xml
+& 'D:/Anaconda/envs/tslib/python.exe' scripts/profile_hcld.py --device cuda --microbatch 32 --output BATCH32_PROFILE.json
+& 'D:/Anaconda/envs/tslib/python.exe' scripts/count_hcld_macs.py
+& 'D:/Anaconda/envs/tslib/python.exe' scripts/verify_hcld.py p0
 ```
 
-`profile_hcld.py` 合成有效批次共更新7次；结束不保留模型状态，不是 source-only debug fit。profile 原始 JSON 记录运行时所有相关源文件 SHA。修改相关代码后须重跑 profile 以验证新身份；不要只改其 SHA 字段。
+`profile_hcld.py` 合成有效批次共更新7次；结束不保留模型状态，不是 source-only debug fit。独立真实八源 debug 另计7 fit/560更新，数据/调试scaler身份见 P0_DEBUG_IDENTITY。C 数据实际规则、source角色重叠和认证边界详见 P0_REPORT/C_DATA_RULES，不用旧 canonical 数值替代 C。
 
 ```powershell
 & 'D:/Anaconda/envs/tslib/python.exe' scripts/prepare_hcld.py status
-& 'D:/Anaconda/envs/tslib/python.exe' scripts/prepare_hcld.py prepare-c
 & 'D:/Anaconda/envs/tslib/python.exe' scripts/run_hcld.py status
 & 'D:/Anaconda/envs/tslib/python.exe' scripts/run_hcld.py check-readiness
 ```
 
-当前 `prepare-c` 和 `check-readiness` 应返回 BLOCKED 且非零退出码；这是缺失科学合同的真实状态，不是允许绕过的检查。尚未实现正式 fit CLI，不能把本文件当作完整 P1 实验复现说明。
+已有 C 数据已封存，勿在正式执行期间重建/覆盖。同一冻结锁的实际执行入口如下；若已有进程先检查 PIPELINE_STATE、私密进程锁、PID和日志，不能重复启动。driver对存活或无法确认的旧进程拒绝开第二个实例。
+
+```powershell
+& 'D:/Anaconda/envs/tslib/python.exe' scripts/execute_hcld_c01.py --device cuda:0
+```
+
+driver严格按 source-matrix → barrier → inner → summary → final verification 执行，任一非零退出不继续；全部日志留 `.cache/hcld_v1/logs/`。source每epoch持久化模型/Adam/RNG/loader/耐心历史，可同身份精确恢复；已完成当前版本单元核验hash后跳过，不复用旧版本fit。所有source选中权重、独立重放、source-only五权重ensemble封存完成前，独立inner loader同样拒绝读取未来监督。
+
+首次开训还须先生成 execution lock、推送并由 register_hcld.py remote-receipt 核验远端实际字节，再提交receipt并推送。本分支发布的锁与receipt才是执行身份，protocol_proposal.json不是执行锁。outer/P2/P3/第三正式seed不在driver范围。

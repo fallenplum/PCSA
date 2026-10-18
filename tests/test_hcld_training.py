@@ -133,3 +133,18 @@ def test_model_factory_preserves_caller_rng_streams():
     assert torch.equal(torch.get_rng_state(),cpu)
     if cuda:
         assert all(torch.equal(a,b) for a,b in zip(cuda,torch.cuda.get_rng_state_all()))
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(),reason='CUDA unavailable; formal CUDA recovery gate remains unverified')
+def test_cuda_dropout_optimizer_resume_is_exact(tmp_path):
+    batch={k:v.to('cuda:0') for k,v in data().items()};seed(42)
+    model=Small(.1).to('cuda:0');optimizer=torch.optim.AdamW(parameter_groups(model),lr=3e-4)
+    generator=torch.Generator().manual_seed(42)
+    effective_update(model,optimizer,batch,'H_ALIGN',1,microbatch=3)
+    path=tmp_path/'cuda_resume.pt';save_resume(path,model,optimizer,generator,1,1,[],identity='cuda-locked')
+    effective_update(model,optimizer,batch,'H_ALIGN',2,microbatch=3);expected=state_sha(model)
+    restored=Small(.1).to('cuda:0');other=torch.optim.AdamW(parameter_groups(restored),lr=3e-4)
+    load_resume(path,restored,other,generator,'cuda-locked')
+    effective_update(restored,other,batch,'H_ALIGN',2,microbatch=3)
+    assert state_sha(restored)==expected
+    assert all(int(value['step'])==2 for value in other.state.values())

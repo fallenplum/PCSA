@@ -1,7 +1,7 @@
 """Matched initialization for the HCLD controls, without loading any data."""
 from __future__ import annotations
 import torch
-from hcld_common import state_sha
+from hcld_common import ROOT,state_sha,read_json
 from src.models.hcld import HCLD
 
 
@@ -15,9 +15,16 @@ def create_model(variant,sd=2024,dropout=.1):
             from src.models.hcld.bmf import HCLDBatteryMFormer
             return HCLDBatteryMFormer()
         reference=HCLD('H_FULL',dropout=dropout)
-        if variant=='H_FULL':return reference
+        actual=variant
+        scope=ROOT/'configs/HCLD_IMPLEMENTATION_SCOPE.json'
+        if variant=='H_FULL' and scope.exists():
+            revision=read_json(scope).get('H_FULL_implementation')
+            if revision=='H_ALIGN_WITH_30_EPOCH_BRANCH_WARMUP':actual='H_ALIGN'
+            elif revision not in (None,'H_FULL_WITH_SOFT_QUALITY_AND_30_EPOCH_BRANCH_WARMUP'):
+                raise ValueError('Unknown registered H_FULL implementation: '+str(revision))
+        if actual=='H_FULL':return reference
         torch.default_generator.manual_seed(sd)
-        model=HCLD(variant,dropout=dropout)
+        model=HCLD(actual,dropout=dropout)
         shared=reference.state_dict();state=model.state_dict()
         for name,value in state.items():
             if name in shared and value.shape==shared[name].shape:

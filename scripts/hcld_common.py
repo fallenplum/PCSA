@@ -158,6 +158,19 @@ def require_execution_ready():
     data=read_json(contract);execution=read_json(lock);remote=read_json(receipt)
     if data.get('status')!='PASS' or not data.get('prefix_causality_verified',False):
         raise RuntimeError('BLOCKED_C_DATA_CONTRACT_NOT_PASSED')
+    # Hash both the published scientific contract and the actual private cache
+    # manifests/scalers it binds; a train loader must not select a replacement
+    # manifest which merely happens to be internally self-consistent.
+    for task in data.get('tasks',[]):
+        manifest_path=ROOT/task['manifest_path']
+        if not manifest_path.resolve().is_relative_to(ROOT) or sha(manifest_path)!=task['manifest_sha256']:
+            raise RuntimeError('BLOCKED_C_TASK_MANIFEST_CHANGED')
+        manifest=read_json(manifest_path)
+        scaler=manifest_path.parent/'scaler.json'
+        if sha(scaler)!=task['scaler_sha256']:
+            raise RuntimeError('BLOCKED_C_SOURCE_SCALER_CHANGED')
+    if len(data.get('tasks',[]))!=4:
+        raise RuntimeError('BLOCKED_C_FOUR_TASK_CONTRACT_REQUIRED')
     if execution.get('source_sha256')!=source_hashes() or execution.get('data_contract_sha256')!=sha(contract):
         raise RuntimeError('BLOCKED_EXECUTION_IDENTITY_CHANGED')
     if remote.get('remote_verified') is not True or remote.get('execution_lock_sha256')!=sha(lock):

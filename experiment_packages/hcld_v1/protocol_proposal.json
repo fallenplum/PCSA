@@ -1,0 +1,167 @@
+{
+  "study": "HCLD: health-conditioned local observation dynamics",
+  "version": "proposal_v0.1",
+  "date": "2026-10-18",
+  "status": "DESIGN_ONLY_NO_MODEL_IMPLEMENTATION_OR_TRAINING",
+  "base_repository": "fallenplum/PCSA",
+  "base_commit": "4693f62003df1e5febeaa036e16e584580de3ae0",
+  "proposed_branch": "codex/hcld-observation-dynamics-v1",
+  "data": {
+    "main_version": "hcld_causal_v1_to_be_built",
+    "history_records": 100,
+    "phase_count": 2,
+    "channels": [
+      "V",
+      "I",
+      "Q"
+    ],
+    "points_per_phase": 150,
+    "ordinal_prediction_range_1based": [
+      101,
+      5000
+    ],
+    "query_count": 128,
+    "query_float_grid": [
+      100.0,
+      4999.0
+    ],
+    "future_input_forbidden": true,
+    "metadata_condition_input": false,
+    "source_only_normalization": true,
+    "legacy_scores_reusable_in_new_main_table": false,
+    "downloads_root": "dataset/"
+  },
+  "architecture": {
+    "soh_hidden": 128,
+    "patch_size": 10,
+    "patch_stride": 10,
+    "patch_embed": 64,
+    "regions_per_phase": 8,
+    "region_cross_attention_heads": 4,
+    "temporal_default": "Transformer",
+    "temporal_dim": 64,
+    "temporal_layers": 2,
+    "temporal_heads": 4,
+    "temporal_ffn": 128,
+    "dropout": 0.1,
+    "query_mlp": [
+      131,
+      64,
+      64
+    ],
+    "interaction_mlp": [
+      192,
+      64,
+      1
+    ],
+    "end_to_end": true,
+    "global_zero_gamma": false,
+    "last_interaction_weight_std": 0.001,
+    "hard_missing_fallback": "SOH_DIRECT",
+    "quality": "prefix_coverage_only_not_calibrated_uncertainty"
+  },
+  "training": {
+    "seed_screen": [
+      42,
+      2024
+    ],
+    "optional_seed_confirmation": 3407,
+    "max_epochs": 300,
+    "minimum_epochs": 80,
+    "patience": 40,
+    "warmup_epochs_for_H_FULL": 30,
+    "joint_aux_S": 0.1,
+    "joint_aux_R": 0.1,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "decay_norm_and_bias": false,
+    "effective_batch": 32,
+    "initial_microbatch": 8,
+    "gradient_accumulation": 4,
+    "precision": "FP32",
+    "tf32": false,
+    "loss": "existing_sparse_query_masked_mse",
+    "selection": "source_validation_domain_macro_full_supported_trajectory_MAPE",
+    "max_lr_configs_per_family": 3,
+    "lr_candidates": [
+      0.0001,
+      0.0003,
+      0.001
+    ]
+  },
+  "tasks": [
+    {
+      "outer_fold": "HUST",
+      "inner_holdout": "ISU_ILCC"
+    },
+    {
+      "outer_fold": "ISU_ILCC",
+      "inner_holdout": "MATR"
+    },
+    {
+      "outer_fold": "RWTH",
+      "inner_holdout": "Stanford_2"
+    },
+    {
+      "outer_fold": "MATR",
+      "inner_holdout": "Tongji"
+    }
+  ],
+  "phase_P1": {
+    "variants": [
+      "B_S",
+      "B_R",
+      "B_CAT",
+      "H_FIXED",
+      "H_ALIGN",
+      "H_FULL",
+      "B_BMF"
+    ],
+    "fit_cells_default": 56,
+    "all_source_selections_before_inner": true,
+    "historical_reuse": 0,
+    "ensemble_weight_candidates": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "hyperparameter_fits_count_separately": true
+  },
+  "followup": {
+    "P2_automatically_authorized": false,
+    "P3_automatically_authorized": false,
+    "outer_automatically_authorized": false,
+    "max_evidence_driven_scientific_revisions": 2,
+    "possible_temporal_substitutes": [
+      "TCN",
+      "Mamba2",
+      "mLSTM"
+    ],
+    "max_temporal_substitutes_in_one_round": 2
+  },
+  "decision": {
+    "practical_gain_reference_pp": 0.05,
+    "worst_domain_harm_reference_pp": 0.2,
+    "thresholds_are_not_significance": true,
+    "states": [
+      "ENGINEERING_BLOCKED",
+      "PROMISING",
+      "INCONCLUSIVE",
+      "COMPONENT_SIGNAL",
+      "STOP_CURRENT"
+    ],
+    "simple_probe_success_required_before_network": false
+  },
+  "physics_optional": {
+    "active_in_P1": false,
+    "latent_trend": "s100*exp(-integral(softplus(rate), h/1000))",
+    "residual_bound_real_soh": 0.02,
+    "residual_gate": "h/(h+50)",
+    "residual_knots": 16,
+    "requires_signed_rate_control": true,
+    "latent_ODE_active": false,
+    "physical_parameter_identification_claim": false
+  }
+}

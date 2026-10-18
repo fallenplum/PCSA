@@ -23,7 +23,7 @@ def sync(device):
     if device.type=='cuda':torch.cuda.synchronize(device)
 
 
-def profile(variant,device,repeats=3):
+def profile(variant,device,repeats=3,microbatch=8):
     seed(2024);model=create_model(variant,2024).to(device)
     result=dict(variant=variant,initialization=initialization_identity(model),
                 total_parameters=sum(p.numel() for p in model.parameters()),
@@ -67,15 +67,15 @@ def profile(variant,device,repeats=3):
         opt=torch.optim.AdamW(parameter_groups(model,native.get('weight_decay',1e-4)),lr=native.get('lr',3e-4))
         if device.type=='cuda':torch.cuda.reset_peak_memory_stats(device)
         sync(device);start=time.perf_counter()
-        training=effective_update(model,opt,batch,variant,31,microbatch=8)
+        training=effective_update(model,opt,batch,variant,31,microbatch=microbatch)
         sync(device)
-        training.update(status='PASS',real_effective_batch=32,microbatch=8,
+        training.update(status='PASS',real_effective_batch=32,microbatch=microbatch,
             measured_seconds=time.perf_counter()-start,
             peak_allocated_bytes=torch.cuda.max_memory_allocated(device) if device.type=='cuda' else None,
             peak_reserved_bytes=torch.cuda.max_memory_reserved(device) if device.type=='cuda' else None)
         result['effective_batch_training']=training
     except torch.cuda.OutOfMemoryError as error:
-        result['effective_batch_training']=dict(status='OOM',real_effective_batch=32,microbatch=8,error=str(error))
+        result['effective_batch_training']=dict(status='OOM',real_effective_batch=32,microbatch=microbatch,error=str(error))
     finally:
         batch=None;model=None;opt=None;gc.collect()
         if device.type=='cuda':torch.cuda.empty_cache()
@@ -85,6 +85,8 @@ def profile(variant,device,repeats=3):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--device',choices=('cpu','cuda'),default='cuda')
     parser.add_argument('--variants',nargs='+',choices=VARIANTS,default=list(VARIANTS));parser.add_argument('--repeats',type=int,default=3)
+    parser.add_argument('--microbatch',type=int,choices=(8,32),default=8)
+    parser.add_argument('--output',default='SYNTHETIC_PROFILE.json')
     args=parser.parse_args();device=torch.device('cuda:0' if args.device=='cuda' else 'cpu')
     if device.type=='cuda' and not torch.cuda.is_available():raise RuntimeError('CUDA_UNAVAILABLE')
     seed(2024)
@@ -93,13 +95,13 @@ def main():
         name=torch.cuda.get_device_name(device) if device.type=='cuda' else 'CPU',
         formal_fits=0,source_debug_fits=0,synthetic_optimizer_updates=0,models=[])
     receipt['source_sha256']=source_hashes()
-    path=REPORT/'SYNTHETIC_PROFILE.json'
+    path=REPORT/args.output
     if device.type=='cuda':
         free,total=torch.cuda.mem_get_info(device);receipt.update(free_bytes_before=free,total_bytes=total)
         if free<2*1024**3:raise RuntimeError('LESS_THAN_2GIB_FREE_NO_OTHER_PROCESS_WILL_BE_STOPPED')
     write_json(path,receipt)
     for variant in args.variants:
-        result=profile(variant,device,args.repeats);receipt['models'].append(result)
+        result=profile(variant,device,args.repeats,args.microbatch);receipt['models'].append(result)
         receipt['synthetic_optimizer_updates']+=int(result['effective_batch_training'].get('optimizer_steps',0))
         write_json(path,receipt);print(variant,result['inference']['1']['status'],result['inference']['32']['status'],
                                     result['effective_batch_training']['status'],flush=True)
