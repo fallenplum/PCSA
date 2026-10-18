@@ -1,0 +1,894 @@
+{
+  "status": "COMPLETE_ZERO_TRAINING_DESCRIPTIVE",
+  "scope": "POSTHOC_DESCRIPTIVE_EXISTING_L_SAVED_PREDICTIONS",
+  "identity": {
+    "lock_sha256": "73de6482bdedf9e45d401b2e95256909f20e47bede5d54a58353865edd6cd0c2",
+    "analysis_code_sha256": "98ecc9b7e22327af08793b970b0a2d48f2cd2deccd4662d37aa6782e17d26887",
+    "method_notice_sha256": "3f43dfadf6671f9c58cd6d23d012bddfaab0294a163805affe565d3e0418c0c8",
+    "input_manifest_sha256": "870f012a0750e723bebdaa18cb5265204f022fe902321d150b4682dc78089a4b"
+  },
+  "new_optimizer_updates": 0,
+  "new_training": false,
+  "new_inference_calls": 0,
+  "gpu_used": false,
+  "outer_used": false,
+  "new_data_or_scaler_fitting": false,
+  "source_units": 32,
+  "inner_units": 32,
+  "source_validation_is_selected_model_not_OOF": true,
+  "source_validation_used_for_checkpoint_selection": true,
+  "source_validation_is_independent_confirmation": false,
+  "oracle_bias_uses_future_labels": true,
+  "oracle_is_deployable": false,
+  "mape_has_additive_level_shape_decomposition": false,
+  "mse_shares_are_mape_gain_shares": false,
+  "whole_future_identity": "mean(e^2)=b^2+mean((e-b)^2); b=mean(e) over same future mask",
+  "window_identity": "same whole-future b; window_MSE=b^2+window_mean((e-b)^2)+2*b*window_mean(e-b)",
+  "cross_seed_policy": "average per-seed metrics/gains within same battery; never square mean-seed signed bias; not prediction ensembling",
+  "overall_weighting": "inner: equal four domains/tasks; source supplement: equal domains within task then equal four tasks; two seeds equally weighted via same-battery means",
+  "missing_support": "explicit zero supported count and null metrics; unsupported slices excluded from means, never zero-filled",
+  "paired_gain_direction": "control_minus_candidate; signed metrics/cross term are differences, not universal improvement",
+  "negative_component_policy": "preserved; no clipping, no MAPE-share interpretation",
+  "new_p_values_confidence_intervals_or_gates": false,
+  "full_mse_identity_max_abs_error": 4.336808689942018e-18,
+  "slice_mse_identity_max_abs_error": 1.0408340855860843e-17,
+  "full_paired_gain_identity_max_abs_error": 7.37257477290143e-18,
+  "slice_paired_gain_identity_max_abs_error": 1.214306433183765e-17,
+  "receipt_and_input_hashes": {
+    "inputs": [
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R0__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "1f991fe1001560d1526c8d21045a339ceebf5a54f2aa7630b4cd241daa10e96c",
+        "prediction_npz_sha256": "6db016188d823c958da6faf0fa89ca6802d27d64de0581cb78e52a20dc18a68f"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R0__seed42",
+        "phase": "inner",
+        "receipt_sha256": "075dc6fdeb83c5b8d890d8214aeb8645290670b9d2c812952fc03b99e3df6f92",
+        "prediction_npz_sha256": "f8e8319639cea4eeec6327e925c8855a2a35f3c0b37901dd49ff93138cb91f31"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R1__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "e7082537d3f0cfcd15f2b6c7a45a0ffdb2d268900d107928905613fe8d5c82bb",
+        "prediction_npz_sha256": "efc787f65e61bb6e3fbf0ebb522a5d4bb462a5c90ed62b1ffbcd38b11e75200c"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R1__seed42",
+        "phase": "inner",
+        "receipt_sha256": "3cf3efc08c61bf818bb29a890c9a87a135ccc1477af9bbdfd3d01631ada96890",
+        "prediction_npz_sha256": "d0d8c5a758b4656e9e1ba4ddda4dceece625aa7ebac7bcb6886592f316acf756"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R2__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "9564a891823ba13f5a0c07066ae44bd9065f6854053e9abaa216708d536497b1",
+        "prediction_npz_sha256": "277dd7948ac4f7022ac5fca5f0a5a61e302f35f723c5ebdef438bf35d5252314"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R2__seed42",
+        "phase": "inner",
+        "receipt_sha256": "ff1c1a53811828a6bd3b8c89244bfb599c80ac7e3a3765be808054935f0422a7",
+        "prediction_npz_sha256": "83010a0a69023065dd891739ebc240c19089b6e577fb8be600f6ffa6c9c9cea1"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R3__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "53759310ec172584cd2e34c210aa810e47891cc019cfb9efd82f6ec07d24d5dd",
+        "prediction_npz_sha256": "7bd08c7863712e85a5d3707115e645e51efbe8d700408dafe295519d982d07cd"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R3__seed42",
+        "phase": "inner",
+        "receipt_sha256": "29737c5387576ed2b01f8c21c1b57df6e4a6d300149385c94dbaca08130863d4",
+        "prediction_npz_sha256": "e27e60ee550bac9fc0168fa79b2171a43db5b0e7b524f1b103ed6dd310717c1b"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R0__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "fecc94a0304516137ac0a5ff85938e49b101e3a72273f3f8125a967377c366e4",
+        "prediction_npz_sha256": "d98dc6cde0bebee51302eaaab03b8d4578a0ee369e861010f6871ec34da9103b"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R0__seed42",
+        "phase": "inner",
+        "receipt_sha256": "d70f1b3db83bf2a52cf4a6fe65d39346a7d554167943cdbbde0ddf46b836604a",
+        "prediction_npz_sha256": "91538c1476ce240309dbbfb7899d34a456e6af633bb39e1c2d0e42ec09def082"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R1__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "08319235df261d52a078ab627c860a2439c922cbeb84bd0f2ea054664f16eab1",
+        "prediction_npz_sha256": "ebf51ff195fb5b238f06eb6ce2115e61a9422ffb9180e3621fecf515a27d1196"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R1__seed42",
+        "phase": "inner",
+        "receipt_sha256": "1424202fd4825c66d1b2d0b8ce1ec8536e08c3b427fe23247f47a994ae734986",
+        "prediction_npz_sha256": "a2fc2b47ef7fe9251c74c6e0d5459c973108704f07f7bcf0463e02c256a576aa"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R2__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "2de8a17b245e79eaa64b12e3992fed708de01f416745eedd422eada91f297c20",
+        "prediction_npz_sha256": "c151e0e5cd8de9b7fc1faa883a1e62be8f6e4f47529b7cf1b18f180b98e45248"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R2__seed42",
+        "phase": "inner",
+        "receipt_sha256": "109e8824e188d1345be4d397ef572a73b7eea3025f8079d52356132da5be99c1",
+        "prediction_npz_sha256": "f3cd8151e878dc02ae610575197a0a569df1b7d09970c28efad38c2edf9ec150"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R3__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "49dcd77ada8f8b95e95cd7549d0969b13753d90ecc633bcaed51915b09494cca",
+        "prediction_npz_sha256": "f1d1cfc76ef90181308020c30b20b2f2c88d2508300ab8ec4bcaff6fc4df822c"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R3__seed42",
+        "phase": "inner",
+        "receipt_sha256": "4064ebf51bb525d6ecc3aff96667f36bc10ae7a445b274e85279d951a38b9f2a",
+        "prediction_npz_sha256": "ee31f3f9f8612873ad230542699ad0513f682f2f8a4c2f58f78f11aea31f94bf"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R0__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "f4b2b001eca35167c64332d2104582538f0535361d984b210048345ea6fea4a3",
+        "prediction_npz_sha256": "113c8c2d3b333a89bad4d3b023dbef1138fa6ca6e84b19050b8abf32d03ef719"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R0__seed42",
+        "phase": "inner",
+        "receipt_sha256": "7cad579bc2059cd2221634f5c363731e4024c0ba65552f45dbdeb20c2af3018d",
+        "prediction_npz_sha256": "fd0f34acc162cc29131a9e6694120f145e18b6d71c368e7e760ef99e45dd1e90"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R1__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "91017d6a2f25ab6bbbf760139e8affdc4a568ec22e3045d004182b2df4fc97b3",
+        "prediction_npz_sha256": "aee82f304e91017ccf22c7fb6eb0b957dfaab9c21c1cd8fb4a8ca7db6019c9df"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R1__seed42",
+        "phase": "inner",
+        "receipt_sha256": "b8878407104134700cf8b6ae043437ef12a50048b60ca0c616f3b61f08ed124d",
+        "prediction_npz_sha256": "70af3f1d31f072e85ac6381fd3a5ddc7796dfcc9a4cd81144a0bfca4da00e2be"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R2__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "fe6bd52de81d9e433c76d0cb440f4705dfbcb8156dfd161124934bee4abc2bcc",
+        "prediction_npz_sha256": "b3bf2908f99c920246955d17ec9d2a9831eb3f376189b8fcd30ad505bf22d32b"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R2__seed42",
+        "phase": "inner",
+        "receipt_sha256": "f173e23c36f73e8d95ad5f73573e49421e2bb04fec4c927ab0870503a354eb9f",
+        "prediction_npz_sha256": "82a170c6897636f17e6597a999c6ce9991c5ba73d9d548010534890bb992cc56"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R3__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "ae4f2d4f0878925172b2c6d1e1f53e0142213e1e4f5530a2b52654d384910682",
+        "prediction_npz_sha256": "85380b891926cb48322ea671b68c7a104141c0ad09bb8eb346659216ad68cdd8"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R3__seed42",
+        "phase": "inner",
+        "receipt_sha256": "e34224e317034386aac1d630bbc805bed0f7b01039dde3d9269cc3b77306089c",
+        "prediction_npz_sha256": "87fb0dabfe0acc59fb65fbbfd470c5a016f4dd8ce280b463c7a43f15da454346"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R0__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "e42ffc4d73bc56cdf84a513d46af28d9c32600fe76a3fcd344b24e6efa94f80a",
+        "prediction_npz_sha256": "0f7ad76315135692979929166b9d5f4cb11ca3f731155ebe55a1851b816f2ed2"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R0__seed42",
+        "phase": "inner",
+        "receipt_sha256": "df1adba80f76ad21970916f40f161d2786b85a92b4e1ce85bade62d829fa208c",
+        "prediction_npz_sha256": "210c6ef02db11bc8ae64c213ac13e478d2e61cc189ecb15787fdc5751c5ef71b"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R1__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "2c0be287e3108b3230319134d081f979948c514bd9572f6b258b94e49d6183e4",
+        "prediction_npz_sha256": "5a05d284bb55a56434faf90ec509fe155a2af32cb0008c914c7856fff7ced9df"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R1__seed42",
+        "phase": "inner",
+        "receipt_sha256": "870b82c1ace77ae0a42e07314d8bcdc0807166db824897d7b6a86a745174d19f",
+        "prediction_npz_sha256": "93bd1e018a988bc69224e8ddd01bc1abbef5408108ec90fa13836d0f0c6eeef4"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R2__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "e1d92ecec5acfdf22be9e6a5c56820e4b5bcbf74753855b59dc51e07628b763f",
+        "prediction_npz_sha256": "6b03c72e192424b77116bfdee48ba794d56e1922c02d11145497063bc736b547"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R2__seed42",
+        "phase": "inner",
+        "receipt_sha256": "ff0266faebe9422fcfb5bab047137059d152c0f9962734ee881520c5774f09fd",
+        "prediction_npz_sha256": "a79ea2636128c2657bb6ed62a68cd0a12228946d4721c4aee9390b720272564b"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R3__seed42",
+        "phase": "source_validation",
+        "receipt_sha256": "d3aa865b3ecc8fb9ecaf96b434cb352f6f4d6008adaf121bddcbdc8b5991ee34",
+        "prediction_npz_sha256": "6d3c79a9ef903dd9c8b8ea68f92a5358b5bb50e8a42e14c40a26aef52f2dd690"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R3__seed42",
+        "phase": "inner",
+        "receipt_sha256": "f0ae058ee8355f2ba32657eed435d27a421e34daff5bd99366e67e50c029c786",
+        "prediction_npz_sha256": "8e09e7d1565a5741d073b3a11991b676a92988169739875f2b535d19b68dedca"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R0__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "c3fcab14406ace11bc14966aab54175c3a8dfc5f65839fde14829090a84a14fa",
+        "prediction_npz_sha256": "7e2b8e52881ac88f56c0467561ddc207d3cbd9852b4e88574c2fd601fe111297"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R0__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "4b1b96d48fc708fcc5387366ae64406acb5f6f354979b9257c446d86ce2d1d54",
+        "prediction_npz_sha256": "d8fa6c3f78e80fa3a427655b9e7030e2e27effbff326383825dce462897f0c8d"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R1__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "96fa8b4b76c0097a35dea7bbc0585ca5d6991fba7d6a0e97ed70dc4dcbd12ab2",
+        "prediction_npz_sha256": "b0e2b2f742133eea47f45e394120eb119db70bd1d36024900ef551841389b6b9"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R1__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "f79a506ef1c3d23f585be9f76ae3c77a84cae59ccc1e2561defdabd11887364c",
+        "prediction_npz_sha256": "121e97f7df48144485e8f7239f1887750e30f53644692deb6aa9accb1188d4b5"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R2__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "c248a1d9dd989bb9fbe1786c0cfb66ecb088b1056e085c08e9ccb4d19643ebd8",
+        "prediction_npz_sha256": "02b1d49f1aa5f76d428772c18243adaef924b1b64df896a61b6cdef811434070"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R2__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "98a7d24aaa9dd78c665ed2780182065d0021cc9f33ea360efaae1b8ccd50f298",
+        "prediction_npz_sha256": "8d9bef72d86186cf51fad062cc4fe9e1ba1f23c3bf35bfe1f482813d12f1080d"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R3__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "4a7c42d9fe0e9c02890938f829242880a8714d195a88a729fde3371fe91b9117",
+        "prediction_npz_sha256": "77d20bdda2e87f345564bfdab977957a1a7d0900670d1f54b06812c67240a02e"
+      },
+      {
+        "unit_id": "outer_HUST__inner_ISU_ILCC__R3__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "6d0a0ef41c24a88f87a71bb9b1953b431c421ea8688c36e117009add625d45a8",
+        "prediction_npz_sha256": "25b52ca7747db0841eb0ae244c6befed7d69c4a3317bc18461da0890ebc69ea6"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R0__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "96ccae829b30f8b6c6cca4eebf9fbde0387cf7762859c62f7b286b246a4c8a58",
+        "prediction_npz_sha256": "c9206aaebb9b7fb6b11d47f1a78afc5a3fa7226863ca9824fa1df6ed845a1f18"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R0__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "e7922a723a7afedfa7d26e7bd0e0e98cc30f5166267a19c76fff2709656faeb6",
+        "prediction_npz_sha256": "c5d3d2e6299c4dfcefdb259815aafe33f6d287bc51a2790a8a12bd9174727aa8"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R1__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "5a7ff1aa8888ecf4f2eab0cf5844b4791aef1805e3c1bb8f30c5e2da7e7ce64c",
+        "prediction_npz_sha256": "b96053d452836bfb8198dd35bc890b0fcb9ef086e7a80fa2b64f83c25c82d127"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R1__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "800d4cdaff12580813b86646732293c64e68530375fb54a0324b7cbee0e0f2af",
+        "prediction_npz_sha256": "cc76efed32d59ca562390ae1de6af184e08062696b56962f934c22c341b6e116"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R2__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "29022daa1298cc53d8ab66b184e167af42045dbe03c3fa3c00e1ba67ed30e0b6",
+        "prediction_npz_sha256": "635e35e56a167702236da06d8562ea30cd8c183c741feea6349ea15184b519d5"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R2__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "c98c31bef0268d0c9fbf864fccb008b1d44eb533d4d82e428f0ce4f7d4c06d14",
+        "prediction_npz_sha256": "c18cdf79b75144b0e0fa1b9be730b3dbe010969a380a61be6eeaaa6de71e7cf4"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R3__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "4af9b5748dba051b8e728372e7b4fa0826f835212bb884f7536a413037bc9bfc",
+        "prediction_npz_sha256": "80b1f6051a02d113a79e06da693b0738a85090ed35c1c73b138d2c0b83df6cc1"
+      },
+      {
+        "unit_id": "outer_ISU_ILCC__inner_MATR__R3__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "8f8b4c3dd65a862ad188e3ef86f4fd5c07f93550b686549908e69e97955ab6b0",
+        "prediction_npz_sha256": "7980e3184054b2eef3d9356e98cd92c3e3dd0d1d06ea16da4e083bcae2396dec"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R0__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "92b0e641baefaa7a2852eac2b3c168e539ba00de8f66ef910b2c92238470b838",
+        "prediction_npz_sha256": "6b1ba1c75720c1d3bf6586ad46b9a9ac212c19f480c9720a0c1fd364323dad7b"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R0__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "b050347ce44c369ac3d32e76b0723bcfee95b0599941f77464645630b336015b",
+        "prediction_npz_sha256": "e22bb273640ffeebaae1b7bc7bc77ad3c7d273421829640eb144f3538f4da530"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R1__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "cfbd446e3ac5aed4b0b2284255c77273ef7f22adaafcf7e2bdaeff75d31e8eb3",
+        "prediction_npz_sha256": "c804fe8c6797674d345f7305a67504ed6e49d7081a226a89701b0ff5833b9900"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R1__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "8092c847d1282d43017f469c7b9776a35a8f83b9f8db584d35ea253eb49e71b5",
+        "prediction_npz_sha256": "1d90efbbcfce4256852c7e99faa2cf486b103432481c358957552bfd8dff77cf"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R2__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "15903eaddcbc10cc2e7f6b7171b758e34f46bbc4406d6b30374db6598729465e",
+        "prediction_npz_sha256": "ee842be82935bfe445989beed966433ddbc0ee3f3ebb6e7ceee9b857ce10c820"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R2__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "4c07767c1b1a4d8c9229b9ac58afbada52fd9c028f466b66b6d1faa059c80f74",
+        "prediction_npz_sha256": "b2282b52049b362c1287de12a410e78f3d5fe32f060411dc19a2c712860a7e4f"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R3__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "d884f3a14a346056510e22bee75db8c00fa4c37c6527a28643825b08b5742c7b",
+        "prediction_npz_sha256": "5e5b156737fe17b56fb32a30041fc01c30b16afeb0e10a6e5eeefbf981af6ee9"
+      },
+      {
+        "unit_id": "outer_RWTH__inner_Stanford_2__R3__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "19023f81caa84c4ae4c1ba2b6738ab102b8916fcca51a325a81130a233e91c53",
+        "prediction_npz_sha256": "7ce4b8204544ca33bd9774fbf2fab1a250a0cb739cf375af11302277953e07dc"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R0__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "ba34340901daf3f3eec213813df4ee90eb38b9a7840dae706d69773422444493",
+        "prediction_npz_sha256": "cb40953d63aa7d08e43d550601af91a974fd2c83d719c8972562d5f160170d9b"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R0__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "41a6b643a05e69b5a99a50a5dfbe985c71d9e2bdff06261111bb107b32320d15",
+        "prediction_npz_sha256": "50fae6e39babc7238869af4852e2cf7e15b4ca29fe350afe4bc59387b1527e9c"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R1__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "51137431be5763e0193e9bc605db9e9824bb23ee3bc4be54d240d6c300f5e004",
+        "prediction_npz_sha256": "c7eb3c223a795e282d112c6ed3df2c86744a88a2c7a6c99b1bb63ac77558a216"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R1__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "cf041c3eacf37ca07e8a654c70e914248b2ed815605f9ab879210e2b8825c72a",
+        "prediction_npz_sha256": "7fba84983e01cefb0958a4fe088d19c7f2841accf1c6ae9defd4b559b60f8af5"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R2__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "1564cb5da241d98849bfe976a8d0a968bb8ec8d368c9b1fd1bec520c66617c66",
+        "prediction_npz_sha256": "aeaa09cb81b2aff2cddb7404c8a7ad32fe02689a93736b34757c00a64508831f"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R2__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "491fb8ba27ba97bc7742f7c285eb0ad1921e3de8f789d473b271fb331202ca3c",
+        "prediction_npz_sha256": "297e7f3ad36eaa081521e84c84ddc875b22df184a5cf01e8a59d5f0224982e71"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R3__seed3407",
+        "phase": "source_validation",
+        "receipt_sha256": "3222c2f6c60b968c28fad2fa74a3282e990e32279bc52df87e366e05c3346f1e",
+        "prediction_npz_sha256": "d105cf0acfbc41ceb39c4c0d3b567f59d37eeba3378cf0e3b2bbc16b46d4fe61"
+      },
+      {
+        "unit_id": "outer_MATR__inner_Tongji__R3__seed3407",
+        "phase": "inner",
+        "receipt_sha256": "35ed553ef81aad3b0f06318d06786936c65f312840a6d91634fa29feb91a2ef8",
+        "prediction_npz_sha256": "28a17a3c9e05d207c06c4a9144a0a7c7b08274cc1e833e299ce8231370edbc6b"
+      }
+    ],
+    "source_barrier_sha256": "56e71c3cb24bfa8093cd10c8c95dc10802d91998d6c8b934735d5be64be0c7c6",
+    "original_recomputation_sha256": "6e2229aa5eb741be49e6686655b34601c3c093356251ae2a00109f26199f4c16",
+    "original_frozen_source_files_verified": 52
+  },
+  "support_checks": [
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R0__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "b4b2dc82be29fdf7c14f6c806c6775155c75363a640e01f495bfbead741f53d7",
+      "scored_batteries": 38,
+      "mape_recomputation_max_difference_pp": 6.763753712668574e-08
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R0__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "1da4136fb6974d658d37437b0638a4a1498a0a1faae78ec095df0d8b1589fe86",
+      "scored_batteries": 142,
+      "mape_recomputation_max_difference_pp": 1.4128826997250599e-08
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R1__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "b4b2dc82be29fdf7c14f6c806c6775155c75363a640e01f495bfbead741f53d7",
+      "scored_batteries": 38,
+      "mape_recomputation_max_difference_pp": 1.038719321666548e-07
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R1__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "1da4136fb6974d658d37437b0638a4a1498a0a1faae78ec095df0d8b1589fe86",
+      "scored_batteries": 142,
+      "mape_recomputation_max_difference_pp": 1.4020280936222207e-08
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R2__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "b4b2dc82be29fdf7c14f6c806c6775155c75363a640e01f495bfbead741f53d7",
+      "scored_batteries": 38,
+      "mape_recomputation_max_difference_pp": 9.065085082582414e-08
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R2__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "1da4136fb6974d658d37437b0638a4a1498a0a1faae78ec095df0d8b1589fe86",
+      "scored_batteries": 142,
+      "mape_recomputation_max_difference_pp": 3.9748797142635794e-08
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R3__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "b4b2dc82be29fdf7c14f6c806c6775155c75363a640e01f495bfbead741f53d7",
+      "scored_batteries": 38,
+      "mape_recomputation_max_difference_pp": 1.192712606457036e-07
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R3__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "1da4136fb6974d658d37437b0638a4a1498a0a1faae78ec095df0d8b1589fe86",
+      "scored_batteries": 142,
+      "mape_recomputation_max_difference_pp": 2.265045484506345e-09
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R0__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "bba5e8526a98ce166cc6e3fd1ba233ae4325bd3df1f8d03b41af7ceae16df6ca",
+      "scored_batteries": 32,
+      "mape_recomputation_max_difference_pp": 1.659985584545609e-07
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R0__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "f376af3ac5a4453fbc11985d7490082c05162d96c0566c350958cbcb09e7051f",
+      "scored_batteries": 103,
+      "mape_recomputation_max_difference_pp": 1.0792510884982676e-08
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R1__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "bba5e8526a98ce166cc6e3fd1ba233ae4325bd3df1f8d03b41af7ceae16df6ca",
+      "scored_batteries": 32,
+      "mape_recomputation_max_difference_pp": 1.4911800416683718e-07
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R1__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "f376af3ac5a4453fbc11985d7490082c05162d96c0566c350958cbcb09e7051f",
+      "scored_batteries": 103,
+      "mape_recomputation_max_difference_pp": 4.774439510413231e-09
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R2__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "bba5e8526a98ce166cc6e3fd1ba233ae4325bd3df1f8d03b41af7ceae16df6ca",
+      "scored_batteries": 32,
+      "mape_recomputation_max_difference_pp": 1.1584541725895292e-07
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R2__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "f376af3ac5a4453fbc11985d7490082c05162d96c0566c350958cbcb09e7051f",
+      "scored_batteries": 103,
+      "mape_recomputation_max_difference_pp": 5.748182818621217e-09
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R3__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "bba5e8526a98ce166cc6e3fd1ba233ae4325bd3df1f8d03b41af7ceae16df6ca",
+      "scored_batteries": 32,
+      "mape_recomputation_max_difference_pp": 6.823143605672044e-08
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R3__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "f376af3ac5a4453fbc11985d7490082c05162d96c0566c350958cbcb09e7051f",
+      "scored_batteries": 103,
+      "mape_recomputation_max_difference_pp": 4.380794660363563e-08
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R0__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "851ee30c101ecc3172a59f4f141decafab1b59f316a5d229b02345d6c9d72921",
+      "scored_batteries": 41,
+      "mape_recomputation_max_difference_pp": 1.2586963427096975e-07
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R0__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "bc37fde2c553b4e2e111315a36cfbc785aa1de31bbb6baca73357217b19ca935",
+      "scored_batteries": 101,
+      "mape_recomputation_max_difference_pp": 2.328312964650081e-08
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R1__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "851ee30c101ecc3172a59f4f141decafab1b59f316a5d229b02345d6c9d72921",
+      "scored_batteries": 41,
+      "mape_recomputation_max_difference_pp": 1.467959425127674e-07
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R1__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "bc37fde2c553b4e2e111315a36cfbc785aa1de31bbb6baca73357217b19ca935",
+      "scored_batteries": 101,
+      "mape_recomputation_max_difference_pp": 3.534552117656631e-08
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R2__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "851ee30c101ecc3172a59f4f141decafab1b59f316a5d229b02345d6c9d72921",
+      "scored_batteries": 41,
+      "mape_recomputation_max_difference_pp": 4.249647811427337e-08
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R2__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "bc37fde2c553b4e2e111315a36cfbc785aa1de31bbb6baca73357217b19ca935",
+      "scored_batteries": 101,
+      "mape_recomputation_max_difference_pp": 7.320453576653563e-09
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R3__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "851ee30c101ecc3172a59f4f141decafab1b59f316a5d229b02345d6c9d72921",
+      "scored_batteries": 41,
+      "mape_recomputation_max_difference_pp": 1.1704718794192104e-07
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R3__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "bc37fde2c553b4e2e111315a36cfbc785aa1de31bbb6baca73357217b19ca935",
+      "scored_batteries": 101,
+      "mape_recomputation_max_difference_pp": 4.7056016860835825e-09
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R0__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "10065dfcac5ceebc5c6973ec4dc33cb53a6953a2a08e2318eb3c2b62623ae30c",
+      "scored_batteries": 39,
+      "mape_recomputation_max_difference_pp": 1.6762494414734874e-07
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R0__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "944a55b32b25481313ce105affcec385d0507c4f0a1fc1cb734420b5141e45d0",
+      "scored_batteries": 69,
+      "mape_recomputation_max_difference_pp": 3.833125705732243e-09
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R1__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "10065dfcac5ceebc5c6973ec4dc33cb53a6953a2a08e2318eb3c2b62623ae30c",
+      "scored_batteries": 39,
+      "mape_recomputation_max_difference_pp": 8.755035008078949e-08
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R1__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "944a55b32b25481313ce105affcec385d0507c4f0a1fc1cb734420b5141e45d0",
+      "scored_batteries": 69,
+      "mape_recomputation_max_difference_pp": 8.27278434645251e-09
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R2__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "10065dfcac5ceebc5c6973ec4dc33cb53a6953a2a08e2318eb3c2b62623ae30c",
+      "scored_batteries": 39,
+      "mape_recomputation_max_difference_pp": 9.933643774218126e-08
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R2__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "944a55b32b25481313ce105affcec385d0507c4f0a1fc1cb734420b5141e45d0",
+      "scored_batteries": 69,
+      "mape_recomputation_max_difference_pp": 7.54037721151235e-10
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R3__seed42",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "10065dfcac5ceebc5c6973ec4dc33cb53a6953a2a08e2318eb3c2b62623ae30c",
+      "scored_batteries": 39,
+      "mape_recomputation_max_difference_pp": 9.33475265973982e-08
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R3__seed42",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "944a55b32b25481313ce105affcec385d0507c4f0a1fc1cb734420b5141e45d0",
+      "scored_batteries": 69,
+      "mape_recomputation_max_difference_pp": 9.722667004830043e-09
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R0__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "b4b2dc82be29fdf7c14f6c806c6775155c75363a640e01f495bfbead741f53d7",
+      "scored_batteries": 38,
+      "mape_recomputation_max_difference_pp": 6.151250997454838e-08
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R0__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "1da4136fb6974d658d37437b0638a4a1498a0a1faae78ec095df0d8b1589fe86",
+      "scored_batteries": 142,
+      "mape_recomputation_max_difference_pp": 2.2668951160653705e-09
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R1__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "b4b2dc82be29fdf7c14f6c806c6775155c75363a640e01f495bfbead741f53d7",
+      "scored_batteries": 38,
+      "mape_recomputation_max_difference_pp": 7.444615768292806e-08
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R1__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "1da4136fb6974d658d37437b0638a4a1498a0a1faae78ec095df0d8b1589fe86",
+      "scored_batteries": 142,
+      "mape_recomputation_max_difference_pp": 7.928839362847384e-09
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R2__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "b4b2dc82be29fdf7c14f6c806c6775155c75363a640e01f495bfbead741f53d7",
+      "scored_batteries": 38,
+      "mape_recomputation_max_difference_pp": 6.063710200621131e-08
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R2__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "1da4136fb6974d658d37437b0638a4a1498a0a1faae78ec095df0d8b1589fe86",
+      "scored_batteries": 142,
+      "mape_recomputation_max_difference_pp": 3.0850149101979696e-09
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R3__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "b4b2dc82be29fdf7c14f6c806c6775155c75363a640e01f495bfbead741f53d7",
+      "scored_batteries": 38,
+      "mape_recomputation_max_difference_pp": 3.163220307911274e-08
+    },
+    {
+      "unit_id": "outer_HUST__inner_ISU_ILCC__R3__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "1da4136fb6974d658d37437b0638a4a1498a0a1faae78ec095df0d8b1589fe86",
+      "scored_batteries": 142,
+      "mape_recomputation_max_difference_pp": 2.3614221689172155e-09
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R0__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "bba5e8526a98ce166cc6e3fd1ba233ae4325bd3df1f8d03b41af7ceae16df6ca",
+      "scored_batteries": 32,
+      "mape_recomputation_max_difference_pp": 1.2053536302403245e-07
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R0__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "f376af3ac5a4453fbc11985d7490082c05162d96c0566c350958cbcb09e7051f",
+      "scored_batteries": 103,
+      "mape_recomputation_max_difference_pp": 2.8366804905033405e-08
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R1__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "bba5e8526a98ce166cc6e3fd1ba233ae4325bd3df1f8d03b41af7ceae16df6ca",
+      "scored_batteries": 32,
+      "mape_recomputation_max_difference_pp": 8.737829571003886e-08
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R1__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "f376af3ac5a4453fbc11985d7490082c05162d96c0566c350958cbcb09e7051f",
+      "scored_batteries": 103,
+      "mape_recomputation_max_difference_pp": 4.323020874608119e-08
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R2__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "bba5e8526a98ce166cc6e3fd1ba233ae4325bd3df1f8d03b41af7ceae16df6ca",
+      "scored_batteries": 32,
+      "mape_recomputation_max_difference_pp": 1.3790223807319535e-07
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R2__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "f376af3ac5a4453fbc11985d7490082c05162d96c0566c350958cbcb09e7051f",
+      "scored_batteries": 103,
+      "mape_recomputation_max_difference_pp": 1.6413999492925768e-08
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R3__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "bba5e8526a98ce166cc6e3fd1ba233ae4325bd3df1f8d03b41af7ceae16df6ca",
+      "scored_batteries": 32,
+      "mape_recomputation_max_difference_pp": 8.025829267843676e-08
+    },
+    {
+      "unit_id": "outer_ISU_ILCC__inner_MATR__R3__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "f376af3ac5a4453fbc11985d7490082c05162d96c0566c350958cbcb09e7051f",
+      "scored_batteries": 103,
+      "mape_recomputation_max_difference_pp": 2.62655186489269e-09
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R0__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "851ee30c101ecc3172a59f4f141decafab1b59f316a5d229b02345d6c9d72921",
+      "scored_batteries": 41,
+      "mape_recomputation_max_difference_pp": 7.58562079816727e-08
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R0__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "bc37fde2c553b4e2e111315a36cfbc785aa1de31bbb6baca73357217b19ca935",
+      "scored_batteries": 101,
+      "mape_recomputation_max_difference_pp": 2.1806577432670338e-08
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R1__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "851ee30c101ecc3172a59f4f141decafab1b59f316a5d229b02345d6c9d72921",
+      "scored_batteries": 41,
+      "mape_recomputation_max_difference_pp": 1.6871505348348137e-07
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R1__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "bc37fde2c553b4e2e111315a36cfbc785aa1de31bbb6baca73357217b19ca935",
+      "scored_batteries": 101,
+      "mape_recomputation_max_difference_pp": 2.02869165910613e-08
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R2__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "851ee30c101ecc3172a59f4f141decafab1b59f316a5d229b02345d6c9d72921",
+      "scored_batteries": 41,
+      "mape_recomputation_max_difference_pp": 7.567122306539886e-08
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R2__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "bc37fde2c553b4e2e111315a36cfbc785aa1de31bbb6baca73357217b19ca935",
+      "scored_batteries": 101,
+      "mape_recomputation_max_difference_pp": 6.836939903109851e-10
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R3__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "851ee30c101ecc3172a59f4f141decafab1b59f316a5d229b02345d6c9d72921",
+      "scored_batteries": 41,
+      "mape_recomputation_max_difference_pp": 6.18688753561969e-08
+    },
+    {
+      "unit_id": "outer_RWTH__inner_Stanford_2__R3__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "bc37fde2c553b4e2e111315a36cfbc785aa1de31bbb6baca73357217b19ca935",
+      "scored_batteries": 101,
+      "mape_recomputation_max_difference_pp": 1.7280431752197956e-08
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R0__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "10065dfcac5ceebc5c6973ec4dc33cb53a6953a2a08e2318eb3c2b62623ae30c",
+      "scored_batteries": 39,
+      "mape_recomputation_max_difference_pp": 7.132979007451468e-08
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R0__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "944a55b32b25481313ce105affcec385d0507c4f0a1fc1cb734420b5141e45d0",
+      "scored_batteries": 69,
+      "mape_recomputation_max_difference_pp": 4.588173174724375e-10
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R1__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "10065dfcac5ceebc5c6973ec4dc33cb53a6953a2a08e2318eb3c2b62623ae30c",
+      "scored_batteries": 39,
+      "mape_recomputation_max_difference_pp": 7.928571044146793e-08
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R1__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "944a55b32b25481313ce105affcec385d0507c4f0a1fc1cb734420b5141e45d0",
+      "scored_batteries": 69,
+      "mape_recomputation_max_difference_pp": 1.5395893337988298e-08
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R2__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "10065dfcac5ceebc5c6973ec4dc33cb53a6953a2a08e2318eb3c2b62623ae30c",
+      "scored_batteries": 39,
+      "mape_recomputation_max_difference_pp": 1.2458824727445972e-07
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R2__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "944a55b32b25481313ce105affcec385d0507c4f0a1fc1cb734420b5141e45d0",
+      "scored_batteries": 69,
+      "mape_recomputation_max_difference_pp": 9.642132647869062e-10
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R3__seed3407",
+      "phase": "source_validation",
+      "cohort_target_mask_sha256": "10065dfcac5ceebc5c6973ec4dc33cb53a6953a2a08e2318eb3c2b62623ae30c",
+      "scored_batteries": 39,
+      "mape_recomputation_max_difference_pp": 4.609015924472715e-08
+    },
+    {
+      "unit_id": "outer_MATR__inner_Tongji__R3__seed3407",
+      "phase": "inner",
+      "cohort_target_mask_sha256": "944a55b32b25481313ce105affcec385d0507c4f0a1fc1cb734420b5141e45d0",
+      "scored_batteries": 69,
+      "mape_recomputation_max_difference_pp": 1.5537225728223802e-08
+    }
+  ],
+  "public_artifact_sha256": {
+    "LEVEL_SHAPE_DOMAIN_SEED.csv": "27f6bae6b9f04b65529e6cfcd702d5483e67811e5b6e80e7ffc11b2ddbff7b37",
+    "LEVEL_SHAPE_COMPARISONS.csv": "5eed9b1011ffb94602e6540c32baefc74ea7f4179ce33ec9821983d32f2414f2",
+    "LEVEL_SHAPE_OVERALL.csv": "a919f515405a201ab7eef72d4aa2d68dfa3434a7c62bad7f8544a3ae2517039f",
+    "LEVEL_SHAPE_COMPARISONS_OVERALL.csv": "247b3fb9f05611962b659003919bf488124ab9be7f1bfa86711622830ce1fb19",
+    "LEVEL_SHAPE_MEANSEED.csv": "e01e187651674eecbf24cfb351bf7da6e646330faa4f0ec60e8cdbe71841d498",
+    "LEVEL_SHAPE_COMPARISONS_MEANSEED.csv": "9dd2e4e910290b165c1feb1dbafb9f3dbe27fdc76c8d4e03f6eacf8d5098f60d",
+    "LEVEL_SHAPE_PAIRED_WIN_FRACTIONS.csv": "83601eb724500f9516768b0c7f1fdef8478093e3dfeb048c109f2667ff47bfc5"
+  },
+  "private_artifact_sha256": {
+    "BATTERY_LEVEL_SHAPE.csv": "cdfbe8e9b05e0a30db0605676cbef92f9e3c0a0ced8471671c7f787ac30f71e9",
+    "PAIRED_BATTERY_LEVEL_SHAPE.csv": "9a22b0dcf598739cb0a1f437ced3d153aee8ad3effdf44e37eed444c996301a0",
+    "MEANSEED_BATTERY_LEVEL_SHAPE.csv": "c23220a2b75561d27550ac5f2c058774a0ef68841814c60ea70f4d3644f4b481",
+    "MEANSEED_PAIRED_BATTERY_LEVEL_SHAPE.csv": "d66d179c03d2119e34fdc6c60c48eb13f98cea057f993dc1d0fec58fb01c91d0"
+  },
+  "real_ids_predictions_or_labels_in_public_outputs": false
+}
