@@ -115,8 +115,11 @@ class ModelInterventionTests(unittest.TestCase):
             with torch.no_grad():
                 self.model.interaction_up.weight.copy_(saved)
 
-    def test_invalid_donor_and_frozen_parameters(self):
-        self.assertFalse(any(p.requires_grad for p in self.model.parameters()))
+    def test_invalid_donor_and_weight_freezing_without_changing_flags(self):
+        self.assertTrue(all(p.requires_grad for p in self.model.parameters()))
+        prediction, _ = self.forward()
+        self.assertFalse(prediction.requires_grad)
+        self.assertTrue(all(p.grad is None for p in self.model.parameters()))
         with self.assertRaisesRegex(ValueError, "REQUIRED"):
             self.forward(mode="matched_reference")
 

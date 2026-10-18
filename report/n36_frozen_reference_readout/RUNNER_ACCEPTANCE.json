@@ -1,0 +1,58 @@
+{
+  "acceptance_pass": true,
+  "date": "2026-10-19",
+  "scope": "RETROSPECTIVE_EXISTING_L_FROZEN_REFERENCE_READOUT",
+  "test_method": "unittest discover -s tests -p test_n36_frozen_reference_readout_runner.py -v",
+  "tests_run": 13,
+  "tests_failed_final": 0,
+  "tests_errored_final": 0,
+  "test_seconds": 0.593,
+  "real_data_optimizer_updates": 0,
+  "synthetic_optimizer_updates_in_this_suite": 0,
+  "new_backbone_forward_in_this_suite": 0,
+  "formal_training_started_by_this_suite": false,
+  "outer_access": false,
+  "initial_engineering_test_errors": {
+    "captured_errors": 4,
+    "cause": "Windows sandbox system TEMP was creatable but nested writes/cleanup were denied",
+    "resolution": "use a uniquely created temporary directory inside the ignored workspace .cache/n36_frozen_reference_readout/synthetic_tests",
+    "final_run": "all 13 passed; initial failures retained in task transcript; no optimizer was constructed or updated"
+  },
+  "verified_checks": [
+    "source feature shape and finite/mask/role/duplicate/grid guards",
+    "channel-major standardized condition45 reshaped into 15 three-channel reference tokens; SOH8 unchanged",
+    "all 128 original query indices, target values, masks and masked-MSE result equal the original n1a.query_targets helper exactly",
+    "loss ignores unsupported NaN targets and uses effective supervision count; all-missing batch raises before optimizer",
+    "zero-init each readout gives complete interpolated A prediction exactly",
+    "head-only checkpoint reload independently replays saved prediction; lock mismatch rejected",
+    "inner feature access rejected without published all-source barrier",
+    "one zero-training A baseline per task/seed reused across readout arms; private hash changes rejected",
+    "full-trajectory level+residual MSE identity and window cross term retained",
+    "unsupported tau is missing rather than zero error",
+    "seed-wise squared bias computed before same-battery seed average; seed count not battery count",
+    "AMP attempts=success+skips with frozen-backbone updates fixed to zero"
+  ],
+  "read_only_implementation_review": {
+    "A_state_and_checkpoint": "selected old A hash checked before and after eval/no_grad feature extraction; no optimizer or retraining in prepare",
+    "source_rows": "old selectively materialized source train and source-validation only; inner and outer audit counters required zero",
+    "scalers": "old RAW/scaler statistics checked byte-value-equivalent, original physical and 53-condition statistics reused without fit",
+    "anchor": "cached base_queries are full old encoded A predictions; new head correction added once without another anchor",
+    "information_boundary": "head consumes pooled128, SOH8, reference15x3, and fixed query positions; no future length, target, mask or dataset supplied to head",
+    "source_inner_barrier": "24 completed selected-source receipts must be hash-valid, then verified PCSA push is recorded before inner preparation; inner manifest binds original source/base/scaler identities",
+    "comparison_objects": "three heads have 12033 actual trainable parameters; R1 has an active query branch for matching, R2 pooled-reference MLP, R3 two-head local-reference attention; counts alone do not prove identical effective capacity"
+  },
+  "limitations": [
+    "existing processed-L upstream causal-prefix validity remains unresolved",
+    "source-validation participates in checkpoint selection and is not independent OOF",
+    "zero-output initialization guarantees equality only at initialization; trained corrections may worsen A",
+    "comparison with previous jointly trained D does not identify freezing as the cause of success or failure"
+  ],
+  "reviewed_source_sha256": {
+    "scripts/run_n36_frozen_reference_readout.py": "26d5a7e5181b899f47c82371bad6353e1f5c654e6d32d8216aa33d1081968583",
+    "scripts/orchestrate_n36_frozen_reference_readout.py": "8d32ad9edca1b503aa166b7b6300fca90604358933897e5ec9314a5614afdda3",
+    "scripts/finalize_n36_frozen_reference_readout.py": "8d1d5127a9c96346f3c4e498a2005278ef866d83088482837fd6f767fe16fec3",
+    "tests/test_n36_frozen_reference_readout_runner.py": "1c1f1694bacf0629ad38db91902642825659a54970c7dc014ff86664a9d44ae1",
+    "src/models/n36_frozen_reference_readout/model.py": "0ecbd68cecb0485e5d582ed67ef1670345f7068874a4d2d01e950eb3b467c38d",
+    "scripts/prepare_n36_frozen_reference_readout.py": "2cf75d0e91f72d6f0f644abd3ad3e0fe53984cef2cb022858a31b155c29488a5"
+  }
+}

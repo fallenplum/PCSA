@@ -27,12 +27,11 @@ import run_n36_reference_modulation as prior
 import analyze_n36_level_shape as decomposition
 from finalize_n36_reference_modulation import enrich_rows
 from finalize_n36_mechanism_attribution import independent_summary, assert_summary
-from src.models.n36_mechanism_attribution.model import N36MechanismModel
 from src.models.n36_reference_modulation.model import condition_raw
 from verify_n36_retrospective_cache import load_task_data
 
 PUBLIC = ROOT / "results/n36_d_frozen_sensitivity"
-PRIVATE = ROOT / ".cache/n36_d_frozen_sensitivity"
+PRIVATE = ROOT / ".cache/n36_d_frozen_sensitivity/attempt2"
 MANIFEST = PUBLIC / "MANIFEST.json"
 MODES = ("original_reference", "source_mean_reference", "matched_reference", "residual_off")
 SLICES = ("full_future", "window_100_150", "tau50", "tau100", "tau200", "tau400")
@@ -96,9 +95,11 @@ def reference_deviation(reference, mean, std, low, high):
 class FrozenDIntervention(nn.Module):
     """Keep every trained D parameter; replace only the condition RAW summary.
 
-    This deliberately bypasses D.representations to obtain D's unmodulated
-    delta tokens without recomputing the reference or replacing the delta.
-    SOH, physical, anchor, masks and the jointly trained history/head stay D's.
+    Only temporary hooks on the original D graph are used. Its parameter
+    requires_grad flags are preserved because changing them switches a GPU
+    numerical path even inside no_grad. Weights are nevertheless frozen:
+    every call is inside no_grad, no optimizer exists, and state hashes must
+    remain unchanged. D's original forward/history/pool/head are reused.
     """
 
     def __init__(self, model):
@@ -106,7 +107,6 @@ class FrozenDIntervention(nn.Module):
         if model.modulation_arm != "D":
             raise ValueError("EXISTING_D_REQUIRED")
         self.model = model
-        self.model.requires_grad_(False)
         self.model.eval()
 
     @property
@@ -117,38 +117,38 @@ class FrozenDIntervention(nn.Module):
         if mode not in MODES:
             raise ValueError("UNREGISTERED_INTERVENTION")
         model = self.model
-        curves, physical, valid = model._prepare(curves, physical, mask)
-        if anchor.shape != (curves.shape[0],) or not torch.isfinite(anchor).all():
-            raise ValueError("NONFINITE_OR_INVALID_ANCHOR")
-        reps = N36MechanismModel.representations(model, curves, physical, valid)
-        raw, normalized = model.condition_inputs(curves, physical, valid)
-        normalized = normalized.clone()
-        if mode == "source_mean_reference":
-            normalized[:, :45] = 0
-        elif mode == "matched_reference":
+        if mode == "matched_reference":
             if reference_z is None or reference_z.shape != (curves.shape[0], 45):
                 raise ValueError("MATCHED_REFERENCE_Z_REQUIRED")
             if not torch.isfinite(reference_z).all():
                 raise ValueError("NONFINITE_MATCHED_REFERENCE")
-            normalized[:, :45] = reference_z.to(normalized)
         elif reference_z is not None:
             raise ValueError("REFERENCE_OVERRIDE_ONLY_FOR_MATCHED_MODE")
-        residual = torch.zeros_like(reps["z_delta"])
-        if mode != "residual_off":
-            coefficients = model.condition_mlp(normalized)
-            residual = model.interaction_up(model.interaction_down(reps["z_delta"]) * coefficients[:, None, :])
-            residual = residual.masked_fill(~valid[:, :, None], 0)
-        reps.update(condition_raw=raw, condition_input=normalized,
-                    z_delta_unmodulated=reps["z_delta"], modulation_residual=residual)
-        modulated = reps["z_delta"] + residual
-        fused = model.fusion(torch.cat([modulated, reps["z_context"]], -1)) + reps["shared_soh"]
-        h = fused + model.base.position[:, :100]
-        for block in model.base.history_blocks:
-            h, _, _ = block(h, ~valid)
-        h = model.base.history_norm(h)
-        weights = valid[:, :, None].to(h.dtype)
-        pooled = (h * weights).sum(1) / weights.sum(1).clamp_min(1)
-        return model.base.direct_head(pooled) + anchor.float()[:, None], reps
+        handles, captured = [], {}
+
+        def replace_reference(_module, inputs):
+            normalized = inputs[0].clone()
+            normalized[:, :45] = (0 if mode == "source_mean_reference" else reference_z.to(normalized))
+            captured["condition_input"] = normalized
+            return (normalized,)
+
+        def remove_residual(_module, _inputs, output):
+            return torch.zeros_like(output)
+
+        try:
+            if mode in {"source_mean_reference", "matched_reference"}:
+                handles.append(model.condition_mlp.register_forward_pre_hook(replace_reference))
+            elif mode == "residual_off":
+                handles.append(model.interaction_up.register_forward_hook(remove_residual))
+            with torch.no_grad():
+                prediction, reps = model(curves, physical, mask, anchor)
+            # Reps describe the actual MLP input after the temporary hook.
+            if "condition_input" in captured:
+                reps["condition_input"] = captured["condition_input"]
+            return prediction, reps
+        finally:
+            for handle in handles:
+                handle.remove()
 
 
 def bound_manifest(protocol):
@@ -177,11 +177,20 @@ def bound_manifest(protocol):
                       "scaler_sha256": source["private_artifact_sha256"]["source_train_scaler.npz"]})
     if len(units) != 8:
         raise RuntimeError("EXACT_EIGHT_FROZEN_D_MODELS_REQUIRED")
-    files = [Path(__file__), ROOT / "tests/test_n36_d_frozen_sensitivity.py", protocol,
+    amendment = ROOT / "report/n36_d_frozen_sensitivity/ENGINEERING_AMENDMENT.md"
+    archived_manifest = PUBLIC / "MANIFEST_ATTEMPT_1.json"
+    if not amendment.is_file() or not archived_manifest.is_file():
+        raise RuntimeError("ATTEMPT1_ARCHIVE_AND_ENGINEERING_AMENDMENT_REQUIRED")
+    files = [Path(__file__), ROOT / "tests/test_n36_d_frozen_sensitivity.py", protocol, amendment,
+             PUBLIC / "ENGINEERING_REPLAY_AUDIT.json",
              ROOT / "scripts/analyze_n36_level_shape.py", ROOT / "scripts/finalize_n36_reference_modulation.py",
              ROOT / "scripts/finalize_n36_mechanism_attribution.py"]
     return {"status": "FROZEN_READY_ZERO_TRAINING_D_SENSITIVITY",
             "old_lock_sha256": lock_sha, "code_protocol_sha256": {prior.rel(p): prior.sha(p) for p in files},
+            "execution_attempt": 2, "attempt1_manifest_sha256": prior.sha(archived_manifest),
+            "attempt1_accounting": {"completed_model_phase_units": 2, "failed_original_replay_units": 1,
+                                    "four_mode_forward_batches": 36, "original_only_engineering_forward_batches": 14,
+                                    "optimizer_updates": 0, "partial_private_artifacts_preserved": True},
             "original_frozen_source_sha256": lock["source_code_sha256"],
             "data_contracts": {prior.taskname(task): {
                 key: old_data_lock["source_contracts"][prior.taskname(task)][key]
@@ -203,7 +212,12 @@ def prepare(protocol):
     manifest = bound_manifest(protocol)
     if MANIFEST.exists():
         if json.loads(MANIFEST.read_text(encoding="utf-8")) != manifest:
-            raise RuntimeError("EXISTING_MANIFEST_DIFFERS_DO_NOT_OVERWRITE")
+            archived = PUBLIC / "MANIFEST_ATTEMPT_1.json"
+            if archived.is_file() and MANIFEST.read_bytes() == archived.read_bytes() and manifest.get("execution_attempt") == 2:
+                # Explicit engineering amendment, not an outcome-based change.
+                prior.jwrite(MANIFEST, manifest)
+            else:
+                raise RuntimeError("EXISTING_MANIFEST_DIFFERS_DO_NOT_OVERWRITE")
     else:
         prior.jwrite(MANIFEST, manifest)
     return {"status": manifest["status"], "manifest_sha256": prior.sha(MANIFEST),
@@ -228,7 +242,7 @@ def collect_conditions(dataset, stats):
 def infer_modes(wrapper, dataset, normalized, donors, device):
     predictions = {mode: [] for mode in MODES}
     model = wrapper.model
-    with torch.inference_mode():
+    with torch.no_grad():
         loader = prior.make_loader(dataset, device)
         at = 0
         for raw in loader:
@@ -328,7 +342,11 @@ def run(protocol, device):
         return {"status": audit["status"], "reused_verified_outputs": True, "new_forward_calls": 0}
     state_path = PUBLIC / "RUN_STATE.json"
     if state_path.exists():
-        raise RuntimeError("INCOMPLETE_PRIOR_DIAGNOSTIC_REQUIRES_EXPLICIT_EXECUTION_AUDIT")
+        archived = PUBLIC / "RUN_STATE_ATTEMPT_1.json"
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+        if not (archived.is_file() and state_path.read_bytes() == archived.read_bytes()
+                and state.get("manifest_sha256") == manifest.get("attempt1_manifest_sha256")):
+            raise RuntimeError("INCOMPLETE_PRIOR_DIAGNOSTIC_REQUIRES_EXPLICIT_EXECUTION_AUDIT")
     prior.jwrite(state_path, {"status": "RUNNING", "manifest_sha256": prior.sha(MANIFEST),
                              "model_phase_units_complete": 0, "optimizer_updates": 0})
     lock, lock_sha = prior.verify_lock()

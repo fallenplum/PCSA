@@ -1,0 +1,30 @@
+{
+  "acceptance_pass": true,
+  "command": "python -m unittest discover -s tests -p test_n36_frozen_reference_readout_models.py -v",
+  "tests_passed": 17,
+  "tests_failed": 0,
+  "real_data_used": false,
+  "optimizer_updates_on_synthetic_inputs": 3,
+  "optimizer_updates_on_real_data": 0,
+  "synthetic_update_accounting": "One SGD step per R1/R2/R3; random artificial inputs; all resulting weights discarded",
+  "trainable_parameter_counts": {
+    "R2": 12033,
+    "R1": 12033,
+    "R3": 12033
+  },
+  "checks": [
+    "Exact zero initialization equals frozen A",
+    "Entire A requires_grad false and eval with no_grad",
+    "A state unchanged after synthetic readout update",
+    "R1 reference invariance",
+    "R2 pooled readout is not query-conditioned attention",
+    "R3 32-dimensional 2-head cross-attention over 15 fixed storage intervals",
+    "Shared query/final layers same seed initialization",
+    "R2/R3 same reference projection initialization",
+    "All new parameter scalars have actual nonzero gradient after output layer opens",
+    "Fixed h scale uses neither future lengths nor lifetime",
+    "Checkpoint reload parity",
+    "No extra anchor or h0 rewrite"
+  ],
+  "confidence": "HIGH for registered artificial engineering checks; no efficacy claim"
+}
