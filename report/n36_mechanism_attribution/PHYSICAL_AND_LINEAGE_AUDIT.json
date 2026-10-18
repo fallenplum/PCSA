@@ -1,0 +1,298 @@
+{
+  "protocol": "N36_MATCHED_MECHANISM_ATTRIBUTION_V1",
+  "code_baseline": "4693f62003df1e5febeaa036e16e584580de3ae0",
+  "audit_date": "2026-10-18",
+  "status": "BLOCKED_SUSPECTED_UPSTREAM_FUTURE_DEPENDENCY_BEFORE_TRAINING",
+  "decisions": {
+    "direct_physical_field_boundary": "PASS_CODE_LEVEL",
+    "end_to_end_prefix_temporal_causality": "NOT_ESTABLISHED_WITH_REACHABLE_COUNTEREXAMPLE",
+    "affected_arms": [
+      "R0",
+      "R1",
+      "R2",
+      "R3"
+    ],
+    "formal_units_planned": 32,
+    "formal_units_started": 0,
+    "formal_units_completed": 0,
+    "debug_fits": 0,
+    "debug_optimizer_updates": 0,
+    "outer_evaluations": 0,
+    "reason_zh": "用户要求发现原合同疑似未来信息问题则停止；四臂共享SOH前缀和锚点，无法以更换编码器消除上游风险。",
+    "not_a_claim": "No estimate of actual historical-cache leakage incidence; no blanket invalidation of historical matched comparisons."
+  },
+  "physical_fields": [
+    {
+      "slot": 0,
+      "name": "source-standardized encoded SOH",
+      "stored_origin": "soh_input",
+      "encoding": "z=(processed_soh-0.8)/0.2",
+      "normalization": "(z-source_train_mean0)/source_train_std0",
+      "inference_value": "active",
+      "risk": "shares upstream processing lineage with anchor"
+    },
+    {
+      "slot": 1,
+      "name": "CE",
+      "stored_origin": "cycle_features[...,0]",
+      "normalization": "original per-field source-train mean/std then V4 zero",
+      "inference_value": 0.0,
+      "risk": "does not enter deployed numerical input"
+    },
+    {
+      "slot": 2,
+      "name": "EE",
+      "stored_origin": "cycle_features[...,1]",
+      "normalization": "original per-field source-train mean/std then V4 zero",
+      "inference_value": 0.0,
+      "risk": "does not enter deployed numerical input"
+    }
+  ],
+  "anchor": {
+    "origin": "same soh_input[99] as physical slot0 before source z-score",
+    "required_mask": "cycle_mask[99] == true",
+    "number_of_output_additions": 1,
+    "risk": "inherits processed SOH upstream future-dependency risk"
+  },
+  "statistics": {
+    "roles": "corresponding task source-train only",
+    "RAW": "cycle_curve_data[train_indices], axes=(battery,slot,sample)",
+    "physical": "concatenate soh_input and cycle_features; index source-train; independent per-field moments",
+    "raw_point_mask_in_statistics": false,
+    "future_targets_directly_used": false,
+    "limitation": "Role-local fitting does not establish causal upstream generation; zero-filled missing-curve incidence not remeasured."
+  },
+  "direct_forward_inputs": {
+    "arguments": [
+      "curves",
+      "physical",
+      "mask",
+      "anchor"
+    ],
+    "future_capacity": false,
+    "future_valid_length": false,
+    "lifetime": false,
+    "dataset_identity": false,
+    "eol_index": "removed in N36 Dataset.__getitem__"
+  },
+  "upstream_counterexample_from_existing_evidence": {
+    "synthetic_only": true,
+    "same_original_first100": true,
+    "modified_index_0based": 105,
+    "modified_value_A": 0.99,
+    "modified_value_B": 0.985,
+    "processed_index99_A": 0.99,
+    "processed_index99_B": 0.9877272727272727,
+    "processed_prefix_changed_indices_0based": [
+      95,
+      96,
+      97,
+      98,
+      99
+    ],
+    "actual_cache_incidence": "UNKNOWN_NOT_MEASURED",
+    "exact_historical_executed_processor_version": "NOT_BOUND",
+    "current_processor_hash_matches_prior_audit": true
+  },
+  "why_existing_suffix_test_insufficient": "It edits soh_trajectory/eol_index after soh_input has already been materialized; it does not rerun prefix generation and scaler from perturbed upstream sequence.",
+  "additional_limits": [
+    "Fixed cohort requires K100 visibility and future target support; this is a cohort selection condition, not a deployed future-length field.",
+    "Legacy curve preprocessing may fill an entire invalid cycle with zero without a point provenance mask; no new incidence analysis was done.",
+    "No L-to-C label switch, new cleaning, sample removal, new split, donor analysis, or extra model was executed."
+  ],
+  "confidence": {
+    "direct_code_paths": "HIGH",
+    "shared_origin_and_gate_failure": "HIGH",
+    "actual_affected_battery_count": "UNKNOWN"
+  },
+  "actions_performed": {
+    "code_read_only": true,
+    "outer_labels_opened": false,
+    "raw_values_opened": false,
+    "NPZ_arrays_opened": false,
+    "old_415_pair_audit_repeated": false,
+    "old_files_modified": false,
+    "only_new_outputs": [
+      "report/n36_mechanism_attribution/PHYSICAL_AND_LINEAGE_AUDIT.md",
+      "report/n36_mechanism_attribution/PHYSICAL_AND_LINEAGE_AUDIT.json"
+    ]
+  },
+  "sources": [
+    {
+      "path": "scripts/n36_common.py",
+      "sha256": "08c94fd37868affa8f7d7dc3bc5f83ecfb0a1dd878c8e1192bac89eb7b1433cd",
+      "lines": [
+        [
+          34,
+          63
+        ]
+      ],
+      "role": "N36 data path, source-only statistics, batch EOL removal",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "path": "scripts/n35_common.py",
+      "sha256": "8217ec11e1c227fde998a75de891b869e87cd265bea9475eff4727bfe8e5f116",
+      "lines": [
+        [
+          51,
+          66
+        ]
+      ],
+      "role": "CachedDataset delegates to N32 V4",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "path": "scripts/run_n32_local_cycle_attribution.py",
+      "sha256": "e1e073d19888c625bf7c9dc551239e604de2f1a8fcc1b008fb9a578734e0bbd2",
+      "lines": [
+        [
+          114,
+          121
+        ]
+      ],
+      "role": "Same-prefix encoded SOH100 anchor",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "path": "scripts/run_n1a_input_attribution.py",
+      "sha256": "ac165b1d8c749db4f7cef5ecff8a233db005c244caf9c6757280b8fc2a390734",
+      "lines": [
+        [
+          95,
+          119
+        ]
+      ],
+      "role": "Physical assembly and CE/EE zeroing",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "path": "scripts/run_n1_candidate_screen.py",
+      "sha256": "5db9532f579bf74fe7d3117689280b3534c05d2514d7784e198bc8cbf8b3d32b",
+      "lines": [
+        [
+          63,
+          77
+        ]
+      ],
+      "role": "Per-task source-train scaler",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "path": "src/models/n36_change_context/model.py",
+      "sha256": "172fff6f960a4075900ba85c34a2c0f28c53c6e3fb49ead9cc7d81a289cb2d07",
+      "lines": [
+        [
+          18,
+          32
+        ],
+        [
+          37,
+          43
+        ],
+        [
+          69,
+          89
+        ]
+      ],
+      "role": "A1/A2 structure and single anchor addition",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "path": "baselines/BatteryMFormer/data_provider/data_loader_soh_optimized.py",
+      "sha256": "51c59ba1f9d7324950c0030b2456b2d637d65590e9794d109bc12d1d67c1bf8a",
+      "lines": [
+        [
+          475,
+          491
+        ],
+        [
+          540,
+          545
+        ],
+        [
+          819,
+          887
+        ]
+      ],
+      "role": "Processed SOH prefix and target share sequence; native CE/EE",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "path": "scripts/build_paper_canonical_corpus.py",
+      "sha256": "56eb564e895b1f2a5536b1bfcc73e1ea63879e18b185d98fac1ea8c535087cc5",
+      "lines": [
+        [
+          65,
+          98
+        ]
+      ],
+      "role": "Canonical copies input; fixed future-supported cohort",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "path": "src/paper_bdtf/core.py",
+      "sha256": "ef16edba8d8b13722f1fb6d81c6d7637e51a0352328debaad456a163985cc274",
+      "lines": [
+        [
+          66,
+          98
+        ]
+      ],
+      "role": "Fold materialization adds split, no SOH reconstruction",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "path": "tests/test_n36_pairing_and_leakage.py",
+      "sha256": "089a168b49f754d58d792afe92191c3b0cd0225cb41afa90c0070de536aa6a7a",
+      "lines": [
+        [
+          5,
+          20
+        ]
+      ],
+      "role": "Post-cache future target replacement does not test preprocessing causality",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "path": "report/research_review_20261017/A_SOURCE_EVIDENCE.json",
+      "sha256": "d1b595e5bc726479b2712eb45a9f1a8fc030ffd30e58f47a212e6e82a88c6ea6",
+      "lines": [
+        [
+          21,
+          32
+        ],
+        [
+          960,
+          1015
+        ]
+      ],
+      "role": "Existing unresolved historical lineage and synthetic counterexample",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "path": "report/research_review_20261017/A_DATA_LABEL_AUDIT.md",
+      "sha256": "7e6aaa3ce6af7bf89bf8917750ba851dedcc642ce6df45dfbf04f72c989abdfb",
+      "lines": [
+        [
+          1,
+          107
+        ]
+      ],
+      "role": "Existing data lineage audit; no new metrics analysis",
+      "scope": "fixed_repository_commit"
+    },
+    {
+      "logical_source": "upstream_BatteryMFormer/process_scripts/preprocess_Tongji.py",
+      "sha256": "691bccad79dc6b3b40319406b65b429f1278b180c056235a367c5d7f3ff0b615",
+      "lines": [
+        [
+          63,
+          94
+        ]
+      ],
+      "role": "Current upstream anomaly processor; SHA equals committed existing audit record",
+      "scope": "external_current_source_not_historical_execution_binding"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "audit_status": "COMPLETED_SYNTHETIC_CHECKS_TRAINING_BLOCKED",
+  "training_status": "BLOCKED_SUSPECTED_UPSTREAM_FUTURE_DEPENDENCY_BEFORE_TRAINING",
+  "fixed_code_commit": "4693f62003df1e5febeaa036e16e584580de3ae0",
+  "script_sha256": "0e5541f6d5c42f7bb69c738f676f2eef627cf77a00b5ab90d8886f61d1804377",
+  "environment": {
+    "numpy": "1.26.4",
+    "torch": "2.4.1+cu121",
+    "device": "cpu",
+    "optimizer_updates": 0
+  },
+  "scope": {
+    "real_data_arrays_opened": false,
+    "outer_evaluated": false,
+    "models_built": 0,
+    "historical_415_pair_audit_repeated": false
+  },
+  "upstream_source": {
+    "logical_path": "upstream_BatteryMFormer/process_scripts/preprocess_Tongji.py",
+    "sha256": "691bccad79dc6b3b40319406b65b429f1278b180c056235a367c5d7f3ff0b615",
+    "matches_existing_committed_audit": true,
+    "exact_historical_execution_binding": "NOT_ESTABLISHED",
+    "source_constants": {
+      "THRESHOLD_CHANGE": 1.0,
+      "MAX_ANOMALY_LENGTH": 10
+    }
+  },
+  "upstream_perturbation": {
+    "kind": "artificial SOH sequence before anomaly repair, not raw V/I/Q",
+    "original_first100_equal": true,
+    "modified_index_0based": 105,
+    "modified_values": [
+      0.99,
+      0.985
+    ],
+    "processed_prefix_changed_indices_0based": [
+      95,
+      96,
+      97,
+      98,
+      99
+    ],
+    "processed_soh_index99_before": 0.99,
+    "processed_soh_index99_after": 0.9877272727272727,
+    "processed_soh_index99_delta": -0.002272727272727315,
+    "actual_affected_battery_count": "UNKNOWN_NOT_MEASURED"
+  },
+  "propagation_through_exact_original_definitions": {
+    "definitions_extracted_without_module_side_effects": [
+      "fit_stats",
+      "variant_contract",
+      "AttributionDataset",
+      "N32Dataset"
+    ],
+    "source_train_indices_synthetic_only": [
+      0,
+      1
+    ],
+    "physical_mean0_before": 0.8999998569488525,
+    "physical_mean0_after": 0.8998295664787292,
+    "physical_std0_before": 0.054084036499261856,
+    "physical_std0_after": 0.05393913760781288,
+    "physical0_max_absolute_change": 0.20503437519073486,
+    "encoded_anchor_before": 0.949999988079071,
+    "encoded_anchor_after": 0.9386363625526428,
+    "RAW_curve_and_RAW_scaler_unchanged": true,
+    "cycle_mask_unchanged": true,
+    "CE_EE_zero_after_standardization": true,
+    "all_four_arms_share_this_physical_and_anchor_path": true
+  },
+  "cached_target_suffix_control": {
+    "terminal_interface_invariance": "PASS",
+    "upstream_temporal_causality": "NOT_TESTED_BY_THIS_CONTROL"
+  },
+  "training_guard_failed_closed": true,
+  "limitations": [
+    "Synthetic reachable counterexample, not evidence of incidence in actual frozen caches.",
+    "The historical raw-to-processed version and point provenance remain unbound.",
+    "No end-to-end raw V/I/Q regeneration, new scaler fit on real data, model fit or prediction.",
+    "The frozen L contract was not changed; no C labels, cleaning or new cohort."
+  ],
+  "source_identity": [
+    {
+      "path": "scripts/run_n1_candidate_screen.py",
+      "commit_bytes_sha256": "5db9532f579bf74fe7d3117689280b3534c05d2514d7784e198bc8cbf8b3d32b",
+      "checkout_bytes_sha256": "5db9532f579bf74fe7d3117689280b3534c05d2514d7784e198bc8cbf8b3d32b",
+      "matches_fixed_commit_ignoring_checkout_newlines": true
+    },
+    {
+      "path": "scripts/run_n1a_input_attribution.py",
+      "commit_bytes_sha256": "ac165b1d8c749db4f7cef5ecff8a233db005c244caf9c6757280b8fc2a390734",
+      "checkout_bytes_sha256": "ac165b1d8c749db4f7cef5ecff8a233db005c244caf9c6757280b8fc2a390734",
+      "matches_fixed_commit_ignoring_checkout_newlines": true
+    },
+    {
+      "path": "scripts/run_n32_local_cycle_attribution.py",
+      "commit_bytes_sha256": "e1e073d19888c625bf7c9dc551239e604de2f1a8fcc1b008fb9a578734e0bbd2",
+      "checkout_bytes_sha256": "e1e073d19888c625bf7c9dc551239e604de2f1a8fcc1b008fb9a578734e0bbd2",
+      "matches_fixed_commit_ignoring_checkout_newlines": true
+    },
+    {
+      "path": "src/models/n36_change_context/model.py",
+      "commit_bytes_sha256": "172fff6f960a4075900ba85c34a2c0f28c53c6e3fb49ead9cc7d81a289cb2d07",
+      "checkout_bytes_sha256": "172fff6f960a4075900ba85c34a2c0f28c53c6e3fb49ead9cc7d81a289cb2d07",
+      "matches_fixed_commit_ignoring_checkout_newlines": true
+    },
+    {
+      "path": "src/models/n36_change_context/encoders.py",
+      "commit_bytes_sha256": "ea282dfe3fcb30b611400c0e3e864d83b6eae8c80ea8cd07abae39138e1b6e26",
+      "checkout_bytes_sha256": "ea282dfe3fcb30b611400c0e3e864d83b6eae8c80ea8cd07abae39138e1b6e26",
+      "matches_fixed_commit_ignoring_checkout_newlines": true
+    },
+    {
+      "path": "scripts/n36_common.py",
+      "commit_bytes_sha256": "08c94fd37868affa8f7d7dc3bc5f83ecfb0a1dd878c8e1192bac89eb7b1433cd",
+      "checkout_bytes_sha256": "08c94fd37868affa8f7d7dc3bc5f83ecfb0a1dd878c8e1192bac89eb7b1433cd",
+      "matches_fixed_commit_ignoring_checkout_newlines": true
+    },
+    {
+      "path": "scripts/n35_common.py",
+      "commit_bytes_sha256": "8217ec11e1c227fde998a75de891b869e87cd265bea9475eff4727bfe8e5f116",
+      "checkout_bytes_sha256": "8217ec11e1c227fde998a75de891b869e87cd265bea9475eff4727bfe8e5f116",
+      "matches_fixed_commit_ignoring_checkout_newlines": true
+    },
+    {
+      "path": "configs/N36_LOCK.json",
+      "commit_bytes_sha256": "d4a7126236ee0f7d2173954ced3cb73540c6cbbd973dc24145448b72b95ae89f",
+      "checkout_bytes_sha256": "d4a7126236ee0f7d2173954ced3cb73540c6cbbd973dc24145448b72b95ae89f",
+      "matches_fixed_commit_ignoring_checkout_newlines": true
+    },
+    {
+      "path": "report/N36_MAIN_REPORT.md",
+      "commit_bytes_sha256": "8114f81d91a132b345b0803f7ad0d1dec49ea306d77db9f691425110f4b5fac0",
+      "checkout_bytes_sha256": "8114f81d91a132b345b0803f7ad0d1dec49ea306d77db9f691425110f4b5fac0",
+      "matches_fixed_commit_ignoring_checkout_newlines": true
+    },
+    {
+      "path": "results/n36/P2/ALL_CELL_TASK_METRICS.csv",
+      "commit_bytes_sha256": "86086b732ccbc4fae3c246d803ab4ff4be2e83284658b5f70ea4e89c59d1277d",
+      "checkout_bytes_sha256": "86086b732ccbc4fae3c246d803ab4ff4be2e83284658b5f70ea4e89c59d1277d",
+      "matches_fixed_commit_ignoring_checkout_newlines": true
+    },
+    {
+      "path": "results/n36/P4/SOURCE_INNER_INPUT_DISTRIBUTION.csv",
+      "commit_bytes_sha256": "e4df2b08cd0f319c346ebe59e18ca9394af040bba4f695d2b50c000bee7b47f6",
+      "checkout_bytes_sha256": "e4df2b08cd0f319c346ebe59e18ca9394af040bba4f695d2b50c000bee7b47f6",
+      "matches_fixed_commit_ignoring_checkout_newlines": true
+    }
+  ]
+}
