@@ -1,6 +1,6 @@
 # N36 自相对曲线信息与编码器贡献：前置审计停止报告
 
-> 后续范围更新：用户已明确授权在原 L 加工数据上执行回顾性四臂归因，保留 Tongji 与32次预算。当前执行合同见 [RETROSPECTIVE_PROTOCOL.md](RETROSPECTIVE_PROTOCOL.md)，最终结果将写入 [RETROSPECTIVE_REPORT.md](RETROSPECTIVE_REPORT.md)。以下为首次停止归档，保留其证据和局限；本次回顾性授权不等于上游前缀因果性通过，也不假定共同风险抵消。
+> 后续回顾性实验已完成：原 L、Tongji、四臂及32次预算全部保留；正式完成32、失败0、未启动0、调试更新0。结果见 [RETROSPECTIVE_REPORT.md](RETROSPECTIVE_REPORT.md)，归因边界和反例见 [INDEPENDENT_RETROSPECTIVE_REVIEW.md](INDEPENDENT_RETROSPECTIVE_REVIEW.md)，执行合同见 [RETROSPECTIVE_PROTOCOL.md](RETROSPECTIVE_PROTOCOL.md)。以下保留首次停止归档（原提交8f3e0a0e）的证据和局限；回顾性完成不等于前缀因果性通过，不假定共同风险抵消，也未启动第二步。
 
 日期：2026-10-18。基线：`4693f62003df1e5febeaa036e16e584580de3ae0`。独立分支：`research/n36-mechanism-attribution`。
 
