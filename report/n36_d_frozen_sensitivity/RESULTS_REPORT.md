@@ -74,7 +74,7 @@
 
 统计仅使用原 source-train 的均值/标准差与逐维最小/最大值，没有用 inner 标签拟合阈值或路由。“范围外比例”是每块电池 45 项摘要中超出 source-train 逐维 [min,max] 的比例，再等电池平均；不是异常电池比例，也不是正式 OOD 检验。RMS-z 不能检测所有联合分布、相关结构或 SOH—参考条件关系的变化。
 
-| inner 域 | source-train 电池数 | source RMS-z 均值 | inner RMS-z 均值 | inner max|z| 均值 | inner 逐维范围外比例 |
+| inner 域 | source-train 电池数 | source RMS-z 均值 | inner RMS-z 均值 | inner max\|z\| 均值 | inner 逐维范围外比例 |
 | --- | --- | --- | --- | --- | --- |
 | ISU_ILCC | 352 | 0.974407 | 1.269830 | 2.858561 | 43.0986% |
 | MATR | 299 | 0.939851 | 2.054846 | 5.270979 | 13.0097% |
