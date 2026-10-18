@@ -8,7 +8,7 @@
 
 本报告登记时正式fit为0，尚无新的性能、退化信息增量或组件必要性结论。C认证只涉及提供数据产品上的前缀变换，不认证未知仪器级上游处理；继承cohort与历史开发暴露继续披露。
 
-执行进度快照：2026-10-18 首task的两seed共14组全部source完成，前三task全部source完成，现运行第四task。正式source完成42/56，inner完成0，outer评估0。首task十四组独立重放最大query差异均为0；完整train352/val38、11次更新/epoch、预算40、早停和H_FULL的30/31epoch预热边界均通过。H_FULL两seed分支Adam step均3300、fusion均2970，准确排除前30epoch。此处只有source选模记录，不能据此主张泛化增益。新C标签保留旧EOL截尾之外的低容量记录，不能把其绝对MAPE与旧数据版本混排；source标签支持诊断另存 `SOURCE_LABEL_SUPPORT_DIAGNOSTIC.json`。
+执行进度快照：2026-10-18 首task的两seed共14组全部source完成，前三task全部source完成，现运行第四task。正式source完成50/56，inner完成0，outer评估0。首task十四组独立重放最大query差异均为0；完整train352/val38、11次更新/epoch、预算40、早停和H_FULL的30/31epoch预热边界均通过。H_FULL两seed分支Adam step均3300、fusion均2970，准确排除前30epoch。此处只有source选模记录，不能据此主张泛化增益。新C标签保留旧EOL截尾之外的低容量记录，不能把其绝对MAPE与旧数据版本混排；source标签支持诊断另存 `SOURCE_LABEL_SUPPORT_DIAGNOSTIC.json`。
 
 | 组别 | seed42完成/选中epoch | seed2024完成/选中epoch |
 |---|---:|---:|
