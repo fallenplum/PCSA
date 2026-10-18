@@ -1,0 +1,75 @@
+{
+  "scope": "Engineering attempts and corrections; no formal or source-debug training failure occurred because those fits never started",
+  "formal_fits": 0,
+  "source_debug_fits": 0,
+  "events": [
+    {
+      "id": "E01",
+      "observed": "pytest default temporary directory could not create a numbered folder under the sandbox temp directory; 6 passed, 1 setup error",
+      "repair": "Use a workspace-local explicit basetemp",
+      "status": "REPAIRED"
+    },
+    {
+      "id": "E02",
+      "observed": "Explicit pytest basetemp initially had no parent directory; 6 passed, 1 setup error",
+      "repair": "Create .cache/hcld_v1 before running pytest; subsequent resume test passed",
+      "status": "REPAIRED"
+    },
+    {
+      "id": "E03",
+      "observed": "torch.cuda.mem_get_info rejected torch.device('cuda') without an explicit device index",
+      "repair": "Use cuda:0 for the profiling device",
+      "status": "REPAIRED"
+    },
+    {
+      "id": "E04",
+      "observed": "Read-only code review found that torch.manual_seed inside CPU-only fork_rng could reset the caller CUDA RNG",
+      "repair": "Seed only torch.default_generator during CPU model construction; add CPU/CUDA caller-RNG preservation test",
+      "status": "REPAIRED_AND_TESTED"
+    },
+    {
+      "id": "E05",
+      "observed": "Read-only code review found final profile OOM status checked batch32 but omitted batch1",
+      "repair": "Aggregate OOM status across all inference configurations and effective-batch training",
+      "status": "REPAIRED"
+    },
+    {
+      "id": "E06",
+      "observed": "BMF auxiliary effective-batch toy comparison failed an overly tight FP32 Adam parameter tolerance; one weight differed by 3.296881914138794e-7 vs atol2e-7. The first suite had 78 passed/1 failed, the later suite 79 passed/1 failed",
+      "evidence": "ENGINEERING_TESTS_PRE_FIX.xml",
+      "repair": "Keep the global-denominator training implementation; test gradients directly with atol1e-7/rtol2e-5, then test parameter updates with atol2e-6/rtol1e-5. Final suite80 passed",
+      "status": "TEST_NUMERICS_REPAIRED_NO_TRAINING_FORMULA_CHANGE"
+    },
+    {
+      "id": "E07",
+      "observed": "PyTorch warns the installed Windows build lacks flash attention",
+      "repair": "No dependency/environment change; measure the existing kernel path and disclose the platform",
+      "status": "RETAINED_PLATFORM_LIMITATION"
+    },
+    {
+      "id": "E08",
+      "observed": "Actual prepare-c and check-readiness invocations rejected missing C data specification, DATA_CONTRACT, execution lock and remote registration",
+      "repair": "Provide the complete HCLD package and implement the scientific C binding; do not fabricate a passing contract",
+      "status": "EXPECTED_HARD_BLOCK_STILL_OPEN"
+    }
+  ],
+  "synthetic_update_accounting": {
+    "final_profile_updates": 7,
+    "extra_readonly_audit_updates": 2,
+    "other_attempts": "Unit tests and earlier profile reruns also perform synthetic optimizer steps; these two counters are not a total across every engineering attempt",
+    "states_retained_as_selected_weights": false,
+    "any_real_source_debug_fit": false,
+    "any_formal_fit": false
+  },
+  "unimplemented_scientific_items": [
+    "C data rule binding and materialization",
+    "source-only scalers and coverage distribution audit",
+    "real end-to-end causal-prefix perturbation/deletion checks",
+    "real eight-source-cell learning check",
+    "full supplied TEST_MATRIX, which was not present",
+    "exact total MAC count (supported-op lower bound only)",
+    "complete data-bound epoch selection, 56-cell orchestration and cohort scoring",
+    "P1 source selection and independent selected-weight replay",
+    "new inner/outer evaluation"
+  ]
+}

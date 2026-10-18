@@ -1,0 +1,121 @@
+{
+  "status": "SYNTHETIC_IMPLEMENTATION_PASS_REAL_DATA_NOT_RUN",
+  "official_repository": "https://github.com/Ruifeng-Tan/BatteryMFormer",
+  "official_commit": "febe174032ad4861fa057b9af23f5bcee8a8fb77",
+  "online_read_this_round": [
+    "https://github.com/Ruifeng-Tan/BatteryMFormer/tree/febe174032ad4861fa057b9af23f5bcee8a8fb77",
+    "https://raw.githubusercontent.com/Ruifeng-Tan/BatteryMFormer/febe174032ad4861fa057b9af23f5bcee8a8fb77/models/BatteryMFormer.py"
+  ],
+  "official_model_sha256_from_parent_audit": "bd4744f72a71231aaf7467627fd2abeb439910ecf26ee379f0ee4ecd46a4bf52",
+  "source_identity_scope": "Local vendor SHA recomputed this round; original-model AST equivalence is parent N44 evidence, not reexecuted here. No new vendor code copied.",
+  "local_sha256": {
+    "src/models/hcld/bmf.py": "3bb3ca6df9ea57eed9a2fb912ffa4ceb5301551e41f5da2e1b43e974e7a2ebac",
+    "tests/test_hcld_bmf.py": "2215b42f57fd8fbf315627482e983d0ad8b6bdc3682d13f8856adfcd60352400",
+    "baselines/BatteryMFormer/models/BatteryMFormer.py": "738c908a79edc64ceea6d235a1adecb67c7e03f022bbe76a5594000521a4f394",
+    "baselines/BatteryMFormer/layers/SelfAttention_Family.py": "93e88a4a936be609617bc5a8d71ca788d04e53599bf126c8daadd74fe34389a9",
+    "baselines/BatteryMFormer/layers/Transformer_EncDec.py": "bd1a721265088b5cd415d4074e55a3092a70f8f05ed6a5a65c646cde49f0d975",
+    "baselines/BatteryMFormer/layers/Embed.py": "93f4ffc9c3cc610a9e27ec994f593aa3282da9afae261a74ade8e531764ffc48",
+    "baselines/BatteryMFormer/layers/StandardNorm.py": "baf75f728758e3953242c58b60612b187c96f66f9efae85f0dbc784264802076",
+    "baselines/BatteryMFormer/utils/masking.py": "b1cd54c8b85920abaaa133767397090aa89159567aba3fb5523cc4646ffcd285",
+    "report/n44_bmf_core/PRIMARY_SOURCES.json": "c082ab344f1f9b7c1798cdabc32f28e4a90c3479782e26535e30c24ba08ae8b6",
+    "report/n44_bmf_core/CODE_EQUIVALENCE.json": "c91dea162d6e3b33aa596a51485e0422ccd9c38a954dd294811905ff49dc8d8d",
+    "report/hcld_v1/BMF_SYNTHETIC_TESTS.xml": "53425d39292dbdd8f0df15e38e465e30fae92342bb18852f6cc0e5c0b50f6192"
+  },
+  "architecture": {
+    "seq_len": 1,
+    "early_cycle_threshold": 100,
+    "pred_len": 128,
+    "d_model": 128,
+    "d_ff": 128,
+    "d_ffs": 128,
+    "k_dim": 512,
+    "mem_dim": 128,
+    "e_layers": 2,
+    "e_layers2": 3,
+    "d_layers": 4,
+    "n_heads": 8,
+    "dropout": 0.2,
+    "kernel_size": 10,
+    "stride": 10,
+    "charge_discharge_length": 300,
+    "d_llm": 1024,
+    "enc_in": 3,
+    "num_query": 8,
+    "num_slots": 64,
+    "top_k": 2,
+    "temperature": 1.0,
+    "cnn_channels": 16,
+    "num_segments": 50,
+    "activation": "gelu",
+    "factor": 1,
+    "phase4_trajectory_only": false
+  },
+  "parameter_audit": {
+    "total": 2712434,
+    "trainable": 2580849,
+    "inactive": {
+      "native.aging_condition_embed.weight": 131072,
+      "native.life_predictor.weight": 512,
+      "native.life_predictor.bias": 1
+    }
+  },
+  "auxiliary_weights": {
+    "recovery": 100.0,
+    "alignment": 10.0,
+    "life": 0.0
+  },
+  "recommended_optimizer": {
+    "name": "AdamW",
+    "lr": 0.00015,
+    "weight_decay": 0.0
+  },
+  "same_information_adaptation": {
+    "forward_signature": [
+      "S",
+      "z100",
+      "RAW",
+      "observed"
+    ],
+    "constant_condition": "zero1024; bias trainable; zero-input weight frozen",
+    "fourth_raw_channel": "fixed 0..1 within-phase observed position; not measured SOC",
+    "manual_features": [
+      "source-standardized encoded SOH",
+      "first difference of the same S; first value0",
+      "fixed record index /99"
+    ],
+    "output": "128 query residuals + z100 once",
+    "future_auxiliary": "source future query targets only; masked values zero before target encoder; recovery observed points only; alignment nonempty target cells only",
+    "life_head": "frozen; no legal EOL target",
+    "missing": "hard patch mask and zero invalid values before arithmetic; all RAW missing retains native SOH/manual path, not an extra B_S bypass"
+  },
+  "tests": {
+    "file": "tests/test_hcld_bmf.py",
+    "passed": 15,
+    "seconds": 8.3,
+    "default_full_size_backward": true,
+    "full_observation_native_forward_bitwise_equal": true
+  },
+  "environment": {
+    "python": "3.11.14",
+    "torch": "2.4.1+cu121",
+    "device": "CPU",
+    "threads": 1
+  },
+  "this_subtask_execution": {
+    "real_data_records_read": 0,
+    "optimizer_updates": 0,
+    "formal_fits": 0,
+    "source_only_debug_fits": 0,
+    "inner_evaluations": 0,
+    "outer_evaluations": 0,
+    "downloaded_large_weights": false,
+    "global_environment_modified": false
+  },
+  "remaining": [
+    "actual C data contract",
+    "source-only 8-cell learning check",
+    "GPU profile and time/memory",
+    "formal source-only selection registration",
+    "P1 complete matrix before any inner scoring"
+  ]
+}
