@@ -41,7 +41,9 @@ driver严格按 source-matrix → barrier → inner → summary → final verifi
 正式driver完成56个source、56个neural inner、8个ensemble inner及最终hash校验后，才执行真实source输出与部署测量：
 
 ```powershell
-& 'D:/Anaconda/envs/tslib/python.exe' report/hcld_v1/delivery_tools.py all --device cuda
+& 'D:/Anaconda/envs/tslib/python.exe' report/hcld_v1/delivery_tools.py all --device cuda:0
 ```
+
+辅助工具将无索引的 `cuda` 也规范为 `cuda:0`，以兼容本机 PyTorch 2.4.1 的设备内存查询。旧版输出尝试的工具和曲线receipt原字节保存在 `.cache/hcld_v1/output_attempt_1/`，原失败日志为 `.cache/hcld_v1/logs/delivery.log`；该入口修复不改变正式56个source与64个inner结果。
 
 输出含固定source代表曲线、选中权重的真实batch1/32纯推理时延/显存、实际双模型B_ENS成本和可观测失败账本。工具不读取inner标签，不改主summary或执行锁；共享GPU上的测量有工作负载限制。辅助CPU自检通过不等于这些真实输出已经完成。

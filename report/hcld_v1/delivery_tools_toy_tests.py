@@ -125,3 +125,24 @@ def test_output_helper_requires_final_verification_not_only_summary(synthetic,mo
         for t,v,s in itertools.product(tool.TASKS,tool.VARIANTS,tool.SEEDS)]
     verification=dict(status='PASS_COMPLETE_P1_IDENTITIES',formal_fits=56,execution_lock_sha256='SYNTHETIC_ONLY',cells=cells)
     assert ORIGINAL_COMPLETED_GUARD()==dict(ONLY_SYNTHETIC=True)
+
+
+@pytest.mark.parametrize('entry',('default','alias','explicit','cli'))
+def test_cuda_memory_probe_receives_explicit_index_without_using_gpu(synthetic,monkeypatch,entry):
+    seen=[]
+    class MemoryProbeFinished(RuntimeError):pass
+    def memory_probe(device):
+        assert isinstance(device,torch.device) and device.type=='cuda' and device.index==0
+        seen.append(str(device))
+        # End before any prefix transfer/model loading/real CUDA work.
+        raise MemoryProbeFinished('CPU mock received cuda:0')
+    monkeypatch.setattr(torch.cuda,'is_available',lambda:True)
+    monkeypatch.setattr(torch.cuda,'mem_get_info',memory_probe)
+    with pytest.raises(MemoryProbeFinished,match='CPU mock received'):
+        if entry=='default':tool.deployment_profile()
+        elif entry=='alias':tool.deployment_profile('cuda')
+        elif entry=='explicit':tool.deployment_profile('cuda:0')
+        else:
+            monkeypatch.setattr(tool.sys,'argv',['delivery_tools.py','profile','--device','cuda:0'])
+            tool.main()
+    assert seen==['cuda:0']

@@ -1,8 +1,12 @@
 # Battery TSFM BDTF Paper
 
-## HCLD v1：C 数据与 P0 通过，登记 P1
+## HCLD C01：P1完整执行，主候选不晋级
 
-当前 `codex/hcld-observation-dynamics-v1` 已收到完整 HCLD 包，576 电池 C 前缀、source-only scaler 和逐点来源封存通过；138 项工程测试、7组真实八源可学习性与 GPU batch32 检查通过。**现登记七组×四任务×两种子的56个全新 P1 单元，全部 source 选择及权重重放完成之前不评分本批 inner，outer 不运行。** 详见 [P0报告](report/hcld_v1/P0_REPORT.md)、[数据规则](report/hcld_v1/C_DATA_RULES.md) 与 [最新状态](report/hcld_v1/EXPERIMENT_STATUS.json)。先期缺包报告及旧负结果保留；新 C 变换不抹去历史开发暴露，也不冒称仪器级上游认证。
+`codex/hcld-observation-dynamics-v1` 已完成七组×四历史task×两seed的56个全新source fit、56次独立source权重重放，以及全部source封存后的56个neural/8个ensemble内部评分；最终身份与哈希验收通过，outer评估0。**正式类别INCONCLUSIVE，H_FULL不晋级。** 总体MAPE：H_FULL65.252%、B_S74.704%、B_R55.060%、B_ENS65.157%；H_FULL对B_ENS仅110/415电池改善，seed方向相反，短期误差与MAE恶化。所有已登记配对区间跨0，不等于统计等效或全部RAW方向无效。P2/P3、第三正式seed及outer未启动。
+
+详见 [完整报告](report/hcld_v1/RESEARCH_REPORT.md)、[决策](report/hcld_v1/DECISION.json)、[验收](report/hcld_v1/P1_DELIVERY_VERIFICATION.json)、[复现](report/hcld_v1/REPRODUCE.md) 与 [状态](report/hcld_v1/EXPERIMENT_STATUS.json)。576条C前缀、138项P0工程测试和7组真实八源debug证据保留。新C标签包含旧EOL截尾之外的低容量记录，不能与旧标签绝对分数混排；历史开发暴露及未知仪器级上游处理不因本轮变换而消失，详见 [数据规则](report/hcld_v1/C_DATA_RULES.md)。
+
+以下A–D、SMHT、N46及原论文运行说明均为各历史版本的归档；其资格与范围不自动替代HCLD C01执行锁。公开PUBLIC凭据为匿名投影，本地冻结原件和原始数据/权重用于精确复现。
 
 ## A–D 数据、历史证据与文献审查
 

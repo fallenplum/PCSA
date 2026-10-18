@@ -288,7 +288,7 @@
   ],
   "followup_output_tool": {
     "path": "report/hcld_v1/delivery_tools.py",
-    "tool_sha256": "76fa765988fd9a22bca04b54fd11dd0d76f923fafd497514a13fa0ce06a57160",
+    "tool_sha256": "d37da5afcfcb7b77f2df752001bb78b229ea9db140b6c279140b96946c718523",
     "scope": "Post-registration source-only output helper; separate SHA; training/selection source hashes exclude this report helper",
     "execution_status": "PASS_CPU_SYNTHETIC_SELF_TESTS_ONLY_PRODUCTION_NOT_RUN",
     "fixed_task": "outer_HUST__inner_ISU_ILCC",
@@ -304,11 +304,11 @@
       "P1_DELIVERY_VERIFICATION with all56 completion hashes"
     ],
     "commands_after_driver_COMPLETE_VERIFY": [
-      "D:/Anaconda/envs/tslib/python.exe report/hcld_v1/delivery_tools.py all --device cuda"
+      "D:/Anaconda/envs/tslib/python.exe report/hcld_v1/delivery_tools.py all --device cuda:0"
     ],
     "commands_separate": [
       "D:/Anaconda/envs/tslib/python.exe report/hcld_v1/delivery_tools.py plots",
-      "D:/Anaconda/envs/tslib/python.exe report/hcld_v1/delivery_tools.py profile --device cuda",
+      "D:/Anaconda/envs/tslib/python.exe report/hcld_v1/delivery_tools.py profile --device cuda:0",
       "D:/Anaconda/envs/tslib/python.exe report/hcld_v1/delivery_tools.py attempts"
     ],
     "outputs_root": "report/hcld_v1/post_registration_delivery",
@@ -326,7 +326,36 @@
     "MACs_are_references_to_P0_synthetic_shape_operator_accounting": true,
     "production_GPU_calls_this_subtask": 0,
     "real_source_arrays_read_this_subtask": 0,
-    "real_inner_arrays_read_this_subtask": 0
+    "real_inner_arrays_read_this_subtask": 0,
+    "default_device": "cuda:0",
+    "device_entry_repair": {
+      "scope": "POST_REGISTRATION_OUTPUT_DEVICE_ENTRY_REPAIR_ONLY",
+      "old_tool_sha256": "76fa765988fd9a22bca04b54fd11dd0d76f923fafd497514a13fa0ce06a57160",
+      "new_tool_sha256": "d37da5afcfcb7b77f2df752001bb78b229ea9db140b6c279140b96946c718523",
+      "old_tool_and_source_curves_receipt_backup": ".cache/hcld_v1/output_attempt_1/BACKUP_MANIFEST.json",
+      "backup_manifest_sha256": "bb1220334abd715f5b405af1c41f241a173432a129aeca8a32e74624e9506183",
+      "original_failure_log": ".cache/hcld_v1/logs/delivery.log",
+      "original_failure_log_sha256": "79da5c3eaba653f296f379787140b3ed86d66706f60ca2b31d42efa1c5bdb78b",
+      "original_failure_log_unchanged": true,
+      "problem": "PyTorch2.4.1 mem_get_info rejects torch.device(cuda) without an explicit index",
+      "repair": "Default cuda:0; normalize cuda strings and unindexed torch.device to cuda:0; CLI accepts cuda and cuda:0",
+      "scientific_rules_or_source_sample_selection_changed": false,
+      "training_sources_unchanged": true,
+      "data_contract_unchanged": true,
+      "formal_P1_delivery_verification_unchanged": true,
+      "no_retraining": true,
+      "real_GPU_calls": 0,
+      "real_inner_arrays_read": 0,
+      "real_weights_loaded": 0,
+      "CPU_mock_regression_entries": [
+        "function default",
+        "cuda alias",
+        "explicit cuda:0",
+        "CLI --device cuda:0"
+      ],
+      "mock_memory_queries_received_cuda_index_0": true,
+      "production_gpu_rerun_pending": true
+    }
   },
   "advantages": [
     "Publication issues can be repaired by separate projections without changing trained execution identities",
@@ -341,17 +370,17 @@
     "completion_effects": "NOT_ASSESSED_PARTIAL_SOURCE_ONLY"
   },
   "post_tool_CPU_verification": {
-    "basic_self_test_scenarios": 7,
+    "basic_self_test_scenarios": 8,
     "pytest": {
-      "tests": 5,
+      "tests": 9,
       "failures": 0,
       "errors": 0,
       "skipped": 0
     },
-    "pytest_seconds": 12.46,
+    "pytest_seconds": 13.95,
     "pytest_xml": "report/hcld_v1/POST_REGISTRATION_TOOL_CPU_TESTS.xml",
-    "pytest_xml_sha256": "9fa6c6874a135bf13c11874cc9fe3de82d93f1a201f768975b7c4f22af9ba2ef",
-    "cache_test_source_sha256": "2d2c873fad7d471b684021d06f3fab91fec32d88e3b07ba0d811884608c4bae4",
+    "pytest_xml_sha256": "ca8c5ff4269703ff3b15c588fe6f05559ec96006ddc8d039a16ba7460aef43b9",
+    "cache_test_source_sha256": "3e3eabb5593946cbe4904598cef8e679d63fa707b3637bea14955227516f2d7d",
     "frozen_training_sources_unchanged": true,
     "frozen_data_contract_bytes_unchanged": true,
     "tests_cover": [
@@ -361,6 +390,8 @@
       "anonymous source-curve PNG/SVG output",
       "event mentions are not an exact training failure rate",
       "final verification required after summary"
-    ]
+    ],
+    "public_test_source_sha256": "3e3eabb5593946cbe4904598cef8e679d63fa707b3637bea14955227516f2d7d",
+    "device_entry_mock_regression": "4 CPU-only entry cases prove mem_get_info receives cuda:0 without calling real CUDA"
   }
 }

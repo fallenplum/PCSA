@@ -165,6 +165,11 @@ def plots():
         interpretation='Diagnostic curves; not physical RPT certification, knee annotation or a model-selection criterion')
     write_json(OUTPUT/'SOURCE_CURVES.json',receipt);return receipt
 
+def normalize_device(device='cuda:0'):
+    """Pin an omitted CUDA index for APIs that reject torch.device('cuda')."""
+    device=torch.device(device)
+    return torch.device('cuda:0') if device.type=='cuda' and device.index is None else device
+
 def synchronize(device):
     if torch.device(device).type=='cuda':torch.cuda.synchronize(device)
 
@@ -206,8 +211,8 @@ def selected_model(entry,device):
     model=build_model(entry['variant'],sd=FIXED_SEED).to(device)
     load_selected(ROOT/entry['selected_path'],model,entry['execution_identity']);return model.eval()
 
-def deployment_profile(device='cuda'):
-    seal=completed_guard();device=torch.device(device)
+def deployment_profile(device='cuda:0'):
+    seal=completed_guard();device=normalize_device(device)
     if device.type=='cuda':
         if not torch.cuda.is_available():raise RuntimeError('CUDA unavailable; no environment changes are attempted')
         free,total=torch.cuda.mem_get_info(device)
@@ -354,6 +359,8 @@ def output_manifest():
 def self_test():
     """CPU toy checks only; no completed_guard/source metadata/model is called."""
     torch.set_num_threads(2)
+    assert normalize_device('cuda')==normalize_device(torch.device('cuda'))==torch.device('cuda:0')
+    assert normalize_device('cpu')==torch.device('cpu')
     ids=np.array(['z','b','a','y']);domains=np.array(['D1','D0','D0','D1'])
     assert representative_indices(ids,domains)==[2,3]
     shuffled=np.array([3,2,0,1]);chosen=representative_indices(ids[shuffled],domains[shuffled])
@@ -376,14 +383,15 @@ def self_test():
     render=render_source_curve(target,valid,{v:np.linspace(0,-1,128,dtype=np.float32) for v in VARIANTS},'TOY_SOURCE',anonymous,out/'toy_curve')
     assert render['supported_future_points']==650
     assert 'SYNTHETIC_ONLY_NOT_A_REAL_BATTERY' not in (out/'toy_curve.svg').read_text()
-    receipt=dict(**identity(),status='PASS_CPU_SYNTHETIC_SELF_TEST_ONLY',tests=7,synthetic_forward_calls=sum(calls),
+    receipt=dict(**identity(),status='PASS_CPU_SYNTHETIC_SELF_TEST_ONLY',tests=8,synthetic_forward_calls=sum(calls),
+        unindexed_CUDA_normalized_without_GPU_call=True,
         real_source_arrays_read=0,real_inner_arrays_read=0,real_weights_loaded=0,GPU_calls=0,training_updates=0,
         figure=render,production_actions_executed=False)
     write_json(out/'SELF_TEST.json',receipt);return receipt
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('action',choices=('plots','profile','attempts','all','self-test'))
-    parser.add_argument('--device',choices=('cuda','cpu'),default='cuda');args=parser.parse_args()
+    parser.add_argument('--device',choices=('cuda','cuda:0','cpu'),default='cuda:0');args=parser.parse_args()
     if args.action=='self-test':value=self_test()
     else:
         if args.action in ('plots','all'):plots()
