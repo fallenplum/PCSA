@@ -333,6 +333,7 @@ def calculate_scores(grids, targets, mask, cases, nboot=10000):
             for family in FAMILIES for info in ("H", "HDI") for function in FUNCTION_NAMES},
         "gate": qualification_gate(records, nboot),
         "interpretation_limits": ["source_order_OOF_development_not_sealed_or_chemistry_generalization",
+                                  "provided_record_order_not_certified_physical_chronology_or_online",
                                   "whole_order_holdout_does_not_hold_out_all_local_transitions",
                                   "provided_capacity_not_certified_SOH",
                                   "no_DI_candidate_gate_does_not_prove_DI_information_is_zero",

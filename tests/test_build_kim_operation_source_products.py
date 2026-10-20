@@ -46,7 +46,7 @@ def fake_product(*, partial=False, prefix=True, target_points=20, bytes_read=10)
     }
 
 
-def freeze(tmp_path, monkeypatch, mode='pilot', cases=None):
+def freeze(tmp_path, monkeypatch, mode='pilot', cases=None, clock_policy='strict'):
     archive = tmp_path/'SYNTHETIC_ARCHIVE_IDENTITY_ONLY.zip'
     archive.write_bytes(b'artificial byte identity, never opened as a zip')
     archive_sha = builder.data.sha256_file(archive)
@@ -54,7 +54,7 @@ def freeze(tmp_path, monkeypatch, mode='pilot', cases=None):
     metadata = tmp_path/'PRIVATE_SYNTHETIC_METADATA.json'
     dump(metadata, {'archive_sha256': archive_sha, 'cases': cases or fake_cases()})
     destination = tmp_path/'products_scope'
-    public = builder.freeze_scope(metadata, archive, destination, mode)
+    public = builder.freeze_scope(metadata, archive, destination, mode, clock_policy)
     return destination, public
 
 
@@ -107,6 +107,24 @@ def test_full_scope_retains_every_metadata_case_without_selection(tmp_path, monk
     assert public['total_byte_upper_bound'] == sum(c['uncompressed_bytes'] for c in fake_cases())
 
 
+def test_record_policy_has_explicit_narrow_scope_and_reports_clock_events(tmp_path, monkeypatch):
+    root, public = freeze(tmp_path, monkeypatch, clock_policy='record_order')
+    assert public['schema'] == 'KIM_RECORD_ORDER_PRODUCTS_V2'
+    assert public['physical_chronology_certified'] is False
+    def fake_reader(archive, case, **kwargs):
+        assert kwargs['clock_policy'] == 'record_order'
+        value = fake_product()
+        value['audit']['prefix'].update(clock_backward_count=1, max_clock_backward_seconds=60.0)
+        return value
+    monkeypatch.setattr(builder.data, 'read_case', fake_reader)
+    result = execute(root)
+    assert result['clock_backward_events'] == 2
+    assert result['cells_with_clock_backward_events'] == 2
+    assert result['maximum_clock_backward_seconds'] == 60.0
+    assert result['physical_chronology_certified'] is False
+    assert result['cells'] == 2
+
+
 def test_success_saves_inputs_and_targets_separately_and_hashes_every_artifact(tmp_path, monkeypatch):
     root, public = freeze(tmp_path, monkeypatch)
     calls = []
@@ -116,7 +134,8 @@ def test_success_saves_inputs_and_targets_separately_and_hashes_every_artifact(t
     monkeypatch.setattr(builder.data, 'read_case', fake_reader)
     receipt = execute(root)
     assert [v[0] for v in calls] == ['K002', 'K004']
-    assert all(v[1] == {'max_bytes': public['max_case_bytes'], 'max_rows': public['max_case_rows']} for v in calls)
+    assert all(v[1] == {'max_bytes': public['max_case_bytes'], 'max_rows': public['max_case_rows'],
+                       'clock_policy': 'strict'} for v in calls)
     assert receipt['fits'] == receipt['optimizer_updates'] == receipt['scaler_fits'] == 0
     assert receipt['returned_uncompressed_bytes'] == 20 and receipt['record_rows_returned'] == 6
     records = builder.read(root/'products/CASES.json')

@@ -237,9 +237,15 @@ def prepare_metadata(private_root, archive, code_root, archive_identity_receipt)
 
 
 class InputReducer:
-    def __init__(self, plan):
+    def __init__(self, plan, *, clock_policy='strict'):
+        if clock_policy not in ('strict', 'record_order'):
+            raise DataContractError('INVALID_CLOCK_POLICY')
         if len(plan) != 24 or any(isinstance(v, bool) or v not in (0, 1, 2, 3) for v in plan):
             raise DataContractError('CASE_PLAN_INVALID')
+        self.clock_policy = clock_policy
+        self.clock_backward_count = 0
+        self.max_clock_backward_seconds = 0.0
+        self.clock_backward_events_first5 = []
         self.plan = [int(v) for v in plan]
         self.q = [None] * 5
         self.q_raw = [None] * 5
@@ -267,11 +273,22 @@ class InputReducer:
         if self.previous_sequence is not None and sequence <= self.previous_sequence:
             raise DataContractError('PREFIX_DATA_SEQUENCE_DUPLICATE_OR_BACKWARD')
         if self.previous_time is not None and clock < self.previous_time:
-            raise DataContractError('PREFIX_TOTAL_TIME_BACKWARD')
+            if self.clock_policy == 'strict':
+                raise DataContractError('PREFIX_TOTAL_TIME_BACKWARD')
+            backward = self.previous_time-clock
+            self.clock_backward_count += 1
+            self.max_clock_backward_seconds = max(self.max_clock_backward_seconds, backward)
+            if len(self.clock_backward_events_first5) < 5:
+                self.clock_backward_events_first5.append({
+                    'record_ordinal': self.rows+1, 'DataSequence': sequence, 'TotCycle': cycle,
+                    'previous_clock_seconds': self.previous_time, 'clock_seconds': clock,
+                    'backward_seconds': backward})
         if cycle > 124:
             self.close_di()
             self.witness = {'TotCycle': cycle, 'DataSequence': sequence, 'total_time_seconds': clock,
-                            'sensor_values_used': False, 'whole_RPT_completion_certified': False}
+                            'sensor_values_used': False, 'whole_RPT_completion_certified': False,
+                            'physical_chronology_certified': False,
+                            'record_order_only': self.clock_policy == 'record_order'}
             self.sealed = True
             return
         self.previous_cycle, self.previous_sequence, self.previous_time = cycle, sequence, clock
@@ -302,8 +319,10 @@ class InputReducer:
         diagnostics, masks, reasons = [], [], []
         for step in DI_STEPS:
             blocks = self.di_blocks[step]
-            if len(blocks) != 1:
-                value, reason = None, 'MISSING_OR_REVISITED_STEP_BLOCK'
+            if len(blocks) > 1:
+                raise DataContractError('AMBIGUOUS_REVISITED_DI_STEP_BLOCK')
+            if not blocks:
+                value, reason = None, 'MISSING_STEP_BLOCK'
             elif blocks[0]['rows'] < 2 or blocks[0]['second_V'] is None or blocks[0]['last_V'] is None:
                 value, reason = None, 'INSUFFICIENT_OR_NONFINITE_ENDPOINTS'
             else:
@@ -323,6 +342,13 @@ class InputReducer:
                   'past_plan': self.plan[:4], 'future_plan': self.plan[4:],
                   'anchor_capacity_Ah': q[4], 'current_slot': CURRENT_SLOT}
         audit = {'status': 'PASS_PREFIX' if self.sealed and q_mask[4] else 'INELIGIBLE_PREFIX',
+                 'clock_policy': self.clock_policy,
+                 'physical_chronology_certified': False,
+                 'record_order_only': self.clock_policy == 'record_order',
+                 'clock_backward_count': self.clock_backward_count,
+                 'max_clock_backward_seconds': self.max_clock_backward_seconds,
+                 'clock_backward_events_first5': self.clock_backward_events_first5,
+                 'clock_repaired_or_accumulated': False,
                  'cutoff_observed': self.sealed, 'witness': self.witness,
                  'prefix_measurement_rows': self.rows, 'last_prefix_time_seconds': self.previous_time,
                  'capacity_discharge_record_counts': self.q_seen,
@@ -382,8 +408,8 @@ class TargetReducer:
 
 
 class CaseReducer:
-    def __init__(self, plan):
-        self.prefix = InputReducer(plan)
+    def __init__(self, plan, *, clock_policy='strict'):
+        self.prefix = InputReducer(plan, clock_policy=clock_policy)
         self.targets = TargetReducer()
         self.rows = 0
 
@@ -400,8 +426,8 @@ class CaseReducer:
                           'rows_consumed': self.rows, 'partial_reason': partial_reason}}
 
 
-def extract_case_rows(rows, plan):
-    reducer = CaseReducer(plan)
+def extract_case_rows(rows, plan, *, clock_policy='strict'):
+    reducer = CaseReducer(plan, clock_policy=clock_policy)
     for row in rows:
         if not reducer.feed(row):
             return reducer.result(eof=False)
@@ -409,12 +435,15 @@ def extract_case_rows(rows, plan):
 
 
 def read_case(archive, case_metadata, *, max_bytes=MAX_CASE_BYTES,
-              max_rows=MAX_CASE_ROWS, expected_archive_sha256=ARCHIVE_SHA256):
+              max_rows=MAX_CASE_ROWS, expected_archive_sha256=ARCHIVE_SHA256,
+              clock_policy='strict'):
     """Explicit real-data entry. Caller must freeze/publish scope before calling.
 
     Limits count bytes/rows actually returned by ZipExtFile to this parser, not
     unobservable codec buffers. A caller-level total budget/claim remains required.
     """
+    if clock_policy not in ('strict', 'record_order'):
+        raise DataContractError('INVALID_CLOCK_POLICY')
     if not (0 < max_bytes <= MAX_CASE_BYTES and 0 < max_rows <= MAX_CASE_ROWS):
         raise DataContractError('CASE_BUDGET_EXCEEDS_CONTRACT')
     member = case_metadata['member']
@@ -425,7 +454,17 @@ def read_case(archive, case_metadata, *, max_bytes=MAX_CASE_BYTES,
     ledger = {'returned_uncompressed_bytes': 0, 'record_rows_returned': 0,
               'opaque_archive_hash_passes': 1, 'header_rows_returned': 0,
               'dynamic_members_opened': 0, 'fit': 0, 'member_CRC_recomputed': False}
-    reducer = CaseReducer(case_metadata['plan'])
+    reducer = CaseReducer(case_metadata['plan'], clock_policy=clock_policy)
+    def attach_failure_context(exc):
+        exc.read_ledger = ledger.copy()
+        try:
+            exc.partial_result = reducer.result(eof=False)
+        except Exception as partial_error:
+            # Structural errors can also prevent product materialization. Never
+            # replace the original exception or discard its exact read ledger.
+            exc.partial_result = {'status': 'UNAVAILABLE_STRUCTURAL_CONTRACT_ERROR',
+                'error_class': type(partial_error).__name__, 'error': str(partial_error),
+                'rows_consumed': reducer.rows}
     with zipfile.ZipFile(archive) as z:
         info = z.getinfo(member)
         if (f'{info.CRC:08x}' != case_metadata['crc32']
@@ -472,11 +511,14 @@ def read_case(archive, case_metadata, *, max_bytes=MAX_CASE_BYTES,
                         result = reducer.result(eof=False)
                         break
             except ReadBudget as exc:
-                result = reducer.result(eof=False, partial_reason=str(exc))
+                try:
+                    result = reducer.result(eof=False, partial_reason=str(exc))
+                except Exception as structural_error:
+                    attach_failure_context(structural_error)
+                    raise
                 result['audit']['status'] = 'PARTIAL_FIXED_BUDGET'
             except Exception as exc:
-                exc.read_ledger = ledger.copy()
-                exc.partial_result = reducer.result(eof=False)
+                attach_failure_context(exc)
                 raise
     result['audit']['read_ledger'] = ledger
     return result

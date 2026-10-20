@@ -247,6 +247,10 @@ def prepare(product_root: Path, private_root: Path, public_root: Path) -> dict[s
                 "real_debug_optimizer_updates": 0,
                 "product_root": str(product_root), "cases_sha256": sha(cases_path),
                 "completion_sha256": sha(completion_path), "cases": cases,
+                "source_coordinate_contract": {"clock_policy": completion.get("clock_policy", "unspecified"),
+                     "physical_chronology_certified": False,
+                     "source_scope_sha256": completion.get("source_scope_sha256"),
+                     "claim_scope": "provided_record_order_capacity_forecast_only"},
                 "outer_group_folds": outer, "inner_group_folds": inner,
                 "outer_salt": OUTER_SALT, "inner_salt": INNER_SALT,
                 "plan_category_mapping": mapping, "units": units, "initializations": inits,
@@ -273,6 +277,7 @@ def prepare(product_root: Path, private_root: Path, public_root: Path) -> dict[s
                                       "outer_salt", "inner_salt", "execution_environment",
                                       "real_debug_optimizer_updates")}
         public.update(status="PREPARED_NOT_TRAINED", source_cells=72, source_groups=24,
+                      source_coordinate_contract=lock["source_coordinate_contract"],
                       outer_folds=3, inner_folds=2, per_outer_held_cells=24,
                       cases_metadata_sha256=lock["cases_sha256"],
                       source_completion_sha256=lock["completion_sha256"],

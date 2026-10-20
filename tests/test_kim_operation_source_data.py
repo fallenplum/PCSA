@@ -119,15 +119,15 @@ def test_missing_past_and_di_preserve_masks_without_dropping_case():
     assert x['anchor_capacity_Ah'] == 3.2
 
 
-def test_revisited_di_step_is_not_silently_concatenated():
+@pytest.mark.parametrize('clock_policy', ['strict', 'record_order'])
+def test_revisited_di_step_is_structural_failure_not_a_missing_measurement(clock_policy):
     rows = fixture_rows()
     index = next(i for i, r in enumerate(rows) if int(r['TotCycle']) == 124)
     rows[index:index] = [row(122, kind='rest', step=49, voltage='4'), row(122, kind='rest', step=49, voltage='3')]
     for i, r in enumerate(rows, 1):
         r['DataSequence'], r['TotTime(H:M:S)'] = str(i), stamp(i)
-    result = data.extract_case_rows(rows, PLAN)
-    assert result['inputs']['diagnostic_mask'][0] is False
-    assert result['audit']['prefix']['diagnostic_block_counts'][0] == 2
+    with pytest.raises(data.DataContractError, match='AMBIGUOUS_REVISITED_DI_STEP_BLOCK'):
+        data.extract_case_rows(rows, PLAN, clock_policy=clock_policy)
 
 
 @pytest.mark.parametrize('mutation,error', [
@@ -153,6 +153,73 @@ def test_nonfinite_or_nonpositive_future_values_are_explicit_masks_only():
     assert p['targets']['capacity_Ah'][:3] == [None]*3
     assert p['inputs']['anchor_capacity_Ah'] == 3.2
     json.dumps(p, allow_nan=False)
+
+
+def test_record_order_clock_rollback_preserves_Q_DI_and_default_strict_failure():
+    rows = fixture_rows()
+    original = data.extract_case_rows(rows, PLAN)
+    changed = copy.deepcopy(rows)
+    changed[0]['TotTime(H:M:S)'] = '00:01:00.00'
+    changed[1]['TotTime(H:M:S)'] = '00:00:00.00'
+    with pytest.raises(data.DataContractError, match='PREFIX_TOTAL_TIME_BACKWARD'):
+        data.extract_case_rows(changed, PLAN)
+    product = data.extract_case_rows(changed, PLAN, clock_policy='record_order')
+    assert product['inputs'] == original['inputs'] and product['targets'] == original['targets']
+    audit = product['audit']['prefix']
+    assert audit['status'] == 'PASS_PREFIX' and audit['clock_backward_count'] == 1
+    assert audit['max_clock_backward_seconds'] == 60
+    assert audit['clock_backward_events_first5'][0]['clock_seconds'] == 0
+    assert audit['clock_repaired_or_accumulated'] is False
+    assert audit['physical_chronology_certified'] is False
+    assert audit['witness']['record_order_only'] is True
+
+
+def test_record_order_future_perturbations_cannot_modify_prefix_or_clock_audit():
+    rows = fixture_rows()
+    rows[0]['TotTime(H:M:S)'] = '00:01:00.00'
+    rows[1]['TotTime(H:M:S)'] = '00:00:00.00'
+    baseline = data.extract_case_rows(rows, PLAN, clock_policy='record_order')
+    changed = copy.deepcopy(rows)
+    witness = next(i for i, r in enumerate(changed) if int(r['TotCycle']) > 124)
+    for r in changed[witness+1:]:
+        r['TotTime(H:M:S)'] = 'UNSUPPORTED_FUTURE_CLOCK'
+        r['Dischar. Cap.(Ah)'] = '-999'
+        r['Voltage(V)'] = '999'
+    altered = data.extract_case_rows(changed, PLAN, clock_policy='record_order')
+    assert altered['inputs'] == baseline['inputs']
+    assert altered['audit']['prefix'] == baseline['audit']['prefix']
+
+
+@pytest.mark.parametrize('mutation,error', [
+    ({'DataSequence': '1'}, 'DATA_SEQUENCE'), ({'TotCycle': '3'}, 'TOTAL_CYCLE_BACKWARD'),
+    ({'TotTime(H:M:S)': 'UNKNOWN_CLOCK'}, 'UNSUPPORTED_TOTAL_TIME'),
+])
+def test_record_order_keeps_sequence_cycle_and_clock_syntax_guards(mutation, error):
+    rows = fixture_rows()
+    rows[1].update(mutation)
+    with pytest.raises(data.DataContractError, match=error):
+        data.extract_case_rows(rows, PLAN, clock_policy='record_order')
+
+
+def test_record_order_counts_all_clock_backsteps_but_retains_only_five_examples():
+    rows = fixture_rows()
+    for i in range(12):
+        rows[i]['TotTime(H:M:S)'] = stamp(60 if i % 2 == 0 else 0)
+    result = data.extract_case_rows(rows, PLAN, clock_policy='record_order')
+    audit = result['audit']['prefix']
+    assert audit['clock_backward_count'] == 6
+    assert len(audit['clock_backward_events_first5']) == 5
+    assert audit['max_clock_backward_seconds'] == 60
+
+
+def test_invalid_clock_policy_is_rejected_before_row_or_archive_read(monkeypatch):
+    def forbidden(*args, **kwargs):
+        pytest.fail('invalid policy must fail before reading input')
+    with pytest.raises(data.DataContractError, match='INVALID_CLOCK_POLICY'):
+        data.extract_case_rows(iter(()), PLAN, clock_policy='guess_reset')
+    monkeypatch.setattr(data, 'sha256_file', forbidden)
+    with pytest.raises(data.DataContractError, match='INVALID_CLOCK_POLICY'):
+        data.read_case('NEVER_OPEN', {}, clock_policy='guess_reset')
 
 
 def plan_fixture():
@@ -250,6 +317,39 @@ def test_bounded_reader_row_and_byte_caps_are_partial_without_retry(tmp_path, mo
     product = data.read_case(archive, case, max_bytes=300, expected_archive_sha256=identity)
     assert product['audit']['status'] == 'PARTIAL_FIXED_BUDGET'
     assert product['audit']['read_ledger']['returned_uncompressed_bytes'] <= 300
+
+
+def test_bounded_reader_explicit_record_policy_and_unchanged_strict_default(tmp_path, monkeypatch):
+    rows = fixture_rows()
+    rows[0]['TotTime(H:M:S)'] = '00:01:00.00'
+    rows[1]['TotTime(H:M:S)'] = '00:00:00.00'
+    archive, case = zip_fixture(tmp_path, rows)
+    identity = data.sha256_file(archive)
+    monkeypatch.setattr(data, 'ARCHIVE_SHA256', identity)
+    with pytest.raises(data.DataContractError, match='PREFIX_TOTAL_TIME_BACKWARD'):
+        data.read_case(archive, case, expected_archive_sha256=identity)
+    result = data.read_case(archive, case, expected_archive_sha256=identity, clock_policy='record_order')
+    assert result['inputs'] == data.extract_case_rows(fixture_rows(), PLAN)['inputs']
+    assert result['audit']['prefix']['clock_backward_count'] == 1
+    assert result['audit']['prefix']['clock_policy'] == 'record_order'
+
+
+def test_reader_structural_result_failure_retains_original_exception_and_byte_ledger(tmp_path, monkeypatch):
+    rows = fixture_rows()
+    index = next(i for i, r in enumerate(rows) if int(r['TotCycle']) == 124)
+    rows[index:index] = [row(122, kind='rest', step=49), row(122, kind='rest', step=49)]
+    for i, r in enumerate(rows, 1):
+        r['DataSequence'], r['TotTime(H:M:S)'] = str(i), stamp(i)
+    archive, case = zip_fixture(tmp_path, rows)
+    identity = data.sha256_file(archive)
+    monkeypatch.setattr(data, 'ARCHIVE_SHA256', identity)
+    with pytest.raises(data.DataContractError, match='AMBIGUOUS_REVISITED_DI_STEP_BLOCK') as captured:
+        data.read_case(archive, case, expected_archive_sha256=identity, clock_policy='record_order')
+    exc = captured.value
+    assert exc.read_ledger['record_rows_returned'] > index
+    assert exc.read_ledger['returned_uncompressed_bytes'] > 0
+    assert exc.partial_result['status'] == 'UNAVAILABLE_STRUCTURAL_CONTRACT_ERROR'
+    assert exc.partial_result['error'] == 'AMBIGUOUS_REVISITED_DI_STEP_BLOCK'
 
 
 def test_reader_source_role_archive_and_member_hash_guards(tmp_path, monkeypatch):

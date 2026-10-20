@@ -17,7 +17,7 @@ BRANCH = "codex/autonomous-research-20261020"
 REF = "refs/heads/" + BRANCH
 PUBLIC = ROOT / "results/autonomous_research_20261020/kim_operation_source_v1/training"
 PRIVATE = ROOT / ".cache/autonomous_research_20261020/kim_operation_source_v1/training"
-PRODUCTS = ROOT / ".cache/autonomous_research_20261020/kim_operation_source_v1/full_v1/products"
+PRODUCTS = ROOT / ".cache/autonomous_research_20261020/kim_operation_source_v1/full_record_v2/products"
 BOUND = ["scripts/run_kim_operation_source_baselines.py", "scripts/kim_operation_training.py",
          "scripts/kim_operation_baseline_core.py", "scripts/kim_operation_metrics.py",
          "scripts/orchestrate_kim_operation_source_baselines.py",

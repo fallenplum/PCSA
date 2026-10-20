@@ -36,9 +36,11 @@ def selection(cases):
     return selected
 
 
-def freeze_scope(metadata_path, archive, destination, mode):
+def freeze_scope(metadata_path, archive, destination, mode, clock_policy="strict"):
     if mode not in ("pilot", "full"):
         raise ValueError("INVALID_PRODUCT_MODE")
+    if clock_policy not in ("strict", "record_order"):
+        raise ValueError("INVALID_CLOCK_POLICY")
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
     metadata = read(metadata_path)
@@ -46,7 +48,9 @@ def freeze_scope(metadata_path, archive, destination, mode):
     if data.sha256_file(archive) != metadata["archive_sha256"] or metadata["archive_sha256"] != data.ARCHIVE_SHA256:
         raise ValueError("ARCHIVE_SCOPE_IDENTITY")
     cases = selection(metadata["cases"]) if mode == "pilot" else metadata["cases"]
-    scope = dict(schema="KIM_SOURCE_PRODUCTS_V1", mode=mode,
+    scope = dict(schema="KIM_SOURCE_PRODUCTS_V1" if clock_policy == "strict" else "KIM_RECORD_ORDER_PRODUCTS_V2", mode=mode,
+                 clock_policy=clock_policy,
+                 physical_chronology_certified=False,
                  private_archive=str(archive), archive_sha256=data.ARCHIVE_SHA256,
                  metadata_sha256=data.sha256_file(metadata_path),
                  script_sha256=data.sha256_file(__file__),
@@ -62,7 +66,7 @@ def freeze_scope(metadata_path, archive, destination, mode):
                                    require_no_partial_reads=True),
                  pilot_selection="alphabetical first category F,H; minimum directory alias in each")
     write(destination/"PRIVATE_SCOPE.json", scope)
-    public = {k: scope[k] for k in ("schema", "mode", "archive_sha256", "metadata_sha256",
+    public = {k: scope[k] for k in ("schema", "mode", "clock_policy", "physical_chronology_certified", "archive_sha256", "metadata_sha256",
               "script_sha256", "extractor_sha256", "max_case_bytes", "max_case_rows",
               "total_byte_upper_bound", "max_total_rows", "dynamic_members_permitted",
               "shared_fits_permitted", "scaler_fits_permitted", "optimizer_updates_permitted", "support_gate")}
@@ -113,7 +117,8 @@ def execute(destination, published_scope_sha256):
     try:
         for case in scope["selected_cases"]:
             result = data.read_case(scope["private_archive"], case,
-                                    max_bytes=scope["max_case_bytes"], max_rows=scope["max_case_rows"])
+                                    max_bytes=scope["max_case_bytes"], max_rows=scope["max_case_rows"],
+                                    clock_policy=scope["clock_policy"])
             record = save_case(products, case, result)
             records.append(record)
             ledger = result["audit"]["read_ledger"]
@@ -122,6 +127,8 @@ def execute(destination, published_scope_sha256):
                      q_points=sum(result["inputs"]["capacity_history_mask"]),
                      di_points=sum(result["inputs"]["diagnostic_mask"]),
                      target_points=sum(result["targets"]["mask"]),
+                     clock_backward_count=result["audit"]["prefix"].get("clock_backward_count", 0),
+                     max_clock_backward_seconds=result["audit"]["prefix"].get("max_clock_backward_seconds", 0.0),
                      partial=result["audit"].get("partial_reason") is not None,
                      target_issues=result["audit"]["targets"]["issues"])
             support.append(s)
@@ -133,13 +140,18 @@ def execute(destination, published_scope_sha256):
         write(products/"PRODUCTS_COMPLETION.json", dict(status="PASS", source_cells=len(records),
               source_groups=len({c["group"] for c in records}),
               cases_sha256=data.sha256_file(products/"CASES.json"),
-              source_scope_sha256=published_scope_sha256, mode=scope["mode"]))
+              source_scope_sha256=published_scope_sha256, mode=scope["mode"],
+              clock_policy=scope["clock_policy"], physical_chronology_certified=False))
         receipt = dict(status="PASS_SOURCE_PRODUCTS", mode=scope["mode"], cells=len(records),
+                       schema=scope["schema"], clock_policy=scope["clock_policy"], physical_chronology_certified=False,
                        groups=len({c["group"] for c in records}),
                        prefix_capacity_points=sum(x["q_points"] for x in support),
                        diagnostic_points=sum(x["di_points"] for x in support),
                        future_capacity_points=sum(x["target_points"] for x in support),
                        all_prefixes_eligible=all(x["prefix_valid"] for x in support),
+                       cells_with_clock_backward_events=sum(x["clock_backward_count"] > 0 for x in support),
+                       clock_backward_events=sum(x["clock_backward_count"] for x in support),
+                       maximum_clock_backward_seconds=max(x["max_clock_backward_seconds"] for x in support),
                        returned_uncompressed_bytes=sum(x["returned_uncompressed_bytes"] for x in ledgers),
                        record_rows_returned=sum(x["record_rows_returned"] for x in ledgers),
                        dynamic_members_opened=0, fits=0, scaler_fits=0, optimizer_updates=0,
@@ -165,10 +177,11 @@ def main():
     parser.add_argument("--metadata")
     parser.add_argument("--archive")
     parser.add_argument("--mode", choices=("pilot", "full"))
+    parser.add_argument("--clock-policy", choices=("strict", "record_order"), default="strict")
     parser.add_argument("--published-scope-sha256")
     args = parser.parse_args()
     if args.action == "freeze":
-        receipt = freeze_scope(args.metadata, args.archive, args.destination, args.mode)
+        receipt = freeze_scope(args.metadata, args.archive, args.destination, args.mode, args.clock_policy)
     else:
         receipt = execute(args.destination, args.published_scope_sha256)
     print(json.dumps(receipt, ensure_ascii=False))
