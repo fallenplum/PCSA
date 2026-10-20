@@ -1,0 +1,13 @@
+# 正式训练账本与制品独立审计
+
+2026-10-21。PASS_INDEPENDENT_LEDGER_AND_OPAQUE_ARTIFACT_AUDIT。审计在全部12单元及根发布barrier/attestation存在后完成，不以PID或模型文件存在单独认定完成。
+
+12/12正式单元，192次attempt、192次completed，其中180内部拟合、12最终重拟合；失败0、未启动0、fit重试0、Git重试0。各单元16条FITTED记录与冻结候选、内部原组fold、拟合支持计数一致；恢复预测的电池计数也与对应内部验证/最终heldout划分一致。
+
+核验全部432份单元制品的opaque SHA，包含192份joblib、192份网格，以及scaler/训练/恢复/选择账本。DONE、公收据、公私运行锁、预测barrier、根发布attestation及controller完成账本的身份图一致。FINAL_GRIDS和scaler只检查NPY header的形状/dtype及键；未解析预测/缩放数值。INTERNAL_SELECTION只核SHA；DONE/收据中的inner_selection_mae采用词法跳过，不解析其数值。
+
+192条恢复验证记录的准确含义是：已审执行代码在各次拟合后保存估计器、恢复并比较预测，所存REPLAY日志逐条声明exact_replay且最大绝对差0；本审计核了这些记录、模型/网格SHA及其对应关系。审计本身未载joblib、未恢复模型、未调用forward或fit，不能把它称作又一次192模型独立预测复放。未来目标/RAW/inner指标未解码，原有DONE、LOCK、结果和BOUND代码未改，未执行Git。
+
+本结论只认证记录与制品的一致性，不认证预测优越性、统计晋级或科学机制；统一评分与独立NumPy指标复算属于另外的执行角色。公开文件仅匿名单元与SHA，没有模型、原始数组、标签、scaler数值或私人路径。
+
+详细匿名JSON：INFORMATION_TRAINING_ARTIFACT_AUDIT.json，SHA190b1b879a185b6dddb809e6f0128596b90017d477e44e74e4dd4beddc947b8e。审计器scripts/audit_farasis_capacity_observation_training_artifacts.py，SHA0cd858fd147424121cc93d531d811c6300f9bc795f06956ac2b046445e53124f。审计新增fit/forward/joblib加载均0。
