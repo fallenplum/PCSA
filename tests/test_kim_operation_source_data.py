@@ -33,6 +33,19 @@ def test_total_time_fix_does_not_add_unobserved_whitespace_aliases(token):
         data.time_seconds(token)
 
 
+def test_explicit_day_duration_has_exact_seconds_and_midnight_continuity():
+    assert data.time_seconds('2d 03:04:05.25') == 2*86400+11045.25
+    assert data.time_seconds('1d 00:00:00')-data.time_seconds('23:59:59.90') == pytest.approx(.1)
+    assert data.time_seconds('0d 23:59:59.50') == 86399.5
+
+
+@pytest.mark.parametrize('token', ['1d 24:00:00', '1D 00:00:00', '1 day 00:00:00',
+                                  '2024-10-21 00:00:00', '1d 00:00:60', '1d 0:00:00'])
+def test_day_grammar_rejects_dates_unknown_units_and_noncanonical_day_clocks(token):
+    with pytest.raises(data.DataContractError, match='UNSUPPORTED_TOTAL_TIME_FORMAT'):
+        data.time_seconds(token)
+
+
 def row(cycle, *, kind='discharge', step=1, voltage='4', capacity='3', n=1):
     return {'DataSequence': str(n), 'StepNo': str(step), 'Type': kind,
             'TotTime(H:M:S)': stamp(n), 'TotCycle': str(cycle),

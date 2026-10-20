@@ -72,13 +72,22 @@ def scalar(value, positive=False):
 
 def time_seconds(value):
     # Explicit instrument duration grammar; no inference, day wrapping, or repair.
-    # The registered first-token diagnostic found one ASCII export-prefix space.
-    # Accept only that exact optional prefix; do not apply generic whitespace strip.
-    match = re.fullmatch(r' ?(\d+):([0-5]\d):([0-5]\d(?:\.\d+)?)', str(value))
-    if not match:
+    # Two registered token forms: [one ASCII space]H:MM:SS[.fraction],
+    # and Nd HH:MM:SS[.fraction], with day-clock hour 00..23. No generic strip.
+    text = str(value)
+    plain = re.fullmatch(r' ?(\d+):([0-5]\d):([0-5]\d(?:\.\d+)?)', text)
+    day = re.fullmatch(r'(\d+)d ([01]\d|2[0-3]):([0-5]\d):([0-5]\d(?:\.\d+)?)', text)
+    if plain:
+        days = 0
+        h, m, s = plain.groups()
+    elif day:
+        days, h, m, s = day.groups()
+    else:
         raise DataContractError('UNSUPPORTED_TOTAL_TIME_FORMAT')
-    h, m, s = match.groups()
-    result = int(h) * 3600 + int(m) * 60 + float(s)
+    try:
+        result = int(days) * 86400 + int(h) * 3600 + int(m) * 60 + float(s)
+    except OverflowError as exc:
+        raise DataContractError('NONFINITE_TOTAL_TIME') from exc
     if not math.isfinite(result):
         raise DataContractError('NONFINITE_TOTAL_TIME')
     return result
