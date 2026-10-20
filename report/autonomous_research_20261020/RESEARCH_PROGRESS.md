@@ -136,6 +136,14 @@ PFN四信息层均未超过对应ET/MLP全程均值。PFN内HP/HF+6.65%、HC/HP+
 
 官方归档的缺入口、配置差异和选模措辞限制可认证范围，不证明论文泄漏、未执行或性能无效；本轮不是完整复现。没有形成可晋级且区别于既有方法的新网络候选，当前不增加生成器或adapter，不救旧STOP，CCF目标仍未达到。详见[联合决定](BATTERYGPT_JOINT_DECISION.md)、[原文评审](BATTERYGPT_PRIMARY_REVIEW.md)及[旧实现边界](LEGACY_GENERATION_AUXILIARY_BOUNDARY_REVIEW.md)。这不否定未来另立可证伪的预测问题，也不将不可得的健康因果真值设为所有预测探索前提。
 
+## 新问题资格：2026条件风险近邻与EIS资源元数据
+
+2026-10-21：两篇独立近期原文资格完成。COSA ICLR2026依赖预测后真值持续到达，不能直接迁入K100后无反馈的长开环；前缀重放合法但与旧N46支持迁移假设重叠。Nature Energy2026现场cell归一化研究使用辨识C/R伪监督作参考条件投影，组件有实验验证，但不是全cell全life标准健康或早期未来预测。没有因此晋级新adapter。已有风险图谱明确source/inner反转、全程/时距冲突和局部辅助信号不等于统一机制。
+
+为检查不同诊断信号，另立Jones2022 EIS资源资格。已取得3份公开元数据21653B，确认Zenodo6645536 CC-BY4.0、三归档共966972373B；官方目录8对象重建一致。尚未从数据获得EIS条件增量证据。原文/固定五源码及一份raw-data.zip字节/中央目录获取分别独立登记；后者在本段登记时仍执行中，不计作完成、样本解码或训练。正式fit/context/forward/优化预算均0，旧数据/STOP/outer不变。详见[资格决定](CONDITIONAL_RISK_QUALIFICATION_DECISION.md)及各自原文、元数据与获取范围。
+
+随后原文9页/SI7页及五源码106724B的EIS资格均完成，实际论文fullfutureactions与代码默认finalactions、实测操作代理与事前命令、原114维与插值200维的差别已保留。一次归档获取亦已完成576709232B，MD5相符，SHA256为41d03fc748b7170b207e6bdc059770710147d2d9df66553e728de77435864ca9；中央目录有24随机/16固定放电cell目录，成员payload打开仍0，不认证CRC/数值健康。有限header协议已事前登记；首版6mock覆盖缺口在实际读取前修正，新增两反例后8mock通过，真实header仍待执行。详见[EIS原文](EIS_ORIGINAL_TASK_PRIMARY_REVIEW.md)、[五源码接口](EIS_OFFICIAL_CODE_INTERFACE_REVIEW.md)、[归档实绩](EIS_ARCHIVE_ACQUISITION_RESULT.md)及[header协议](EIS_HEADER_QUALIFICATION_PROTOCOL.md)。
+
 ## 问题与创新边界（更早记录）
 
 泛化的“初态＋早期变化＋工况调制”及“部分运行曲线→标准诊断→未来容量”已有强近邻工作。当前保留的具体问题是最近按离线合同已可得的提供RPT容量与截止之间的观测缺口，见 [问题定义](OBSERVATION_GAP_QUESTION.md)。RPT-only控制也必须获得已观测间隔/暴露信息；不能把旧RPT当截止真实SOH，实际仪器发布时间或完整标准RPT尚未认证。没有截止处独立标准测量时，未来收益不能拆成恢复健康与预测老化两种机制。
