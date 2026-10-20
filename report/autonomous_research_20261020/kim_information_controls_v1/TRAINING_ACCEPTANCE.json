@@ -1,0 +1,63 @@
+{
+  "schema": "KIM_INFORMATION_TRAINING_ACCEPTANCE_V1",
+  "acceptance_pass": true,
+  "status": "PASS_ARTIFICIAL_ONLY_NOT_FORMAL_EXECUTION",
+  "date": "2026-10-21",
+  "source_sha256": {
+    "scripts/kim_information_training.py": "3f35809059a783afcc3935386e11f60627ad0bb54818d1ac0855397b90e0362c",
+    "tests/test_kim_information_training.py": "8cb89f767f3c614dccdf25dd5bb787958238c788ee0a5c1bedd733a02a95f41f",
+    "scripts/kim_information_features.py": "08cf8564b0e056fffcab5e8508593ac66780d71bc6919e0d1c232e3b5ca046ff",
+    "scripts/kim_operation_training.py": "3bded7cbcff31d7a49d644ebcea694a8e7bad9d6702191350df3846278c579b8",
+    "scripts/kim_operation_baseline_core.py": "3561c42bb60dde2e627f9004aaafd499dde3813746421d880be529c3e6484a2e",
+    "report/autonomous_research_20261020/kim_information_controls_v1/PROTOCOL.md": "70aea9c959da603c7ac3215315875c2e21b0df193c6f40d5173e376e855427d6"
+  },
+  "tests_passed": 16,
+  "pure_or_fake_cases_passed": 15,
+  "synthetic_compatibility_case_passed": 1,
+  "pure_suite_seconds": 12.95,
+  "synthetic_case_seconds": 20.46,
+  "synthetic_optimizer_updates": 2,
+  "synthetic_shared_fits": 2,
+  "synthetic_fit_information": [
+    "old_H",
+    "new_HO"
+  ],
+  "synthetic_epochs_per_fit": 1,
+  "synthetic_initial_state_equal": true,
+  "synthetic_post_update_state_equal": true,
+  "synthetic_prediction_exact_equal": true,
+  "synthetic_histories_exact_equal": true,
+  "synthetic_each_fit_checkpoint_replay_exact": true,
+  "formal_fits": 0,
+  "real_data_optimizer_updates": 0,
+  "real_source_product_reads": 0,
+  "registered_new_formal_information": [
+    "HF",
+    "HP",
+    "HC"
+  ],
+  "HO_new_formal_fits_authorized": false,
+  "API": {
+    "fit_job": "same keyword signature as frozen kim_operation_training.fit_job",
+    "families": [
+      "ET",
+      "MLP"
+    ],
+    "information_levels": [
+      "HF",
+      "HP",
+      "HC",
+      "HO"
+    ],
+    "scaler_static_information": "H",
+    "features": "kim_information_features.build_query_features(static,future_plan,information)",
+    "model": "kim_information_features.build_model(seed,information)"
+  },
+  "numerical_identity_scope": "Copied helper ASTs identical; MLP inner-loop AST identical after only model factory, MLP-only parameter assertion and checkpoint information metadata normalization. One old H and one new HO synthetic update produce identical parameters, histories and predictions. No general formal equivalence claim from this fixture.",
+  "verification_commands": [
+    "python -m pytest tests/test_kim_information_training.py -k \"not exactly_two_synthetic\" -q --basetemp .cache/autonomous_research_20261020/kim_information_training_pure",
+    "python -m pytest tests/test_kim_information_training.py -k exactly_two_synthetic -q --basetemp .cache/autonomous_research_20261020/kim_information_training_synthetic_once"
+  ],
+  "independent_review_command_without_extra_optimizer_updates": "python -m pytest tests/test_kim_information_training.py -k \"not exactly_two_synthetic\" -q --basetemp .cache/autonomous_research_20261020/kim_information_training_independent_pure",
+  "scope": "Artificial routing, masks, group weights, fit-local scaler, exclusive claims, registered features, checkpoint mismatch refusal and HO numerical compatibility. No original records, formal jobs or actual source labels."
+}
