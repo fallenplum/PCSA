@@ -1,0 +1,63 @@
+{
+  "schema": "KIM_TABPFN_ARTIFICIAL_QUALIFICATION_MOCK_ACCEPTANCE_V2",
+  "acceptance_pass": true,
+  "status": "PASS_MOCK_ONLY_REAL_TABPFN_QUALIFICATION_NOT_EXECUTED",
+  "source_sha256": {
+    "scripts/qualify_kim_tabpfn.py": "d5ef3e159cd5561023ed56482886de3adb063869156c55409f224e6b8ebd5c3c",
+    "tests/test_qualify_kim_tabpfn.py": "b3e64e2e4d6614456fabd091303545d4985bb90525649111d14299cd782d1799",
+    "scripts/kim_information_features.py": "08cf8564b0e056fffcab5e8508593ac66780d71bc6919e0d1c232e3b5ca046ff",
+    "scripts/kim_operation_baseline_core.py": "3561c42bb60dde2e627f9004aaafd499dde3813746421d880be529c3e6484a2e",
+    "report/autonomous_research_20261020/kim_tabpfn_source_v1/QUALIFICATION_PROTOCOL.md": "ea8d058f045ade57f737454594bf2d5cd3aae9845ec3446946a43031649601c7"
+  },
+  "tests_passed": 9,
+  "pytest_seconds": 7.71,
+  "plan_only_exit_code": 0,
+  "actual_TabPFN_context_fits": 0,
+  "actual_TabPFN_predictions": 0,
+  "actual_neural_forwards": 0,
+  "optimizer_updates": 0,
+  "actual_research_products_or_capacity_labels_read": 0,
+  "actual_checkpoints_deserialized": 0,
+  "synthetic_backend_fit_calls": 10,
+  "synthetic_backend_predict_calls": 38,
+  "actual_network_connections": 0,
+  "fixture_definition": "72 artificial prefixes from 24 generated permutations x3; 48 context/24 query cells; algebraic context-only standardization; capacity x100 plus cyclic-right-one companion recipes, inspected row0 preserved bitwise",
+  "runtime_API": {
+    "class_name": "TabPFNRuntime(checkpoint_path=MODEL_PATH,source_root=SOURCE_ROOT)",
+    "methods": [
+      "make_estimator()",
+      "fit(estimator,X,y,phase)",
+      "predict(estimator,X,phase)",
+      "parameter_sha(estimator)",
+      "dump(estimator,destination)",
+      "load(source)",
+      "release()",
+      "snapshot()"
+    ],
+    "proof_helper": "verify_pass(private_root=DEFAULT_PRIVATE,public_root=DEFAULT_PUBLIC): JSON/hash only, no arrays or models"
+  },
+  "runtime_expected_budget": {
+    "context_fits": 4,
+    "predict_calls": 17,
+    "root_module_forward_calls": 136,
+    "optimizer_updates": 0
+  },
+  "constructor": "8 ensemble / random42 / CUDA / torch.float32 / fit_preprocessors / n_jobs1 / official remaining defaults / mean output",
+  "installed_package_source_verification": "every official src/tabpfn/*.py byte SHA against acquired fixed-source tree; no runtime source fallback",
+  "parameter_and_precision_checks": "observe exact parameter SHA after official root load_state_dict, compare after fit and inference/persistence; freeze requires_grad after fit; global root hooks record FP32 inputs/parameters, disabled autocast/grad; checkpoint config fields recorded at actual execution",
+  "scope": "Mock exercises do not establish actual CUDA resource feasibility, query independence, persistence compatibility or model quality; root must prepare/publish lock before single true qualification.",
+  "test_command": "python -m pytest tests/test_qualify_kim_tabpfn.py -q --basetemp .cache/autonomous_research_20261020/kim_tabpfn_qualification_mock_v2",
+  "future_execution": "root prepare, publish QUALIFICATION_LOCK.json, then --execute-once --published-lock-sha256 EXPLICIT_SHA; no retry/fallback",
+  "qualification_namespace": "qualification_v2",
+  "previous_mock_acceptance_sha256": "9bc23c956f2b5ce4ef9ddc628edfe95c31e98e81854bd7cd4372d3edc5001a57",
+  "previous_prepare_status": "retained_not_executed_zero_TabPFN_contexts_or_forwards",
+  "bounded_changes": [
+    "parameter_freezes_completed increments only after requires_grad false is verified",
+    "snapshot freeze boolean derives from actual completed count",
+    "default public/private qualification namespace changes to qualification_v2",
+    "existing invalid-checkpoint mock now asserts zero freeze count and false boolean"
+  ],
+  "author_mock_runs": 2,
+  "author_cumulative_mock_backend_fit_calls": 20,
+  "author_cumulative_mock_backend_predict_calls": 76
+}
