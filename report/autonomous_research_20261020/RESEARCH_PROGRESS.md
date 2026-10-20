@@ -20,9 +20,23 @@
 
 这是既有 C 记录容量代理及已开发 source-validation 的风险，不是标准 RPT 健康、独立域外结果或旧 L 的归因。MAE为还原后的提供容量比例单位。Ridge四任务主MAE均优于BS，但24个task-domain有7个反向；96/150个task-battery配对改善，150含跨任务重复。其MAPE比BS差3.899774个百分点；MSE差分显示水平项改善与残余项恶化并存。不能由此否定RAW条件信息或宣布形状普遍改善。
 
-## 下一固定阶段：已暴露 inner 风险描述
+## 已完成：已暴露 inner 风险描述
 
-source完成与独立复算通过，且科学复核无阻断，满足已预登记的执行门槛。批准执行准备与冻结独立新锁后，复用32个神经权重、4个source选定Ridge及8个函数单元，共44个预测包，新增训练0。全部前缀预测保存并推送屏障后，才统一解码未来标签评分；不在inner重选、调参或改剩余预测。旧source锁的inner_allowed=0不回写，新阶段另有独立合同。outer继续封存。
+source完成与独立复算通过后，按独立新锁复用32个神经权重、4个source选定Ridge及8个函数单元，44个预测包全部完成；新增训练、优化更新、评分时模型forward均为0。预测阶段128个神经forward batch和415个固定规则OLS局部估计。全部前缀预测先保存并推送屏障070234e2d96423cc28186607fab0b0b42f8198ca，随后才统一解码4任务未来标签；聚合结果发布于7e87f86699a0ea1797fd69449f5e3b712051f97f。不在inner重选、调参或改预测。旧source锁不回写，outer继续封存。
+
+|固定基线|已暴露inner主MAE|MAPE (%)|
+|---|---:|---:|
+|SOH Transformer|0.11350103|76.801894|
+|SOH TCN|0.11943176|81.481742|
+|原 BS MLP|0.12312518|89.992000|
+|Ridge|0.13391867|73.048592|
+|锚定 OLS|0.14859783|66.654235|
+|FITS-core adaptation|0.15958714|103.775028|
+|保持锚点|0.16757497|105.007297|
+
+source上的Ridge领先没有迁移为inner主MAE领先。Transformer与TCN也不是稳定跨域优势：两者在MATR均显著差于BS，逐电池各仅14/103改善；Transformer四个固定记录偏移的MAE均差于BS。不能挑MAPE最好的OLS替换事前主指标，也不能把开发队列结果当独立泛化。完整证据见[inner结果](BASELINE_INNER_RESULTS.md)和[科学复核](BASELINE_INNER_SCIENTIFIC_REVIEW.md)。
+
+新增第二套NumPy主指标复算读取44个已保存评分包，full及near_100_150两窗口的MAE/MAPE/RMSE在单元、域、任务、种子和总体层均最大差0；四任务各臂队列、标签及评分支持一致。复算0forward、0拟合、0更新，不包含完整形状分解的第二实现。结果保存于PRIMARY_RECOMPUTATION.json；原评分及完成凭据保持不变。
 
 ## 新数据只完成元数据层
 
