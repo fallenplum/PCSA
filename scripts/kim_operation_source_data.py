@@ -72,7 +72,9 @@ def scalar(value, positive=False):
 
 def time_seconds(value):
     # Explicit instrument duration grammar; no inference, day wrapping, or repair.
-    match = re.fullmatch(r'(\d+):([0-5]\d):([0-5]\d(?:\.\d+)?)', str(value))
+    # The registered first-token diagnostic found one ASCII export-prefix space.
+    # Accept only that exact optional prefix; do not apply generic whitespace strip.
+    match = re.fullmatch(r' ?(\d+):([0-5]\d):([0-5]\d(?:\.\d+)?)', str(value))
     if not match:
         raise DataContractError('UNSUPPORTED_TOTAL_TIME_FORMAT')
     h, m, s = match.groups()

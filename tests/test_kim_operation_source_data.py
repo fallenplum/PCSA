@@ -22,6 +22,17 @@ def stamp(i):
     return f'{i//3600:02d}:{i//60%60:02d}:{i%60:02d}'
 
 
+def test_total_time_one_ASCII_export_prefix_preserves_duration_semantics():
+    assert data.time_seconds(' 03:04:05.25') == 11045.25
+    assert data.time_seconds('03:04:05.25') == 11045.25
+
+
+@pytest.mark.parametrize('token', ['\t03:04:05.25', '  03:04:05.25', '03:04:05.25 '])
+def test_total_time_fix_does_not_add_unobserved_whitespace_aliases(token):
+    with pytest.raises(data.DataContractError, match='UNSUPPORTED_TOTAL_TIME_FORMAT'):
+        data.time_seconds(token)
+
+
 def row(cycle, *, kind='discharge', step=1, voltage='4', capacity='3', n=1):
     return {'DataSequence': str(n), 'StepNo': str(step), 'Type': kind,
             'TotTime(H:M:S)': stamp(n), 'TotCycle': str(cycle),
