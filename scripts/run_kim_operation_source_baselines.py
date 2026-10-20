@@ -61,7 +61,12 @@ def replace_json(path: Path, value: Any) -> None:
 def identity() -> dict[str, str]:
     paths = [Path(__file__), REPO / "scripts/kim_operation_baseline_core.py",
              REPO / "scripts/kim_operation_training.py", PROTOCOL,
-             REPO / "tests/test_kim_operation_source_runner.py"]
+             REPO / "tests/test_kim_operation_source_runner.py",
+             REPO / "scripts/kim_operation_metrics.py",
+             REPO / "scripts/score_kim_operation_source_baselines.py",
+             REPO / "scripts/orchestrate_kim_operation_source_baselines.py",
+             REPO / "tests/test_kim_operation_metrics.py",
+             REPO / "tests/test_kim_operation_source_scorer.py"]
     return {str(p.relative_to(REPO)).replace("\\", "/"): sha(p) for p in paths}
 
 
