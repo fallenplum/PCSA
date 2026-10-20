@@ -1,0 +1,33 @@
+# 提供容量产品的独立缓存资格门禁
+
+登记日期：2026-10-21。本阶段只有实现与人工验收获准；真实prepare/run须由根审查、冻结并推送后单独执行。原32例前缀构建及其支持结论保持原样，统一标准C/3目标的NO_GO不变。
+
+## 目的与边界
+
+信息资格拟合之前，复核全部固定32个source的提供产品表结构。任何一例RPT表不完整、canonical编号重复（含任意未来位置）、编号不可解析、初始0不唯一、表时间不可解析/时区不可比、保存的编号或重复计数元数据矛盾，均令整个后续阶段STOP。不得删行、删电池、修INPUT或重新读取原始文件来绕过门禁。无冲突也只说明该字段产品的结构与既定离线可得合同相容，不认证统一标准SOH、完整放电、仪器在线发布时间或物理因果。
+
+只读已保存的LOCK、32份DONE、公开收据、完成文件和TARGETS JSON。不得重开原始XLSX/Parquet或任何Arrow观测缓存。TARGETS JSON整体解码会使已保存的目标容量值及坐标进入解析器；明确登记为qualification-only，不称全局未解码目标。它们不得用于分组、队列选择、特征、阈值调整或模型设计。本阶段不拟合、不评分、不生成模型输入、不修改已有制品。
+
+## 全32屏障与身份
+
+prepare在所有32份DONE、公开收据和完成文件存在后才允许建立新锁。先逐例核TARGETS不透明SHA、DONE SHA、收据SHA；核所有DONE artifact SHA与公开收据逐项一致。仅JSON等非Arrow制品重新计算内容SHA；Arrow只核文件存在和已有两份收据中的SHA绑定，绝不宣称本阶段重新验证其内容。源公私锁、源构建代码/协议身份、固定source角色/discharge_cap/官方版本、32别名/18组及预定fold均核对。
+
+完成屏障后，prepare仍不解码TARGETS，只冻结这些身份。新资格代码、协议、人工测试与验收也进入独立锁；推送后run再次核身份并用排他CLAIM单次执行。任意失败保留FAILURE，不能自动重试。
+
+## 确定性结构检查
+
+逐行从保存的identifier.original重新按冻结规则规范化：精确numeric integer或大小写不敏感完整rpt整数，不扩别名。保留全部原行，重新计数canonical编号，与保存的repeated_identifier_counts及每行unique_ID比对；不直接相信某个冲突计数为0。编号缺失/不可解析同样是产品结构冲突。初始编号0必须恰有一行。
+
+表timestamp必须是可解析的ISO时间，且一例内不能混合有/无时区。相同的合法时刻不靠容量决定保留哪一行，所有原行继续保留；未来支持仍由原构建合同中不同严格未来测量时刻定义。本阶段不新增全表按行排序假设，不使用nearest time、容量幅度或积分比选择记录。
+
+有限正容量的原capacity_valid规则只做序列化一致性检查并记录旧mask支持数量；不设上限、不因数值高低删例。不修改旧query_support，不重新计算模型输入或预测。无有效容量、无RAW或支持不足仍在32例中留下原状态。
+
+## 公开证书与下游接口
+
+公开PRODUCT_CONTRACT_QUALIFICATION.json只含匿名计数和SHA：status为PASS或STOP；all_32_RPT_tables_complete；duplicate_ID_cases、unsupported_ID_cases、invalid_table_time_cases及其他结构冲突case计数；全部32的unit_targets_sha256、unit_done_sha256、unit_public_receipt_sha256和unit_artifact_sha256；source_lock_sha（源公开锁）、source_private_lock_sha（源私有锁）、source_completion_sha、script_sha、protocol_sha；private_lock_sha是本阶段独立私有锁的SHA。真实编号、绝对时间、容量值和私人路径不公开。
+
+公开PRODUCT_CONTRACT_QUALIFICATION_LOCK.json绑定独立资格锁。source支持门槛不足也使后续拟合门禁STOP，不能凭产品结构PASS绕过。逐例冲突及原因保存在私有结果中。公开证书仅对绑定的32份TARGETS及源完成身份有效。
+
+下游prepare使用verify_public_certificate_binding，仅读取公开证书/锁/源公开元数据/收据并计算文件SHA，要求PASS、32份映射齐全且所有结构冲突为0，然后将证书SHA写入自己的运行锁。下游run只核已绑定证书SHA，不再次解码held-fold TARGETS。本辅助函数从不自动执行qualification。
+
+优势是以一次缓存元数据复核阻断未来重复或不完整产品表带来的静默选择；限制是只认证所给产品结构及离线假设，不提高样本量、不抹去source开发暴露，也不证明预测可行或研究创新。
