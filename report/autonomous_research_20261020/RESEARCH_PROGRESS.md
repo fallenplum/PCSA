@@ -172,9 +172,21 @@ EIS同缓存V2在78e22f66发布/核远端后单次完成：同36raw/3344570B，0
 
 官方小summary ZIP单次逻辑下载完成，2,269,469B、SHA49babeed89739e0850d0da8bf817801889622e1c23c83f357904fe282d0afc78。中央目录232JSON均精确唯一匹配当前259行静态名册中的8个原类型232行；余27行无本归档成员、恰属两个_v2类型，保留pending，不称spare或静默排除。该阶段0成员打开/数值观测/CRC/拟合，不是数据产品PASS。后继固定前4提供诊断、同条件跨cell角色与source/validation产品资格在实现，尚未执行；封存test不打开，20年网格尾部不当已验证预测，前4诊断也不等于统一早期时长。见[原文问题资格](DYNAMIC_USE_PROBLEM_PRIMARY_REVIEW.md)、[资源覆盖](CALENDAR_SUMMARY_DIRECTORY_COVERAGE.md)、[函数方法精读](CALENDAR_FUNCTION_EXTRAPOLATION_PRIMARY_REVIEW.md)。自治创新目标仍未达到。
 
-随后source产品协议/24人工验收与独立静态审查完成；首次真实成员读取前，角色锁于a6db226649ce4a6fa5e5619df49ead7ddeca5abc发布并核远端。单次只打开186个train/val成员、5,871,872B、186CRC全部通过，0解析失败；未选中25个不足四条记录的前缀，原样保留且不换样。train140中120个前缀eligible、119有未来监督5,165点；val46中41个eligible、39有未来监督1,809点；其余3个eligible但无未来标签单元保留。test46与pending27的资格均未知，不把公共未读占位0误报为失格。
+随后source产品协议/24人工验收与独立静态审查完成；首次真实成员读取前，角色锁于a6db226649ce4a6fa5e5619df49ead7ddeca5abc发布并核远端。单次只打开186个train/val成员、5,871,872B、186CRC全部通过，0解析失败；25个不足四条记录的单元按事前规则记为前缀资格不符，原样保留且不补位、不换样。train140中120个前缀eligible、119有未来监督5,165点；val46中41个eligible、39有未来监督1,809点；其余3个eligible但无未来标签单元保留。test46与pending27的资格均未知，不把公共未读占位0误报为失格。
 
 有效四条跨度34–2,212日，再次证实四诊断不等于统一早期时长。42个有归档成员的名义条件中36个具有train未来监督；所有有监督val均有同名义条件train支持。独立21项账本/不透明hash核验通过，744工件及186单元账本一致，不冒称第二套容量/日期数值实现。完整[产品资格与支持](calendar_provided_product_v1/SOURCE_QUALIFICATION_RESULTS.md)保留来源/日期/诊断点风险限制。真实模型fit、预测、优化仍0；下一步只能另立同信息强函数/共享直接模型/适当GP控制，不从资格PASS直接宣称创新成立。
+
+## 已完成：日历提供容量的固定强基线，复杂方法未获得总体优势
+
+2026-10-21：固定八类/十执行单元全部完成，483次本电池函数参数估计＋6次共享拟合，失败/未启动/正式拟合重试均0；HOLD161上下文另计。两MLP实际169epoch、3,549update，selected71/78，调试及人工optimizer update0；GP复用已保存群体均值，一次MLE收敛，36条件后验块另计。所有161前缀均生成固定预测，全部保存恢复最大差0。公开预测屏障c0b80a1fd90301ab7dbb17cfc74f0f041030a3f2先推PCSA并核远端，再单次统一评分。最后一次常规远端SHA查询曾有TLS中断；保留TLS校验，单次HTTP/1.1传输核验成功，没有重训模型或改实验。
+
+source119电池/5,165点/36条件是拟合内风险；val39电池/1,809点/35条件用于开发和MLP选模。val完整期容量比MAE：HOLD0.106773、LINEAR0.160043、SQRT0.045423、POWER0.697016、POOLED_TREND **0.00859231**、BLOCK_GP0.00880469、ET0.01723157、MLP0.00866625。简单共享趋势同时具有最低完整期MAE/RMSE/MAPE；两个MLP seed均略逊于它，但未作显著性或等价推断。共享方法比局部函数多利用source群体监督，不把大幅差距解释成纯架构效应。
+
+GP相对群体趋势近端MAE改善55.719%、27/31电池改善，extended(h>1095日)却恶化57.718%，完整期虽24/39改善仍总体更差2.472%。MLP近端恶化42.942%，extended改善37.114%，仅14/24改善；完整期21/39改善仍总体略差0.861%。各窗队列不同，不能事后挑窗或拼接GP近端/MLP远端。GP/MLP完整期水平和残余MSE均较高，不支持只补一个水平校准的故事，也不证明前缀信息无价值。
+
+保存数组的独立Python/math.fsum公式比较501,302项全部PASS、最大绝对差1.0914e-11，0新fit/optimizer/模型forward/sealed访问。独立执行账本核1,368工件/188,507,216B哈希、650保存模型状态及2神经训练包；最终DONE/输出hash/支持数一致，未重新生成原容量标签。所有逐电池预测、标签、mask及模型本地保存；公开只含匿名聚合与回执。见[中文结果](calendar_strong_baseline_v1/RESEARCH_RESULT_REPORT.md)、[方法评议](calendar_strong_baseline_v1/METHOD_RESULT_REVIEW.md)、[能源问题评议](calendar_strong_baseline_v1/ENERGY_RESULT_REVIEW.md)、[交付核验](calendar_strong_baseline_v1/DELIVERY_AUDIT.md)。
+
+本固定阶段按协议停止；不追加loss/seed/kernel/RAW/PFN/拼接路由或sealed测试。强群体控制与近远期反转提供了后续原文资格的问题线索，但尚未排除常见层级收缩、前缀噪声、估计目标和函数先验解释，不登记缺少新证据的训练矩阵。实现/固定开发描述置信度高，具体新机制必要性及CCF B/A创新目标仍未达到。
 
 ## 问题与创新边界（更早记录）
 
