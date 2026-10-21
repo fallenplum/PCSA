@@ -158,6 +158,20 @@ EIS同缓存V2在78e22f66发布/核远端后单次完成：同36raw/3344570B，0
 
 预登记Ridge/ET/MLP强历史H/HEIS的108fit=84inner+24final，代码、输入/指标/外壳、恢复和独立NumPy复算器已实现人工验收，但**正式完成0/失败0/未启动108**，无新OOF、正式权重或真实风险复算。人工仅三family各1tinyfit、MLP2update；复算器11人工PASS不得写真实验证。source产品失败不是EIS无信息/模型负结果，亦不是CCF创新成果。详见[本阶段最终决定](EIS_SOURCE_QUALIFICATION_FINAL_DECISION.md)、[V1实绩](EIS_SOURCE_PRODUCT_V1_RESULT.md)、[V2协议](EIS_SOURCE_PRODUCT_CLOCK_TIE_PROTOCOL.md)与匿名状态回执。所有旧STOP、fixed-discharge16、其它chemistry/温度及outer/sealed界限保留，自治目标仍未达到。
 
+## 已完成：C-v1直接MLP的固定L1损失敏感性
+
+2026-10-21：另立8次L1 BS_MLP，与原8次MSE逐task/seed匹配，输入、29,440参数、初值、共有epoch shuffle、监督、优化和选模规则保持原锁；唯一科学变化是有效128-query的平方损失改为绝对损失。8次均完成40epoch，合计320epoch/3,680update，失败/未启动/重试0，调试及人工optimizer update均0。8个选中checkpoint恢复的query差均为0。旧MSE不重训，未修改旧数据/锁/代码。
+
+全部source完成后，才生成8份前缀inner预测；屏障d4d86eac857be554b012ea36ced522c09e0a7154先推送并核PCSA远端，再统一读取已暴露inner未来。32保存pack经冻结独立NumPy公式复算PASS，无新增模型forward/训练或outer。源验证完整MAE由0.09187955变为0.09178971，仅改善0.098%，两个seed方向不同；已暴露inner由0.12312518变为0.11348083，改善7.833%，两seed均有利。后者不是独立泛化确认，也不是选择L1超参或新模型的许可。
+
+风险没有被总体均值掩盖：inner Stanford完整MAE从0.13709010恶化至0.14651236，仅6/101块改善；ISU_ILCC/MATR/Tongji分别103/142、76/103、63/69块改善。任务平均改善比例60.89%不同于248/415出现记录改善比例59.76%，均不把跨任务重复cell或两个seed当独立样本。inner τ50/100反而恶化5.32%/7.79%；源验证远段也恶化。全域、seed、支持、负预测及水平/残余/交叉项保留在[固定结果](../../results/autonomous_research_20261020/c_v1_l1_baseline_v1/evaluation/RESULTS_REPORT.md)。本轮停止，不追加loss/seed/骨干或恢复旧STOP；这补充强基线，不是架构创新/因果归因或CCF成果。
+
+## 新任务资格：长期日历老化提供诊断产品
+
+2026-10-21：新精读Lam等Joule2025长期日历老化原文及固定官方源码，核实第三次C/5放电容量、诊断开始日坐标、名义补电SOC与图8至少4点幂律/EOL展示的真实边界。作者已覆盖幂律外推困难；没有据此宣称新机制。另精读ICML2025 NSL-PFN原文/官方5源码，只保留函数先验作可能强参照，未来折点/固定4点/温度SOC接口和query范围归一化的迁移限制均登记，没有新训练矩阵。
+
+官方小summary ZIP单次逻辑下载完成，2,269,469B、SHA49babeed89739e0850d0da8bf817801889622e1c23c83f357904fe282d0afc78。中央目录232JSON均精确唯一匹配当前259行静态名册中的8个原类型232行；余27行无本归档成员、恰属两个_v2类型，保留pending，不称spare或静默排除。该阶段0成员打开/数值观测/CRC/拟合，不是数据产品PASS。后继固定前4提供诊断、同条件跨cell角色与source/validation产品资格在实现，尚未执行；封存test不打开，20年网格尾部不当已验证预测，前4诊断也不等于统一早期时长。见[原文问题资格](DYNAMIC_USE_PROBLEM_PRIMARY_REVIEW.md)、[资源覆盖](CALENDAR_SUMMARY_DIRECTORY_COVERAGE.md)、[函数方法精读](CALENDAR_FUNCTION_EXTRAPOLATION_PRIMARY_REVIEW.md)。自治创新目标仍未达到。
+
 ## 问题与创新边界（更早记录）
 
 泛化的“初态＋早期变化＋工况调制”及“部分运行曲线→标准诊断→未来容量”已有强近邻工作。当前保留的具体问题是最近按离线合同已可得的提供RPT容量与截止之间的观测缺口，见 [问题定义](OBSERVATION_GAP_QUESTION.md)。RPT-only控制也必须获得已观测间隔/暴露信息；不能把旧RPT当截止真实SOH，实际仪器发布时间或完整标准RPT尚未认证。没有截止处独立标准测量时，未来收益不能拆成恢复健康与预测老化两种机制。
