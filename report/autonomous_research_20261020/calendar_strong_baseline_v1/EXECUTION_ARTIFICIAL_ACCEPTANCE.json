@@ -1,0 +1,34 @@
+{
+  "status": "PASS_ARTIFICIAL_EXECUTION_GUARDS_ONLY",
+  "identities": {
+    "scripts/autonomous_research_20261020/run_calendar_strong_baselines.py": "2df1d3817fb38c465825982acf61f085c68e294f509c785efda27278cbe8d995",
+    "tests/test_calendar_baseline_execution.py": "f7e611c81134223dce7f07c420a4659564917b973d7cb3dd8b4be9fcddba3580",
+    "report/autonomous_research_20261020/calendar_strong_baseline_v1/PROTOCOL.md": "a867bdd44dc759cb248a03646c4bba885e0359bc9b3eda76be05d9ca8520ee31"
+  },
+  "runs": [
+    {
+      "cases": 5,
+      "passed": 5,
+      "seconds": 12.69,
+      "snapshot": "before_explicit_BLAS_control"
+    },
+    {
+      "cases": 6,
+      "passed": 6,
+      "seconds": 12.04,
+      "snapshot": "includes_single_torch_and_BLAS_thread_guard"
+    }
+  ],
+  "final_addition_after_tests": "Three pure return-value budget assertions added before model serialization; real fit path remains unexercised. No further optimizer or test runs.",
+  "actual_consumption": {
+    "source_INPUT_decodes": 0,
+    "source_TARGETS_decodes": 0,
+    "real_prepare": 0,
+    "real_fits": 0,
+    "optimizer_steps": 0,
+    "real_model_forward_calls": 0
+  },
+  "artificial_consumption": "Synthetic 161-prefix cache and 120-prefix NumPy scaler; no model fit, optimizer construction or forward.",
+  "review_correction": "torch alone did not constrain BLAS; process environment and threadpoolctl3.6.0 now enforce and lock actual pool counts.",
+  "limits": "Formal optimizer, DE, GP convergence, 161 complete grids and actual model restoration remain unverified until formal units."
+}

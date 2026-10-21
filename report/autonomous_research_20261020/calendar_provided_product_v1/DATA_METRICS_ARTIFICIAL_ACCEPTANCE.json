@@ -1,0 +1,55 @@
+{
+  "schema": "CALENDAR_BASELINE_DATA_METRICS_ARTIFICIAL_ACCEPTANCE_V1",
+  "status": "PASS_ARTIFICIAL_ONLY_NOT_REAL_SOURCE_EXECUTION",
+  "acceptance_pass": true,
+  "source_code_sha256": {
+    "scripts/autonomous_research_20261020/calendar_baseline_data.py": "2d3357fbd0c928dd9e2f99b4f860e872104e692a2c24ae77bdf402f444906e8e",
+    "scripts/autonomous_research_20261020/calendar_baseline_metrics.py": "f5cb3b435e5208bdfedff212cbdca952ba2060ad29d5affa3a86e72e3a319482",
+    "tests/test_calendar_baseline_data_metrics.py": "70a5c0f9a87c12cb843909790bf023eece95bb878c000341b58e72ddee525521"
+  },
+  "tests": {
+    "command": "python -m pytest tests/test_calendar_baseline_data_metrics.py -q --basetemp .cache/autonomous_research_20261020/calendar_baseline_data_metrics_artificial",
+    "completed_cases": 14,
+    "passed": 14,
+    "failed": 0,
+    "reported_seconds": 9.89,
+    "full_suite_invocations": 1
+  },
+  "observed_consumption": {
+    "real_source_bind_calls": 0,
+    "real_INPUT_or_TARGETS_decodes": 0,
+    "real_zip_members_opened": 0,
+    "real_prefix_scaler_fits": 0,
+    "model_fits": 0,
+    "model_forwards": 0,
+    "optimizer_constructions": 0,
+    "optimizer_updates": 0,
+    "git_writes": 0,
+    "synthetic_numpy_preprocessing_and_metrics_exercised": true
+  },
+  "accepted_boundaries": [
+    "metadata and opaque SHA validation with 259 registered roles and synthetic 744 artifacts/186 ledgers; no INPUT/TARGETS decoding by bind_source",
+    "all eligible train prefixes retained by prefix-only preprocessor including prefixes without targets",
+    "source INPUT access isolated from explicit source-supervision and source-validation TARGETS APIs",
+    "test and pending role access rejected before payload opening",
+    "changing future target content/coordinates does not change prefix, vocabulary, scaler or query features",
+    "registered condition indices support phase-invariant anonymous Gxxx aliases",
+    "only four positive ratios, four elapsed days and nominal type/SOC/temperature enter query path",
+    "fixed integer-day h in 0..7305 with weeks=h/7; no query-set statistics, future-length normalization or interpolated truth",
+    "original supported duplicate diagnostic dates retained; unsupported observations and no-label cells retained",
+    "MAPE excludes nonpositive artificial denominator; real supported target loader requires positive ratio",
+    "risks averaged within cell then cells within condition then supported conditions",
+    "same-cell risks averaged across seeds before aggregation rather than averaging predictions",
+    "RMSE is cell RMSE averaged through condition weights, not sqrt(overall MSE)",
+    "window MSE=full-cell-bias squared + window residual MSE around full bias + signed window cross term"
+  ],
+  "not_established": [
+    "No real source feature or target load was executed during this acceptance.",
+    "No model training, full-grid prediction, real result scoring or baseline performance is established.",
+    "Source supervised fitting and validation checkpoint selection are allowed their own target coordinates; no target blindness is claimed.",
+    "Frozen source product qualification and test/pending unknown status are unchanged."
+  ],
+  "rmse_definition": "mean_cell_RMSE_through_condition_weights_not_sqrt_macro_MSE",
+  "window_decomposition": "bias b from all supported full-window observations of each cell; each supported window: MSE=b*b+mean((error-b)^2)+2*b*mean(error-b)",
+  "decomposition_windows_additive": false
+}

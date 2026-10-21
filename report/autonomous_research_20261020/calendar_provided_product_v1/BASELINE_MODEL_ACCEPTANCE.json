@@ -1,0 +1,46 @@
+{
+  "schema": "CALENDAR_BASELINE_MODEL_PURE_ACCEPTANCE_V1",
+  "status": "PASS_PURE_SYNTHETIC_ARITHMETIC_AND_FORWARD_ONLY",
+  "production_code": "scripts/autonomous_research_20261020/calendar_baseline_models.py",
+  "production_code_sha256": "3dec1ef7db19913646d9535ecb253ba1d42a7335a48dc657bad3cefbab87de5e",
+  "test_code": "tests/test_calendar_baseline_models.py",
+  "test_code_sha256": "be615c9d579f07a80ba326a499b5e4aed6ef9919ec549318b5a7be27144459a4",
+  "method_contract_sha256": "c424de7bbe9f9d49eb3848b86c093d0e69ae94f455d3a86696295699f56a1053",
+  "document_only_correction": "After the pure tests, the method contract CPU thread count was aligned from 2 to runner-fixed 1 before any real fit. Prior contract SHA256 was 2747d4dc9c9688d7e73c9d5f7172691fa7193d2454436bef969044c78ca26e97. No model or test source changed and no model test was repeated for this documentation-only correction.",
+  "actual_test_runs": [
+    {"passed": 8, "failed": 0, "exit_code": 0, "pytest_seconds": 17.44, "scope": "initial eight pure cases; source afe3acd740dd24d7a1ee0345e9dd49c91b5786922971bfa712d2ec33c257da8e"},
+    {"passed": 8, "failed": 0, "exit_code": 0, "pytest_seconds": 12.39, "scope": "same eight cases after pre-execution GP abnormal-status failure guard"},
+    {"passed": 1, "deselected": 8, "failed": 0, "exit_code": 0, "pytest_seconds": 11.74, "scope": "new pure optimizer-status helper case only on final source; no fit/minimize/NLL call"}
+  ],
+  "unique_pure_cases_passed": 9,
+  "final_change_scope": "After the second eight-case run, the already added GP status guard was extracted into a pure helper and its caller was updated equivalently; only its new boundary case was run as directed, without repeating the eight original cases. Status1 finite budget stop is distinct from status2 abnormal line-search failure.",
+  "model_fit_calls": 0,
+  "optimizer_updates": 0,
+  "actual_source_prefixes_decoded": 0,
+  "actual_source_targets_decoded": 0,
+  "raw_archive_members_opened": 0,
+  "git_mutations": 0,
+  "guards": [
+    "ExtraTreesRegressor.fit raises if called",
+    "AdamW.step raises if called",
+    "differential_evolution and minimize raise if called"
+  ],
+  "verified_scope": [
+    "hand-calculated weighted median and percent-scaled POWER coefficient profile including large-time tiny coefficient",
+    "fixed calendar age basis and query-subset independent input features",
+    "condition/cell/record training weights, validation macro aggregation and role-purpose guard",
+    "anchored Matern kernel algebraic h0, PSD hand matrix and analytic log-parameter derivatives versus finite differences",
+    "MLP exact seed initialization and zero-head anchor; expected initial zero upstream gradient followed by nonzero paths after manual fixture head assignment",
+    "hand-constructed local, pooled and GP prediction states, legal unseen-condition GP prior and query subset consistency",
+    "persisted selected/last MLP model state and deterministic model restore, model hash tamper rejection",
+    "unsupported NaN targets excluded and zero supported target rejected",
+    "pure fake optimizer result status1 accepted as budget stop, status2 rejected, success and None handled; no optimizer/NLL called"
+  ],
+  "not_yet_verified": [
+    "real local optimizer convergence or real shared fit performance",
+    "actual formal source-val checkpoint selection and full optimizer recovery",
+    "actual 161 full-grid predictions or real model restore replay",
+    "wall time, GP NLL optimization convergence or confidence interval calibration"
+  ],
+  "boundary": "Baseline-only engineering acceptance, not executed research results or a new mechanism claim. Backward checks and manual fixture tensor assignment are not optimizer updates. Root must independently freeze the execution protocol and lock before any real fit."
+}

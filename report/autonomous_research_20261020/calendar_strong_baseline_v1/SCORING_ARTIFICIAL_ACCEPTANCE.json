@@ -1,0 +1,109 @@
+{
+  "schema": "CALENDAR_STRONG_BASELINE_SCORING_ARTIFICIAL_ACCEPTANCE_V1",
+  "status": "PASS_ARTIFICIAL_ONLY_NOT_REAL_SCORING",
+  "recorded_utc": "2026-10-21T02:37:15.796333+00:00",
+  "final_identity": {
+    "scorer": {
+      "path": "scripts/autonomous_research_20261020/score_calendar_strong_baselines.py",
+      "sha256": "e0f1db456747a1a25668266decb20f02c9a0ee67bd3eca551d05c20ef30dc0ca"
+    },
+    "scorer_tests": {
+      "path": "tests/test_score_calendar_strong_baselines.py",
+      "sha256": "e7cad1e37435fb6e7aaa72a376efdded2b11b71b917a077f6fa5db8c88dd66cf"
+    },
+    "runner": {
+      "path": "scripts/autonomous_research_20261020/run_calendar_strong_baselines.py",
+      "sha256": "2df1d3817fb38c465825982acf61f085c68e294f509c785efda27278cbe8d995"
+    },
+    "data": {
+      "path": "scripts/autonomous_research_20261020/calendar_baseline_data.py",
+      "sha256": "2d3357fbd0c928dd9e2f99b4f860e872104e692a2c24ae77bdf402f444906e8e"
+    },
+    "production_metrics": {
+      "path": "scripts/autonomous_research_20261020/calendar_baseline_metrics.py",
+      "sha256": "f5cb3b435e5208bdfedff212cbdca952ba2060ad29d5affa3a86e72e3a319482"
+    },
+    "protocol": {
+      "path": "report/autonomous_research_20261020/calendar_strong_baseline_v1/PROTOCOL.md",
+      "sha256": "a867bdd44dc759cb248a03646c4bba885e0359bc9b3eda76be05d9ca8520ee31"
+    },
+    "method_contract": {
+      "path": "report/autonomous_research_20261020/calendar_provided_product_v1/BASELINE_METHOD_CONTRACT_DRAFT.md",
+      "sha256": "c424de7bbe9f9d49eb3848b86c093d0e69ae94f455d3a86696295699f56a1053"
+    }
+  },
+  "test_runs": [
+    {
+      "revision": "initial_implementation",
+      "passed": 11,
+      "failed": 0,
+      "seconds": 15.43,
+      "basetemp": ".cache/calendar_score_artificial_20261021"
+    },
+    {
+      "revision": "final_identity_bound_above",
+      "passed": 12,
+      "failed": 0,
+      "seconds": 16.85,
+      "basetemp": ".cache/calendar_score_artificial_final_20261021"
+    }
+  ],
+  "final_changes_after_first_suite": [
+    "配对比较新增独立公式，直接以独立条件宏平均风险之差核对生产逐条件配对增益，新增一项手算测试。",
+    "最终RESULTS在独立复核前明确PENDING，PASS后才标COMPLETE，失败不留下完成状态。",
+    "命令行输出使用严格JSON；没有改模型、数据角色、拟合预算或评分估计量。"
+  ],
+  "test_scope": {
+    "final_test_cases": 12,
+    "total_test_case_invocations": 23,
+    "successful_artificial_full_ten_grid_score_integrations_per_suite": 2,
+    "per_integration_synthetic_prefixes": 3,
+    "per_integration_synthetic_raw_grids": 10,
+    "grid_points_per_prefix": 7306,
+    "real_models_or_checkpoints_used": false,
+    "coverage": [
+      "手算full bias、窗口cross、MAE/MSE/MAPE/RMSE及零支持保留",
+      "先电池后条件等权与canonical Gxxx身份",
+      "两seed先逐电池平均风险、非预测ensemble和支持漂移拒绝",
+      "配对增益条件权重、改善比例、独立汇总公式",
+      "固定网格、锚点和cohort/role顺序漂移拒绝",
+      "10预测屏障/实际发布前拒绝TARGETS及评分claim",
+      "12个公开blob的精确原字节/LF与显式PCSA仓库分支mock检查",
+      "完整人工评分、私有保存工件、公开匿名结果与独立公式复核",
+      "失败私有错误/公开脱敏、失败或完成后均不自动重试",
+      "保存预测数值漂移被独立复核发现"
+    ]
+  },
+  "actual_real_consumption": {
+    "data_prepare_calls": 0,
+    "source_input_or_target_payloads_decoded": 0,
+    "real_prediction_or_score_calls": 0,
+    "checkpoint_loads": 0,
+    "model_forward_calls": 0,
+    "fits": 0,
+    "optimizer_updates": 0,
+    "git_or_network_calls": 0,
+    "note": "全部模型与真实产品入口均未调用；Git发布校验使用人工mock。只读取协议、代码和公开资格报告。"
+  },
+  "independent_formula_boundary": {
+    "production": "calendar_baseline_metrics.score_grids/mean_seed_risks/aggregate_condition_equal",
+    "verification": "独立Python循环与math.fsum重算保存数组，不调用生产cell_metrics或其汇总/种子平均公式。",
+    "paired_comparisons": "生产按条件配对增益平均；复核另由独立宏风险相减并单独计数。",
+    "shared_non_numeric_structure": "预登记窗口、比较清单及元数据分层标签相同；元数据组织外壳复用，不称标签源独立生成。",
+    "tolerance": {
+      "atol": 1e-10,
+      "rtol": 1e-09
+    },
+    "labels": "只复算已保存提供容量标签对应误差，不重新生成原始容量标签，不重新模型前向。",
+    "decomposition": "每电池full bias在其各窗复用；窗口MSE=level+residual+cross，不把窗口各自去均值或跨窗相加。",
+    "rmse": "先逐电池sqrt后种子风险平均/条件内平均/条件等权；不是sqrt宏MSE。"
+  },
+  "execution_preconditions": [
+    "真实评分须先全部10unit COMPLETE、预测pack与回执SHA匹配、发布PREDICTION_COMPLETION。",
+    "通过显式fallenplum/PCSA与固定branch的已发布commit中12个文件原字节及remotehead祖先检查后，才能建立一次性SCORING_CLAIM并解码最终TARGETS。",
+    "评分脚本及测试必须已绑定在runner真实执行锁。",
+    "MLP在屏障前已经使用val checkpoint选择，不能把屏障称标签盲；train是拟合内风险。",
+    "没有CI、模型晋级门、追加种子/搜索或新机制主张。"
+  ],
+  "no_real_execution_conclusion": true
+}
