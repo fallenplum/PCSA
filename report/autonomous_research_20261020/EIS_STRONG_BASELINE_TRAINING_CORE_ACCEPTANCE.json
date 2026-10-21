@@ -1,0 +1,79 @@
+{
+  "schema": "EIS_STRONG_BASELINE_TRAINING_CORE_ARTIFICIAL_ACCEPTANCE_V1",
+  "status": "PASS_ARTIFICIAL_ONLY_NOT_FORMAL_TRAINING",
+  "date": "2026-10-21",
+  "source_sha256": "190cde52815f3f3e2032794fbd280338723a0edac3db89fd7a24c0e8afa0da4a",
+  "test_sha256": "28c3ad56b5680f3b090fd96fcba15406d46c171cb629278b479bd88ed53a09a1",
+  "design_review_sha256": "9626f50cadf130d8277e18dca943a8da292e55030a73ea2d6ae0e73c0573f527",
+  "source_and_test_line_endings": "LF",
+  "test_execution": {
+    "pure_guard_and_math_passed": 9,
+    "pure_guard_and_math_failed": 0,
+    "artificial_tiny_fit_case_passed": 1,
+    "artificial_tiny_fit_case_failed": 0,
+    "combined_passed": 10,
+    "pure_pytest_seconds": 9.61,
+    "tiny_fit_pytest_seconds": 16.28,
+    "independent_review_selector": "-k 'not exactly_three_tiny_fits'",
+    "repeat_tiny_fit_test": false
+  },
+  "actual_consumption": {
+    "synthetic_Ridge_fit_calls": 1,
+    "synthetic_ExtraTrees_fit_calls": 1,
+    "synthetic_MLP_fit_calls": 1,
+    "synthetic_optimizer_updates": 2,
+    "synthetic_MLP_update_limit": 3,
+    "real_data_debug_fits": 0,
+    "formal_fits": 0,
+    "real_data_reads": 0,
+    "scaler_fits": 0,
+    "git_operations": 0,
+    "network_requests": 0
+  },
+  "artificial_evidence": {
+    "exclusive_claim_sha256": "98c64fc794049cc5506ffbb4555d0a74632cc49b671157a15791d43c03432160",
+    "result_and_accounting_sha256": "2346dac6e328efb41680e687b7d08eca8287948a25c356e027e8dcfa883b3680",
+    "Ridge_solver": "cholesky",
+    "ExtraTrees_estimators": 300,
+    "ExtraTrees_max_features": 1.0,
+    "ExtraTrees_max_features_type": "float",
+    "ExtraTrees_n_jobs": 1,
+    "MLP_epochs_run": 2,
+    "MLP_selected_epoch": 1,
+    "MLP_second_epoch_validation_risk": "worse_than_first_epoch",
+    "persistent_replay": "exact_prediction_equality_for_all_three_families; exact_selected_MLP_state_hash",
+    "metadata_hash_tampering": "rejected_before_restore",
+    "overwrite_existing_model_directory": "rejected",
+    "pure_backward_checks": "zero_head_delays_upstream_gradient; manually_nonzero_head_restores_gradient; zero_optimizer_updates_in_pure_tests"
+  },
+  "scientific_interface": {
+    "input": "already_processed_finite_X[N,D], supervised_encoded_y[N], global_nonnegative_integer_cell_indices[N]",
+    "target_and_prediction": "(Q_mAh-observed_anchor_mAh)/35",
+    "anchor_additions_in_core": 0,
+    "validation_metric": "mean_of_per_cell_MAE_in_mAh",
+    "training_row_weight": "N/(number_of_supervised_cells * valid_query_count_for_the_row_cell)",
+    "MLP_batch_objective": "mean(global_row_weights * error_squared); no_batch_weight_sum_renormalization",
+    "Ridge_native_objective": "N*macro_cell_MSE_encoded + alpha*coefficient_squared_norm",
+    "train_validation_cell_overlap": "rejected_before_estimator_construction",
+    "MLP_inner_selection": "earliest_best_source_validation_macro_MAE_then_patience",
+    "MLP_final_refit": "fixed_epochs_without_validation; ceil_median_epoch_requires_exactly_two_inner_epoch_counts",
+    "initial_MLP_output": "zero_encoded_residual",
+    "input_scaling_and_information_masking": "caller_responsibility_not_certified_by_core_tests"
+  },
+  "environment": {
+    "torch": "2.4.1+cu121",
+    "numpy": "1.26.4",
+    "scikit-learn": "1.7.2",
+    "joblib": "1.5.3",
+    "artificial_device": "cpu",
+    "artificial_torch_threads": 2,
+    "global_threads_in_core": "not_modified"
+  },
+  "limits": [
+    "Artificial fit count is separate from the planned 108 formal fits.",
+    "No true source arrays, EIS numerical values, target products or real checkpoints were accessed.",
+    "No claim that 100-epoch real-data training or the full source protocol has been executed.",
+    "Restoration is the same persisted model implementation, not an independent prediction algorithm.",
+    "No new architecture or information-gain conclusion follows from these engineering tests."
+  ]
+}

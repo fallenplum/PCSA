@@ -150,6 +150,14 @@ PFN四信息层均未超过对应ET/MLP全程均值。PFN内HP/HF+6.65%、HC/HP+
 
 EIS同缓存V2在78e22f66发布/核远端后单次完成：同36raw/3344570B，0新输入ZIP成员/CRC，32740行/194388有限数值全部解析，36成功/0失败、8cycle完整，原V1失败不改写。18EIS均57点、153对网格完全相同，实际0.020954758–9904.999Hz，不冒称20kHz覆盖。36文件内部无时钟回退，但formation→普通段2处重置/歧义原样保留；10放电run容量增量与积分仅作日志一致性，不认证标准健康或事前命令。0模型/训练/优化，source其余22及所有held集合未数值评估。本次支持另立source-only产品/强历史控制资格，尚不支持新机制；见[V2结果](EIS_SOURCE_EVENT_FORMAT_REPLAY_RESULT.md)。
 
+## 已完成：24源EIS产品资格执行，未启动正式拟合
+
+2026-10-21：全部24随机放电cell先按目录固定，8channel各3例；保留4例早期cycle1..4缺槽，不压缩序号。源产品V1在15b6d464发布/核远端后单次读取5,582存在成员/752,908,984B，CRC全通过、解析7,309,265行/43,852,854标量。24当前EIS与anchor支持，但一个cycle64角色有1对同刻触发strict时间规则，使一例仅43条件query<预定48，故23/24、V1 STOP；两末周期header-only文件另保存缺标签。独立ledger16项核对一致，未偷删例或改门。
+
+后登记独立V2同刻语义：不做时间积分的median电流/末提供容量允许非递减时间，保留原行、V1STOP、两空文件和all24/48门。其代码/16人工PASS/执行锁于dc2d770f发布并核远端后单次重解析一个缓存1,988行/11,928标量；因不满足恰一连续负电流ox/red0 run，按协议STOP。新ZIP/CRC0、旧产品数组加载0、新产品未生成；不再继续V3/松规则/改样本或换名重启同矩阵。
+
+预登记Ridge/ET/MLP强历史H/HEIS的108fit=84inner+24final，代码、输入/指标/外壳、恢复和独立NumPy复算器已实现人工验收，但**正式完成0/失败0/未启动108**，无新OOF、正式权重或真实风险复算。人工仅三family各1tinyfit、MLP2update；复算器11人工PASS不得写真实验证。source产品失败不是EIS无信息/模型负结果，亦不是CCF创新成果。详见[本阶段最终决定](EIS_SOURCE_QUALIFICATION_FINAL_DECISION.md)、[V1实绩](EIS_SOURCE_PRODUCT_V1_RESULT.md)、[V2协议](EIS_SOURCE_PRODUCT_CLOCK_TIE_PROTOCOL.md)与匿名状态回执。所有旧STOP、fixed-discharge16、其它chemistry/温度及outer/sealed界限保留，自治目标仍未达到。
+
 ## 问题与创新边界（更早记录）
 
 泛化的“初态＋早期变化＋工况调制”及“部分运行曲线→标准诊断→未来容量”已有强近邻工作。当前保留的具体问题是最近按离线合同已可得的提供RPT容量与截止之间的观测缺口，见 [问题定义](OBSERVATION_GAP_QUESTION.md)。RPT-only控制也必须获得已观测间隔/暴露信息；不能把旧RPT当截止真实SOH，实际仪器发布时间或完整标准RPT尚未认证。没有截止处独立标准测量时，未来收益不能拆成恢复健康与预测老化两种机制。
