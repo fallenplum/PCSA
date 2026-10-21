@@ -196,6 +196,16 @@ GP相对群体趋势近端MAE改善55.719%、27/31电池改善，extended(h>1095
 
 当前只证实存在完整、非恒定且前缀可对齐的提供测量接口，尚未证实给定容量历史/type/SOC/T后的预测增量。下一步另立源内OOF强历史/直接函数匹配信息检验，先冻结数据、矩阵与晋级门；不是新高级网络或旧STOP救援，也不把新split描述为消除了历史开发暴露。CCF创新目标仍未达到。
 
+## 已完成：诊断内响应的source五折匹配信息检验，P0停止
+
+2026-10-21：在既有120 source前缀、原容量比标签和静态条件上，另立并预登记五折信息审计。H只把20个诊断响应z值槽置零，HR使用d02/d12/cv0..2各四槽，两臂mask/参数形状/初值/每epoch数据顺序一致；fold scaler/词表仅由对应训练补集形成。旧val/test/pending新字段/标签数值不读。代码与锁在91096c50发布后执行，全部30参数拟合完成、失败/重试0；10MLP固定100epoch合计1,000epoch/16,400update，调试及人工optimizer update0。GP复用同fold保存均值，无隐藏mean refit。
+
+30个held全格预测及配对顺序/覆盖通过后，统一屏障352616e513a000da714388d3cd612deb2667311a先推PCSA核远端，再单次score。有效119电池/36条件/5,165点；一个无未来监督前缀仍保留。完整容量比MAE为POOLED0.01520652、GP0.01431745、RidgeH0.01443448、RidgeHR0.02015974、MLPH0.01030979、MLPHR0.01222410。Ridge/MLP加入响应分别恶化39.6638%/18.5679%，仅49/119与57/119电池改善、13/36与16/36条件改善；两个主配对均未过门。MLP近端均值虽改善3.4599%，仅46/93电池改善，中/长/extended及完整期水平/残余MSE均较差，不能挑窗翻主结论。
+
+HR虽胜简单POOLED/GP的完整宏MAE，但相同结构H更优，不能将该胜利包装为额外诊断信息/新网络价值。独立保存数组math.fsum复算149,240项PASS、最大差4.2633e-14；30恢复差全0。独立训练53检查族核280工件/70,800,877B及旧锁/产品/基线未变；原记录梯度另核HR在零头后确实开始学习，新增forward/backward/fit/optimizer0。传输TLS中断及pre-CLAIM重入单独留存，正式训练无重跑。
+
+本轮按门停止：P1十次条件训练未启动，不追加响应筛选、seed/loss/校准/门控/联合微调或sealed。实现及本合同下负向描述置信度高；不能推断物理响应普遍无信息、混杂原因已识别或独立泛化被否定。历史source开发曝光未被新split消除。见[中文完整结果](calendar_within_diagnostic_information_oof_v1/RESULTS.md)、[方法评审](calendar_within_diagnostic_information_oof_v1/METHOD_RESULT_REVIEW.md)、[领域评审](calendar_within_diagnostic_information_oof_v1/ENERGY_RESULT_REVIEW.md)、[训练交付核验](calendar_within_diagnostic_information_oof_v1/TRAINING_DELIVERY_VERIFICATION.md)。当前不以这五响应直接立高级网络，自治CCF创新目标仍未达到，不把阶段执行完成冒充目标实现。
+
 ## 问题与创新边界（更早记录）
 
 泛化的“初态＋早期变化＋工况调制”及“部分运行曲线→标准诊断→未来容量”已有强近邻工作。当前保留的具体问题是最近按离线合同已可得的提供RPT容量与截止之间的观测缺口，见 [问题定义](OBSERVATION_GAP_QUESTION.md)。RPT-only控制也必须获得已观测间隔/暴露信息；不能把旧RPT当截止真实SOH，实际仪器发布时间或完整标准RPT尚未认证。没有截止处独立标准测量时，未来收益不能拆成恢复健康与预测老化两种机制。
