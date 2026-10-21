@@ -1,0 +1,46 @@
+{
+  "status": "PASS_SYNTHETIC_ONLY_NOT_FORMAL_TRAINING_ACCEPTANCE",
+  "files_sha256": {
+    "scripts/autonomous_research_20261020/run_c_v1_l1_baseline.py": "685e78feb25d1d818176567367177b08ef12037ef6944a22fed7416cef923fee",
+    "tests/test_c_v1_l1_baseline.py": "61ced80c7ffe7f2efbd5785e19ccea44512fbdf7661967bee598610f76865c89",
+    "report/autonomous_research_20261020/c_v1_l1_baseline_v1/PROTOCOL.md": "1189e784a55d95bc378c5dab57421b0a9cabdf8e473174361850772fd8d492db"
+  },
+  "final_test_command": "<locked-python> -m pytest tests/test_c_v1_l1_baseline.py -q --basetemp .cache/c_v1_l1_pure_final",
+  "final_test_result": {
+    "passed": 7,
+    "failed": 0,
+    "elapsed_seconds": 7.38
+  },
+  "prior_test_result": {
+    "passed": 6,
+    "failed": 1,
+    "failure": "Artificial pytest fixture directory exceeded Windows path length before receipt verification. Production longest artifact path was checked as 220 characters. Shortened only that fixture root, then reran all seven.",
+    "prior_elapsed_seconds": 16.87
+  },
+  "execution_counters": {
+    "formal_fits": 0,
+    "real_data_debug_fits": 0,
+    "optimizer_constructions": 0,
+    "optimizer_steps": 0,
+    "source_npz_decodes": 0,
+    "inner_npz_decodes": 0,
+    "outer_npz_decodes": 0,
+    "checkpoint_tensor_loads_from_existing_research": 0,
+    "new_model_calls_on_real_data": 0
+  },
+  "guards_exercised": [
+    "exact_eight_units_and_only_loss_training_contract_delta",
+    "manual_query_L1_mask_count_and_backward_gradient",
+    "empty_and_supported_NaN_loss_refusal",
+    "original_29440_parameter_factory_initialization_RNG_and_single_anchor_on_artificial_inputs",
+    "common_epoch_shuffle_and_source_only_lock_guards",
+    "exclusive_claim_and_interrupted_unit_no_retry",
+    "opaque_receipt_artifact_hash_checks_no_tensor_or_array_decoder"
+  ],
+  "limitations": [
+    "No formal optimizer step or real-data train loop was exercised.",
+    "Full checkpoint/optimizer/RNG saving, per-epoch selection and actual fresh-model replay remain required inside each formal fit.",
+    "Same forward/metric helper restoration is not an independent model or metric implementation.",
+    "No source preparation, inner inference, outer evaluation or Git mutation was performed by this acceptance."
+  ]
+}
