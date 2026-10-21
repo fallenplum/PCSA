@@ -1,0 +1,115 @@
+{
+  "schema": "C_V1_L1_EVALUATION_ARTIFICIAL_ACCEPTANCE_V1",
+  "status": "PASS_ARTIFICIAL_ONLY",
+  "generated_at_utc": "2026-10-21T01:48:27.240328+00:00",
+  "identities": {
+    "evaluation_script": {
+      "path": "scripts/autonomous_research_20261020/evaluate_c_v1_l1_baseline.py",
+      "sha256": "6c975322b6b128ac5b33bbef9deb1f179f705cdf00107d9d745ed6db46e26857"
+    },
+    "evaluation_tests": {
+      "path": "tests/test_evaluate_c_v1_l1_baseline.py",
+      "sha256": "57af43983e7d36e57a82828b63ccba3955e532c855ca98b37f7a705c56717be0"
+    },
+    "protocol": {
+      "path": "report/autonomous_research_20261020/c_v1_l1_baseline_v1/PROTOCOL.md",
+      "sha256": "1189e784a55d95bc378c5dab57421b0a9cabdf8e473174361850772fd8d492db"
+    },
+    "source_l1_runner": {
+      "path": "scripts/autonomous_research_20261020/run_c_v1_l1_baseline.py",
+      "sha256": "685e78feb25d1d818176567367177b08ef12037ef6944a22fed7416cef923fee"
+    },
+    "legacy_inner_runner": {
+      "path": "scripts/run_autonomous_capacity_baseline_inner.py",
+      "sha256": "c87b35c752cb7b2154a74f1615ee250031a17c9340c8ce0d0aaa60c980972969"
+    },
+    "frozen_numpy_finalizer": {
+      "path": "scripts/finalize_autonomous_capacity_baselines.py",
+      "sha256": "6ae28e0ec7e04e99516d8931b5c7f76c0a2278c68733d2be0dc97e7c9e7e581b"
+    },
+    "legacy_source_preparer": {
+      "path": "scripts/prepare_autonomous_capacity_baselines.py",
+      "sha256": "9075d6c1f46cf781ee1702985257629310a18c4bea847e5cfa51c974030302ac"
+    },
+    "legacy_source_runner": {
+      "path": "scripts/run_autonomous_capacity_baselines.py",
+      "sha256": "2cc23b9b15325c7cd6f1e796807c454c2bf878851ce21a6a2cd0c68217761de3"
+    }
+  },
+  "artificial_test_runs": [
+    {
+      "run": "initial_suite",
+      "passed": 9,
+      "failed": 0,
+      "elapsed_seconds": 9.41,
+      "workspace_basetemp": ".cache/c_v1_l1_eval_artificial_20261021"
+    },
+    {
+      "run": "final_suite",
+      "passed": 9,
+      "failed": 0,
+      "elapsed_seconds": 8.49,
+      "workspace_basetemp": ".cache/c_v1_l1_eval_artificial_final_20261021"
+    }
+  ],
+  "artificial_scope": {
+    "test_case_invocations_total": 18,
+    "final_suite_test_cases": 9,
+    "per_suite_mock_model_calls": 1,
+    "mock_forward_description": "MockModel仅返回合成零张量并断言torch.no_grad；未构造或加载真实神经模型及权重。",
+    "per_suite_score_integration_calls": 1,
+    "per_suite_scored_artificial_saved_packs": 32,
+    "per_suite_source_validation_artificial_packs": 16,
+    "per_suite_exposed_inner_artificial_packs": 16,
+    "artificial_fixture_metrics_note": "另有合成fixture源验证包的NumPy指标构造，不属于拟合、优化或模型前向。",
+    "covered_behaviors": [
+      "源训练未完整完成时阻断，并在旧inner入口前停止",
+      "prepare只做元数据和不透明SHA校验；NPZ解码毒化检查及身份漂移拒绝",
+      "prefix-only白名单、未来成员毒化、MockForward的no_grad、成功回执哈希复用",
+      "失败私有错误记录、公开脱敏、失败后禁止自动重试",
+      "8个prefix包全部完成屏障及制品漂移拒绝",
+      "屏障前评分拒绝且不解码未来、不先创建评分claim",
+      "显式PCSA仓库与10个Git发布blob的人工mock校验",
+      "种子先逐电池平均风险、支持一致性及重复行守卫",
+      "32个人工保存包端到端统一评分、源验证与inner分开、公开输出安全及评分禁止重跑"
+    ]
+  },
+  "actual_evaluator_consumption": {
+    "real_fits": 0,
+    "optimizer_updates": 0,
+    "real_model_loads": 0,
+    "real_checkpoint_files_opened": 0,
+    "real_npz_numerical_arrays_decoded": 0,
+    "real_prepare_calls": 0,
+    "real_prefix_prediction_calls": 0,
+    "real_score_all_calls": 0,
+    "git_operations": 0,
+    "scope_note": "仅记本评估器实现与人工验收；父任务真实8次source L1训练不计入此零消耗声明。人工Git接口全部为mock。"
+  },
+  "available_real_json_metadata_audit": {
+    "status": "PASS_AVAILABLE_JSON_METADATA_FIELDS_ONLY",
+    "checks": {
+      "new_source_exactly_8_units": true,
+      "private_data_root_key_present": true,
+      "old_source_inner_lineage_matches": true,
+      "old_inner_query_grid_128": true,
+      "old_inner_completion_scored_pack_map": true,
+      "old_inner_completion_lock_matches": true,
+      "task_prefix_future_keys": true,
+      "task_sha_entries": true,
+      "old_mse_source_receipts_checked": 8,
+      "old_mse_inner_prediction_receipts_checked": 8,
+      "available_complete_l1_source_receipts_checked": 8
+    },
+    "npz_arrays_decoded": 0,
+    "checkpoint_files_opened": 0,
+    "prepare_or_training_calls": 0,
+    "boundary": "仅已存在JSON字段名、单位身份、锁SHA和制品文件名映射核对；未运行真实source_gate或评估prepare，未认证NPZ成员实际数值/形状，不能替代正式执行验收。"
+  },
+  "metric_and_scientific_limits": [
+    "使用冻结finalizer的independent_metrics进行保存数组复算，并非另写第三套独立数值实现，也不重新生成原始标签。",
+    "C-v1是提供容量代理目标，不能称标准RPT健康真值。",
+    "旧inner已有开发暴露；评估不据inner选择模型、阈值或路由，不报告未经登记的置信区间。",
+    "本人工PASS不表示真实prefix预测、统一评分或实验结论已经完成。"
+  ]
+}
