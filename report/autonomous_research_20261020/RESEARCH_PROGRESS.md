@@ -144,6 +144,8 @@ PFN四信息层均未超过对应ET/MLP全程均值。PFN内HP/HF+6.65%、HC/HP+
 
 随后原文9页/SI7页及五源码106724B的EIS资格均完成，实际论文fullfutureactions与代码默认finalactions、实测操作代理与事前命令、原114维与插值200维的差别已保留。一次归档获取亦已完成576709232B，MD5相符，SHA256为41d03fc748b7170b207e6bdc059770710147d2d9df66553e728de77435864ca9；中央目录有24随机/16固定放电cell目录，成员payload打开仍0，不认证CRC/数值健康。有限header协议已事前登记；首版6mock覆盖缺口在实际读取前修正，新增两反例后8mock通过，真实header仍待执行。详见[EIS原文](EIS_ORIGINAL_TASK_PRIMARY_REVIEW.md)、[五源码接口](EIS_OFFICIAL_CODE_INTERFACE_REVIEW.md)、[归档实绩](EIS_ARCHIVE_ACQUISITION_RESULT.md)及[header协议](EIS_HEADER_QUALIFICATION_PROTOCOL.md)。
 
+真实header阶段随后一次完成：固定两source cell、12成员、逻辑返回48390B，0观测数值解析/模型调用。GCPL表头核mA/mA.h、GEIS核Hz/Ohm及负虚部列；只认证表头声明，未认证时序/完整CRC。公开阶段回执现保存在results的eis_resource_qualification_v1，各阶段旧计数保留；后继36成员早期事件资格另行登记并准备实现，不等于已运行或训练。见[header实绩](EIS_HEADER_QUALIFICATION_RESULT.md)。
+
 ## 问题与创新边界（更早记录）
 
 泛化的“初态＋早期变化＋工况调制”及“部分运行曲线→标准诊断→未来容量”已有强近邻工作。当前保留的具体问题是最近按离线合同已可得的提供RPT容量与截止之间的观测缺口，见 [问题定义](OBSERVATION_GAP_QUESTION.md)。RPT-only控制也必须获得已观测间隔/暴露信息；不能把旧RPT当截止真实SOH，实际仪器发布时间或完整标准RPT尚未认证。没有截止处独立标准测量时，未来收益不能拆成恢复健康与预测老化两种机制。
