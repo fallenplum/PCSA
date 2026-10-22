@@ -302,3 +302,11 @@ NCF ICLR2025原文及官方核心实现新增有界核读；跨context约束可�
 保存数组独立math.fsum复算1,105,650项PASS，最大差4.547e-13；预冻结第二聚合实现31,765字段PASS，最大差5.684e-14，布尔门槛和支持数精确相同。支持计数另核32折×5alpha：128节点中61–128个至少有一个fit标签，该计数不能定位具体时距或反证已学会全轨迹，不据此改模型/阈值。
 
 这保留给定HM时参考的有限平均增量，却没有通过域/电池广度、强基线和近端风险的共同资格；不能称通用电化学状态、工况不变特征或先进网络成立，也不能反推全部RAW无信息。当前C是运行容量代理，历史暴露、重复任务、小域、活跃权重/优化及协议线索解释继续保留。本固定阶段完成后停止，不加seed/loss/骨干/联合微调/D救援或outer；CCF B/A创新目标仍未达到。见[完整结果](reference_transfer_v1/RESULTS_REPORT.md)与[逐域/种子/时距证据](reference_transfer_v1/EVIDENCE_SUMMARY_ZH.md)。
+
+## 2026-10-23：停止后的新问题资格与近邻排除
+
+上一轮416拟合/统一评分/两套复算与匿名结果已在536ab95f61f8b9c8ff6ba36204991f2a12b11f7e推PCSA并核远端，STOP_STATIC_REFERENCE_TRANSFER不变。本轮没有新训练、模型调用、风险重算、电池数组/标签/权重、inner或outer读取，也未创建新训练矩阵。八组旧forward/损失/实际执行已对齐：路径保留、冻结、零初始化与梯度隔离不同，旧L和C不跨表借成绩。
+
+新增审查包括NeurIPS2024 CMRF的方法及固定3core、ICML2026 DML的方法与固定8份说明/源码、NatComm2026 Che和CommEng2025 Zhang主文（Che另固定Zenodo v2六源码）。MMPareto/深线性单模态偏置仅摘要级，没有冒称精读。分类同类配对、SMA teacher、OCV/SOC标定和在线观测的条件均不能被省去后仍称直接迁移。外部代码未执行，数据/权重未获取；访问限制和两次本地读取/提取小问题均在文献记录中保留。
+
+唯一优先保留的是训练中合法H-only通路变化与辅助读取关系跨域失稳的功能区别，当前模型无相应读出，不能事后清零造对照；新增监督和checkpoint选模也必须控制。原文支持问题资格，尚不支持新网络、物理识别或CCF创新。下一步仅把这一功能图和匹配控制设计具体，不复活旧R矩阵或堆更大adapter。完整[资格决定](NEXT_MECHANISM_QUALIFICATION_DECISION_20261023.md)、[旧机制图谱](OLD_MECHANISM_DIFFERENCE_MAP_20261023.md)、[方法审查](NEGATIVE_TRANSFER_METHOD_QUALIFICATION.md)、[DML边界](DML_2026_PAIRING_TRANSFER_REVIEW.md)、[观测协议原文](OBSERVATION_PROTOCOL_PRIMARY_REVIEW_20261023.md)已独立审阅。
