@@ -206,6 +206,16 @@ HR虽胜简单POOLED/GP的完整宏MAE，但相同结构H更优，不能将该�
 
 本轮按门停止：P1十次条件训练未启动，不追加响应筛选、seed/loss/校准/门控/联合微调或sealed。实现及本合同下负向描述置信度高；不能推断物理响应普遍无信息、混杂原因已识别或独立泛化被否定。历史source开发曝光未被新split消除。见[中文完整结果](calendar_within_diagnostic_information_oof_v1/RESULTS.md)、[方法评审](calendar_within_diagnostic_information_oof_v1/METHOD_RESULT_REVIEW.md)、[领域评审](calendar_within_diagnostic_information_oof_v1/ENERGY_RESULT_REVIEW.md)、[训练交付核验](calendar_within_diagnostic_information_oof_v1/TRAINING_DELIVERY_VERIFICATION.md)。当前不以这五响应直接立高级网络，自治CCF创新目标仍未达到，不把阶段执行完成冒充目标实现。
 
+## 2026-10-23：按用户VIQ＋SOH-only构想重新界定状态学习问题
+
+用户最新强调部署只给前100记录VIQ/SOH、不提供化学体系、温度或工况标签。本轮停止向calendar新字段扩展，进行有界文献/现存源码核对和概念设计，新增训练、预测、私有观测数值读取、执行锁及正式矩阵均0。不能把上一轮含type/SOC/T的日历强基线成绩移作本预算证据；所有旧STOP及outer封存保持。
+
+N36 schema实际为曲线及SOH/CE/EE三槽且后两槽恒零，管理身份不入forward；因此“没有独立T/体系标签”的说法成立。I已由额定Ah换算为C-rate，SOH加工还依赖额定容量/静态SOC窗口；合成300槽坐标没有逐点时钟/有效mask，不能直接加∫I dt、阻抗/松弛或认证ICA约束。本轮只有六个有界源码补核和报告复用，不重做全数据审计。
+
+一手文献支持“可预测不等于真实机理唯一可反演”：Joule2025已提供DVA约束物理latent框架，Nature Communications2025显示宏观拟合可对应不同退化模式，EES2026已有倍率适配/机理残差方法；ICLR2024的部分观测状态传播也有适用假设。新候选仅为“参考条件观测器＋观测残差状态更新＋共享演化/个体参数”：让隐状态解释已观测曲线及跨记录变化，100之后停止真实观测更新，仅开放环预测并用本电池SOH锚定。不能把latent命名成LLI/LAM或把现成编码—rollout串联当创新。
+
+详见[设计讨论与未验证边界](VIQ_SOH_STATE_DESIGN_DISCUSSION_20261023.md)。它是待证伪结构假设，不是已验证新网络；观测一致性可学会而预测无增量，须和普通latent、同容量辅助学习、直接VIQ＋SOH与强SOH-only区分。当前不追加训练矩阵，自治创新目标仍未完成。
+
 ## 问题与创新边界（更早记录）
 
 泛化的“初态＋早期变化＋工况调制”及“部分运行曲线→标准诊断→未来容量”已有强近邻工作。当前保留的具体问题是最近按离线合同已可得的提供RPT容量与截止之间的观测缺口，见 [问题定义](OBSERVATION_GAP_QUESTION.md)。RPT-only控制也必须获得已观测间隔/暴露信息；不能把旧RPT当截止真实SOH，实际仪器发布时间或完整标准RPT尚未认证。没有截止处独立标准测量时，未来收益不能拆成恢复健康与预测老化两种机制。
