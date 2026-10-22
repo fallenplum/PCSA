@@ -250,3 +250,13 @@ NCF ICLR2025原文及官方核心实现新增有界核读；跨context约束可�
 冻结gate **STOP_DYNAMIC_RAW_ADVANCEMENT**：HMRD在近端[100,150)的MAE0.00636638，较H0.00577602恶化10.2210%、较HMR0.00557126恶化14.2719%，两项超过5%门槛；其余登记门槛通过。τ50/100单点反而改善，不得以单点替换窗口或宣布短期全部更坏。总体全程level/residual MSE均改善，但平均signedbias仍可能增大；域反例及n=3小域等权影响保留，四任务名不代表本轮运行四个inner域评估。
 
 独立保存预测公式复算PASS，12,000逐电池窗口行及433项输入制品哈希核验，285共有epoch顺序和8共同head匹配；32原checkpoint独立构造恢复query/dense差0（同一推理实现）。事后复算无新模型forward/权重反序列化/拟合/optimizer，标签取已存source pack，非另一套标签生成。C仍是提供运行容量代理，未获新域泛化、标准SOH或机理真值证明。当前构造不晋级，不新增loss/seed/门控/先进骨干救援；保留静态参考与变化的有限正信号，自治CCF创新目标仍未达到。见[统一结果](c_raw_information_v1/RESULTS_REPORT.md)、[方法评议](c_raw_information_v1/METHOD_RESULT_REVIEW.md)及[领域评议](c_raw_information_v1/ENERGY_RESULT_REVIEW.md)。
+
+## 已完成：静态参考的source整域留出输入资格，未训练预测器
+
+2026-10-23：新增有界核读ICRM ICLR2024原文与固定官方核心源码、Joule2025化成曲线问题及GREAT ICML2025结构。ICRM的同环境多样本context、GREAT的耦合图及Joule化成研究的固定老化条件均不等于当前单电池VIQ＋容量历史预算；不直接移植attention/GraphODE或将正交latent命名为物理状态。保留的具体问题是本电池静态R在H/M之后，是否对未参加该折拟合/选模的source域仍有预测增量，当前尚无效果答案。
+
+原C绑定、四任务各8域共32折读取计划及31项纯合成验收先在a0503fa3484a875e08baabb6a0db14f135797703推PCSA并核SHA后执行。576个已登记未标准化前缀各读一次，仅解码五个前缀字段；另对照8个原source pack的身份和已观测容量史。每折独立拟合非留出域的原生及派生归一化统计，不沿用task-full scaler；保存32组统计和96个fit/selection/held输入。全部32折完成、失败/重试0；预测器fit、模型forward、optimizer更新、未来目标数组解码及inner/outer数组读取均0。target trace仅作不透明SHA核验。CALCE5、UL_PUR2及Tongji均保留，交叠电池不冒称独立样本，新角色不消除历史开发暴露。
+
+独立保存产品核验32折／160项hash／96个输入pack全部PASS，检查角色重构、held域排除、fit-ID、列清单、H/anchor和派生训练统计。该核验没有重读原RAW或独立重算原生source统计，不冒称仪器、现场可用性或OOD效果认证。完整输入、scaler数值和精确ID账本仅本地，公开仅匿名计数/列与hash。见[中文输入资格报告](reference_context_qualification_v1/INPUT_QUALIFICATION_REPORT.md)、[冻结协议](reference_context_qualification_v1/PROTOCOL.md)及三份方法/领域迁移评议。
+
+本阶段按协议停止，不新增训练矩阵或D修复。后续预测比较须另立训练锁和评分屏障；当前结果不能证明R的跨域价值、个体物理退化状态或新网络必要性。原C RAW/observer/HCLD全部STOP保留，自治CCF B/A创新目标仍未达到。
