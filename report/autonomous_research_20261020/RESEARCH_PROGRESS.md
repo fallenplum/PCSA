@@ -310,3 +310,13 @@ NCF ICLR2025原文及官方核心实现新增有界核读；跨context约束可�
 新增审查包括NeurIPS2024 CMRF的方法及固定3core、ICML2026 DML的方法与固定8份说明/源码、NatComm2026 Che和CommEng2025 Zhang主文（Che另固定Zenodo v2六源码）。MMPareto/深线性单模态偏置仅摘要级，没有冒称精读。分类同类配对、SMA teacher、OCV/SOC标定和在线观测的条件均不能被省去后仍称直接迁移。外部代码未执行，数据/权重未获取；访问限制和两次本地读取/提取小问题均在文献记录中保留。
 
 唯一优先保留的是训练中合法H-only通路变化与辅助读取关系跨域失稳的功能区别，当前模型无相应读出，不能事后清零造对照；新增监督和checkpoint选模也必须控制。原文支持问题资格，尚不支持新网络、物理识别或CCF创新。下一步仅把这一功能图和匹配控制设计具体，不复活旧R矩阵或堆更大adapter。完整[资格决定](NEXT_MECHANISM_QUALIFICATION_DECISION_20261023.md)、[旧机制图谱](OLD_MECHANISM_DIFFERENCE_MAP_20261023.md)、[方法审查](NEGATIVE_TRANSFER_METHOD_QUALIFICATION.md)、[DML边界](DML_2026_PAIRING_TRANSFER_REVIEW.md)、[观测协议原文](OBSERVATION_PROTOCOL_PRIMARY_REVIEW_20261023.md)已独立审阅。
+
+## 2026-10-23：合法H读出与辅助反馈的有界新图完成实现和冻结
+
+新增`h_aux_route_audit_v1`，没有修改旧科学源码、缓存、锁或STOP。I_H以重复H作辅助函数控制，I_MR用原M210+R90，J_MR只改变base梯度路由；aux始终读取detached H hidden。I的base收LH，J的base收0.5LH+0.5LF，双方aux均收完整LF，独立AdamW及分别clip。实际参数153835＝原H_STRONG 93355＋aux60480；末层零初始化只保证起步等价，不保证最终预测安全或创新。
+
+32既有source-domain folds×三臂×两seed＝192新NN fits，64旧H_STRONG零新增训练参照。T固定旧完成epoch，机制比较tH固定旧选中epoch；新臂均跑满T，自身fused源验证选模仅另作部署比较。所有192新source训练和无标签held预测完成、发布新屏障后才统一评分；旧416屏障不能打开新held标签，inner/outer仍封存。
+
+已实际通过54项独特纯合成pytest；runner初次有4个默认临时目录setup错误，在仓库内新临时目录重新执行17项全通过，未新增optimizer消耗。一次性资格实际花8个optimizer.step调用：I两次配对及同初始化原H参考两步，J一次配对；I权重/AdamW状态exact，更新后aux上游梯度开通。合成权重弃用，真实source调试、真实数组/权重解码和正式拟合在冻结时均0。新增执行锁`1a95e917d1270bf57c48a8a703843d6e302a966726d349ca6c9705a933a8f4c6`实际核旧32fold输入与64基线不透明文件hash，冻结18份源码/测试及协议、初值、T/tH、角色、预算、筛选门和评分器。
+
+这是明确新图内功能审计，不是旧416失败的因果说明；J没有aux→H条件路径梯度，也缺J_H，不能称MR特异反馈或表征损伤。I_H并非MR的有效容量/尺度等价证明，M与R没有分开。只有同一候选的部署融合输出在双seed同时胜H_STRONG与I_H，并满足域/电池/near/RMSE共同门，才保留有限方向资格。没有效果结果或CCF创新结论；实际训练/失败/评分须以随后回执为准。[协议](h_aux_route_audit_v1/PROTOCOL.md)、[验收](h_aux_route_audit_v1/ENGINEERING_ACCEPTANCE.json)、[评分静态评议](h_aux_route_audit_v1/SCORING_STATIC_REVIEW.md)。
