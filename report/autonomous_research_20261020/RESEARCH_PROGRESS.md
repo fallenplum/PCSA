@@ -240,3 +240,13 @@ prior观测MSE反由0.002570升至0.011432，不能将总体点收益解释成�
 NCF ICLR2025原文及官方核心实现新增有界核读；跨context约束可借鉴，但不能给单一电池前100记录的物理可辨识或未知后续运行保证。另核现存C-v1缓存已经联合提供S100、原生VIQ与point支持/trace，故不嫁接旧L。旧HCLD已有56个RAW/联合模型fit，其负结果及旧inner聚合暴露保留；这次差别是相同C目标下与后来强H/Ridge控制匹配的40epoch、MAE选模和信息嵌套，不是宣称首次比较RAW。
 
 预登记H/HM/HMR/HMRD四组：容量历史、加观测支持摘要、加固定五槽早期参考、再加自身变化摘要，约93k实际计算参数、共同head初值。source派生统计、支持与宽度差异边界详见[协议](c_raw_information_v1/PROTOCOL.md)和[文献及相容范围](c_raw_information_v1/LITERATURE_AND_COMPATIBILITY.md)。计划四任务×两seed×四组32fit，0调试/人工optimizer更新；全部完成才统一比较，inner/outer0。此处仅记录立项与实现准备，实际执行及结果以随后回执为准；不得把资格或MLP胜利包装成高级网络创新。
+
+## 已完成：C原生RAW有全程条件预测信号，近端风险门槛未通过
+
+代码、数据/列/scaler/初始化与55项合成验收在f3d28ac0推送并核PCSA后执行。全部32source正式fit完成，失败/未启动/重试0；1,242epoch、14,285optimizer更新，调试/人工更新0。每单元推送主要匿名回执，完整32屏障在c1fddd2c发布并核SHA后才统一比较。原C上下游身份匹配，未重生标签/清洗数据，不嫁接旧L；本阶段新增inner/outer评估及数组读取0，立项读过旧HCLD已暴露inner聚合报告的历史保留。
+
+全程等域/任务/种子MAE：H0.08569315、HM0.07437316、HMR0.06414301、HMRD0.05853753。观测支持、静态数值参考、跨记录变化的三个顺序增量分别13.2099%、13.7552%、8.7390%；HMRD比H改善31.6894%、比固定旧H-Ridge改善28.7505%。两seed总体同向，四任务seed均值均有利；HMRD/HMR的8个task×seed单元中仍有1个反例。该结果支持指定摘要和直接函数下的条件预测信号，不证明信息定理、先进状态模型必要或物理反演。
+
+冻结gate **STOP_DYNAMIC_RAW_ADVANCEMENT**：HMRD在近端[100,150)的MAE0.00636638，较H0.00577602恶化10.2210%、较HMR0.00557126恶化14.2719%，两项超过5%门槛；其余登记门槛通过。τ50/100单点反而改善，不得以单点替换窗口或宣布短期全部更坏。总体全程level/residual MSE均改善，但平均signedbias仍可能增大；域反例及n=3小域等权影响保留，四任务名不代表本轮运行四个inner域评估。
+
+独立保存预测公式复算PASS，12,000逐电池窗口行及433项输入制品哈希核验，285共有epoch顺序和8共同head匹配；32原checkpoint独立构造恢复query/dense差0（同一推理实现）。事后复算无新模型forward/权重反序列化/拟合/optimizer，标签取已存source pack，非另一套标签生成。C仍是提供运行容量代理，未获新域泛化、标准SOH或机理真值证明。当前构造不晋级，不新增loss/seed/门控/先进骨干救援；保留静态参考与变化的有限正信号，自治CCF创新目标仍未达到。见[统一结果](c_raw_information_v1/RESULTS_REPORT.md)、[方法评议](c_raw_information_v1/METHOD_RESULT_REVIEW.md)及[领域评议](c_raw_information_v1/ENERGY_RESULT_REVIEW.md)。
