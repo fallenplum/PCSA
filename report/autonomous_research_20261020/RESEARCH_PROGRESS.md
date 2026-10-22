@@ -274,3 +274,21 @@ NCF ICLR2025原文及官方核心实现新增有界核读；跨context约束可�
 原调度会话exit1；已核22完成单元＝20神经＋2个五值Ridge网格＝30完成拟合，1神经单元在epoch29、319更新后中断，265单元尚未启动。日志为Windows拒绝替换ledger.json，失败处理再次在同一写入位置中断；没有据此证明模型数值异常，具体文件持有者尚未定位。旧RUN_STATUS失去更新，不代表无失败。原日志、checkpoint、tmp和历史已作私有原字节snapshot并核SHA；独立审计没有新训练或held评分。
 
 单独准备一次精确游标续段：原科学锁及其源码不改，恢复权重/AdamW/四RNG/history/best，并从原epoch30接续，40epoch和patience10不变，禁止重放319更新或重新初始化一个正式fit。I/O处理仅重试相同已序列化文件的有限替换，不重跑模型操作。工程锁须先验收、发布及核远端后才执行；此段不表示已成功续跑。前29轮梯度累计未保存，后续证据只覆盖续段下界；没有实测未中断反事实的逐位一致性。当前仍PARTIAL，科学留出评分/inner/outer均0；完整过程见[中断审计](reference_transfer_v1/INTERRUPTION_AND_RECOVERY_BOUNDARY.md)与[恢复协议](reference_transfer_v1/ENGINEERING_RECOVERY_PROTOCOL.md)。
+
+随后工程验收25个独特人工case通过，真实数据/正式拟合/optimizer消耗0；初始两个fixture失败和格式检查修订均如实保留。工程锁4eb8fd6d在e376f8e6370e627c6f0f86aaeca8da52fa3eb375发布并核PCSA远端后执行。原断点权重、AdamW、Python/NumPy/Torch/shuffle状态装载逐项exact，通过后从epoch30继续至40，共121个新增update，重放0、重新初始化正式fit0。原30完成拟合直接复用；原单元完成后，265未启动单元按原源码/清单与四进程资源规则接续。
+
+本次核验时已完成40执行单元/56模型拟合，恢复后新增失败0；这是进行中快照，最终数须看SOURCE_COMPLETION及评分回执，不是效果结果。当前活动会话及PID只存私有LAUNCH_SESSION，避免因旧会话exit1误重启。每批已完成匿名回执仍持续推PCSA，held评分、inner、outer均0；总416模型拟合和预测屏障未完成前不据局部结果改任务。整体CCF B/A研究目标仍未达到。
+
+## 执行中补核：评分屏障、独立聚合及近邻信息预算
+
+同一训练会话继续推进，没有重启旧任务。新增[聚合方法只读审查](reference_transfer_v1/AGGREGATION_PREFLIGHT_METHOD_REVIEW.md)和[发布屏障只读审查](reference_transfer_v1/SCORING_BARRIER_STATIC_REVIEW.md)，未发现所查范围内的静态阻断：RIDGE无伪seed、先seed风险均值再逐电池改善、各tau实际支持及288/416屏障与预登记一致。审查没有读取实际预测/标签/风险或代替最终实际制品验收。最终须先核真实SOURCE_COMPLETION发布并补私有发布凭证，再使用工程driver finalize；不得直接调用漏工程历史的旧入口。
+
+另在首次held评分前冻结只读第二聚合实现，AGGREGATION_VERIFIER_LOCK SHA324479153c6cbe8e7e87e2cda6efa12a8502226c775c174b9bad90e562d3c724。5个合成case通过，独立执行代理静态复核通过；新脚本仅在原FINALIZATION_DONE COMPLETE与RESULTS/GATE哈希通过后，用显式扁平权重和math.fsum复算既有九指标、五比较/支持及原gate。没有新指标、阈值、CI、模型、监督或训练；实际复算尚未执行。它不重生原标签/逐点指标/模型，也不伪称私有cell records已受旧DONE预绑定。原科学/工程源码不改，新源码/锁须发布后才执行该复算。
+
+新增[三篇近邻有界核查](RECENT_NEIGHBOR_CHECK_20261023.md)：PINN4SOH为逐记录当前估计与带标签适配，2025实时固态AI依赖每三圈新观测及实际DQN动作，2026虚拟参考电极依赖独立NEP监督。两篇全文访问限制保留，没有声称全文精读或全领域查新。root另固定PINN4SOH cc3cc505与实时AI 2028412f版本，实际核四份核心源码并私有保存字节/hash，未执行外部源码；官方2025 HTML Methods也已核。没有取得同信息下固定前缀完整轨迹的直接新解法证据，不据此新增PINN/RL/虚拟物理状态网络。待当前完整结果决定下一步研究问题，不以文献名词替代机制证据。
+
+## 2026-10-23：全部source拟合完成，held仍未评分
+
+原活动会话实际exit0，父进程及最后注册子进程已退出；最终288/288执行单元、416/416正式参数拟合（256神经＋32个五值Ridge网格共160参数拟合）全部完成。正式9,967epoch、101,452optimizer更新；最终未完成/未启动/fit重试0，历史I/O中断1、同fit工程续段1、重放更新0。SOURCE_COMPLETION登记全部选中未评分预测与回执身份，已由终态调度器发布；这是完整训练与预测屏障，不是效果结果。
+
+接着发布预先冻结的独立聚合复算器及只读交付工具，并核已提交屏障字节、远端SHA后补私有发布凭证，再统一进行本折source-held评分；截至此段写入时held评分、inner、outer均0。完整结论以随后FINALIZATION_DONE和独立复算为准，不据训练完成声称新机制成立。
