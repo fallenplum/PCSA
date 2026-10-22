@@ -234,3 +234,9 @@ N36 schema实际为曲线及SOH/CE/EE三槽且后两槽恒零，管理身份不�
 prior观测MSE反由0.002570升至0.011432，不能将总体点收益解释成更准确的观测/物理状态。完整水平/残余、各域/任务/seed/支持与反例保留。所有8checkpoint原独立构造恢复预测逐值一致；事后standalone Python math.fsum复算9,664项全部PASS，最大差8.88e-16，72制品opaque hash及59源码、160共有epoch顺序核一致。复算0fit/模型forward/权重反序列化/原标签再生成，边界单列。
 
 只支持旧加工L、已暴露source-validation上的两种参数化比较，不支持真实部署、新颖性或CCF B达标。资格前曾有一次旧inner指标JSON仅键名schema解码，未查看/使用数值；训练和评分没有inner/outer数组读取。旧L血缘风险不由共享输入抵消，旧STOP全保留，整体自治目标仍未达到。见[完整结果](observation_state_audit_v1/RESULTS_REPORT.md)、[协议](observation_state_audit_v1/PROTOCOL.md)和公开独立复算回执。
+
+## 2026-10-23：C原生RAW条件增量的强函数资格立项
+
+NCF ICLR2025原文及官方核心实现新增有界核读；跨context约束可借鉴，但不能给单一电池前100记录的物理可辨识或未知后续运行保证。另核现存C-v1缓存已经联合提供S100、原生VIQ与point支持/trace，故不嫁接旧L。旧HCLD已有56个RAW/联合模型fit，其负结果及旧inner聚合暴露保留；这次差别是相同C目标下与后来强H/Ridge控制匹配的40epoch、MAE选模和信息嵌套，不是宣称首次比较RAW。
+
+预登记H/HM/HMR/HMRD四组：容量历史、加观测支持摘要、加固定五槽早期参考、再加自身变化摘要，约93k实际计算参数、共同head初值。source派生统计、支持与宽度差异边界详见[协议](c_raw_information_v1/PROTOCOL.md)和[文献及相容范围](c_raw_information_v1/LITERATURE_AND_COMPATIBILITY.md)。计划四任务×两seed×四组32fit，0调试/人工optimizer更新；全部完成才统一比较，inner/outer0。此处仅记录立项与实现准备，实际执行及结果以随后回执为准；不得把资格或MLP胜利包装成高级网络创新。
