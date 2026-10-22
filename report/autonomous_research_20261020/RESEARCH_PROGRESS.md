@@ -260,3 +260,11 @@ NCF ICLR2025原文及官方核心实现新增有界核读；跨context约束可�
 独立保存产品核验32折／160项hash／96个输入pack全部PASS，检查角色重构、held域排除、fit-ID、列清单、H/anchor和派生训练统计。该核验没有重读原RAW或独立重算原生source统计，不冒称仪器、现场可用性或OOD效果认证。完整输入、scaler数值和精确ID账本仅本地，公开仅匿名计数/列与hash。见[中文输入资格报告](reference_context_qualification_v1/INPUT_QUALIFICATION_REPORT.md)、[冻结协议](reference_context_qualification_v1/PROTOCOL.md)及三份方法/领域迁移评议。
 
 本阶段按协议停止，不新增训练矩阵或D修复。后续预测比较须另立训练锁和评分屏障；当前结果不能证明R的跨域价值、个体物理退化状态或新网络必要性。原C RAW/observer/HCLD全部STOP保留，自治CCF B/A创新目标仍未达到。
+
+## 2026-10-23：静态参考的source整域留出预测资格立项
+
+已核32折输入现用于新的预测问题检验：给定H/M，本电池R是否对未参加该折fit/selection的来源域仍有条件收益。H/HM/HMR使用同400图/初值，但有效活跃权重仍不同；另加原宽335强H_STRONG及每折非held selection选择的原5值H-Ridge网格，避免弱化SOH-only或沿用曾含held组选择的task-alpha。预算明确为256神经＋160Ridge＝416模型拟合、288执行单元；没有隐藏网格或选中后refit。全部完成及held预测SHA推送后才统一评分，近端和逐电池/域风险共同决定资格，不以总体均值或tau单点替换。
+
+锁前37项纯合成验收通过、4CPU进程单线程合成forward一致，真实标签/拟合/optimizer均0；mock Ridge计数状态机不作实际闭式拟合。锁绑定完整源码/测试、三份协议评议、版本、256模型初值及32折输入/源标签trace身份。详见[冻结协议](reference_transfer_v1/PROTOCOL.md)、[方法评议](reference_transfer_v1/METHOD_PROTOCOL_REVIEW.md)、[领域评议](reference_transfer_v1/ENERGY_PROTOCOL_REVIEW.md)。本段仅记录立项，实际训练、失败、次数和结论以随后source执行/评分回执为准；未声称正式实验已完成。
+
+本轮仍为历史已暴露source内部的预测资格，C运行容量代理与粗域/交叠/小域限制保留；不评inner/outer、不立先进网络、不撤旧STOP。即使过门也不能证明物理latent、新颖机制或CCF目标达成，若失败则停止当前静态表示迁移主张而不追加救援。
