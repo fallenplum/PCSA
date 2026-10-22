@@ -268,3 +268,9 @@ NCF ICLR2025原文及官方核心实现新增有界核读；跨context约束可�
 锁前37项纯合成验收通过、4CPU进程单线程合成forward一致，真实标签/拟合/optimizer均0；mock Ridge计数状态机不作实际闭式拟合。锁绑定完整源码/测试、三份协议评议、版本、256模型初值及32折输入/源标签trace身份。详见[冻结协议](reference_transfer_v1/PROTOCOL.md)、[方法评议](reference_transfer_v1/METHOD_PROTOCOL_REVIEW.md)、[领域评议](reference_transfer_v1/ENERGY_PROTOCOL_REVIEW.md)。本段仅记录立项，实际训练、失败、次数和结论以随后source执行/评分回执为准；未声称正式实验已完成。
 
 本轮仍为历史已暴露source内部的预测资格，C运行容量代理与粗域/交叠/小域限制保留；不评inner/outer、不立先进网络、不撤旧STOP。即使过门也不能证明物理latent、新颖机制或CCF目标达成，若失败则停止当前静态表示迁移主张而不追加救援。
+
+## 2026-10-23：预测资格执行发生一次持久化中断
+
+原调度会话exit1；已核22完成单元＝20神经＋2个五值Ridge网格＝30完成拟合，1神经单元在epoch29、319更新后中断，265单元尚未启动。日志为Windows拒绝替换ledger.json，失败处理再次在同一写入位置中断；没有据此证明模型数值异常，具体文件持有者尚未定位。旧RUN_STATUS失去更新，不代表无失败。原日志、checkpoint、tmp和历史已作私有原字节snapshot并核SHA；独立审计没有新训练或held评分。
+
+单独准备一次精确游标续段：原科学锁及其源码不改，恢复权重/AdamW/四RNG/history/best，并从原epoch30接续，40epoch和patience10不变，禁止重放319更新或重新初始化一个正式fit。I/O处理仅重试相同已序列化文件的有限替换，不重跑模型操作。工程锁须先验收、发布及核远端后才执行；此段不表示已成功续跑。前29轮梯度累计未保存，后续证据只覆盖续段下界；没有实测未中断反事实的逐位一致性。当前仍PARTIAL，科学留出评分/inner/outer均0；完整过程见[中断审计](reference_transfer_v1/INTERRUPTION_AND_RECOVERY_BOUNDARY.md)与[恢复协议](reference_transfer_v1/ENGINEERING_RECOVERY_PROTOCOL.md)。

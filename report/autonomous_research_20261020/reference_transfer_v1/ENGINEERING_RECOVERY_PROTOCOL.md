@@ -1,0 +1,43 @@
+# Windows账本中断：一次精确游标工程续段
+
+2026-10-23。原科学执行锁7f096290660e5d8f567d38d842af1c9355cdb78333eb819bb2e35238c176dfda及其源码不改。新工程锁须先发布并核远端，再进行一次登记的续段；不得直接重跑原unit命令或删除CLAIM。
+
+## 已发生事实与保存
+
+原调度会话57398以exit1终止，已核登记父/子进程不存在。22执行单元完成＝20神经＋2个五值Ridge网格＝30模型拟合；F003__HMR__seed42有一次中断，265单元未启动。旧RUN_STATUS仍显示RUNNING且failed0，是failure-handler写账本再次失败造成的过期快照，不能据其宣布无中断。
+
+日志首个异常发生在epoch29保存last/selected/validation之后，EPOCH_COMPLETE替换ledger.json时WinError5；异常处理再次替换同一文件失败，故没有正常FAILURE收据。没有模型数值异常证据，也尚未定位具体持有文件的进程。已完成拟合优化更新8105，部分拟合319，总已发生8424；中断不是新科学负结果。
+
+只读独立审计已核last.pt完整epoch29、319步、AdamW六组状态step319、四类RNG、29条history/orders、best/selected29及权重身份。磁盘history28落后，不能用其回退训练。克隆shuffle RNG计算下一轮排列，与同fold/seed三个已完成臂的epoch30排列完全一致；未消费实际恢复generator或执行任何优化。
+
+原unit全部文件、tmp及日志已原字节复制到私有不可覆盖snapshot，manifest SHA7e05e27f636e0c903f4c615826a2fee66fd43e2ef9cb699def68e64b8a6297c0。审计、snapshot、checkpoint和原代码hash绑定新工程锁；远端只公开元数据/hash，不上传模型、标签或私人路径。
+
+## 数值合同和一次恢复入口
+
+唯一可续段单元为F003__HMR__seed42，唯一游标为已存epoch29/319。新ENGINEERING_RESUME_CLAIM以exclusive创建，只允许一次；原CLAIM、初始状态、种子、原锁、数据/scaler/监督支持及selected权重保留。
+
+从冻结train_neural提取源字符串，确定替换目录重入守卫、另一个工程CLAIM、完整checkpoint的attempt/history/orders/best、状态装载及for-loop起点。**整个batch损失、梯度检查、裁剪、optimizer.step和更新顺序保持逐字节相同**；原selection/严格改善/AdamW设置、40epoch及patience10保持。
+
+初始化model/optimizer后加载完整权重与AdamW，再恢复Python/NumPy/Torch/shuffle RNG；逐结构/逐tensor核恢复一致后才能执行下一轮。先执行尚未运行的epoch29 patience判断；本checkpoint best29，允许epoch30。若应停止则直接收尾。新更新累计从319继续，禁止重放已做batch或step，禁止选择另一个checkpoint/seed。最多使用原剩余11epoch，不新增一个fit；formal_fit_attempts仍1，另记execution_segments2、工程续段1和重放更新0。
+
+不存在前29轮seen/nonzero累计梯度掩码，不用重放或新backward补齐。续段梯度记录仅为完整拟合覆盖的下界；若续段覆盖全部参数张量，只能据此证明其参与过，不能声称已恢复全程scalar覆盖。若没有续段更新，标注没有该段梯度证据。原代码逐步有限/连接性检查与checkpoint完整性是另一类证据。
+
+不存在未中断反事实运行，本方案不预先宣称恢复后轨迹已实测bitwise等价。实际装载一致、下一排列一致、同源数值体、完整计数和最终checkpoint恢复分别报告，不能用其中一项代替全部科学结论。
+
+## I/O与进程入口修复
+
+只在独立工程driver的运行内安装I/O适配器，不编辑旧源码。JSON载荷、NPZ内容及torch保存对象保持原格式；每次先完成一次临时文件序列化，只对同一temp→target的os.replace遇WinError5/32最多8次总尝试（含首次、最多7重试），固定短等待，耗尽即停止。不得重试forward/backward/batch/optimizer或整fit；其他异常直接停止。记录每次I/O冲突与消耗，不用写日志递归触发同一错误。
+
+Windows读取请求READ/WRITE/DELETE共享并立即读取关闭，再解析JSON；该共享标志不保证持续打开目标时os.replace必成功。工程人工测试须包含读后关闭及暂时reader释放后的相同文件有限重试，不把成功归因于已定位的真实reader。写路径限原本阶段private/public，不改文件权限或访问源数据。
+
+未来265未启动单元仍调用冻结原训练函数；新driver只安装I/O并替代scheduler子进程入口。四进程CPU/FP32/每进程1线程和原清单不改；代码未改变原数值训练函数。每单元本地I/O回执另存私有，主要匿名训练回执仍按原流程推PCSA。
+
+## 验收、发布与评分屏障
+
+工程验收只用合成状态/临时文件和源代码对照，optimizer更新0；人工AdamW矩槽构造不是拟合。先冻结新模块、测试、恢复生成函数/数值体SHA、上述审计和私有snapshot hash、已完成22单元及原30拟合身份；推送核远端后才续段。若断点、软件/数据或RNG不一致，停止并保留现场，不选择更有利断点。
+
+续段完成后保存原格式全部checkpoint/预测/回执及工程说明。已完成30拟合直接复用，不重训；剩余265单元按原计划执行。最终仍是288单元、416模型拟合，单次历史I/O中断与工程续段必须另列，不能写成执行历史从无中断。
+
+全部完成、未评分held预测封存并推送后才评分。工程driver的finalize入口可在原最终账本与中文报告附加历史中断/续段/零重放和梯度范围；不改变原score、聚合、gate或任何效果数值。inner/outer仍为0。原科学停止门槛及所有旧STOP保留；本工程修复本身不提供网络创新或收益证据。
+
+优势是利用完整断点保留原预算和拟合路径；风险是历史梯度累积缺失、Windows文件占用来源未定位及缺少未中断反事实。精确状态可装载判断由验收确认，数值/泛化与CCF目标仍须正式证据，当前科学阶段仍PARTIAL。
