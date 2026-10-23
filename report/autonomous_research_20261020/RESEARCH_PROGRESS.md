@@ -367,3 +367,13 @@ MMPareto已由先前摘要级升级为ICML2024正式论文方法/附录及固定
 ## 2026-10-23：完整曲线信息对照正式流程与执行锁
 
 新增common/planner、单source worker、统一finalizer及串行出版driver，87项新合成/接口集成测试通过（9.03秒、实际exit0）；未重跑旧输入/8步优化资格。测试仅有2个人工磁盘state解码，mock更新不计科研步。实际planner也已exit0，独立锁绑定35个源码/测试、6份设计/复核、已资格输入/原source目标/selected H/背景及96个P0和96个条件P1单元。正式已启动/完成/失败均0；首轮96未启动、后继96尚无资格。先出版新锁并核远端，再串行执行；所有96 source完成并出版新phase屏障后才统一评分，F是唯一可触发seed3407的候选。不把工程验收、普通CNN或新锁称作收益/创新/独立泛化证明。详见native_curve_information_probe_v1/FORMAL_EXECUTION_LOCK_REPORT.md。
+
+## 2026-10-23：完整曲线96次正式完成，F资格STOP
+
+P0 的 Z/C/F×32fold×seed42 共96次实际训练全部完成并逐单元推送，失败/部分/未启动/自动重试均0；3177epoch、32645次实际优化器更新、288次正式检查点恢复完成。锁前独立合成8步已耗尽，真实source调试0。新source屏障在268fef46517c3152c0cd83c42015af6e9cc594bd推送核验后，才一次统一评分192个保存预测包；评分0训练、0forward、0权重反序列化、0统计拟合，原inner/outer均0。外部实际观察各相关进程exit0，保存完整私有制品。
+
+主full MAE为H 0.135936720、H_STRONG 0.138169493、Ridge 0.153965327、Z 0.141817760、C 0.138313290、F 0.138392900。F对H_STRONG恶化0.1617%、对C恶化0.0576%；虽对Z改善2.4150%，near对Z恶化4.0693%，超2%风险限。仅2/10域、1/4任务同时胜H_STRONG/Z/C。F相对H_STRONG的宏电池改善率53.8095%，不同于原始636/1402；520块独特电池及重复任务支持保留。MATR/Tongji与中程误差反例、Ridge近端优势完整报告，不挑MAPE替代主MAE。
+
+逐电池窗口指标字段独立公式复算737100项PASS、maxabs4.547e−13；公开CSV/JSON全部8100指标、3600支持及20电池聚合字段另核一致，独立门核15项一致、8项失败。固定决定为 **STOP_NATIVE_CURVE_INFORMATION_P0**；五份安全结果已在1d226bb9f7f00e60025867864e3a7ec6b054ebd9推PCSA并核远端。条件P1的96次全部未启动，不以C替代晋级或追加救援。
+
+结论仅限当前冻结H的普通CNN读出未取得超过强SOH与逐记录粗表示的预注册增量，不能反推完整RAW无信息、粗表示充分或物理退化状态可辨识。当前C仍是运行容量代理，历史开发暴露不抹去。普通信息基线不是创新，CCF研究目标仍未完成；下一立项需要新假设、原论文/官方实现和旧方法差异依据，不自动增加训练。详见[证据与停止决定](native_curve_information_probe_v1/P0/EVIDENCE_REVIEW.md)及[冻结结果](native_curve_information_probe_v1/P0/RESULTS_REPORT.md)。
