@@ -344,3 +344,13 @@ MMPareto已由先前摘要级升级为ICML2024正式论文方法/附录及固定
 新增普通`native_curve_information_probe`：冻结H结构93355参数，新可训练49056；Z=数值零、C=每记录15-bin masked均值仅回填原有效位置、F=完整150点数值，全部共用完整pointmask及同模型/初值。C保留9000逐记录均值，不是旧R90；Z含支持与H再处理，不是H-only/有效容量等价。合成零头输出等于base、输入/梯度/NaN/全缺失/序列化及anchor等最终12项测试PASS，0 optimizer.step。首轮一个pytest临时目录fixture权限错误已登记，改内存BytesIO后通过。0真实数组/标签/权重读取，0新增正式训练、0真实source调试更新，无新增效果结论。
 
 构造器当前仅新建随机冻结H，真实对应fold的selected checkpoint/scaler/角色尚未绑定；不把合成等价写成真实复用。计算支持扩张不是新增观测，全缺失也不保证训练后最终输出回退H。下一连续工作仅为这项独立信息基线建立最小真实身份/输入资格及事前执行合同；不重清洗数据、不恢复旧预算、不接触新inner/outer。尚未登记正式矩阵，不能编造“未启动N次”。[根决定](POST_ROUTE_QUALIFICATION_DECISION_20261023.md)、[工程范围](native_curve_information_probe_v1/ENGINEERING_SCOPE.md)、[静态审查](native_curve_information_probe_v1/STATIC_REVIEW.md)与[完整RAW覆盖](C_NATIVE_FULL_CURVE_MATCHED_CONTROL_SCOPE_20261023.md)保留全部解释边界。CCF目标仍未完成。
+
+## 2026-10-23：完整曲线真实读取锁冻结，尚待发布后资格
+
+新增纯前缀变换31项、定向读取守卫48项、训练纯函数19项、聚合门11项合成测试通过，共109个新增独特实例，实际optimizer.step仍0；原模型12项是未改代码的既有验收，不重复充数。训练测试中可构造空AdamW但不step。宏电池改善率与原始出现比例分开，双seed汇总强制两个单seed也各自过门；窗口、任务/域支持与反例均保留。纯metric gate不代替源屏障、真实锁或目标/mask逐点身份。
+
+新READ_LOCK `935d68bd5b36a0fcc702259cea7fd8678f559d7a48644e5815cf5fa9abee51ff` 已实际plan并exit0，绑定14份源码/测试、四份读取审查/协议、旧32fold/576登记前缀/64选中H及必要定向字节身份。plan没有数值数组解码或权重反序列化；字节哈希会读取档案整体字节，不称零数据文件字节读取。新锁实际发布并核远端前，不执行真实qualify。真实资格预算见[读取协议](native_curve_information_probe_v1/READ_PROTOCOL.md)：576五字段、32原scaler/keep、96旧角色五字段、64旧selection queries、64完整旧checkpoint与1个新未训练state；无统计拟合、optimizer、标签解码或新held风险。完整旧checkpoint内嵌optimizer/RNG会被反序列化，但不应用/恢复/step。
+
+另预注册[正式科学设计](native_curve_information_probe_v1/FORMAL_PROTOCOL.md)：首轮seed42三组×32fold＝96计划拟合，只有唯一F候选全门通过才追加固定3407的96次。当前没有正式执行锁或已启动fit。F须对强H/Z/C各full≥2%、7/10域与3/4任务同时同向、各55%配对宏改善、near≤2% harm及RMSE不恶化；两个seed及合并各过门。Ridge完整展示但near未纳晋级门，所以过资格不等于胜全部强直接基线或论文模型。冻结旧H后再训练读出的总流程不与旧H等训练预算。
+
+新合成优化资格独立预登记8次实际step额度（budget SHA `be569a290531a6ffc1400bb574dbce61eed81f14561ca9bcc802420d1e89d44a`），尚未运行/消耗；不借旧路由8次。Z/C/F各2次，加F连续与磁盘恢复副本各第3次；只人工输入/人工初始化H，恢复结论限固定第三次更新，权重弃用。真实source调试仍0。下一步先发布新代码/读取锁/预算，再执行上述有界资格；不恢复旧停止路线、重审原pickle或解封outer。
