@@ -354,3 +354,11 @@ MMPareto已由先前摘要级升级为ICML2024正式论文方法/附录及固定
 另预注册[正式科学设计](native_curve_information_probe_v1/FORMAL_PROTOCOL.md)：首轮seed42三组×32fold＝96计划拟合，只有唯一F候选全门通过才追加固定3407的96次。当前没有正式执行锁或已启动fit。F须对强H/Z/C各full≥2%、7/10域与3/4任务同时同向、各55%配对宏改善、near≤2% harm及RMSE不恶化；两个seed及合并各过门。Ridge完整展示但near未纳晋级门，所以过资格不等于胜全部强直接基线或论文模型。冻结旧H后再训练读出的总流程不与旧H等训练预算。
 
 新合成优化资格独立预登记8次实际step额度（budget SHA `be569a290531a6ffc1400bb574dbce61eed81f14561ca9bcc802420d1e89d44a`），尚未运行/消耗；不借旧路由8次。Z/C/F各2次，加F连续与磁盘恢复副本各第3次；只人工输入/人工初始化H，恢复结论限固定第三次更新，权重弃用。真实source调试仍0。下一步先发布新代码/读取锁/预算，再执行上述有界资格；不恢复旧停止路线、重审原pickle或解封outer。
+
+## 2026-10-23：真实输入/64选中H与独立8步资格完成
+
+读取锁及23精确文件在66fcd37098eb4d8bc59599df47cbc1de46d5bbed发布核远端后，真实资格一次执行exit0。576前缀五字段、32原scaler/keep、96旧角色五字段均一致；64选中H的source-selection在98个batch32重放与旧queries逐值相同。固定fit前2样本的192个初始Z/C/F调用等于相应H；另1次未训练state磁盘重建一致。总checkpoint反序列化65＝64完整旧＋1新未训练；旧optimizer/RNG随checkpoint被读取但未应用/恢复/更新。真实资格optimizer构造/step、backward、标签数组解码、held模型/风险、统计拟合、正式fit均0，inner/outer角色仍0。READY SHA `e24a856318c5c61fcc62dd18df770f2cc4b6352d516bb76b04d6e972d79f045f`。
+
+独立合成资格实际exit0，预算8次全部用完：Z2、C2、F连续3、F恢复1。H每步冻结不变，实际首步零头后上游梯度开通，磁盘model/非空AdamW/CPU与shuffle RNG恢复后的第三次人工更新及预测exact；合成权重弃用。结果SHA `8931a3569634665aec94d754f8fadde439c9fd70f15540527ee36b856e4392bd`。两份实际退出回执、完整输入/状态/私有账本保存，不重跑资格或扩此调试额度。
+
+发布曾在commit前因未锁评议文档单个CRLF而索引SHA阻断，规范化后修订清单，科学锁/协议/代码/预算不变。另一次错误CLI flag在qualify之前被拒绝，不产生第二次真实资格或fit；report接受回执最初调用runtime写入器被正确拒绝，改显式report写入后生成。事件留存，不伪装为训练失败或隐去。新增正式fit完成/失败/中断均0；计划首轮96未启动、条件96未触发。[资格结果](native_curve_information_probe_v1/INPUT_QUALIFICATION_REPORT.md)明确工程通过不证明RAW增量/机制。下一连续工作是正式source运行器及独立执行锁；全研究目标仍未完成。
