@@ -320,3 +320,17 @@ NCF ICLR2025原文及官方核心实现新增有界核读；跨context约束可�
 已实际通过54项独特纯合成pytest；runner初次有4个默认临时目录setup错误，在仓库内新临时目录重新执行17项全通过，未新增optimizer消耗。一次性资格实际花8个optimizer.step调用：I两次配对及同初始化原H参考两步，J一次配对；I权重/AdamW状态exact，更新后aux上游梯度开通。合成权重弃用，真实source调试、真实数组/权重解码和正式拟合在冻结时均0。新增执行锁`1a95e917d1270bf57c48a8a703843d6e302a966726d349ca6c9705a933a8f4c6`实际核旧32fold输入与64基线不透明文件hash，冻结18份源码/测试及协议、初值、T/tH、角色、预算、筛选门和评分器。
 
 这是明确新图内功能审计，不是旧416失败的因果说明；J没有aux→H条件路径梯度，也缺J_H，不能称MR特异反馈或表征损伤。I_H并非MR的有效容量/尺度等价证明，M与R没有分开。只有同一候选的部署融合输出在双seed同时胜H_STRONG与I_H，并满足域/电池/near/RMSE共同门，才保留有限方向资格。没有效果结果或CCF创新结论；实际训练/失败/评分须以随后回执为准。[协议](h_aux_route_audit_v1/PROTOCOL.md)、[验收](h_aux_route_audit_v1/ENGINEERING_ACCEPTANCE.json)、[评分静态评议](h_aux_route_audit_v1/SCORING_STATIC_REVIEW.md)。
+
+## 2026-10-23：H/辅助路由192次完成并停止，未获部署增益
+
+192/192次新fit完成，64个旧H_STRONG零新增训练复用，失败/部分/未启动/自动fit重试均0；正式7428epoch、75414次配对更新、base/aux实际optimizer.step合计150828次。锁前另有8次合成资格step，真实source调试0。原source会话实际exit0并发布新192+64未评分屏障后，发布补充验证器/锁/测试及说明，核七个Git原始blob和远端提交，再完成根的首次评分前外层核验。统一评分与独立聚合也实际exit0，未增加训练、模型forward、权重反序列化、统计拟合或inner/outer。
+
+832个保存视图评分（768个新route＋64个旧H_STRONG）加96条旧H/Ridge背景记录，共928条聚合记录。保存预测的逐电池×窗口指标公式复算3194100项PASS（非预测点数），maxabs6.821e-13；独立标准库聚合126271字段PASS，maxabs1.137e-13。执行/交付评议进一步核192份小型完成元数据与已有回执，不重复大工件重放；无未解释的交付阻断。
+
+部署full MAE为H 0.136177310、H_STRONG 0.136645430、I_H 0.138404967、I_MR 0.183104217、J_MR 0.172652186。I_MR/J_MR相对H_STRONG分别恶化34.00%/26.35%，near均恶化约63%，逐seed与四任务强对照均未过门，仅4/10域同时胜双control。Stanford_2的J全程改善14.29%但near恶化37.33%；MATR/SNL大风险、Tongji及小支持UL_PUR均保留。J对H_STRONG的任务/fold等权电池改善率55.3636%不等于原始699/1402，更不等于多数独特电池改善；种子先配对平均，520个独特电池与1402次出现严格区分。
+
+共同tH下J的H-only MAE 0.134756053略好于H_STRONG，d_J=-0.001889377，加入残差s_J=+0.037641301后明显变差。该图的平均融合失败不需要先损坏H-only功能；不据此因果归因旧416次模型，也不将J诊断base事后替换为新部署候选。M/R未拆、J_H缺失、目标系数/活跃输入/尺度等差异保留。当前C仍是运行容量代理，τ仍为记录偏移，历史开发暴露不抹除，outer继续封存。
+
+固定决定为**STOP_H_AUX_ROUTE_DIRECTION**，不追加种子、联合微调、路由、loss或更大adapter。普通梯度隔离/残差不构成新颖性，当前CCF研究目标仍未达到。已完成[结论与决策](h_aux_route_audit_v1/FINDINGS_AND_RESEARCH_DECISION.md)、[方法复核](h_aux_route_audit_v1/METHOD_EVIDENCE_REVIEW.md)、[域风险](h_aux_route_audit_v1/DOMAIN_RISK_REVIEW.md)及[执行交付评议](h_aux_route_audit_v1/EXECUTION_AND_DELIVERY_REVIEW.md)。全部安全聚合的输出身份见本阶段交付清单，私有权重/逐电池预测/标签/mask不上传。
+
+MMPareto已由先前摘要级升级为ICML2024正式论文方法/附录及固定官方核心源码的有界精读，见[梯度原文核查](MMPARETO_GRADIENT_PRIMARY_REVIEW_20261023.md)。其方法和公开实现差异及信息边界已记录；没有据此新增MMPareto臂、宣称梯度保护创新或生成下一训练矩阵。后续新立项仍须具体问题、原论文/官方实现迁移依据、同信息强基线和旧方法差异证据。
