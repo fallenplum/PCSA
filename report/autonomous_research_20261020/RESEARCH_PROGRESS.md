@@ -334,3 +334,13 @@ NCF ICLR2025原文及官方核心实现新增有界核读；跨context约束可�
 固定决定为**STOP_H_AUX_ROUTE_DIRECTION**，不追加种子、联合微调、路由、loss或更大adapter。普通梯度隔离/残差不构成新颖性，当前CCF研究目标仍未达到。已完成[结论与决策](h_aux_route_audit_v1/FINDINGS_AND_RESEARCH_DECISION.md)、[方法复核](h_aux_route_audit_v1/METHOD_EVIDENCE_REVIEW.md)、[域风险](h_aux_route_audit_v1/DOMAIN_RISK_REVIEW.md)及[执行交付评议](h_aux_route_audit_v1/EXECUTION_AND_DELIVERY_REVIEW.md)。全部安全聚合的输出身份见本阶段交付清单，私有权重/逐电池预测/标签/mask不上传。
 
 MMPareto已由先前摘要级升级为ICML2024正式论文方法/附录及固定官方核心源码的有界精读，见[梯度原文核查](MMPARETO_GRADIENT_PRIMARY_REVIEW_20261023.md)。其方法和公开实现差异及信息边界已记录；没有据此新增MMPareto臂、宣称梯度保护创新或生成下一训练矩阵。后续新立项仍须具体问题、原论文/官方实现迁移依据、同信息强基线和旧方法差异证据。
+
+## 2026-10-23：停止后资格核对与完整曲线基线纯合成工程
+
+192次路线STOP不变。新增两篇电池原文及BST/FLAM两篇正式方法原文、五份固定官方核心源码的有界精读。FLAM标准测试从真未来帧推潜动作，不直接迁移未知未来工况；BST保留训练期反向边界条件监督的问题资格，未立新网络、未训练。旧机制覆盖同步纠正：SAED3已经未来latent推进，诊断字段和Kim计划也已有实际试验；EIS产品资格停止不是正式模型阴性。旧L与当前C-native字段范围混用已在新报告中明确修正，未改旧数据/锁/结果。
+
+有限核对发现，原HCLD完整RAW/BatteryMFormer确已训练，但未等价覆盖当前93k强H及同图数值控制。后续32/416/192次C试验的新增曲线信息主要是M210/R90/D270摘要；不能把其阴性升格为完整RAW信息论阴性，也不能把这个缺口称为卷积创新。
+
+新增普通`native_curve_information_probe`：冻结H结构93355参数，新可训练49056；Z=数值零、C=每记录15-bin masked均值仅回填原有效位置、F=完整150点数值，全部共用完整pointmask及同模型/初值。C保留9000逐记录均值，不是旧R90；Z含支持与H再处理，不是H-only/有效容量等价。合成零头输出等于base、输入/梯度/NaN/全缺失/序列化及anchor等最终12项测试PASS，0 optimizer.step。首轮一个pytest临时目录fixture权限错误已登记，改内存BytesIO后通过。0真实数组/标签/权重读取，0新增正式训练、0真实source调试更新，无新增效果结论。
+
+构造器当前仅新建随机冻结H，真实对应fold的selected checkpoint/scaler/角色尚未绑定；不把合成等价写成真实复用。计算支持扩张不是新增观测，全缺失也不保证训练后最终输出回退H。下一连续工作仅为这项独立信息基线建立最小真实身份/输入资格及事前执行合同；不重清洗数据、不恢复旧预算、不接触新inner/outer。尚未登记正式矩阵，不能编造“未启动N次”。[根决定](POST_ROUTE_QUALIFICATION_DECISION_20261023.md)、[工程范围](native_curve_information_probe_v1/ENGINEERING_SCOPE.md)、[静态审查](native_curve_information_probe_v1/STATIC_REVIEW.md)与[完整RAW覆盖](C_NATIVE_FULL_CURVE_MATCHED_CONTROL_SCOPE_20261023.md)保留全部解释边界。CCF目标仍未完成。
