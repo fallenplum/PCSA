@@ -36,6 +36,8 @@ SEEDS = (42, 2024)
 REQUIRED_SOURCE_FILES = frozenset({
     "scripts/hcr_v1/train.py", "scripts/hcr_v1/data.py", "scripts/hcr_v1/source_batches.py",
     "src/models/hcr_v1/model.py", "src/models/hcr_v1/losses.py",
+    "scripts/hcr_v1/pipeline.py", "scripts/hcr_v1/prepare_formal.py",
+    "scripts/hcr_v1/frozen_diagnostics.py", "scripts/hcr_v1/finalize.py", "scripts/hcr_v1/analysis.py",
 })
 OPTIMIZER_CONFIG = {"name": "AdamW", "learning_rate": 5e-5, "weight_decay": 0.01,
                     "max_epochs": 250, "patience": 50, "least_epochs": 1,
@@ -103,6 +105,20 @@ def state_fingerprint(model, *, common_history=False):
         if not common_history or name.startswith(common):
             _hash_array(digest, name, value.detach().cpu().contiguous().numpy())
     return digest.hexdigest()
+
+
+def forward_matrix_cost(*, bridge=False):
+    """Analytic matmul MAC lower bound per sample; not measured total FLOPs."""
+    n, d, ff, t, layers, chunks = 100, 128, 256, 5000, 3, 5
+    history = n * 900 * d + 6 * n * (2 * d * ff) + n * 2 * d
+    history += 4 * n * d * d + 2 * n * n * d + 2 * n * d * ff
+    future = n * d * t if bridge else (
+        d * d + t * 12 * d + layers * (t * (3 * d + 2 * d * ff + d) + chunks * d * d))
+    macs = history + future
+    return {"forward_matrix_MACs_per_sample": macs,
+            "forward_matrix_FLOPs_per_sample_multiply_add_equal_2": 2 * macs,
+            "status": "analytic_dense_matmul_lower_bound_not_profiled_total",
+            "scope": "fixed_100_history_slots_5000_queries; excludes_bias_LN_GELU_softmax_mask_loss_optimizer_and_checkpoint_recomputation"}
 
 
 def source_sample_pool(arrays: SourceArrays, roles: SourceRoles, role: str) -> np.ndarray:
@@ -267,6 +283,34 @@ def _scaled_optimizer_step(scaler, optimizer):
     return scaler.get_scale() >= previous
 
 
+def _gradient_observation(model, scaler):
+    """Observe unscaled first-batch state gradients without modifying them."""
+    scale = float(scaler.get_scale())
+    result = {}
+    for name, parameter in model.named_parameters():
+        if ".state_projection." in name:
+            gradient = parameter.grad
+            finite = gradient is not None and bool(torch.isfinite(gradient).all())
+            result[name] = (None if gradient is None else {
+                "finite": finite,
+                "unscaled_l2": float(torch.linalg.vector_norm(gradient.detach().float() / scale)) if finite else None,
+                "unscaled_maxabs": float((gradient.detach().float() / scale).abs().max()) if finite else None})
+    return result
+
+
+def observe_optimizer_steps(optimizer, counters):
+    """Wrap a completed call; rejected/skipped/raising calls never increment."""
+    observation = {"completed": 0}
+    original = optimizer.step
+    def observed(*args, **kwargs):
+        value = original(*args, **kwargs)
+        observation["completed"] += 1
+        counters["actual_optimizer_step_calls_completed"] += 1
+        return value
+    optimizer.step = observed
+    return observation
+
+
 def _write_checkpoint(path, model, optimizer, scaler, generator, metadata):
     temporary = path.with_suffix(".pt.tmp")
     torch.save({"model": model.state_dict(), "optimizer": optimizer.state_dict(),
@@ -318,6 +362,7 @@ def fit_unit(arrays: SourceArrays, roles: SourceRoles, output_dir, *,
                    "protocol_lock_sha256": authorization.protocol_lock_sha256}, stream)
     started = time.perf_counter()
     counters = {"attempted_optimizer_updates": 0, "successful_optimizer_updates": 0,
+                "actual_optimizer_step_calls_completed": 0,
                 "grad_scaler_skipped_updates": 0, "microbatch_backwards": 0,
                 "completed_epochs": 0}
     history = []
@@ -331,8 +376,12 @@ def fit_unit(arrays: SourceArrays, roles: SourceRoles, output_dir, *,
         initial_hash = state_fingerprint(model)
         common_hash = state_fingerprint(model, common_history=True)
         parameters = sum(parameter.numel() for parameter in model.parameters())
+        need(initial_hash == lock["initial_state_sha256"][str(unit["seed"])][unit["arm"]] and
+             common_hash == lock["common_history_initial_state_sha256"][str(unit["seed"])] and
+             parameters == lock["parameter_counts"][unit["arm"]], "FROZEN_INITIAL_STATE_OR_PARAMETER_COUNT_CHANGED")
         model.to(options.device)
         optimizer = torch.optim.AdamW(model.parameters(), lr=5e-5, weight_decay=.01)
+        actual_step_observation = observe_optimizer_steps(optimizer, counters)
         scaler = torch.amp.GradScaler("cuda", enabled=options.amp_fp16)
         train_pool = source_sample_pool(arrays, roles, "train")
         val_pool = source_sample_pool(arrays, roles, "val")
@@ -352,7 +401,7 @@ def fit_unit(arrays: SourceArrays, roles: SourceRoles, output_dir, *,
             "dropout_rng": "shared microbatch/query schedule; independent CPU sample generator; checkpoint preserves RNG",
             "gradient_accumulation": "global effective-batch denominators; no extra division by accumulation",
             "tail_effective_batch": "actual remaining sample/support counts, drop_last=False",
-            "flops_estimate": {"value": None, "status": "not_implemented_not_claimed"}}
+            "flops_estimate": forward_matrix_cost(bridge=bridge)}
         _json_write(output_dir / "run_manifest.json", manifest)
         torch.cuda.reset_peak_memory_stats(options.device)
         best = None
@@ -373,6 +422,7 @@ def fit_unit(arrays: SourceArrays, roles: SourceRoles, output_dir, *,
             point_support = 0
             pair_support = np.zeros(len(DEFAULT_SCALES), dtype=np.int64)
             mid_layers = 0 if bridge else HCRConfig().depth - 1
+            first_batch_state_gradients = {}
             for effective_start in range(0, len(order), options.effective_batch):
                 effective = order[effective_start:effective_start + options.effective_batch]
                 denominators = _effective_denominators(arrays, effective, mid_layers=mid_layers,
@@ -397,8 +447,15 @@ def fit_unit(arrays: SourceArrays, roles: SourceRoles, output_dir, *,
                     counters["microbatch_backwards"] += 1
                     objective_sum += np.asarray([float(reduced[key].detach())
                         for key in ("total", "point", "mid", "delta")])
+                if effective_batches == 0:
+                    first_batch_state_gradients = _gradient_observation(model, scaler)
                 counters["attempted_optimizer_updates"] += 1
-                if _scaled_optimizer_step(scaler, optimizer):
+                actual_before = actual_step_observation["completed"]
+                scaler_reports_success = _scaled_optimizer_step(scaler, optimizer)
+                actual_after = actual_step_observation["completed"]
+                need(actual_after - actual_before in (0, 1) and
+                     scaler_reports_success == (actual_after > actual_before), "ACTUAL_OPTIMIZER_CALL_AND_SCALER_STATE_DISAGREE")
+                if actual_after > actual_before:
                     counters["successful_optimizer_updates"] += 1
                 else:
                     counters["grad_scaler_skipped_updates"] += 1
@@ -423,6 +480,7 @@ def fit_unit(arrays: SourceArrays, roles: SourceRoles, output_dir, *,
                 "selected_epoch": best_epoch, "selected_mape_percent": best,
                 "patience_counter": patience_counter, "sample_order_hash": order_hash,
                 "effective_batches": effective_batches, "point_support": point_support,
+                "first_effective_batch_state_projection_gradients": first_batch_state_gradients,
                 "pair_support_by_scale": dict(zip(map(str, DEFAULT_SCALES), pair_support.tolist())),
                 "counters": dict(counters), "walltime_seconds": time.perf_counter() - epoch_start,
                 "peak_allocated_bytes": torch.cuda.max_memory_allocated(options.device),
@@ -450,11 +508,15 @@ def fit_unit(arrays: SourceArrays, roles: SourceRoles, output_dir, *,
         validate_authorization(arrays, roles, output_dir, authorization, options)
         export = _export_validation(output_dir / "validation_predictions", arrays, val_pool,
                                     predictions, checkpoint_hash)
+        from scripts.hcr_v1.frozen_diagnostics import capture
+        diagnostics = capture(model, arrays, roles, options, output_dir / "frozen_diagnostics",
+                              reference_prediction_native=predictions[val_pool % 100 == 99])
         manifest.update({"status": "COMPLETE_SOURCE_ONLY_SELECTED_CHECKPOINT_REPLAYED",
             "counters": dict(counters), "completed_epochs": len(history), "best_epoch": best_epoch,
             "early_stopped": patience_counter >= 50, "patience_counter": patience_counter,
             "selection_all_K": validation_replay, "checkpoint_restore_matches_selection": True,
             "selected_checkpoint_sha256": checkpoint_hash, "validation_export": export,
+            "frozen_diagnostics": diagnostics,
             "sample_order_hash": sample_order_digest.hexdigest(), "walltime_seconds": time.perf_counter() - started,
             "peak_allocated_bytes": torch.cuda.max_memory_allocated(options.device),
             "peak_reserved_bytes": torch.cuda.max_memory_reserved(options.device),
