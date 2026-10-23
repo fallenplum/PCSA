@@ -1,0 +1,388 @@
+PCSA：健康坐标反馈残差网络研究方案 v1.0
+日期：2026-10-23
+用途：交给 Codex 实现与分阶段实验。本文是实验规格，不是已验证方法，也不构成已完成的创新性检索。
+暂用代号 HCR（Health-Coordinate Residual），不要把代号当作正式论文名称。
+
+==================== 0. 一页决策 ====================
+任务不变：推理时只使用前 100 圈的 VIQ 与 SOH，预测之后的完整可观测 SOH 轨迹。
+主假设：不仅在输出端加上已知 SOH，让网络内部预测的健康坐标参与后续特征更新，也能改善跨域预测。
+首轮主干：CPTransformer 的历史编码部分；第二阶段才迁移 CPMLP；Mamba 不进入默认首轮。
+首轮机制：显式健康坐标与隐特征双向耦合；有符号多尺度变化监督。
+首轮禁止：强制单调、隐藏不可逆/可逆物理分解、GRL、对比学习、检索、未知温度反演、活化能预测、未来工况输入、自动扩张模型搜索。
+最重要对照：同一未来查询结构、同一参数、同一逐层健康更新，只把“更新后的健康坐标反馈”切换为“初始 anchor 反馈”。
+默认执行上限：P0/P1 检查与小样本测试；通过后 P2 最多 20 个源域训练/验证 fits。P2 不加载 outer test，不自动进入后续全量矩阵。
+交付的是方案；本次未修改 PCSA 仓库、未启动任何训练。
+
+核心结论必须拆开：
+H1：动态健康坐标反馈比静态 anchor 条件化有效。
+H2：有符号多尺度变化损失带来独立收益。
+H3：两者组合有收益，且不只是某一个骨干/某个域的偶然现象。
+H4：更换参考坐标时保持同信息预测一致，可能有额外价值；这是后置探索，不属于首轮必选项。
+
+==================== 1. 已有证据与不可混用的结果 ====================
+1.1 历史正式 Li-LODO baseline
+同一批 576 节电池、10 个数据集、seeds 42/2024/3407，六模型共 180 个 Li fits：
+BatteryMFormer 4.852440%；CPMLP 6.852788%；CPTransformer 7.325997%；
+iTransformer 8.930293%；PatchTST 13.652044%；DLinear 31.202876%。
+这些是 K=100、逐电池先跨 seed 平均、再等数据集宏平均的历史 MAPE。
+它们可继续列为历史 benchmark，不能直接作为新结构的单因素归因对照。
+
+实际输入并不完全相同：
+- 五个通用 baseline 的正式 current_voltage 路径使用 VIQ + mask，未实际利用 SOH 输入。
+- BatteryMFormer 还融合 SOH、CE/EE、coordinate；不能把其额外输入悄悄带入本方案。
+- DLinear 的旧配置说明存在“early SOH”文字与正式 runner/forward 不一致，执行代码和 run manifest 优先。
+本方案所有新臂统一只使用 VIQ、SOH、观测 mask 与合法位置；不加入 CE/EE、数据集标签、未来温度或未来寿命。
+
+1.2 历史 anchor 证据
+既有独立输出锚定实验有明确收益，支持继续研究 anchor，但不能证明层内反馈、Mamba 或新损失已经有效。
+已有 delta-VIQ、reference readout 等收益有域依赖；本轮不把它们一起叠入。
+
+1.3 数据协议层级必须标注
+L：历史已处理 corpus 上的同协议回顾性实验，允许复用旧 benchmark。
+C：重新建立、验证了原始数据前缀因果性的实验；若改变 corpus/preprocessing，应重新做匹配对照，不能把 C 结果直接与 L 的数值混排。
+已有审计指出特定 Tongji 修复路径存在可达的未来依赖反例；不能将“输入张量已截断”升级成“原始测量到输入的全过程无泄漏”。
+旧 SOH 基础定义是 Q/(nominal capacity × SOC depth) 等既有处理定义，不是已证明使用全寿命最大值归一化，不要虚构另一种泄漏原因。
+已存在的 outer test 结果被研究者看过；后续实验称预声明的回顾性确认，不称全新盲测。
+
+==================== 2. 协议锁定 ====================
+推荐起点：fallenplum/PCSA main commit 0d7ced3792f555cec10cda69c512bce9ad008246。
+执行前检查全部研究分支，确认没有已经实现/运行的同名方案；不要只看 main 后覆盖其他分支成果。
+新建独立实验目录/分支，禁止改写旧 DONE、旧 prediction_arrays、旧聚合表或历史协议。
+建议目录名称 research/hcr_v1、outputs/hcr_v1、reports/hcr_v1、configs/hcr_v1。
+这是建议路径，实施前服从仓库 AGENTS.md 和实际布局；不要假装这些文件已经存在。
+
+沿用历史 paper_lodo_v1：
+- 外层留出一个 verified dataset；其余源数据集内，n>=10 按固定哈希选约 10% validation，n<10 全 train。
+- split hash seed=20260908；优化 seeds=42/2024/3407，不重新划分电池。
+- 历史训练与验证包含 K=1..100 的 prefix 样本；本轮也保持该设置。
+- 正式主指标只取 K=100。K<100 的训练锚是最后一个可见 SOH_K，绝不能偷用 SOH100。
+- 输出保留 5000 个原坐标位置；K=100 时只评估 [100:min(record_end,5000))，这里是零基索引。
+- record_end 仅代表有效记录终点，未经核实不得称作真实失效时刻。
+- 不把真实寿命用于 query 数目、时间归一化、条件输入或推理停止条件。
+- checkpoint 保持旧规则：源域 validation 的全 K 有效点 pooled MAPE 最小。主报告另算 K=100 的 battery/dataset macro。
+- 不悄悄改成 K100-only 训练或 K100 专用选点；这种改动若以后研究，必须单独命名协议。
+
+数据变换：
+旧 runner 的目标编码 y_encoded=(SOH-0.8)/0.2；评估反变换 SOH=0.8+0.2*y_encoded。
+健康坐标在 native SOH 单位计算。绝不能把 encoded SOH 当作 native SOH 的 anchor。
+本轮不新增按测试域拟合的 scaler。若发现已有预处理不满足声明，先报告，不自动修复后继续复用历史分数。
+
+==================== 3. 模型接口与严格信息边界 ====================
+统一接口：
+X: float [B,100,3,300]，前缀内 VIQ；C=3 的顺序从 adapter 核实，不能凭名称猜。
+S: float [B,100,1]，native SOH，只有已观测位置可使用。
+M: bool [B,100]，可见且有效的历史位置。
+K: int [B]，当前观测前缀长度。
+Y: float [B,5000]，训练/评估标签，只进入 loss，不进入模型 forward。
+V: bool [B,5000]，标签有效 mask，只进入 loss/评估，不进入模型预测。
+输出：native SOH [B,5000]；如复用旧 trainer，边界适配后返回 encoded SOH。
+
+anchor a = S 中当前样本最后一个可见有效观测。
+正常完整前缀 a=SOH_K；K100 样本 a=SOH100。
+遇到缺失 anchor，沿用冻结的队列规则或明确隔离报错；禁止从未来补值，禁止默默改为全寿命平均。
+X、S 必须在任何标准化/编码/聚合之前屏蔽不可见位置，不能只在网络末端 masking。
+测试 forward 不能接收 true future SOH、trajectory_mask、record_end、life_label、test dataset id。
+位置使用冻结 corpus 的位置坐标。若原记录不是连续实际循环，称“记录位置差”；除非有可信 cycle-index，不能把它解释为物理时间导数。
+
+==================== 4. 历史编码：先保留现有骨干，不借机重新设计 ====================
+4.1 共有历史信息融合
+复用原每圈 VIQ 编码，得到 E_viq [B,100,d]，d=128。
+新增同一 SOH 融合层，所有新实验臂一致：
+P_i = [S_i/0.2, (S_i-a)/0.2]；不可见位置 P_i=0。
+E_i = E_viq_i + Linear(2,d)(P_i) + 原有位置编码。
+融合后再次令不可见 E_i=0；所有配对臂一致，明确历史 encoder 内的 mask 语义。
+保留绝对健康水平，不能只留下中心化后的 SOH。
+原 VIQ embedding/intra-cycle MLP 的层数与配置保持来源实现；不同时增加 VIQ-delta 分支。
+
+4.2 CPTransformer encoder
+从原 forecast_soh_from_curves 拆出历史编码接口，不调用旧 5000 维 output_projection。
+保留原 attention/FFN/掩码实现并测试；得到 E_hist [B,100,d]。
+c = masked_mean(E_hist, cycle axis)，形状 [B,d]。
+共享的 masked_mean 是新 query 路径的一部分，不要宣称其与旧 flatten+head 完全相同。
+
+4.3 CPMLP encoder（后置）
+保留原 intra-cycle/inter-cycle MLP，替换最后 output_projection 前取 c [B,d]。
+所有 CPMLP 配对臂使用相同的 SOH 融合与 c 提取路径。
+首轮不要把 CPMLP 偷换成一个重新发明的 MLP-Mixer。
+
+4.4 Mamba（后置且需批准）
+优先采用仓库已审计可用实现、合法原始前缀 mask 的历史编码；否则单独建立实现与 baseline。
+不得把 Mamba token 序列的 carry/reset 历史小实验成绩当作本协议 baseline。
+本轮未来块为共享 MLP 更新，因此“Attention/MLP/Mamba”指历史 encoder 类型，不假装全部网络只包含该一种算子。
+
+==================== 5. HCR：健康坐标反馈残差块 ====================
+5.1 未来查询坐标
+j=0..4999；anchor 的零基坐标 k0=K-1；tau=j-k0；tau_plus=max(tau,0)。
+phi(j,K) = [j/5000, tau_plus/5000, log(1+tau_plus)/log(5001), K/100,
+            sin(2*pi*tau_plus/p), cos(2*pi*tau_plus/p) for p in {32,128,512,2048}]。
+phi 维度为 12；只依赖已知位置，不能使用 true record_end 或归一化寿命。
+h0(j)=W_c c + W_t phi(j,K)，shape [B,5000,128]。
+q0(j)=a，shape [B,5000,1]。
+b(j)=1[tau>0]。b 只固定观测边界，不施加退化方向或人为近端衰减曲线。
+
+5.2 默认参数
+深度 L=3；d=128；FFN hidden=256；GELU；dropout 与对应骨干锁定配置一致。
+每层独立参数，不先引入共享时间动力学、ODE 或 recurrence across actual cycles。
+SOH 通道 q 不参加 LayerNorm，也不与隐藏向量混合归一化。
+q、a、delta 累加以及 SOH 差分必须 FP32，即使 h 使用 BF16/FP16；避免 q≈1 时小更新被低精度舍入吞掉。先在 FP32 做状态差/缩放，再 cast 给 MLP。
+
+5.3 每层公式
+动态反馈 mode=D：q_in_l = q_l。
+静态反馈 mode=S：q_in_l = a（广播），但 q_l 的累加输出路径仍正常保留。
+
+state_l = concat[a/0.2, q_in_l/0.2, (q_in_l-a)/0.2]，shape [B,5000,3]。
+z_l = LN_l(h_l) + W_state_l(state_l) + U_context_l(c)。
+h_(l+1) = h_l + Dropout(FFN_l(z_l))。
+delta_l = (0.2/L) * G_l(LN'_l(h_(l+1)))，G_l: Linear(d,1)。
+q_(l+1) = q_l + b * delta_l。
+内部 b 与 q_l 均为 [B,5000,1]，a 广播前为 [B,1,1]。
+最终 native prediction = q_L.squeeze(-1)，形状 [B,5000]。
+point/mid/delta loss 前所有 q_l 统一 squeeze(-1)，与 Y/V 的 [B,5000] 完全匹配；禁止依赖隐式广播。
+
+G_l 的输出允许任意符号，不加 softplus、单调投影、阈值截断或强制正容量变化。
+G_l 末层权重可用 std=1e-3 的小高斯初始化、bias=0；同 seed 对照共享相同初始权重。
+若选择严格零初始化，要承认第一个更新步对上游梯度可能为零，测试第二步梯度；不把首步无梯度误判为结构失效。
+
+可将 j<=k0 的最终输出覆盖为已观测 SOH，以保持完整数组接口；这些位置不参与 future loss。
+内部 q_l(k0)=a 必须每层精确成立。仅知道边界不代表要监督历史 padding。
+
+5.4 为什么不是“换个名字的输出加法”
+静态组与动态组都能写成 a+sum(delta_l)，这是残差参数化，不能否认。
+可检验的新假设仅是：q_l 反馈进 z_l 后，后续特征计算能否更准确地修正未来估计。
+q_l 是网络深度上的中间估计，不是电池经过一段真实时间后的物理状态。
+现有 CPTransformer 是历史 encoder+一次性输出头；这里确实重构了未来预测块，不能称为无成本插入原 encoder。
+把历史输出 head 换成 query head 的效果，由桥接对照报告；不能全部归因于 q feedback。
+
+5.5 为什么首轮不做 5000×5000 self-attention
+本方案的未来块逐 query 计算，通过共同历史 c 条件化，不做未来全连接 self-attention。
+因此可以沿 query 维分块执行，保持 5000 个原坐标输出，而不是改成 128 点插值再宣称同一任务。
+训练分块时要保留正确 autograd 与全局 loss 分母；记录 RNG/dropout 对齐策略。
+可使用 activation checkpointing 和 gradient accumulation，但所有配对臂必须一致。
+禁止因为显存不足只给某一臂缩短预测区间、改变 batch、提前停止或改为更稀疏的监督。
+
+==================== 6. 损失：首轮只上一个新增候选 ====================
+6.1 原任务损失 L_point
+保留原 masked MSE 的 reduction，比较 encoded SOH：
+e_t=(qhat_t-qtrue_t)/0.2。
+L_point = sum(V_future * e_t^2) / sum(V_future)。
+V_future=V AND (j>=K)，即不含已观测 anchor。
+注意训练聚合方式应核对旧 masked_mse，不得因 batch/chunk 改变分母权重。
+
+6.2 显式健康坐标的中间监督 L_mid
+若只监督最终 q_L，中间 q_l 可能变成任意标量隐变量。
+采用 eta_mid=0.1：
+L_mid = mean_{l=1..L-1} masked_MSE(encoded(q_l), encoded(Y))。
+该项在四个核心臂中全部存在，同样权重、同样位置。
+后续必须用去掉 L_mid 的配对消融检验，但不进入首轮大矩阵。
+不能将中间监督收益全部写成反馈结构收益。
+
+6.3 多尺度有符号变化损失 L_delta
+固定 S_scales={1,10,50,100,500}（冻结记录坐标间隔；有可信 actual cycle index 时另行明示）。
+对各 s，只取 t、t+s 都在可预测且有标签的连续有效段内的 pair：
+e_delta(t,s) = [(qhat_(t+s)-qhat_t)-(Y_(t+s)-Y_t)]/0.2。
+L_s = mean_valid_pairs Huber(e_delta, delta=0.1)。
+L_delta = mean_{有有效pair的尺度} L_s。
+没有有效 pair 的尺度跳过并记录 support；整批无 pair 时该项为 0。
+所有臂每个尺度的支持度一致，不能用未来 mask 改变模型 forward。
+首轮不跨缺失段、不平滑掉真实回升、不除以接近零的目标变化量。
+默认 lambda_delta=0.1，首轮固定，不做隐形超参搜索。
+
+总损失：L=L_point + 0.1*L_mid + lambda_delta*L_delta。
+无 delta 臂 lambda_delta=0；有 delta 臂 lambda_delta=0.1。
+
+这是容量变化的结构化监督，允许正负增量。它不是新增电化学定律。
+平方差分形式相当于跨时间误差耦合，而不是引入了额外标签信息；不应单独包装成物理 PINN 创新。
+
+==================== 7. 核心对照矩阵与桥接对照 ====================
+四个核心臂完全相同的网络参数、query 网格、历史输入、q 累加和中间监督：
+A00：静态 q_in=a；无 L_delta。
+A10：动态 q_in=q_l；无 L_delta。
+A01：静态 q_in=a；有 L_delta。
+A11：动态 q_in=q_l；有 L_delta。
+
+核心归因：
+- A00 vs A10：动态健康坐标反馈贡献。
+- A00 vs A01：损失独立贡献。
+- A10 vs A11：动态结构中新增损失贡献。
+- A01 vs A11：同损失下结构贡献。
+- A11 vs A00：组合总效应。
+仅组合获益而结构独立无效时，必须按结果收缩主张，不能宣称双重创新均已证实。
+
+桥接臂 A_native_anchor：
+原 CPTransformer encoder + 原输出 head，加入与核心臂相同的 VIQ/SOH 历史信息融合，输出 a + native-SOH residual。
+使用原轨迹 MSE，不加 delta；它用于判断 query 重构是否把原本强的输出 anchor baseline 做弱了。
+A 与核心臂容量/头结构/中间监督不同，比较只能解释总体架构差异，不是反馈因果效应。
+旧无 SOH baseline 继续引用已有结果，不重训仅为“凑表”。
+
+后置诊断，不提前并入首轮：
+- q feedback stop-gradient vs normal feedback：分开数值条件化与梯度路径。
+- A00/A10 均去掉 L_mid。
+- 给静态组同容量的自由 latent scalar 反馈而非健康坐标，判断是健康语义还是一般迭代状态有效。
+- 去掉绝对 SOH、去掉相对 SOH，仅在机制已通过后小规模验证，不作为初始默认。
+
+==================== 8. P0/P1：零正式训练检查 ====================
+P0 仓库与产物清点
+1) 记录 base SHA、分支、工作区差异；不覆盖已有实验。
+2) 查找原 test_predictions/prediction_arrays.npz、validation_predictions/prediction_arrays.npz。
+   已知字段 prediction_normalized、target_normalized、mask、file_name、context_cycles；SOH=.8+.2*normalized。
+3) 六 baseline 的逐电池指标已在仓库，但完整数组未提交不等于原机器不存在。
+   不因数组缺失自动重训180组；有 checkpoint/manifest/corpus 才可单独推理导出，并先报告资源需要。
+4) 优先分析旧 validation 数组的偏移、形状、近远期误差。先核对 checkpoint 的 train manifest，确保没有训练过这些验证电池；若训练重叠，只能作重代入诊断，不能用于无泄漏选型。旧 test 只用于审计，不选模块或超参。
+5) 复核现有原始前缀因果审计；记录 PASS / KNOWN_UNSAFE / NOT_ESTABLISHED。
+   处理后张量 suffix-invariance 与原始数据完整 pipeline suffix-invariance 分开报告。
+   若坚持 L 协议，已知 upstream 风险必须保留；不能自动换成 C corpus 还沿用旧 baseline 数字。
+
+P1 单元/梯度/小样本测试，最多 200 optimizer steps，不算正式 fits：
+A. K={1,10,50,100} shape 与 anchor gather 正确。
+B. 改变不可见 X/S 的值，模型输出不变；K<100 改变 SOH100 不得影响结果。
+C. 改变 Y、未来 mask、record_end，forward 输出不变。
+D. 每层 q_l(k0)=a；并验证每个样本的 K 可以不同。
+E. 改变 q_l（保持 h_l、a、c 不变）会影响动态组下一层 hidden，静态组不受影响。
+F. 动态与静态 initial state_dict、参数量完全相同；只有 mode flag 不同。
+G. q 的单位一致；native与encoded roundtrip 误差小于1e-6。
+H. q updater、state projection、历史 encoder 都有有限梯度；检查至少两个更新步。
+I. 构造一个下降再回升的合成标签：L_delta 在预测等于真值时为0，回升不被额外罚；随机差错时非零。
+J. mask、空尺度、缺失段、无未来有效标签、安全loss分母测试。
+K. query 分块与非分块在 eval 模式数值一致；训练 RNG/dropout 差异被记录。
+L. 同一冻结 batch 小样本过拟合下降；不得据此做泛化结论。
+M. 对比首个 batch 的 loss/reduction 与旧 trainer 手算结果，禁止错误转换造成伪改进。
+N. 相同权重且 L=1、eval 模式时静态/动态输出必须相同；L>=2 才可能出现反馈效应。
+O. 混合精度下 q 仍为 FP32，构造1e-4更新验证其不会被吞掉；G_l全置零后所有未来预测等于anchor。
+
+P1 通过标准：所有功能性断言通过，无 NaN/Inf，无 suffix 依赖，无不可解释的零梯度。
+失败只修实现并重跑相同测试，不增加新模块解释失败。
+若原始因果性未确立但处理后边界通过，只允许明确标为 L-retrospective 的研究；不得输出“严格前100原始信息”论文结论。
+
+==================== 9. P2：默认执行范围，最多20 fits ====================
+骨干：仅 CPTransformer 历史 encoder。
+冻结的外层 fold 名称：HUST、Stanford_2。
+注意：这是两套外层训练划分的名称，P2 只看各自 SOURCE validation，绝不打开这两个 outer test。
+选择依据是预先声明的历史代表性研究场景，不是声称它们是新盲测；两个源验证集合重叠，不是独立样本。
+seeds：42、2024。
+核心：4 arms × 2 folds × 2 seeds =16 fits。
+桥接：A_native_anchor ×2 folds×2 seeds =4 fits。
+上限20；P1测试步数另行完整记录。
+
+训练设置：
+复用 configs/baselines.json 的 CPTransformer 优化配置：AdamW、LR=5e-5、WD=.01、epoch上限250、patience50。
+默认 effective batch=512；microbatch 由 P1 显存探测确定，随后所有配对臂锁定，gradient accumulation 达到相同effective batch。
+dropout=.2；原编码器 d=128、d_ff=256 等以锁定 config 为准，不凭类默认值覆盖正式runner参数。
+seed固定、同task同batch顺序、同数据样本集合；记录initial_state_hash和sample_order_hash。
+不得为某个臂单独降低学习率、增加epochs、缩短horizon或特殊early-stop。
+如果现有hardware无法支撑统一设置，先报告并提出一个统一替代配置；不要单臂降配后继续。
+record每臂实际参数数目、steps、epochs、walltime、peakVRAM、早停点，不能声称不同头训练成本相等。
+
+checkpoint选择：仍为原source-val全K pooled MAPE。
+P2结构决策指标：选定checkpoint的source-val K100等源数据集macro MAPE（源val存在的domain）；同时报告原selection指标。
+P2所有训练完成、写清结果与判定后停止，等待用户确认再扩展。
+不得加载test_loader并“顺便看看”。
+
+==================== 10. P2工程推进门槛（不是统计显著性） ====================
+相对改善 r=(baseline_metric-candidate_metric)/baseline_metric；MAPE仍明确百分比与百分点区别。
+这些是预注册工程筛选阈值，不是功效分析或论文显著性标准。
+
+结构推进门槛：A10对A00
+- 四个 fold×seed task 的K100源验证macro平均相对改善 >=2%。
+- 至少3/4 task改善；两个seed各自跨fold平均均改善。
+- 任一fold跨seed平均相对退化不超过5%。
+- 近端 tau=1..100：令 d=MAE_candidate-MAE_base（native SOH）。若 d>0.05*MAE_base 且 d>0.002，则安全闸门失败；即容许上限为 max(0.05*MAE_base,0.002)。0.002=0.2个SOH百分点，不是编码坐标的0.002。对四个task均值检查，并另报逐task。
+- 无NaN、训练不稳定、预测尺度爆炸或只靠错误mask获益。
+
+损失推进门槛：A11对A10（并报告A01对A00）
+同样阈值；必须附形状误差、分尺度误差和有效pair支持度，不能只报告总分。
+若loss没有独立收益则去掉loss，不得为了“双创新”保留。
+
+整体架构告警：若A00和A11均比A_native_anchor在平均K100源验证MAPE上恶化>5%，暂停扩展，先查query/池化重构是否损失信息。
+反馈即使有局部收益，也不能用一个被削弱的对照支持总体优势。
+
+判定分支：
+- 结构、loss都过：候选A11。
+- 仅结构过：候选A10，不强行包装loss。
+- 仅loss过：保留训练目标方向，暂不宣称层内健康反馈有效。
+- 均不过：STOP_HCR_V1，不自动切换Mamba、增加深度或搜索十种新loss。
+- 接近门槛或seed相反：INCONCLUSIVE，不自动扩张或选择性更换seed。
+
+可允许一次预声明的实现性修正：只有找到可复现bug时；修正涉及哪些臂就对这些臂全部重新跑，保留旧记录。
+任何新增超参探索、新loss、换数据或额外fits均先提案，不能绕过20-fit上限。
+
+==================== 11. P3/P4：只有批准后执行 ====================
+P3 Attention确认：四核心臂 ×10外层folds×3seeds =120 fits。
+P2核心16fits配置完全相同时复用，因此新增104，而不是再跑120。
+加上P2桥接4fits，Attention总额124；不含P1小样本调试。
+如果为新臂修改config/data/code语义，则不能强行把旧P2记录当作同一确认矩阵。
+仍先完成source-only训练与选择；冻结全部模型与统计脚本，再一次性评估outer test。
+已有历史test已暴露的事实照实披露，冻结不等于重新创造盲测。
+报告全部10域、3seed，不根据外域成绩删模型或返工再宣称one-shot。
+
+P4 CPMLP迁移：先在同样2fold×2seed做四核心臂16fits；通过后才补全到120。
+优化设置继承CPMLP自己的历史配置，内部配对保持相同；不要宣称与CPTransformer算力严格一致。
+若两个骨干都确认，才考虑Mamba；Mamba需新的同协议static/dynamic对照，不能直接借用其他历史分支结果。
+对CPMLP/Mamba的“迁移”指机制迁移，不是相同参数checkpoint跨架构加载。
+若所有阶段获批：Attention120+桥接4+CPMLP120=244个正式fits上限，不包括Mamba、参考一致性阶段或另行批准的额外桥接。默认当前仍仅20fits。
+
+==================== 12. 后置参考坐标一致性（非首轮默认） ====================
+只有当HCR主机制通过，且需要进一步研究时，再单独批准此阶段。
+固定完整H_K（主评估K=100），选已观测参考点a_ref,b_ref。
+物理当前状态始终q_K；不能因为参考点变为70就把当前状态改成q70。
+相对视图T_ref保留绝对参考SOH及时间原点：S_i-S_ref、i-ref，且VIQ不凭空变换。
+同一绝对未来t必须对齐：
+F_ref(t)=S_ref + r_theta(T_ref H_K, S_ref, ref, t-ref)。
+L_ref=Huber(F_a_ref(t)-F_b_ref(t))，不需要未来真值即可算一致性。
+
+排除两种伪约束：
+- r_ref被直接定义为同一个F(H,t)-S_ref，则L_ref恒为0。
+- 网络全部转回同一canonical state再计算且天然参考不变，则不能将L_ref包装为新训练信号。
+不要为了造loss刻意破坏本来正确的参考不变性。
+不要求H70与H100预测相同，因为两者信息量不同。
+
+必须新增匹配对照：同样参考抽样、同样两次forward、同样目标监督，但lambda_ref=0。
+与普通多视图监督可能数学重叠，尤其平方loss；记录初始L_ref分布与梯度、reference sensitivity，证明非空约束。
+这一阶段不是电化学PINN；不得声称识别了可逆/不可逆老化。
+
+==================== 13. 诊断、统计与报告 ====================
+主表：K100，物理电池内跨seed均值，再dataset等权macro MAPE；同时给MAE/RMSE。
+配对主张使用相同电池、相同seed、相同有效点；bootstrap采样设计明确，不能把所有时间点当独立样本。
+报告每个seed的宏均值、每个域的均值、改善域数、电池配对改善比例、95%CI。
+源码/评估协议的bootstrap方式与历史一致；补充leave-one-domain-out influence说明大收益是否被单域主导。
+P2只有2fold×2seed且源val重叠，不作高置信统计结论。
+
+必需诊断：
+1) 有符号平均偏差 mean(qhat-Y)。
+2) 去掉该电池平均偏差后的centered RMSE；这是事后诊断，不是给部署预测使用真值校准。
+3) tau窗口1..100、101..500、501..1000、1001..2500、2501..4999的MAPE/MAE和支持电池数。
+4) 每个尺度真实/预测容量增量误差；回升标签的区间支持度与误差，回升定义在source侧冻结。
+5) seed方差和最差域；不能只展示最漂亮曲线。
+6) 原生SOH100噪声敏感性：只在已冻结模型上做预声明的小幅观测扰动诊断，不混入主指标。
+7) 逐层q_l与真实SOH的误差、state projection梯度、G_l输出分布、反馈反事实敏感性。
+8) 最后有效记录不自动解释为EOL，首轮不做阈值寿命loss或膝点标签loss。
+
+必须保存：
+- protocol_lock.json、data/split/config/code hashes、environment package versions。
+- per_run manifest、stdout/log、epoch/step/early-stop/checkpoint选择轨迹。
+- validation_predictions/prediction_arrays.npz 和合法阶段的test数组；禁止只存总MAPE。
+- 每个数组的battery_id、context_cycles、native/encoded单位说明、mask、absolute index。
+- per_battery_per_seed.csv、per_domain_seed.csv、paired_gain.csv、support_counts.csv。
+- 参数量、FLOPs估计口径、walltime、peakVRAM、effective/microbatch、累计steps。
+- RESULT.md（清楚PASS/STOP/INCONCLUSIVE）、FAILURES.md、简短机制归因表。
+
+==================== 14. Codex执行约束 ====================
+- 先读全仓库相关协议与历史分支；不要覆盖旧实验或直接向main写入。
+- 默认只实施P0/P1/P2，最多20个正式source-val fits；不得自行运行P3、CPMLP全矩阵、Mamba或新增搜索。
+- 如缺少corpus、旧权重或访问权限，报告缺失清单与可完成部分，不声称已启动。
+- 不创建/购买云GPU，不修改账号权限、不下载未知来源可执行代码、不使用未获授权的远程凭据。
+- 若需要安装Mamba等依赖或增加运行预算，提出具体依赖/预算后等待用户批准。
+- 不能承诺本文方法一定提升；失败结果同样保留，不把未通过门槛的组件包装成创新。
+- 研究优先级：可归因的增益 > 更复杂的网络名称 > 堆叠更多模块。
+
+==================== 15. 已核验来源 ====================
+仓库main固定SHA：0d7ced3792f555cec10cda69c512bce9ad008246。
+https://github.com/fallenplum/PCSA/blob/0d7ced3792f555cec10cda69c512bce9ad008246/reports/SELECTED_BASELINES_LOCAL_90_REPORT.md
+https://github.com/fallenplum/PCSA/blob/bd69f738c86cd69ddfca40281e10744baa315a7e/report/SERVER_REFERENCE_BASELINES_108_FINAL_REPORT.md
+https://github.com/fallenplum/PCSA/blob/0d7ced3792f555cec10cda69c512bce9ad008246/configs/baselines.json
+https://github.com/fallenplum/PCSA/blob/0d7ced3792f555cec10cda69c512bce9ad008246/scripts/build_lodo_splits.py
+https://github.com/fallenplum/PCSA/blob/0d7ced3792f555cec10cda69c512bce9ad008246/scripts/run_paper_cell.py
+https://github.com/fallenplum/PCSA/blob/0d7ced3792f555cec10cda69c512bce9ad008246/baselines/BatteryMFormer/models/CPTransformer.py
+https://github.com/fallenplum/PCSA/blob/0d7ced3792f555cec10cda69c512bce9ad008246/baselines/BatteryMFormer/models/CPMLP.py
+https://github.com/fallenplum/PCSA/blob/4693f62003df1e5febeaa036e16e584580de3ae0/report/research_review_20261017/A_DATA_LABEL_AUDIT.md
+
+最后检查：本规格中的HCR名称、网络公式、loss权重、阶段预算、工程推进阈值均为本次提出并预先声明的研究设计，不是仓库已有的已验证结果。
