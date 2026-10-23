@@ -362,3 +362,8 @@ MMPareto已由先前摘要级升级为ICML2024正式论文方法/附录及固定
 独立合成资格实际exit0，预算8次全部用完：Z2、C2、F连续3、F恢复1。H每步冻结不变，实际首步零头后上游梯度开通，磁盘model/非空AdamW/CPU与shuffle RNG恢复后的第三次人工更新及预测exact；合成权重弃用。结果SHA `8931a3569634665aec94d754f8fadde439c9fd70f15540527ee36b856e4392bd`。两份实际退出回执、完整输入/状态/私有账本保存，不重跑资格或扩此调试额度。
 
 发布曾在commit前因未锁评议文档单个CRLF而索引SHA阻断，规范化后修订清单，科学锁/协议/代码/预算不变。另一次错误CLI flag在qualify之前被拒绝，不产生第二次真实资格或fit；report接受回执最初调用runtime写入器被正确拒绝，改显式report写入后生成。事件留存，不伪装为训练失败或隐去。新增正式fit完成/失败/中断均0；计划首轮96未启动、条件96未触发。[资格结果](native_curve_information_probe_v1/INPUT_QUALIFICATION_REPORT.md)明确工程通过不证明RAW增量/机制。下一连续工作是正式source运行器及独立执行锁；全研究目标仍未完成。
+
+
+## 2026-10-23：完整曲线信息对照正式流程与执行锁
+
+新增common/planner、单source worker、统一finalizer及串行出版driver，87项新合成/接口集成测试通过（9.03秒、实际exit0）；未重跑旧输入/8步优化资格。测试仅有2个人工磁盘state解码，mock更新不计科研步。实际planner也已exit0，独立锁绑定35个源码/测试、6份设计/复核、已资格输入/原source目标/selected H/背景及96个P0和96个条件P1单元。正式已启动/完成/失败均0；首轮96未启动、后继96尚无资格。先出版新锁并核远端，再串行执行；所有96 source完成并出版新phase屏障后才统一评分，F是唯一可触发seed3407的候选。不把工程验收、普通CNN或新锁称作收益/创新/独立泛化证明。详见native_curve_information_probe_v1/FORMAL_EXECUTION_LOCK_REPORT.md。
