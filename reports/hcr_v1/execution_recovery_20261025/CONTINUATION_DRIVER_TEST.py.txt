@@ -1,0 +1,238 @@
+"""Mock continuation ledger; no subprocess, Git, model, optimizer or real data."""
+from copy import deepcopy
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+
+def module():
+    source = Path(__file__).with_name("continue_remaining.py")
+    spec = importlib.util.spec_from_file_location("hcr_private_manual_continuation_test", source)
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+def all_units():
+    return [{"unit_id": f"{fold}__{arm}__seed{seed}", "fold": fold, "arm": arm, "seed": seed,
+             "output": f"outputs/hcr_v1/P2/{fold}__{arm}__seed{seed}"}
+            for fold in ("HUST", "Stanford_2") for seed in (42, 2024)
+            for arm in ("A00", "A10", "A01", "A11", "A_native_anchor")]
+
+
+class API:
+    def __init__(self, driver, root, lock):
+        self.driver, self.root, self.lock = driver, root, lock
+        self.head = "d" * 40
+        self.checked = []
+        self.verified = []
+        self.publications = []
+        self.git_calls = []
+        self.fail_publish_unit = None
+
+    def checked_lock(self, path):
+        self.checked.append(str(path))
+        return deepcopy(self.lock), self.driver.ORIGINAL_LOCK_SHA
+
+    def verify_published_lock(self, path):
+        return self.head
+
+    def git(self, *args):
+        self.git_calls.append(args)
+        if args[0] == "merge-base":
+            return b""
+        if args[0] == "show":
+            return (self.root / args[1].split(":", 1)[1]).read_bytes()
+        raise AssertionError("Unexpected mock Git call")
+
+    def verify_completed(self, unit, receipt, lock_hash):
+        assert receipt["unit_id"] == unit["unit_id"]
+        assert receipt["protocol_lock_sha256"] == lock_hash
+        assert receipt["returncode"] == 0 and receipt["status"] == "COMPLETED_EXTERNAL_PROCESS"
+        assert receipt["done_sha256"] == self.driver.digest(self.root / unit["output"] / "DONE.json")
+        self.verified.append(unit["unit_id"])
+        return {"unit": unit, "status": "synthetic_complete"}
+
+    def public_unit(self, unit, manifest, receipt):
+        return {"unit_id": unit["unit_id"], "status": "synthetic_complete", "returncode": 0}
+
+    def publish(self, paths, *, receipt_path, message):
+        receipt_path = Path(receipt_path)
+        self.driver.new_json(receipt_path.with_suffix(".claim.json"), {"status": "synthetic_claim"})
+        if self.fail_publish_unit and self.fail_publish_unit in receipt_path.name:
+            raise ValueError("synthetic publication interruption")
+        self.publications.append(list(paths))
+        parent = self.head
+        self.head = hashlib.sha1((parent + str(paths)).encode()).hexdigest()
+        value = {"status": "PUSHED_REMOTE_SHA_AND_EXACT_PHASE_BLOBS_VERIFIED", "commit": self.head,
+            "remote_ref_sha": self.head, "parent": parent, "branch": "codex/hcr-v1",
+            "remote": "https://github.com/fallenplum/PCSA.git",
+            "files": [{"path": path, "sha256": self.driver.digest(self.root / path)} for path in paths]}
+        self.driver.new_json(receipt_path, value)
+        return value
+
+
+def fixture(tmp_path, monkeypatch):
+    driver = module()
+    monkeypatch.setattr(driver, "ROOT", tmp_path)
+    monkeypatch.setattr(driver, "HERE", tmp_path / "manual")
+    driver.HERE.mkdir()
+    units = all_units()
+    lock = {"units": units}
+    api = API(driver, tmp_path, lock)
+    driver.new_json(tmp_path / driver.LOCK_RELATIVE, {"synthetic": "lock is mocked, no source data"})
+    base = driver._p2()
+    driver.new_json(base / "PIPELINE_CLAIM.json", {"protocol_lock_sha256": driver.ORIGINAL_LOCK_SHA,
+        "published_code_commit": driver.ORIGINAL_CODE_COMMIT})
+    driver.new_json(base / "PIPELINE_FAILED.json", {"completed": 8, "not_started": 12,
+        "failed_or_unconfirmed_started": 0, "protocol_lock_sha256": driver.ORIGINAL_LOCK_SHA,
+        "error": "GIT_COMMAND_FAILED_ls-remote_128", "started_units": [u["unit_id"] for u in units[:8]]})
+    driver.new_json(base / "PROGRESS.json", {"completed": 7, "status": "old preserved progress"})
+    for index, unit in enumerate(units[:8]):
+        paths = driver._unit_paths(unit)
+        driver.new_json(paths["output"] / "DONE.json", {"synthetic": "completed first eight, never rerun"})
+        driver.new_json(paths["permit"], {"unit_id": unit["unit_id"],
+            "protocol_lock_sha256": driver.ORIGINAL_LOCK_SHA, "published_code_commit": driver.ORIGINAL_CODE_COMMIT})
+        driver.new_json(paths["consumed"], {"unit_id": unit["unit_id"], "protocol_lock_sha256": driver.ORIGINAL_LOCK_SHA})
+        driver.new_json(paths["receipt"], {"unit_id": unit["unit_id"], "output": unit["output"],
+            "status": "COMPLETED_EXTERNAL_PROCESS", "returncode": 0,
+            "protocol_lock_sha256": driver.ORIGINAL_LOCK_SHA,
+            "done_sha256": driver.digest(paths["output"] / "DONE.json")})
+        driver.new_json(paths["public_unit"], {"unit_id": unit["unit_id"], "status": "synthetic_complete"})
+        relative = paths["public_unit"].relative_to(tmp_path).as_posix()
+        commit = f"{index + 1:040x}"
+        driver.new_json(paths["publication_claim"], {"status": "old original claim"})
+        driver.new_json(paths["publication_receipt"], {"status": "PUSHED_REMOTE_SHA_AND_EXACT_PHASE_BLOBS_VERIFIED",
+            "commit": commit, "remote_ref_sha": commit, "branch": "codex/hcr-v1",
+            "remote": "https://github.com/fallenplum/PCSA.git",
+            "files": [{"path": relative, "sha256": driver.digest(paths["public_unit"])}]})
+    driver.new_json(tmp_path / "outputs/hcr_v1/P2_PREPARATION/finalization_folds.json", {"synthetic": True})
+    plan = {"status": driver.PLAN_STATUS, "driver_sha256": driver.digest(Path(driver.__file__)),
+        "original_protocol_lock_sha256": driver.ORIGINAL_LOCK_SHA,
+        "original_pipeline_claim_sha256": driver.digest(base / "PIPELINE_CLAIM.json"),
+        "original_pipeline_failed_sha256": driver.digest(base / "PIPELINE_FAILED.json"),
+        "original_published_code_commit": driver.ORIGINAL_CODE_COMMIT,
+        "expected_start_head": api.head, "max_new_fits": 12,
+        "completed_prefix": [driver._prefix_hashes(unit) for unit in units[:8]],
+        "remaining_units": units[8:]}
+    plan_path = driver.HERE / "continuation_plan.json"
+    driver.new_json(plan_path, plan)
+    return driver, api, lock, plan, plan_path
+
+
+def execution_mock(driver, api, lock, monkeypatch, *, returncode=0):
+    launched = []
+    prefix = {u["unit_id"] for u in lock["units"][:8]}
+    def worker(command, **kwargs):
+        assert command[:4] == [__import__("sys").executable, "-m", "scripts.hcr_v1.pipeline", "worker"]
+        uid = command[command.index("--unit") + 1]
+        assert uid not in prefix and uid not in launched
+        unit = next(u for u in lock["units"] if u["unit_id"] == uid)
+        paths = driver._unit_paths(unit)
+        permit = driver.read_json(paths["permit"])
+        assert permit["published_code_commit"] == driver.ORIGINAL_CODE_COMMIT
+        assert permit["protocol_lock_sha256"] == driver.ORIGINAL_LOCK_SHA
+        launched.append(uid)
+        driver.new_json(paths["consumed"], {"synthetic": "one consumed permit"})
+        driver.new_json(paths["output"] / "DONE.json", {"synthetic": "new completed output"})
+        return SimpleNamespace(returncode=returncode)
+    monkeypatch.setattr(driver.subprocess, "run", worker)
+    return launched
+
+
+def finalizer_mock(driver, api, calls):
+    def finalize(root, lock_path, *, receipts, folds):
+        assert len(receipts) == 20
+        assert all(receipt["returncode"] == 0 for receipt in receipts.values())
+        for uid, receipt in receipts.items():
+            assert driver.read_json(driver._p2() / "receipts" / (uid + ".json")) == receipt
+        assert ["results/hcr_v1/P2/TRAINING_COMPLETION.json"] in api.publications
+        barrier_pub = driver.read_json(driver._p2() / "publication/barrier.json")
+        assert len(barrier_pub["files"]) == 1
+        calls.append("uniform finalize after twenty proof barrier")
+        for relative in driver.FINAL_PATHS:
+            driver.new_json(root / relative, {"synthetic": "anonymous frozen final artifact"})
+        return {"public_paths": sorted(driver.FINAL_PATHS)}
+    return finalize
+
+
+def test_only_twelve_new_workers_and_twenty_receipts_before_finalization(tmp_path, monkeypatch):
+    driver, api, lock, plan, plan_path = fixture(tmp_path, monkeypatch)
+    preserved = driver._preserved_hashes()
+    initial = [driver._prefix_hashes(u) for u in lock["units"][:8]]
+    launched = execution_mock(driver, api, lock, monkeypatch)
+    finalized = []
+    result = driver.run(plan_path, api=api, finalizer=finalizer_mock(driver, api, finalized))
+    assert launched == [u["unit_id"] for u in lock["units"][8:]]
+    assert len(launched) == len(set(launched)) == 12
+    assert len(finalized) == 1 and len(api.publications) == 14
+    assert driver._preserved_hashes() == preserved
+    assert [driver._prefix_hashes(u) for u in lock["units"][:8]] == initial
+    assert result["completed"] == 20 and result["manual_new_fits"] == 12
+    assert (driver._p2() / "PIPELINE_FAILED.json").exists()
+    assert (driver._p2() / "PIPELINE_DONE.json").exists()
+    assert driver.PUBLIC_RECOVERY_NOTE in api.publications[-1]
+    before = len(launched)
+    with pytest.raises(ValueError, match="NO_RESUME"):
+        driver.run(plan_path, api=api, finalizer=finalizer_mock(driver, api, finalized))
+    assert len(launched) == before
+
+
+def test_publication_failure_never_starts_next_task_or_retries_completed_fit(tmp_path, monkeypatch):
+    driver, api, lock, plan, plan_path = fixture(tmp_path, monkeypatch)
+    api.fail_publish_unit = lock["units"][8]["unit_id"]
+    launched = execution_mock(driver, api, lock, monkeypatch)
+    calls = []
+    with pytest.raises(ValueError, match="publication interruption"):
+        driver.run(plan_path, api=api, finalizer=finalizer_mock(driver, api, calls))
+    assert launched == [lock["units"][8]["unit_id"]] and not calls
+    assert not (driver.ROOT / "results/hcr_v1/P2/TRAINING_COMPLETION.json").exists()
+    failure = driver.read_json(driver.HERE / "CONTINUATION_FAILED.json")
+    assert failure["completed_formal_fits"] == 9 and failure["published_formal_fits"] == 8
+    assert failure["failed_or_unconfirmed_new_fits"] == 0
+    with pytest.raises(ValueError, match="NO_RESUME"):
+        driver.run(plan_path, api=api)
+    assert len(launched) == 1
+
+
+def test_nonzero_real_process_receipt_blocks_barrier_even_when_done_exists(tmp_path, monkeypatch):
+    driver, api, lock, plan, plan_path = fixture(tmp_path, monkeypatch)
+    launched = execution_mock(driver, api, lock, monkeypatch, returncode=7)
+    with pytest.raises(AssertionError):
+        driver.run(plan_path, api=api)
+    assert len(launched) == 1 and not api.publications
+    failure = driver.read_json(driver.HERE / "CONTINUATION_FAILED.json")
+    assert failure["completed_formal_fits"] == 8
+    assert failure["failed_or_unconfirmed_new_fits"] == 1
+    assert not (driver.ROOT / "results/hcr_v1/P2/TRAINING_COMPLETION.json").exists()
+
+
+@pytest.mark.parametrize("mutation", ["wrong_original_commit", "missing_prefix", "prefix_done_changed", "extra_remaining"])
+def test_bad_scope_or_preserved_evidence_rejects_before_any_worker(tmp_path, monkeypatch, mutation):
+    driver, api, lock, plan, plan_path = fixture(tmp_path, monkeypatch)
+    launched = execution_mock(driver, api, lock, monkeypatch)
+    if mutation == "wrong_original_commit": plan["original_published_code_commit"] = "e" * 40
+    if mutation == "missing_prefix": plan["completed_prefix"] = plan["completed_prefix"][:-1]
+    if mutation == "prefix_done_changed":
+        (driver.ROOT / lock["units"][0]["output"] / "DONE.json").write_text("changed", encoding="utf-8")
+    if mutation == "extra_remaining": plan["remaining_units"] = lock["units"][7:]
+    plan_path.write_text(json.dumps(plan), encoding="utf-8")
+    with pytest.raises(ValueError):
+        driver.run(plan_path, api=api)
+    assert not launched
+    assert not (driver.HERE / "CONTINUATION_CLAIM.json").exists()
+
+
+def test_existing_remaining_permit_is_not_silently_skipped_or_recreated(tmp_path, monkeypatch):
+    driver, api, lock, plan, plan_path = fixture(tmp_path, monkeypatch)
+    launched = execution_mock(driver, api, lock, monkeypatch)
+    path = driver._unit_paths(lock["units"][8])["permit"]
+    driver.new_json(path, {"synthetic": "already attempted, cannot resume"})
+    original = driver.digest(path)
+    with pytest.raises(ValueError, match="ALREADY_ATTEMPTED"):
+        driver.run(plan_path, api=api)
+    assert not launched and driver.digest(path) == original

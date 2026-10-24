@@ -1,0 +1,354 @@
+"""One explicitly planned continuation of the original twelve unstarted fits.
+
+The original frozen pipeline, first eight fits, claims and failure remain intact.
+This file is operational orchestration only: no model/data/scoring code changes,
+no training restart, no implicit resume, no retry loop, and no outer access.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import traceback
+
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+ORIGINAL_LOCK_SHA = "a892042c872b5307c6da5924f24fc70a7ef18ca33bb80c8cf172714beffcf609"
+ORIGINAL_CODE_COMMIT = "c11be2882d1d3e215306c354cc2898461fbf8304"
+LOCK_RELATIVE = "configs/hcr_v1/protocol_lock.json"
+PLAN_STATUS = "FROZEN_MANUAL_HCR_P2_CONTINUATION"
+PUBLIC_RECOVERY_NOTE = "reports/hcr_v1/MANUAL_CONTINUATION_20261025.md"
+FINAL_PATHS = frozenset({
+    "results/hcr_v1/P2/RESULTS.json", "results/hcr_v1/P2/FROZEN_DIAGNOSTICS.json",
+    "results/hcr_v1/P2/SCORING_AUDIT.json", "results/hcr_v1/P2/WINDOW_METRICS.csv",
+    "results/hcr_v1/P2/DELTA_METRICS.csv", "results/hcr_v1/P2/per_domain_seed.csv",
+    "reports/hcr_v1/RESULT.md", "reports/hcr_v1/FAILURES.md",
+})
+
+
+def need(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def digest(path):
+    value = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            value.update(block)
+    return value.hexdigest()
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def new_json(path, value):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(value, stream, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
+        stream.write("\n")
+
+
+def progress(path, value):
+    """Only the NEW continuation-owned progress files are replaceable."""
+    path = Path(path)
+    need(path.parent.resolve() == HERE.resolve() and
+         path.name in {"RECOVERY_PROGRESS.json", "CURRENT_EXECUTION.json"}, "OWN_NEW_PROGRESS_FILES_ONLY")
+    temporary = path.with_suffix(".tmp")
+    with temporary.open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(value, stream, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
+        stream.write("\n")
+    temporary.replace(path)
+
+
+def _p2():
+    return ROOT / "outputs/hcr_v1/P2"
+
+
+def _unit_paths(unit):
+    uid = unit["unit_id"]
+    need(isinstance(uid, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", uid)
+         and unit["output"] == "outputs/hcr_v1/P2/" + uid, "SAFE_ORIGINAL_UNIT_PATH_REQUIRED")
+    base = _p2()
+    return {"output": ROOT / unit["output"],
+            "receipt": base / "receipts" / (uid + ".json"),
+            "publication_receipt": base / "publication" / (uid + ".json"),
+            "publication_claim": base / "publication" / (uid + ".claim.json"),
+            "public_unit": ROOT / "results/hcr_v1/P2/units" / (uid + ".json"),
+            "permit": base / "permits" / (uid + ".json"),
+            "consumed": base / "permits" / (uid + ".consumed.json"),
+            "stdout": base / "process_logs" / (uid + ".stdout.txt"),
+            "stderr": base / "process_logs" / (uid + ".stderr.txt")}
+
+
+def verify_publication(api, unit):
+    paths = _unit_paths(unit)
+    value = read_json(paths["publication_receipt"])
+    relative = paths["public_unit"].relative_to(ROOT).as_posix()
+    expected = [{"path": relative, "sha256": digest(paths["public_unit"])}]
+    need(value.get("status") == "PUSHED_REMOTE_SHA_AND_EXACT_PHASE_BLOBS_VERIFIED"
+         and value.get("commit") == value.get("remote_ref_sha")
+         and isinstance(value.get("commit"), str) and re.fullmatch(r"[0-9a-f]{40}", value["commit"])
+         and value.get("branch") == "codex/hcr-v1"
+         and value.get("remote") == "https://github.com/fallenplum/PCSA.git"
+         and value.get("files") == expected, "CANONICAL_UNIT_PUBLICATION_PROOF_REQUIRED")
+    api.git("merge-base", "--is-ancestor", value["commit"], "HEAD")
+    need(hashlib.sha256(api.git("show", value["commit"] + ":" + relative)).hexdigest()
+         == expected[0]["sha256"], "PUBLISHED_UNIT_COMMIT_BLOB_CHANGED")
+    return value
+
+
+def _unstarted(unit):
+    paths = _unit_paths(unit)
+    need(all(not path.exists() for path in paths.values()), "ORIGINAL_REMAINING_UNIT_ALREADY_ATTEMPTED")
+
+
+def _prefix_hashes(unit):
+    paths = _unit_paths(unit)
+    return {"unit_id": unit["unit_id"], "receipt_sha256": digest(paths["receipt"]),
+            "done_sha256": digest(paths["output"] / "DONE.json"),
+            "publication_receipt_sha256": digest(paths["publication_receipt"]),
+            "public_unit_sha256": digest(paths["public_unit"]),
+            "permit_sha256": digest(paths["permit"]), "consumed_sha256": digest(paths["consumed"])}
+
+
+def _preserved_hashes():
+    return {name: digest(_p2() / name) for name in
+            ("PIPELINE_CLAIM.json", "PIPELINE_FAILED.json", "PROGRESS.json")}
+
+
+def _prefix(api, lock, plan, lock_hash):
+    need(len(plan["completed_prefix"]) == 8 and
+         [entry["unit_id"] for entry in plan["completed_prefix"]] ==
+         [unit["unit_id"] for unit in lock["units"][:8]], "EXACT_ORIGINAL_EIGHT_PREFIX_REQUIRED")
+    receipts = {}
+    for unit, expected in zip(lock["units"][:8], plan["completed_prefix"]):
+        actual = _prefix_hashes(unit)
+        need(all(expected.get(key) == value for key, value in actual.items()), "FIRST_EIGHT_IMMUTABLE_IDENTITY_CHANGED")
+        paths = _unit_paths(unit)
+        permit, consumed = read_json(paths["permit"]), read_json(paths["consumed"])
+        need(permit.get("unit_id") == consumed.get("unit_id") == unit["unit_id"]
+             and permit.get("protocol_lock_sha256") == consumed.get("protocol_lock_sha256") == lock_hash
+             and permit.get("published_code_commit") == ORIGINAL_CODE_COMMIT, "ORIGINAL_EIGHT_PERMIT_CHANGED")
+        receipt = read_json(paths["receipt"])
+        api.verify_completed(unit, receipt, lock_hash)
+        verify_publication(api, unit)
+        receipts[unit["unit_id"]] = receipt
+    return receipts
+
+
+def _preflight(api, plan_path):
+    plan_path = Path(plan_path).resolve()
+    need(plan_path == (HERE / "continuation_plan.json").resolve(), "EXACT_PRIVATE_CONTINUATION_PLAN_REQUIRED")
+    plan = read_json(plan_path)
+    need(plan.get("status") == PLAN_STATUS and plan.get("max_new_fits") == 12
+         and plan.get("driver_sha256") == digest(Path(__file__)), "FROZEN_EXACT_DRIVER_AND_TWELVE_FITS_REQUIRED")
+    lock_path = ROOT / LOCK_RELATIVE
+    lock, lock_hash = api.checked_lock(lock_path)
+    need(lock_hash == ORIGINAL_LOCK_SHA == plan.get("original_protocol_lock_sha256")
+         and len(lock["units"]) == 20 and plan.get("remaining_units") == lock["units"][8:],
+         "UNCHANGED_ORIGINAL_LOCK_AND_EXACT_REMAINING_SUFFIX_REQUIRED")
+    need(plan.get("original_pipeline_claim_sha256") == digest(_p2() / "PIPELINE_CLAIM.json")
+         and plan.get("original_pipeline_failed_sha256") == digest(_p2() / "PIPELINE_FAILED.json"),
+         "ORIGINAL_CLAIM_OR_FAILED_RECEIPT_CHANGED")
+    original_claim = read_json(_p2() / "PIPELINE_CLAIM.json")
+    original_failure = read_json(_p2() / "PIPELINE_FAILED.json")
+    need(original_claim.get("protocol_lock_sha256") == lock_hash
+         and original_claim.get("published_code_commit") == plan.get("original_published_code_commit") == ORIGINAL_CODE_COMMIT,
+         "ORIGINAL_PUBLISHED_COMMIT_REQUIRED_FOR_NEW_PERMITS")
+    need(original_failure.get("completed") == 8 and original_failure.get("not_started") == 12
+         and original_failure.get("failed_or_unconfirmed_started") == 0
+         and original_failure.get("protocol_lock_sha256") == lock_hash
+         and original_failure.get("error") == "GIT_COMMAND_FAILED_ls-remote_128"
+         and original_failure.get("started_units") == [u["unit_id"] for u in lock["units"][:8]],
+         "EXACT_PREVIOUS_PUBLICATION_ONLY_INTERRUPTION_REQUIRED")
+    receipts = _prefix(api, lock, plan, lock_hash)
+    for unit in lock["units"][8:]:
+        _unstarted(unit)
+    need(api.verify_published_lock(lock_path) == plan.get("expected_start_head"), "EXPECTED_MANUAL_START_HEAD_CHANGED")
+    api.git("merge-base", "--is-ancestor", ORIGINAL_CODE_COMMIT, "HEAD")
+    for path in (ROOT / "results/hcr_v1/P2/TRAINING_COMPLETION.json",
+                 _p2() / "publication/barrier.json", _p2() / "publication/barrier.claim.json",
+                 _p2() / "publication/final.json", _p2() / "publication/final.claim.json",
+                 _p2() / "PIPELINE_DONE.json", _p2() / "finalization", ROOT / PUBLIC_RECOVERY_NOTE):
+        need(not path.exists(), "NO_PRIOR_BARRIER_SCORING_FINAL_PUBLICATION_OR_COMPLETION_ALLOWED")
+    need(all(not (ROOT / p).exists() for p in FINAL_PATHS), "FINAL_SCORING_ARTIFACT_ALREADY_EXISTS")
+    return plan, lock, lock_hash, receipts
+
+
+def _status(stage, receipts, published, started_new, started_time, *, unit=None):
+    completed_new = len(receipts) - 8
+    return {"status": stage, "original_protocol_lock_sha256": ORIGINAL_LOCK_SHA,
+            "original_completed_fits_reused": 8, "new_fit_limit": 12,
+            "completed_formal_fits": len(receipts), "new_completed_fits": completed_new,
+            "published_formal_fits": len(published), "new_started_fits": len(started_new),
+            "failed_or_unconfirmed_new_fits": len(started_new) - completed_new,
+            "not_started_formal_fits": 12 - len(started_new), "unit_id": unit,
+            "outer_evaluations": 0, "automatic_retry_allowed": False,
+            "walltime_seconds": time.time() - started_time}
+
+
+def _emit(stage, receipts, published, started_new, started_time, *, unit=None):
+    value = _status(stage, receipts, published, started_new, started_time, unit=unit)
+    progress(HERE / "RECOVERY_PROGRESS.json", value)
+    progress(HERE / "CURRENT_EXECUTION.json", value)
+    print(json.dumps(value, sort_keys=True), flush=True)
+
+
+def _recovery_note(plan_sha, lock_hash):
+    return (
+        "**HCR v1 P2：人工执行接续记录（2026-10-25）**\n\n"
+        "原执行在第8个正式训练完成后因结果发布时的网络查询失败中断；"
+        "训练进程本身成功退出。第8份聚合结果经独立核验补推后，"
+        "人工接续仅启动原冻结清单中此前未启动的12项。\n\n"
+        "最终共完成20个原定正式训练，复用前8项，接续新增12项；"
+        "没有重训已完成单元，没有增加正式fit、种子、架构、数据或训练预算。"
+        "原执行失败记录、claim、进程退出回执、权重与预测均保留本地。"
+        "本次是编排及发布的人工恢复，不是模型训练自动续跑。\n\n"
+        "每个单元均核验真实进程退出码0、DONE及产物身份，并逐单元保存远端发布证明；"
+        "全20项再次核验及完成屏障单独发布后，才调用原冻结评分器统一评价。"
+        "正式评分器生成的8份公共产物没有被本记录修改。"
+        "未运行outer、P3/P4、额外拟合或自动下一阶段。"
+        "科学结论以原冻结门槛的RESULT报告为准，发布中断不计为模型训练失败。\n\n"
+        "原协议锁 SHA256：`" + lock_hash + "`。\n\n"
+        "人工接续计划 SHA256：`" + plan_sha + "`。\n")
+
+
+def run(plan_path=None, *, api=None, finalizer=None):
+    """Exactly one manual suffix execution. Reentry always fails before work."""
+    need(not (HERE / "CONTINUATION_CLAIM.json").exists(), "MANUAL_CONTINUATION_ALREADY_CLAIMED_NO_RESUME")
+    need(not (HERE / "RECOVERY_PROGRESS.json").exists() and not (HERE / "CURRENT_EXECUTION.json").exists(),
+         "NEW_CONTINUATION_PROGRESS_FILES_REQUIRED")
+    if api is None:
+        from scripts.hcr_v1 import pipeline as api
+    plan_path = Path(plan_path) if plan_path is not None else HERE / "continuation_plan.json"
+    plan, lock, lock_hash, receipts = _preflight(api, plan_path)
+    plan_sha = digest(plan_path)
+    preserved = _preserved_hashes()
+    new_json(HERE / "CONTINUATION_CLAIM.json", {"status": "CLAIMED_EXPLICIT_MANUAL_TWELVE_UNSTARTED_UNITS",
+        "plan_sha256": plan_sha, "driver_sha256": digest(Path(__file__)),
+        "original_protocol_lock_sha256": lock_hash, "original_published_code_commit": ORIGINAL_CODE_COMMIT,
+        "expected_start_head": plan["expected_start_head"], "preserved_original_files": preserved,
+        "original_prefix_units": [u["unit_id"] for u in lock["units"][:8]],
+        "new_units": [u["unit_id"] for u in lock["units"][8:]], "pid": os.getpid()})
+    published = {u["unit_id"] for u in lock["units"][:8]}
+    started_new = []
+    started_time = time.time()
+    try:
+        _emit("MANUAL_CONTINUATION_RUNNING_SOURCE_ONLY", receipts, published, started_new, started_time)
+        for unit in lock["units"][8:]:
+            checked, current_hash = api.checked_lock(ROOT / LOCK_RELATIVE)
+            need(current_hash == lock_hash and checked == lock and digest(plan_path) == plan_sha,
+                 "ORIGINAL_LOCK_OR_MANUAL_PLAN_CHANGED")
+            need(digest(Path(__file__)) == plan["driver_sha256"], "MANUAL_DRIVER_BYTES_CHANGED")
+            api.verify_published_lock(ROOT / LOCK_RELATIVE)
+            _unstarted(unit)
+            uid, paths = unit["unit_id"], _unit_paths(unit)
+            new_json(paths["permit"], {"unit_id": uid, "protocol_lock_sha256": lock_hash,
+                "published_code_commit": ORIGINAL_CODE_COMMIT, "manual_continuation_plan_sha256": plan_sha})
+            need(read_json(paths["permit"])["published_code_commit"] == ORIGINAL_CODE_COMMIT,
+                 "NEW_PERMIT_MUST_USE_ORIGINAL_PIPELINE_CLAIM_COMMIT")
+            paths["stdout"].parent.mkdir(parents=True, exist_ok=True)
+            unit_started = time.time()
+            started_new.append(uid)
+            _emit("RUNNING_NEW_ORIGINAL_LOCK_UNIT", receipts, published, started_new, started_time, unit=uid)
+            with paths["stdout"].open("x", encoding="utf-8") as stdout, \
+                 paths["stderr"].open("x", encoding="utf-8") as stderr:
+                result = subprocess.run([sys.executable, "-m", "scripts.hcr_v1.pipeline", "worker",
+                    "--lock", str(ROOT / LOCK_RELATIVE), "--unit", uid], cwd=ROOT,
+                    stdout=stdout, stderr=stderr, env=dict(os.environ, PYTHONUNBUFFERED="1"), check=False)
+            need(type(result.returncode) is int, "ACTUAL_INTEGER_PROCESS_EXIT_CODE_REQUIRED")
+            done_path = paths["output"] / "DONE.json"
+            receipt = {"status": "COMPLETED_EXTERNAL_PROCESS" if result.returncode == 0 else "FAILED_EXTERNAL_PROCESS",
+                "unit_id": uid, "output": unit["output"], "returncode": result.returncode,
+                "protocol_lock_sha256": lock_hash, "done_sha256": digest(done_path) if done_path.is_file() else None,
+                "walltime_seconds": time.time() - unit_started, "manual_continuation_plan_sha256": plan_sha}
+            new_json(paths["receipt"], receipt)
+            manifest = api.verify_completed(unit, receipt, lock_hash)
+            receipts[uid] = receipt
+            new_json(paths["public_unit"], api.public_unit(unit, manifest, receipt))
+            _emit("PUBLISHING_COMPLETED_NEW_UNIT", receipts, published, started_new, started_time, unit=uid)
+            api.publish([paths["public_unit"].relative_to(ROOT).as_posix()],
+                receipt_path=paths["publication_receipt"], message="research: record completed HCR source fit " + uid)
+            verify_publication(api, unit)
+            published.add(uid)
+            _emit("MANUAL_CONTINUATION_RUNNING_SOURCE_ONLY", receipts, published, started_new, started_time, unit=uid)
+        need(len(started_new) == 12 and len(set(started_new)) == 12 and len(receipts) == len(published) == 20,
+             "EXACT_TWELVE_NEW_FITS_AND_TWENTY_COMPLETE_PUBLICATIONS_REQUIRED")
+        need(_preserved_hashes() == preserved, "ORIGINAL_FAILURE_CLAIM_OR_PROGRESS_WAS_MODIFIED")
+        _prefix(api, lock, plan, lock_hash)
+        for unit in lock["units"]:
+            disk = read_json(_unit_paths(unit)["receipt"])
+            need(disk == receipts[unit["unit_id"]], "CANONICAL_EXTERNAL_RECEIPT_CHANGED")
+            api.verify_completed(unit, disk, lock_hash)
+            verify_publication(api, unit)
+        barrier_relative = "results/hcr_v1/P2/TRAINING_COMPLETION.json"
+        new_json(ROOT / barrier_relative, {"status": "ALL_20_SOURCE_FITS_COMPLETED_AND_PUBLISHED_BEFORE_K100_GATES",
+            "completed": 20, "failed": 0, "not_started": 0, "protocol_lock_sha256": lock_hash,
+            "outer_evaluated": False, "next": "uniform_frozen_K100_analysis_then_STOP"})
+        api.publish([barrier_relative], receipt_path=_p2() / "publication/barrier.json",
+                    message="research: seal all 20 HCR source fits before uniform scoring")
+        _emit("ALL_TWENTY_PUBLISHED_UNIFORM_SCORING_NEXT", receipts, published, started_new, started_time)
+        if finalizer is None:
+            from scripts.hcr_v1.finalize import finalize as finalizer
+        folds = read_json(ROOT / "outputs/hcr_v1/P2_PREPARATION/finalization_folds.json")
+        finalized = finalizer(ROOT, ROOT / LOCK_RELATIVE, receipts=receipts, folds=folds)
+        final_paths = finalized["public_paths"]
+        need(len(final_paths) == 8 and set(final_paths) == FINAL_PATHS, "ORIGINAL_EXACT_EIGHT_FINALIZATION_PATHS_REQUIRED")
+        note_path = ROOT / PUBLIC_RECOVERY_NOTE
+        note_path.parent.mkdir(parents=True, exist_ok=True)
+        with note_path.open("x", encoding="utf-8", newline="\n") as stream:
+            stream.write(_recovery_note(plan_sha, lock_hash))
+        final_publication = api.publish([*final_paths, PUBLIC_RECOVERY_NOTE],
+            receipt_path=_p2() / "publication/final.json",
+            message="research: publish frozen HCR P2 verdict with retained manual execution audit")
+        need(_preserved_hashes() == preserved and digest(plan_path) == plan_sha,
+             "PRESERVED_EXECUTION_EVIDENCE_CHANGED_AT_CLOSEOUT")
+        need(digest(Path(__file__)) == plan["driver_sha256"], "MANUAL_DRIVER_BYTES_CHANGED_AT_CLOSEOUT")
+        done = {"status": "COMPLETE_P2_STOP_NO_P3_P4_OUTER", "completed": 20, "failed": 0,
+            "not_started": 0, "protocol_lock_sha256": lock_hash,
+            "original_completed_fits_reused": 8, "manual_new_fits": 12,
+            "manual_continuation_plan_sha256": plan_sha, "original_infrastructure_failure_retained": True,
+            "new_finalization_fits": 0, "outer_evaluations": 0,
+            "final_publication_commit": final_publication["commit"],
+            "walltime_seconds": time.time() - started_time}
+        new_json(_p2() / "PIPELINE_DONE.json", done)
+        new_json(HERE / "CONTINUATION_DONE.json", {**done,
+            "preserved_original_files": preserved, "receipts": {
+                uid: digest(_p2() / "receipts" / (uid + ".json")) for uid in receipts},
+            "public_recovery_note": {"path": PUBLIC_RECOVERY_NOTE, "sha256": digest(note_path)}})
+        _emit("COMPLETE_MANUAL_CONTINUATION_P2_STOP", receipts, published, started_new, started_time)
+        return done
+    except BaseException as error:
+        value = _status("STOPPED_MANUAL_CONTINUATION_NO_AUTOMATIC_RETRY", receipts, published,
+                        started_new, started_time, unit=started_new[-1] if started_new else None)
+        new_json(HERE / "CONTINUATION_FAILED.json", {**value, "plan_sha256": plan_sha,
+            "error_type": type(error).__name__, "error": str(error), "traceback": traceback.format_exc(),
+            "preserved_original_files": preserved})
+        _emit("STOPPED_MANUAL_CONTINUATION_NO_AUTOMATIC_RETRY", receipts, published, started_new,
+              started_time, unit=started_new[-1] if started_new else None)
+        raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", nargs="?", choices=("run",), default="run")
+    parser.add_argument("--plan", type=Path, default=HERE / "continuation_plan.json")
+    args = parser.parse_args()
+    run(args.plan)
+
+
+if __name__ == "__main__":
+    main()
