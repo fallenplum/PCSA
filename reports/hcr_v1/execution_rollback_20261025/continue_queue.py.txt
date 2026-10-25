@@ -1,0 +1,433 @@
+"""Explicit operational recovery: one rolled-back unit, then eight untouched fits.
+
+No scientific source is changed here.  The interrupted process is never marked
+successful: a new external process must finish the selected-checkpoint replay
+and the original unit before its canonical receipt can be created.  There is no
+retry, skip, implicit resume, additional fit, or outer evaluation.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import traceback
+
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+ORIGINAL_LOCK_SHA = "a892042c872b5307c6da5924f24fc70a7ef18ca33bb80c8cf172714beffcf609"
+ORIGINAL_CODE_COMMIT = "c11be2882d1d3e215306c354cc2898461fbf8304"
+LOCK_RELATIVE = "configs/hcr_v1/protocol_lock.json"
+PLAN_STATUS = "FROZEN_HCR_P2_MANUAL_ROLLBACK_QUEUE"
+INTERRUPTED_UNIT_ID = "Stanford_2__A10__seed42"
+PUBLIC_RECOVERY_NOTE = "reports/hcr_v1/MANUAL_RESUME_20261025.md"
+FINAL_PATHS = frozenset({
+    "results/hcr_v1/P2/RESULTS.json", "results/hcr_v1/P2/FROZEN_DIAGNOSTICS.json",
+    "results/hcr_v1/P2/SCORING_AUDIT.json", "results/hcr_v1/P2/WINDOW_METRICS.csv",
+    "results/hcr_v1/P2/DELTA_METRICS.csv", "results/hcr_v1/P2/per_domain_seed.csv",
+    "reports/hcr_v1/RESULT.md", "reports/hcr_v1/FAILURES.md",
+})
+
+
+def need(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def digest(path):
+    result = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            result.update(block)
+    return result.hexdigest()
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def new_json(path, value):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(value, stream, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
+        stream.write("\n")
+
+
+def repo_path(relative):
+    need(isinstance(relative, str) and relative and "\\" not in relative and ":" not in relative,
+         "SAFE_REPOSITORY_RELATIVE_PATH_REQUIRED")
+    parts = relative.split("/")
+    need(all(part not in {"", ".", ".."} for part in parts) and not relative.startswith("/"),
+         "SAFE_REPOSITORY_RELATIVE_PATH_REQUIRED")
+    result = (ROOT / relative).resolve()
+    need(result.is_relative_to(ROOT.resolve()), "REPOSITORY_PATH_ESCAPE")
+    return result
+
+
+def progress(name, value):
+    need(name in {"QUEUE_PROGRESS.json", "CURRENT_EXECUTION.json"}, "OWN_NEW_PROGRESS_ONLY")
+    path = HERE / name
+    temporary = path.with_suffix(".tmp")
+    with temporary.open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(value, stream, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
+        stream.write("\n")
+    temporary.replace(path)
+
+
+def _p2():
+    return ROOT / "outputs/hcr_v1/P2"
+
+
+def unit_paths(unit):
+    uid = unit["unit_id"]
+    need(isinstance(uid, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", uid) and
+         unit["output"] == "outputs/hcr_v1/P2/" + uid, "SAFE_ORIGINAL_UNIT_REQUIRED")
+    base = _p2()
+    return {"output": repo_path(unit["output"]),
+            "receipt": base / "receipts" / (uid + ".json"),
+            "publication_receipt": base / "publication" / (uid + ".json"),
+            "publication_claim": base / "publication" / (uid + ".claim.json"),
+            "public_unit": ROOT / "results/hcr_v1/P2/units" / (uid + ".json"),
+            "permit": base / "permits" / (uid + ".json"),
+            "consumed": base / "permits" / (uid + ".consumed.json"),
+            "stdout": base / "process_logs" / (uid + ".stdout.txt"),
+            "stderr": base / "process_logs" / (uid + ".stderr.txt")}
+
+
+def verify_publication(api, unit):
+    paths = unit_paths(unit)
+    value = read_json(paths["publication_receipt"])
+    relative = paths["public_unit"].relative_to(ROOT).as_posix()
+    expected = [{"path": relative, "sha256": digest(paths["public_unit"])}]
+    need(value.get("status") == "PUSHED_REMOTE_SHA_AND_EXACT_PHASE_BLOBS_VERIFIED" and
+         value.get("commit") == value.get("remote_ref_sha") and
+         isinstance(value.get("commit"), str) and re.fullmatch(r"[0-9a-f]{40}", value["commit"]) and
+         value.get("branch") == "codex/hcr-v1" and
+         value.get("remote") == "https://github.com/fallenplum/PCSA.git" and
+         value.get("files") == expected, "CANONICAL_PUBLICATION_PROOF_REQUIRED")
+    api.git("merge-base", "--is-ancestor", value["commit"], "HEAD")
+    need(hashlib.sha256(api.git("show", value["commit"] + ":" + relative)).hexdigest()
+         == expected[0]["sha256"], "PUBLICATION_COMMIT_BLOB_CHANGED")
+    return value
+
+
+def prefix_hashes(unit):
+    paths = unit_paths(unit)
+    return {"unit_id": unit["unit_id"], "receipt_sha256": digest(paths["receipt"]),
+            "done_sha256": digest(paths["output"] / "DONE.json"),
+            "publication_receipt_sha256": digest(paths["publication_receipt"]),
+            "public_unit_sha256": digest(paths["public_unit"]),
+            "permit_sha256": digest(paths["permit"]), "consumed_sha256": digest(paths["consumed"])}
+
+
+def verify_prefix(api, lock, plan, lock_hash):
+    need(len(plan["completed_prefix"]) == 11 and
+         [entry["unit_id"] for entry in plan["completed_prefix"]] ==
+         [unit["unit_id"] for unit in lock["units"][:11]], "EXACT_ELEVEN_COMPLETED_PREFIX_REQUIRED")
+    receipts = {}
+    for unit, expected in zip(lock["units"][:11], plan["completed_prefix"]):
+        actual = prefix_hashes(unit)
+        need(all(expected.get(key) == value for key, value in actual.items()), "COMPLETED_ELEVEN_CHANGED")
+        paths = unit_paths(unit)
+        permit, consumed = read_json(paths["permit"]), read_json(paths["consumed"])
+        need(permit.get("unit_id") == consumed.get("unit_id") == unit["unit_id"] and
+             permit.get("protocol_lock_sha256") == consumed.get("protocol_lock_sha256") == lock_hash and
+             permit.get("published_code_commit") == ORIGINAL_CODE_COMMIT, "ORIGINAL_PREFIX_PERMIT_CHANGED")
+        receipt = read_json(paths["receipt"])
+        api.verify_completed(unit, receipt, lock_hash)
+        verify_publication(api, unit)
+        receipts[unit["unit_id"]] = receipt
+    return receipts
+
+
+def untouched(unit):
+    need(all(not path.exists() for path in unit_paths(unit).values()), "NEW_SUFFIX_ALREADY_ATTEMPTED")
+
+
+def verify_preserved(plan):
+    values = plan["preserved_execution_files"]
+    need(isinstance(values, dict) and bool(values), "EXPLICIT_PRESERVED_EXECUTION_FILES_REQUIRED")
+    required = {"outputs/hcr_v1/P2/" + name for name in
+        ("PIPELINE_CLAIM.json", "PIPELINE_FAILED.json", "PROGRESS.json")}
+    required.update("outputs/hcr_v1/P2/manual_continuation_20261025/" + name for name in
+        ("CONTINUATION_CLAIM.json", "RECOVERY_PROGRESS.json", "CURRENT_EXECUTION.json"))
+    required.update({"outputs/hcr_v1/P2/" + INTERRUPTED_UNIT_ID + "/CLAIM.json",
+        "outputs/hcr_v1/P2/permits/" + INTERRUPTED_UNIT_ID + ".json",
+        "outputs/hcr_v1/P2/permits/" + INTERRUPTED_UNIT_ID + ".consumed.json",
+        "outputs/hcr_v1/P2/process_logs/" + INTERRUPTED_UNIT_ID + ".stdout.txt",
+        "outputs/hcr_v1/P2/process_logs/" + INTERRUPTED_UNIT_ID + ".stderr.txt"})
+    need(required.issubset(values), "ORIGINAL_CLAIMS_PROGRESS_INTERRUPTED_PERMIT_AND_LOGS_MUST_BE_PRESERVED")
+    changing = {"outputs/hcr_v1/P2/" + INTERRUPTED_UNIT_ID + "/" + name for name in
+        ("history.json", "run_manifest.json", "selected_checkpoint.pt", "stdout.log")}
+    need(not changing.intersection(values), "ACTIVE_RESUMED_FILES_MUST_BE_BOUND_THROUGH_SNAPSHOT_COPIES")
+    need(all(digest(repo_path(relative)) == expected for relative, expected in values.items()),
+         "PRESERVED_EXECUTION_EVIDENCE_CHANGED")
+
+
+def verify_snapshot(plan):
+    reference = plan["snapshot_manifest"]
+    path = repo_path(reference["path"])
+    need(digest(path) == reference["sha256"], "SNAPSHOT_MANIFEST_CHANGED")
+    manifest = read_json(path)
+    need(isinstance(manifest.get("files"), dict) and
+         {"checkpoint", "manifest", "history", "stdout"}.issubset(manifest["files"]),
+         "EXPLICIT_INTERRUPTED_SOURCE_SNAPSHOT_REQUIRED")
+    links = list(manifest["files"].values()) + [manifest["parent_dead_evidence"]]
+    for link in links:
+        need(isinstance(link, dict) and digest(repo_path(link["path"])) == link["sha256"],
+             "IMMUTABLE_INTERRUPTION_SNAPSHOT_OR_DEATH_EVIDENCE_CHANGED")
+
+
+def _identity(plan, plan_path, plan_sha, api, lock, lock_hash):
+    checked, actual_lock_hash = api.checked_lock(ROOT / LOCK_RELATIVE)
+    need(checked == lock and actual_lock_hash == lock_hash == ORIGINAL_LOCK_SHA,
+         "FROZEN_SCIENTIFIC_LOCK_CHANGED")
+    need(digest(plan_path) == plan_sha and digest(Path(__file__)) == plan["queue_sha256"] and
+         digest(HERE / "resume_interrupted.py") == plan["resume_worker_sha256"] and
+         digest(HERE / "test_queue.py") == plan["queue_test_sha256"] and
+         digest(HERE / "test_resume.py") == plan["resume_worker_test_sha256"],
+         "RECOVERY_PLAN_OR_CODE_BYTES_CHANGED")
+    verify_snapshot(plan)
+    verify_preserved(plan)
+
+
+def preflight(api, plan_path):
+    need(plan_path.resolve() == (HERE / "resume_plan.json").resolve(), "EXACT_PRIVATE_RESUME_PLAN_REQUIRED")
+    plan = read_json(plan_path)
+    need(plan.get("status") == PLAN_STATUS and plan.get("original_protocol_lock_sha256") == ORIGINAL_LOCK_SHA and
+         plan.get("original_published_code_commit") == ORIGINAL_CODE_COMMIT and
+         plan.get("max_new_fits") == 8 and plan.get("resumed_units") == 1 and
+         plan.get("extra_replay_updates") == 84 and plan.get("prior_processes_verified_not_running") is True,
+         "EXACT_MANUAL_ROLLBACK_SCOPE_REQUIRED")
+    lock, lock_hash = api.checked_lock(ROOT / LOCK_RELATIVE)
+    need(lock_hash == ORIGINAL_LOCK_SHA and len(lock["units"]) == 20 and
+         lock["units"][11]["unit_id"] == INTERRUPTED_UNIT_ID and
+         plan.get("interrupted_unit") == lock["units"][11] and
+         plan.get("remaining_units") == lock["units"][12:], "ONE_INTERRUPTED_AND_EIGHT_UNTOUCHED_UNITS_REQUIRED")
+    plan_sha = digest(plan_path)
+    _identity(plan, plan_path, plan_sha, api, lock, lock_hash)
+    receipts = verify_prefix(api, lock, plan, lock_hash)
+    interrupted = unit_paths(lock["units"][11])
+    need(interrupted["output"].is_dir() and (interrupted["output"] / "CLAIM.json").is_file() and
+         interrupted["permit"].is_file() and interrupted["consumed"].is_file(),
+         "ORIGINAL_INTERRUPTED_ATTEMPT_REQUIRED")
+    need(all(not interrupted[key].exists() for key in
+         ("receipt", "publication_receipt", "publication_claim", "public_unit")) and
+         not (interrupted["output"] / "DONE.json").exists() and
+         not (interrupted["output"] / "FAILED.json").exists(), "INTERRUPTED_UNIT_ALREADY_CLOSED_OR_FAILED")
+    for unit in lock["units"][12:]:
+        untouched(unit)
+    need(api.verify_published_lock(ROOT / LOCK_RELATIVE) == plan["expected_start_head"],
+         "EXACT_REVIEWED_RECOVERY_START_HEAD_REQUIRED")
+    api.git("merge-base", "--is-ancestor", ORIGINAL_CODE_COMMIT, "HEAD")
+    absent = [_p2() / "PIPELINE_DONE.json", _p2() / "publication/barrier.json",
+              _p2() / "publication/barrier.claim.json", _p2() / "publication/final.json",
+              _p2() / "publication/final.claim.json", ROOT / "results/hcr_v1/P2/TRAINING_COMPLETION.json",
+              HERE / "RESUME_CLAIM.json", HERE / "RESUME_DONE.json", HERE / "RESUME_FAILED.json",
+              HERE / "process_logs/resumed_unit12.stdout.txt", HERE / "process_logs/resumed_unit12.stderr.txt",
+              ROOT / PUBLIC_RECOVERY_NOTE, *[ROOT / path for path in FINAL_PATHS]]
+    need(all(not path.exists() for path in absent), "FRESH_EXPLICIT_RECOVERY_REQUIRED_NO_SKIP")
+    return plan, lock, lock_hash, receipts, plan_sha
+
+
+def verify_resume_done(plan, plan_sha):
+    result = read_json(HERE / "RESUME_DONE.json")
+    need(result.get("unit_id") == INTERRUPTED_UNIT_ID and
+         result.get("protocol_lock_sha256") == ORIGINAL_LOCK_SHA and
+         result.get("plan_sha256") == plan_sha and
+         result.get("snapshot_manifest_sha256") == plan["snapshot_manifest"]["sha256"] and
+         result.get("replay_actual_optimizer_updates") == 84 and
+         result.get("known_discarded_original_epoch17_updates") == 84 and
+         result.get("selected_epoch_restored") == 16 and result.get("last_completed_epoch_before_interruption") == 17 and
+         result.get("replay_epoch17_verified") is True,
+         "EXPLICIT_SELECTED_CHECKPOINT_REPLAY_COMPLETION_REQUIRED")
+    return result
+
+
+def _status(status, receipts, published, launched, started, *, unit=None):
+    return {"status": status, "unit_id": unit, "completed_formal_fits": len(receipts),
+        "published_formal_fits": len(published), "original_completed_fits_reused": 11,
+        "resumed_original_units_completed": int(INTERRUPTED_UNIT_ID in receipts),
+        "new_formal_fits_completed": len(receipts) - 11 - int(INTERRUPTED_UNIT_ID in receipts),
+        "external_processes_started": len(launched), "external_process_limit": 9,
+        "fresh_fit_limit": 8, "unconfirmed_started_processes": len(launched) - (len(receipts) - 11),
+        "not_started_formal_fits": 8 - sum(uid != INTERRUPTED_UNIT_ID for uid in launched),
+        "rollback_replay_optimizer_updates_budget": 84,
+        "rollback_replay_optimizer_updates_verified": 84 if INTERRUPTED_UNIT_ID in receipts else None,
+        "latest_state_lossless_resume_claimed": False, "automatic_retry_allowed": False,
+        "outer_evaluations": 0, "walltime_seconds": time.time() - started,
+        "original_protocol_lock_sha256": ORIGINAL_LOCK_SHA}
+
+
+def emit(status, receipts, published, launched, started, *, unit=None):
+    value = _status(status, receipts, published, launched, started, unit=unit)
+    progress("QUEUE_PROGRESS.json", value)
+    progress("CURRENT_EXECUTION.json", value)
+    print(json.dumps(value, ensure_ascii=False, allow_nan=False), flush=True)
+
+
+def _note(plan_sha):
+    return ("# HCR P2 人工回滚恢复执行记录\n\n"
+        "原20项科学合同、模型、划分、种子、损失和选模规则保持冻结。"
+        "已完成并发布的11项直接复用。中断的第12项缺少最后状态，从已保存的第16轮选中状态回滚，"
+        "显式重放第17轮，再完成原训练；这不是最新断点的无损续训。"
+        "重放额外84次优化器更新独立登记，不算新增模型拟合。其余8项各启动一次原冻结训练器。"
+        "canonical计数计入被丢弃的原第17轮已知84次更新，表示实际发生支出的已知下界；"
+        "优化器逻辑轨迹步数另行列账。中断后第18轮可能已经发生的未落盘更新数量未知，"
+        "不能将冻结结果中的裸步数解释为全部实际计算耗费或模型更新深度。"
+        "原中断进程没有被补记为成功，新外部进程的真实退出码及完成工件另行验证。"
+        "旧失败、两轮旧执行声明与进度、原中断许可及不可变中断快照全部保留。\n\n"
+        "全20项完成并逐项发布后才单独发布完成屏障，之后调用原冻结评分器统一评分。"
+        "本说明没有修改冻结评分器生成的8份公共产物。未运行outer、P3/P4或下一阶段。\n\n"
+        "原协议锁 SHA256：`" + ORIGINAL_LOCK_SHA + "`。\n\n"
+        "人工恢复计划 SHA256：`" + plan_sha + "`。\n")
+
+
+def run(plan_path=None, *, api=None, finalizer=None):
+    need(not (HERE / "QUEUE_CLAIM.json").exists(), "MANUAL_QUEUE_ALREADY_CLAIMED_NO_REENTRY")
+    need(all(not (HERE / name).exists() for name in ("QUEUE_PROGRESS.json", "CURRENT_EXECUTION.json",
+         "QUEUE_FAILED.json", "QUEUE_DONE.json")), "NEW_QUEUE_FILES_REQUIRED_NO_REENTRY")
+    if api is None:
+        from scripts.hcr_v1 import pipeline as api
+    plan_path = Path(plan_path) if plan_path is not None else HERE / "resume_plan.json"
+    plan, lock, lock_hash, receipts, plan_sha = preflight(api, plan_path)
+    new_json(HERE / "QUEUE_CLAIM.json", {"status": "CLAIMED_ONE_ROLLBACK_AND_EIGHT_UNSTARTED_UNITS",
+        "pid": os.getpid(), "plan_sha256": plan_sha, "queue_sha256": plan["queue_sha256"],
+        "original_protocol_lock_sha256": lock_hash, "original_published_code_commit": ORIGINAL_CODE_COMMIT,
+        "reused_units": [u["unit_id"] for u in lock["units"][:11]],
+        "resumed_unit": INTERRUPTED_UNIT_ID, "new_units": [u["unit_id"] for u in lock["units"][12:]]})
+    published = {u["unit_id"] for u in lock["units"][:11]}
+    launched = []
+    started = time.time()
+    try:
+        for index, unit in enumerate(lock["units"][11:]):
+            _identity(plan, plan_path, plan_sha, api, lock, lock_hash)
+            api.verify_published_lock(ROOT / LOCK_RELATIVE)
+            uid, paths = unit["unit_id"], unit_paths(unit)
+            resumed = index == 0
+            if resumed:
+                command = [sys.executable, str(HERE / "resume_interrupted.py"), "run", "--plan", str(plan_path)]
+                stdout = HERE / "process_logs/resumed_unit12.stdout.txt"
+                stderr = HERE / "process_logs/resumed_unit12.stderr.txt"
+            else:
+                untouched(unit)
+                new_json(paths["permit"], {"unit_id": uid, "protocol_lock_sha256": lock_hash,
+                    "published_code_commit": ORIGINAL_CODE_COMMIT, "manual_resume_plan_sha256": plan_sha})
+                command = [sys.executable, "-m", "scripts.hcr_v1.pipeline", "worker",
+                           "--lock", str(ROOT / LOCK_RELATIVE), "--unit", uid]
+                stdout, stderr = paths["stdout"], paths["stderr"]
+            stdout.parent.mkdir(parents=True, exist_ok=True)
+            unit_started = time.time()
+            launched.append(uid)
+            emit("RUNNING_SELECTED_REPLAY_UNIT" if resumed else "RUNNING_UNTOUCHED_ORIGINAL_UNIT",
+                 receipts, published, launched, started, unit=uid)
+            with stdout.open("x", encoding="utf-8") as out, stderr.open("x", encoding="utf-8") as err:
+                process = subprocess.run(command, cwd=ROOT, stdout=out, stderr=err,
+                    env=dict(os.environ, PYTHONUNBUFFERED="1"), check=False)
+            need(type(process.returncode) is int, "ACTUAL_INTEGER_PROCESS_EXIT_REQUIRED")
+            done_path = paths["output"] / "DONE.json"
+            raw_exit = {"status": "OBSERVED_NEW_EXTERNAL_PROCESS_EXIT", "unit_id": uid,
+                "returncode": process.returncode, "manual_resume_plan_sha256": plan_sha,
+                "execution_kind": "MANUAL_SELECTED_CHECKPOINT_ROLLBACK_REPLAY" if resumed else "ORIGINAL_FROZEN_WORKER",
+                "original_interrupted_process_success_claimed": False,
+                "done_sha256_observed": digest(done_path) if done_path.is_file() else None,
+                "walltime_seconds": time.time() - unit_started}
+            new_json(HERE / "external_exits" / (uid + ".json"), raw_exit)
+            receipt = {"status": "COMPLETED_EXTERNAL_PROCESS" if process.returncode == 0 else "FAILED_EXTERNAL_PROCESS",
+                "unit_id": uid, "output": unit["output"], "returncode": process.returncode,
+                "protocol_lock_sha256": lock_hash, "done_sha256": digest(done_path) if done_path.is_file() else None,
+                "walltime_seconds": time.time() - unit_started, "manual_resume_plan_sha256": plan_sha,
+                "execution_kind": "MANUAL_SELECTED_CHECKPOINT_ROLLBACK_REPLAY" if resumed else "ORIGINAL_FROZEN_WORKER",
+                "original_interrupted_process_success_claimed": False}
+            if resumed:
+                receipt["snapshot_manifest_sha256"] = plan["snapshot_manifest"]["sha256"]
+                if process.returncode == 0:
+                    # The raw exit above survives even if this proof fails.
+                    # A malformed replay proof never creates a canonical
+                    # completion receipt that could be mistaken for success.
+                    proof = verify_resume_done(plan, plan_sha)
+                    receipt["rollback_replay_optimizer_updates"] = proof["replay_actual_optimizer_updates"]
+                    receipt["resume_done_sha256"] = digest(HERE / "RESUME_DONE.json")
+                    receipt["resume_completion_proof_validated"] = True
+            new_json(paths["receipt"], receipt)
+            manifest = api.verify_completed(unit, receipt, lock_hash)
+            receipts[uid] = receipt
+            new_json(paths["public_unit"], api.public_unit(unit, manifest, receipt))
+            emit("PUBLISHING_COMPLETED_ORIGINAL_UNIT", receipts, published, launched, started, unit=uid)
+            api.publish([paths["public_unit"].relative_to(ROOT).as_posix()],
+                receipt_path=paths["publication_receipt"], message="research: record completed HCR source fit " + uid)
+            verify_publication(api, unit)
+            published.add(uid)
+            emit("MANUAL_ROLLBACK_QUEUE_RUNNING_SOURCE_ONLY", receipts, published, launched, started, unit=uid)
+        need(launched == [u["unit_id"] for u in lock["units"][11:]] and
+             len(launched) == len(set(launched)) == 9 and len(receipts) == len(published) == 20,
+             "EXACT_ONE_RESUMED_EIGHT_NEW_AND_TWENTY_COMPLETE_REQUIRED")
+        _identity(plan, plan_path, plan_sha, api, lock, lock_hash)
+        verify_prefix(api, lock, plan, lock_hash)
+        verify_resume_done(plan, plan_sha)
+        for unit in lock["units"]:
+            disk = read_json(unit_paths(unit)["receipt"])
+            need(disk == receipts[unit["unit_id"]], "CANONICAL_EXTERNAL_RECEIPT_CHANGED")
+            api.verify_completed(unit, disk, lock_hash)
+            verify_publication(api, unit)
+        barrier = "results/hcr_v1/P2/TRAINING_COMPLETION.json"
+        new_json(ROOT / barrier, {"status": "ALL_20_SOURCE_FITS_COMPLETED_AND_PUBLISHED_BEFORE_K100_GATES",
+            "completed": 20, "failed": 0, "not_started": 0, "protocol_lock_sha256": lock_hash,
+            "outer_evaluated": False, "next": "uniform_frozen_K100_analysis_then_STOP"})
+        api.publish([barrier], receipt_path=_p2() / "publication/barrier.json",
+                    message="research: seal all 20 HCR source fits before uniform scoring")
+        emit("ALL_TWENTY_PUBLISHED_UNIFORM_SCORING_NEXT", receipts, published, launched, started)
+        if finalizer is None:
+            from scripts.hcr_v1.finalize import finalize as finalizer
+        folds = read_json(ROOT / "outputs/hcr_v1/P2_PREPARATION/finalization_folds.json")
+        result = finalizer(ROOT, ROOT / LOCK_RELATIVE, receipts=receipts, folds=folds)
+        final_paths = result["public_paths"]
+        need(len(final_paths) == 8 and set(final_paths) == FINAL_PATHS, "EXACT_ORIGINAL_EIGHT_FINAL_ARTIFACTS_REQUIRED")
+        note = ROOT / PUBLIC_RECOVERY_NOTE
+        note.parent.mkdir(parents=True, exist_ok=True)
+        with note.open("x", encoding="utf-8", newline="\n") as stream:
+            stream.write(_note(plan_sha))
+        final_publication = api.publish([*final_paths, PUBLIC_RECOVERY_NOTE],
+            receipt_path=_p2() / "publication/final.json", message="research: publish frozen HCR P2 verdict and recovery audit")
+        _identity(plan, plan_path, plan_sha, api, lock, lock_hash)
+        done = {"status": "COMPLETE_P2_STOP_NO_P3_P4_OUTER", "completed": 20, "failed": 0,
+            "not_started": 0, "protocol_lock_sha256": lock_hash, "original_completed_fits_reused": 11,
+            "resumed_original_units": 1, "new_formal_fits": 8, "external_processes_launched": 9,
+            "rollback_replay_optimizer_updates": 84, "latest_state_lossless_resume_claimed": False,
+            "manual_resume_plan_sha256": plan_sha, "prior_execution_evidence_retained": True,
+            "outer_evaluations": 0, "new_finalization_fits": 0,
+            "final_publication_commit": final_publication["commit"], "walltime_seconds": time.time() - started}
+        new_json(_p2() / "PIPELINE_DONE.json", done)
+        new_json(HERE / "QUEUE_DONE.json", {**done,
+            "receipts": {uid: digest(_p2() / "receipts" / (uid + ".json")) for uid in receipts}})
+        emit("COMPLETE_MANUAL_ROLLBACK_P2_STOP", receipts, published, launched, started)
+        return done
+    except BaseException as error:
+        value = _status("STOPPED_MANUAL_ROLLBACK_QUEUE_NO_AUTOMATIC_RETRY", receipts, published, launched,
+                        started, unit=launched[-1] if launched else None)
+        new_json(HERE / "QUEUE_FAILED.json", {**value, "plan_sha256": plan_sha,
+            "error_type": type(error).__name__, "error": str(error), "traceback": traceback.format_exc()})
+        emit("STOPPED_MANUAL_ROLLBACK_QUEUE_NO_AUTOMATIC_RETRY", receipts, published, launched, started,
+             unit=launched[-1] if launched else None)
+        raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", nargs="?", choices=("run",), default="run")
+    parser.add_argument("--plan", type=Path, default=HERE / "resume_plan.json")
+    run(parser.parse_args().plan)
+
+
+if __name__ == "__main__":
+    main()

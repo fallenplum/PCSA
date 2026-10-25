@@ -1,0 +1,484 @@
+"""Explicit user-authorized rollback of the one interrupted original HCR unit.
+
+Restore own selected epoch16, reconstruct and EXACT-check completed epoch17,
+then finish the unchanged logical epoch schedule. Lost epoch17 weights are not
+available for bitwise comparison. Known physical calls include its discarded
+84 calls; lost partial epoch18 calls remain UNKNOWN. No retry or outer access.
+"""
+from __future__ import annotations
+
+import argparse
+from copy import deepcopy
+import hashlib
+import json
+from pathlib import Path
+import random
+import sys
+import time
+import traceback
+
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
+for _entry in (ROOT / "compat", ROOT / "src", ROOT):
+    if str(_entry) not in sys.path:
+        sys.path.insert(0, str(_entry))
+
+LOCK_SHA = "a892042c872b5307c6da5924f24fc70a7ef18ca33bb80c8cf172714beffcf609"
+CODE_COMMIT = "c11be2882d1d3e215306c354cc2898461fbf8304"
+UNIT_ID = "Stanford_2__A10__seed42"
+PLAN_STATUS = "FROZEN_HCR_P2_MANUAL_ROLLBACK_QUEUE"
+IGNORED_REPLAY_FIELDS = frozenset({"walltime_seconds", "peak_allocated_bytes", "peak_reserved_bytes"})
+COUNT_OFFSETS = {"attempted_optimizer_updates": 84, "successful_optimizer_updates": 84,
+                 "actual_optimizer_step_calls_completed": 84, "microbatch_backwards": 168}
+
+
+def need(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def digest(path):
+    value = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            value.update(block)
+    return value.hexdigest()
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def repo_path(relative):
+    need(isinstance(relative, str) and relative and ":" not in relative and "\\" not in relative
+         and not relative.startswith("/") and all(part not in ("", ".", "..") for part in relative.split("/")),
+         "SAFE_RELATIVE_RECOVERY_PATH_REQUIRED")
+    result = (ROOT / relative).resolve()
+    need(result.is_relative_to(ROOT.resolve()), "RECOVERY_PATH_ESCAPES_WORKTREE")
+    return result
+
+
+def new_json(path, value):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(value, stream, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
+        stream.write("\n")
+
+
+def scientific_record(record):
+    return {key: value for key, value in record.items() if key not in IGNORED_REPLAY_FIELDS}
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def assert_exact_replay(expected, actual):
+    need(canonical(scientific_record(expected)) == canonical(scientific_record(actual)),
+         "EPOCH17_EXACT_SCIENTIFIC_REPLAY_MISMATCH_NO_TOLERANCE_RELAXATION")
+
+
+def physical_after_verified_replay(logical):
+    result = deepcopy(logical)
+    for key, offset in COUNT_OFFSETS.items():
+        result[key] += offset
+    return result
+
+
+def logical_counters(physical):
+    result = deepcopy(physical)
+    for key, offset in COUNT_OFFSETS.items():
+        result[key] -= offset
+    return result
+
+
+def preserved(plan):
+    values = plan["preserved_execution_files"]
+    need(isinstance(values, dict) and bool(values), "PRESERVED_EXECUTION_EVIDENCE_REQUIRED")
+    need(all(digest(repo_path(path)) == value for path, value in values.items()),
+         "ORIGINAL_PRESERVED_EXECUTION_EVIDENCE_CHANGED")
+    snapshot = plan["snapshot_manifest"]
+    need(digest(repo_path(snapshot["path"])) == snapshot["sha256"], "SNAPSHOT_MANIFEST_CHANGED")
+    document = read_json(repo_path(snapshot["path"]))
+    for item in (*document["files"].values(), document["parent_dead_evidence"]):
+        need(digest(repo_path(item["path"])) == item["sha256"], "IMMUTABLE_SNAPSHOT_OR_DEATH_EVIDENCE_CHANGED")
+    return document
+
+
+def check_code(plan):
+    names = {"resume_worker_sha256": "resume_interrupted.py", "resume_worker_test_sha256": "test_resume.py",
+             "queue_sha256": "continue_queue.py", "queue_test_sha256": "test_queue.py"}
+    need(all(digest(HERE / filename) == plan[key] for key, filename in names.items()),
+         "FROZEN_RECOVERY_WORKER_QUEUE_OR_TEST_CODE_CHANGED")
+
+
+def preflight(plan_path, api):
+    need(Path(plan_path).resolve() == (HERE / "resume_plan.json").resolve(), "EXACT_PRIVATE_RESUME_PLAN_REQUIRED")
+    plan = read_json(plan_path)
+    need(plan.get("status") == PLAN_STATUS and plan.get("original_protocol_lock_sha256") == LOCK_SHA
+         and plan.get("original_published_code_commit") == CODE_COMMIT and plan.get("resumed_units") == 1
+         and plan.get("max_new_fits") == 8 and plan.get("extra_replay_updates") == 84
+         and plan.get("prior_processes_verified_not_running") is True, "EXPLICIT_FIXED_ONE_UNIT_RECOVERY_REQUIRED")
+    check_code(plan)
+    lock, lock_hash = api.checked_lock(ROOT / "configs/hcr_v1/protocol_lock.json")
+    need(lock_hash == LOCK_SHA and len(lock["units"]) == 20 and lock["units"][11]["unit_id"] == UNIT_ID
+         and plan.get("interrupted_unit") == lock["units"][11]
+         and plan.get("remaining_units") == lock["units"][12:], "ORIGINAL_FIXED_UNIT12_AND_EIGHT_SUFFIX_REQUIRED")
+    snapshot = preserved(plan)
+    need(snapshot.get("status") == "FROZEN_OWN_CHECKPOINT_ROLLBACK_SNAPSHOT_NO_TRAINING"
+         and snapshot.get("original_protocol_lock_sha256") == LOCK_SHA and snapshot.get("unit") == lock["units"][11]
+         and snapshot.get("selected_epoch") == 16 and snapshot.get("last_completed_epoch") == 17
+         and snapshot.get("replay_epoch") == 17 and snapshot.get("known_replay_optimizer_updates") == 84
+         and snapshot.get("unknown_partial_epoch_updates") == "UNKNOWN_AFTER_LAST_COMPLETED_EPOCH"
+         and set(snapshot["files"]) == {"checkpoint", "manifest", "history", "stdout"},
+         "EXACT_SELECTED16_COMPLETED17_SNAPSHOT_REQUIRED")
+    death = read_json(repo_path(snapshot["parent_dead_evidence"]["path"]))
+    need(death.get("parent_pid") == 70916 and death.get("worker_pid") == 36592
+         and death.get("parent_present") is False and death.get("worker_present") is False
+         and death.get("actual_process_exit_codes") == "UNAVAILABLE_ABRUPT_TERMINATION",
+         "RECORDED_ORIGINAL_PARENT_AND_WORKER_MUST_BE_ABSENT_NOT_SUCCESSFUL")
+    unit = lock["units"][11]
+    output = repo_path(unit["output"])
+    originals = {"checkpoint": "selected_checkpoint.pt", "manifest": "run_manifest.json",
+                 "history": "history.json", "stdout": "stdout.log"}
+    need(all(digest(output / filename) == snapshot["files"][key]["sha256"]
+             for key, filename in originals.items()), "CANONICAL_INTERRUPTED_UNIT_DIFFERS_FROM_IMMUTABLE_SNAPSHOT")
+    for name in ("DONE.json", "FAILED.json", "validation_predictions", "frozen_diagnostics"):
+        need(not (output / name).exists(), "INTERRUPTED_UNIT_ALREADY_FINALIZED_OR_FAILED")
+    manifest = read_json(repo_path(snapshot["files"]["manifest"]["path"]))
+    history = read_json(repo_path(snapshot["files"]["history"]["path"]))
+    need(manifest.get("unit") == unit and manifest.get("status") == "RUNNING_SOURCE_ONLY"
+         and manifest.get("best_epoch") == 16 and len(history) == 17
+         and [row["epoch"] for row in history] == list(range(1, 18))
+         and history[-1]["counters"] == manifest["counters"]
+         and manifest["counters"]["actual_optimizer_step_calls_completed"] == 1428
+         and history[15]["counters"]["actual_optimizer_step_calls_completed"] == 1344
+         and history[-1]["selected_epoch"] == 16 and history[-1]["patience_counter"] == 1,
+         "RECORDED_EPOCH16_17_TRAJECTORY_AND_COUNTERS_REQUIRED")
+    need(history[15]["selected_this_epoch"] is True and history[-1]["selected_this_epoch"] is False,
+         "SELECTED16_AND_NONSELECTED17_REQUIRED")
+    for filename in ("RESUME_CLAIM.json", "RESUME_FAILED.json", "RESUME_DONE.json", "STEP_LEDGER.json"):
+        need(not (HERE / filename).exists(), "RECOVERY_ALREADY_ATTEMPTED_NO_AUTOMATIC_RETRY")
+    return plan, lock, snapshot, manifest, history
+
+
+def rebuild_shuffle(torch, np, train_pool, history, selected):
+    """Recreate digest and independent generator; a hex digest is not state."""
+    generator = torch.Generator(device="cpu").manual_seed(42)
+    value = hashlib.sha256()
+    for epoch in range(1, 17):
+        order = train_pool[torch.randperm(len(train_pool), generator=generator).numpy()]
+        body = order.astype("<i8", copy=False).tobytes()
+        need(hashlib.sha256(body).hexdigest() == history[epoch - 1]["sample_order_hash"],
+             "PREFIX_SHUFFLE_ORDER_CHANGED")
+        value.update(epoch.to_bytes(4, "little"))
+        value.update(body)
+    need(value.hexdigest() == selected["metadata"]["sample_order_hash"] and
+         torch.equal(generator.get_state(), selected["rng"]["sample_order_generator"]),
+         "SELECTED_SHUFFLE_GENERATOR_OR_CUMULATIVE_DIGEST_CHANGED")
+    generator.set_state(selected["rng"]["sample_order_generator"])
+    return generator, value
+
+
+def restore_rng(torch, np, state):
+    need(set(state) == {"python", "numpy", "torch_cpu", "torch_cuda", "sample_order_generator"},
+         "COMPLETE_SELECTED_RNG_SNAPSHOT_REQUIRED")
+    need(len(state["torch_cuda"]) == torch.cuda.device_count(), "CUDA_RNG_DEVICE_COUNT_CHANGED")
+    random.setstate(state["python"])
+    np.random.set_state(state["numpy"])
+    torch.set_rng_state(state["torch_cpu"])
+    torch.cuda.set_rng_state_all(state["torch_cuda"])
+
+
+class RecoveryLedger:
+    def __init__(self, train, counters, optimizer):
+        self.train = train
+        self.value = {"status": "RUNNING_SELECTED16_ROLLBACK", "unit_id": UNIT_ID,
+            "resume_process_actual_optimizer_updates": 0, "replay_actual_optimizer_updates": 0,
+            "continuation_after_epoch17_actual_optimizer_updates": 0,
+            "known_discarded_original_epoch17_updates": 84,
+            "unknown_original_partial_epoch18_updates": "UNKNOWN_NOT_ZERO",
+            "original_recorded_completed_epoch17_updates": 1428,
+            "physical_known_total_lower_bound": 1428, "current_epoch": None}
+        self.observation = train.observe_optimizer_steps(optimizer, counters)
+        original = optimizer.step
+        def observed(*args, **kwargs):
+            result = original(*args, **kwargs)
+            self.value["resume_process_actual_optimizer_updates"] += 1
+            phase = ("replay_actual_optimizer_updates" if self.value["current_epoch"] == 17
+                     else "continuation_after_epoch17_actual_optimizer_updates")
+            self.value[phase] += 1
+            self.value["physical_known_total_lower_bound"] = (
+                1428 + self.value["resume_process_actual_optimizer_updates"])
+            self.save()
+            return result
+        optimizer.step = observed
+        self.save()
+
+    def save(self):
+        self.train._json_write(HERE / "STEP_LEDGER.json", self.value)
+
+
+def one_epoch(train, model, optimizer, scaler, arrays, train_pool, val_pool, options,
+              generator, order_digest, counters, ledger, epoch, best, best_epoch, patience):
+    """The frozen trainer's full effective-batch update and selection formulas."""
+    torch, np = train.torch, train.np
+    epoch_start = time.perf_counter()
+    order = train_pool[torch.randperm(len(train_pool), generator=generator).numpy()]
+    body = order.astype("<i8", copy=False).tobytes()
+    order_hash = hashlib.sha256(body).hexdigest()
+    order_digest.update(epoch.to_bytes(4, "little"))
+    order_digest.update(body)
+    model.train()
+    objective_sum = np.zeros(4, dtype=np.float64)
+    effective_batches = 0
+    point_support = 0
+    pair_support = np.zeros(len(train.DEFAULT_SCALES), dtype=np.int64)
+    first_batch_state_gradients = {}
+    ledger.value["current_epoch"] = epoch
+    ledger.save()
+    for start in range(0, len(order), options.effective_batch):
+        effective = order[start:start + options.effective_batch]
+        denominators = train._effective_denominators(arrays, effective,
+            mid_layers=train.HCRConfig().depth - 1, device=options.device)
+        need(int(denominators.point_count) > 0, "EMPTY_EFFECTIVE_BATCH_SUPERVISION")
+        point_support += int(denominators.point_count)
+        pair_support += denominators.delta_counts.cpu().numpy()
+        optimizer.zero_grad(set_to_none=True)
+        for micro_start in range(0, len(effective), options.microbatch):
+            batch = train.sample_batch(arrays, effective[micro_start:micro_start + options.microbatch], device=options.device)
+            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=options.amp_fp16):
+                output = model(batch["X"], batch["S"], batch["M"], batch["K"],
+                    query_chunk_size=options.query_chunk_size, use_checkpoint=options.use_checkpoint)
+            sums = train.loss_sums(output["prediction"], output["intermediates"][:-1],
+                                   batch["Y"], batch["V"], batch["K"])
+            reduced = train.reduce_loss_sums(sums, denominators=denominators, eta_mid=.1, lambda_delta=0.)
+            loss = reduced["total"]
+            need(bool(torch.isfinite(loss)), "NONFINITE_TRAINING_LOSS")
+            scaler.scale(loss).backward()
+            counters["microbatch_backwards"] += 1
+            objective_sum += np.asarray([float(reduced[key].detach()) for key in ("total", "point", "mid", "delta")])
+        if effective_batches == 0:
+            first_batch_state_gradients = train._gradient_observation(model, scaler)
+        counters["attempted_optimizer_updates"] += 1
+        before = ledger.observation["completed"]
+        reported = train._scaled_optimizer_step(scaler, optimizer)
+        after = ledger.observation["completed"]
+        need(after - before in (0, 1) and reported == (after > before),
+             "ACTUAL_OPTIMIZER_CALL_AND_SCALER_STATE_DISAGREE")
+        if after > before:
+            counters["successful_optimizer_updates"] += 1
+        else:
+            counters["grad_scaler_skipped_updates"] += 1
+        effective_batches += 1
+    validation, _ = train._evaluate(model, arrays, val_pool, options)
+    counters["completed_epochs"] = epoch
+    improved = validation["mape_percent"] <= best
+    if improved:
+        best, best_epoch, patience = validation["mape_percent"], epoch, 0
+    elif epoch > 1:
+        patience += 1
+    record = {"epoch": epoch, "train_objective_mean_effective_batches":
+        dict(zip(("total", "point", "mid", "delta"), (objective_sum / effective_batches).tolist())),
+        "validation_all_K": validation, "selected_this_epoch": improved,
+        "selected_epoch": best_epoch, "selected_mape_percent": best, "patience_counter": patience,
+        "sample_order_hash": order_hash, "effective_batches": effective_batches, "point_support": point_support,
+        "first_effective_batch_state_projection_gradients": first_batch_state_gradients,
+        "pair_support_by_scale": dict(zip(map(str, train.DEFAULT_SCALES), pair_support.tolist())),
+        "counters": deepcopy(counters), "walltime_seconds": time.perf_counter() - epoch_start,
+        "peak_allocated_bytes": torch.cuda.max_memory_allocated(options.device),
+        "peak_reserved_bytes": torch.cuda.max_memory_reserved(options.device)}
+    return record, best, best_epoch, patience
+
+
+def run(plan_path=None):
+    from scripts.hcr_v1 import pipeline, train
+    from scripts.hcr_v1.prepare_formal import load_prepared_fold
+    plan_path = Path(plan_path) if plan_path is not None else HERE / "resume_plan.json"
+    plan, lock, snapshot, old_manifest, history = preflight(plan_path, pipeline)
+    plan_hash = digest(plan_path)
+    snapshot_hash = plan["snapshot_manifest"]["sha256"]
+    new_json(HERE / "RESUME_CLAIM.json", {"status": "EXPLICIT_USER_AUTHORIZED_SELECTED16_ROLLBACK_REPLAY17",
+        "unit_id": UNIT_ID, "plan_sha256": plan_hash, "snapshot_manifest_sha256": snapshot_hash,
+        "protocol_lock_sha256": LOCK_SHA, "not_latest_state_resume": True})
+    started = time.perf_counter()
+    counters = {}
+    ledger = None
+    try:
+        torch, np = train.torch, train.np
+        need(torch.cuda.is_available(), "ORIGINAL_QUALIFIED_CUDA_REQUIRED_NO_FALLBACK")
+        unit = lock["units"][11]
+        directory = repo_path(unit["output"])
+        arrays, roles = load_prepared_fold(unit["fold"], protocol_lock_path=ROOT / pipeline.LOCK_RELATIVE)
+        options = train.TrainingOptions(**lock["runtime"])
+        authorization = train.FitAuthorization(ROOT / pipeline.LOCK_RELATIVE, LOCK_SHA, UNIT_ID)
+        train.validate_authorization(arrays, roles, directory, authorization, options)
+        train._seed_all(42)
+        model = train.HCRModel(train.HCRConfig(), "dynamic", bridge=False)
+        need(train.state_fingerprint(model) == lock["initial_state_sha256"]["42"]["A10"]
+             and train.state_fingerprint(model, common_history=True) == lock["common_history_initial_state_sha256"]["42"],
+             "FROZEN_MODEL_INITIALIZATION_CHANGED")
+        model.to(options.device)
+        optimizer = torch.optim.AdamW(model.parameters(), lr=5e-5, weight_decay=.01)
+        scaler = torch.amp.GradScaler("cuda", enabled=True)
+        checkpoint_path = repo_path(snapshot["files"]["checkpoint"]["path"])
+        need(digest(checkpoint_path) == snapshot["files"]["checkpoint"]["sha256"], "OWN_SELECTED_CHECKPOINT_CHANGED")
+        # Only the immutable, byte-bound own checkpoint is deserialized.
+        selected = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        metadata = selected["metadata"]
+        need(set(selected) == {"model", "optimizer", "grad_scaler", "rng", "metadata"}
+             and metadata["unit"] == unit and metadata["epoch"] == 16
+             and metadata["protocol_lock_sha256"] == LOCK_SHA and metadata["runtime"] == lock["runtime"]
+             and metadata["counters"] == history[15]["counters"]
+             and metadata["validation_all_K"] == history[15]["validation_all_K"],
+             "COMPLETE_OWN_SELECTED16_TRAINING_STATE_REQUIRED")
+        model.load_state_dict(selected["model"], strict=True)
+        optimizer.load_state_dict(selected["optimizer"])
+        scaler.load_state_dict(selected["grad_scaler"])
+        counters = deepcopy(metadata["counters"])
+        train_pool = train.source_sample_pool(arrays, roles, "train")
+        val_pool = train.source_sample_pool(arrays, roles, "val")
+        need(len(train_pool) == 42900 and len(val_pool) == 4600, "ORIGINAL_STANFORD_SOURCE_SAMPLE_POOLS_REQUIRED")
+        generator, order_digest = rebuild_shuffle(torch, np, train_pool, history, selected)
+        ledger = RecoveryLedger(train, counters, optimizer)
+        best = history[15]["selected_mape_percent"]
+        best_epoch, patience = 16, history[15]["patience_counter"]
+        need(patience == 0, "SELECTED16_PATIENCE_MUST_BE_ZERO")
+        torch.cuda.reset_peak_memory_stats(options.device)
+        # Last action that could depend on construction/loading RNG is finished.
+        restore_rng(torch, np, selected["rng"])
+        del selected
+        replay, best, best_epoch, patience = one_epoch(train, model, optimizer, scaler, arrays,
+            train_pool, val_pool, options, generator, order_digest, counters, ledger,
+            17, best, best_epoch, patience)
+        assert_exact_replay(history[16], replay)
+        need(order_digest.hexdigest() == old_manifest["sample_order_hash"]
+             and ledger.value["replay_actual_optimizer_updates"] == 84,
+             "EXACT_REPLAY17_SHUFFLE_AND_84_REAL_UPDATES_REQUIRED")
+        new_json(HERE / "REPLAY_VERIFICATION.json", {"status": "PASS_EXACT_EPOCH17_SCIENTIFIC_MONITORS",
+            "unit_id": UNIT_ID, "snapshot_manifest_sha256": snapshot_hash,
+            "scientific_monitor_sha256": hashlib.sha256(canonical(scientific_record(replay)).encode()).hexdigest(),
+            "excluded_fields": sorted(IGNORED_REPLAY_FIELDS), "replay_actual_optimizer_updates": 84,
+            "lost_epoch17_weights_bitwise_verified": False, "tolerance_relaxed": False})
+        # Count the old completed epoch17's discarded work in canonical actual
+        # counters, without modifying optimizer state, RNG or logical depth.
+        counters.update(physical_after_verified_replay(counters))
+        recovery = {"execution_kind": "MANUAL_SELECTED_CHECKPOINT_ROLLBACK_REPLAY",
+            "plan_sha256": plan_hash, "snapshot_manifest_sha256": snapshot_hash,
+            "selected_epoch_restored": 16, "last_completed_epoch_before_interruption": 17,
+            "replay_epoch17_verified": True, "replay_actual_optimizer_updates": 84,
+            "known_discarded_original_epoch17_updates": 84, "counter_offset_introduced_after_epoch": 17,
+            "counter_offsets": COUNT_OFFSETS, "lost_epoch17_weights_bitwise_verified": False,
+            "unknown_original_partial_epoch18_updates": "UNKNOWN_NOT_ZERO",
+            "canonical_counters_scope": "known_physical_lower_bound_not_optimizer_trajectory_depth"}
+        manifest = deepcopy(old_manifest)
+        manifest["manual_recovery"] = recovery
+        checkpoint_hash = snapshot["files"]["checkpoint"]["sha256"]
+        canonical_checkpoint = directory / "selected_checkpoint.pt"
+        for epoch in range(18, 251):
+            need(digest(plan_path) == plan_hash, "RECOVERY_PLAN_CHANGED_DURING_EXECUTION")
+            check_code(plan)
+            preserved(plan)
+            pipeline.checked_lock(ROOT / pipeline.LOCK_RELATIVE)
+            epoch_started = time.perf_counter()
+            record, best, best_epoch, patience = one_epoch(train, model, optimizer, scaler, arrays,
+                train_pool, val_pool, options, generator, order_digest, counters, ledger,
+                epoch, best, best_epoch, patience)
+            if record["selected_this_epoch"]:
+                metadata = {"unit": unit, "epoch": epoch, "validation_all_K": record["validation_all_K"],
+                    "protocol_lock_sha256": LOCK_SHA, "initial_state_hash": old_manifest["initial_state_hash"],
+                    "sample_order_hash": order_digest.hexdigest(), "runtime": lock["runtime"],
+                    "counters": deepcopy(counters), "manual_recovery": recovery,
+                    "trajectory_logical_counters": logical_counters(counters)}
+                checkpoint_hash = train._write_checkpoint(canonical_checkpoint, model, optimizer, scaler, generator, metadata)
+            record["walltime_seconds"] = time.perf_counter() - epoch_started
+            record["trajectory_logical_counters"] = logical_counters(counters)
+            record["recovery_extra_optimizer_updates_known"] = 84
+            history.append(record)
+            need(history[:17] == read_json(repo_path(snapshot["files"]["history"]["path"])),
+                 "ORIGINAL_COMPLETED_HISTORY_PREFIX_CHANGED")
+            train._json_write(directory / "history.json", history)
+            with (directory / "stdout.log").open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(record, allow_nan=False) + "\n")
+            manifest.update({"counters": deepcopy(counters), "best_epoch": best_epoch,
+                "selected_checkpoint_sha256": checkpoint_hash, "sample_order_hash": order_digest.hexdigest(),
+                "trajectory_logical_counters": logical_counters(counters)})
+            train._json_write(directory / "run_manifest.json", manifest)
+            ledger.value.update({"logical_path_counters": logical_counters(counters),
+                                 "canonical_physical_known_counters": deepcopy(counters)})
+            ledger.save()
+            if patience >= 50:
+                break
+        need(digest(canonical_checkpoint) == checkpoint_hash, "FINAL_SELECTED_CHECKPOINT_CHANGED")
+        selected = torch.load(canonical_checkpoint, map_location="cpu", weights_only=False)
+        need(selected["metadata"]["unit"] == unit and selected["metadata"]["epoch"] == best_epoch
+             and selected["metadata"]["protocol_lock_sha256"] == LOCK_SHA, "FINAL_SELECTED_IDENTITY_CHANGED")
+        model.load_state_dict(selected["model"], strict=True)
+        validation, predictions = train._evaluate(model, arrays, val_pool, options, keep_predictions=True)
+        need(validation == selected["metadata"]["validation_all_K"], "FINAL_SELECTED_EXACT_VALIDATION_REPLAY_FAILED")
+        train.validate_authorization(arrays, roles, directory, authorization, options)
+        export = train._export_validation(directory / "validation_predictions", arrays, val_pool, predictions, checkpoint_hash)
+        from scripts.hcr_v1.frozen_diagnostics import capture
+        diagnostics = capture(model, arrays, roles, options, directory / "frozen_diagnostics",
+                              reference_prediction_native=predictions[val_pool % 100 == 99])
+        preserved(plan)
+        check_code(plan)
+        need(counters["actual_optimizer_step_calls_completed"] == ledger.value["physical_known_total_lower_bound"],
+             "PHYSICAL_LOWER_BOUND_COUNTERS_DISAGREE")
+        known_old_epoch_time = sum(row["walltime_seconds"] for row in history[:17])
+        manifest.update({"status": "COMPLETE_SOURCE_ONLY_SELECTED_CHECKPOINT_REPLAYED",
+            "counters": deepcopy(counters), "completed_epochs": len(history), "best_epoch": best_epoch,
+            "early_stopped": patience >= 50, "patience_counter": patience, "selection_all_K": validation,
+            "checkpoint_restore_matches_selection": True, "selected_checkpoint_sha256": checkpoint_hash,
+            "validation_export": export, "frozen_diagnostics": diagnostics,
+            "sample_order_hash": order_digest.hexdigest(), "trajectory_logical_counters": logical_counters(counters),
+            "walltime_seconds": known_old_epoch_time + time.perf_counter() - started,
+            "walltime_scope": "recorded_original_completed_epochs_plus_resume_process_excludes_unknown_original_partial_and_idle",
+            "peak_allocated_bytes": max(torch.cuda.max_memory_allocated(options.device),
+                *(row["peak_allocated_bytes"] for row in history[:17])),
+            "peak_reserved_bytes": max(torch.cuda.max_memory_reserved(options.device),
+                *(row["peak_reserved_bytes"] for row in history[:17])),
+            "peak_scope": "known_max_original_completed_epoch_peaks_and_resume_process_excludes_unknown_old_partial_epoch18",
+            "K100_gate_evaluated": False, "outer_evaluated": False})
+        train._json_write(directory / "run_manifest.json", manifest)
+        train._json_write(directory / "DONE.json", {"status": manifest["status"], "unit_id": UNIT_ID,
+            "protocol_lock_sha256": LOCK_SHA, "manifest_sha256": digest(directory / "run_manifest.json"),
+            "history_sha256": digest(directory / "history.json"), "checkpoint_sha256": checkpoint_hash,
+            "counters": deepcopy(counters)})
+        ledger.value["status"] = "COMPLETE_PHYSICAL_KNOWN_LOWER_BOUND_WITH_UNKNOWN_OLD_PARTIAL"
+        ledger.save()
+        result = {"status": "COMPLETE_USER_AUTHORIZED_SELECTED_CHECKPOINT_ROLLBACK",
+            "unit_id": UNIT_ID, "protocol_lock_sha256": LOCK_SHA, "plan_sha256": plan_hash,
+            "snapshot_manifest_sha256": snapshot_hash, "selected_epoch_restored": 16,
+            "last_completed_epoch_before_interruption": 17, "replay_epoch17_verified": True,
+            "replay_actual_optimizer_updates": 84, "known_discarded_original_epoch17_updates": 84,
+            "resume_process_actual_optimizer_updates": ledger.value["resume_process_actual_optimizer_updates"],
+            "physical_known_total_lower_bound": ledger.value["physical_known_total_lower_bound"],
+            "trajectory_logical_counters": logical_counters(counters),
+            "unknown_original_partial_epoch18_updates": "UNKNOWN_NOT_ZERO",
+            "lost_epoch17_weights_bitwise_verified": False, "new_fit_units": 0,
+            "walltime_seconds": time.perf_counter() - started, "done_sha256": digest(directory / "DONE.json")}
+        new_json(HERE / "RESUME_DONE.json", result)
+        return result
+    except BaseException as error:
+        new_json(HERE / "RESUME_FAILED.json", {"status": "STOPPED_ROLLBACK_NO_AUTOMATIC_RETRY",
+            "unit_id": UNIT_ID, "plan_sha256": plan_hash, "snapshot_manifest_sha256": snapshot_hash,
+            "error_type": type(error).__name__, "error": str(error), "traceback": traceback.format_exc(),
+            "counters_at_failure": counters, "physical_ledger": ledger.value if ledger is not None else None})
+        raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("run",))
+    parser.add_argument("--plan", type=Path, default=HERE / "resume_plan.json")
+    arguments = parser.parse_args()
+    result = run(arguments.plan)
+    print(json.dumps({key: result[key] for key in ("status", "unit_id", "replay_actual_optimizer_updates",
+        "physical_known_total_lower_bound", "unknown_original_partial_epoch18_updates")}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

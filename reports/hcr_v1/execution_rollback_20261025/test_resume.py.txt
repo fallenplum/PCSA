@@ -1,0 +1,144 @@
+"""Synthetic recovery algebra and RNG tests; no real checkpoint or optimizer."""
+from copy import deepcopy
+import hashlib
+import importlib.util
+from pathlib import Path
+import random
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+
+
+def module():
+    path = Path(__file__).with_name("resume_interrupted.py")
+    spec = importlib.util.spec_from_file_location("private_hcr_resume_synthetic_test", path)
+    loaded = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    return loaded
+
+
+def test_exact_replay_ignores_only_time_and_vram_and_never_relaxes():
+    worker = module()
+    old = {"epoch": 17, "validation_all_K": {"mape_percent": 1.2}, "counters": {"actual": 1428},
+        "gradient": {"finite": True, "value": 0.123}, "walltime_seconds": 155.0,
+        "peak_allocated_bytes": 100, "peak_reserved_bytes": 200}
+    replay = deepcopy(old)
+    replay.update(walltime_seconds=999.0, peak_allocated_bytes=300, peak_reserved_bytes=400)
+    worker.assert_exact_replay(old, replay)
+    replay["gradient"]["value"] += 1e-14
+    with pytest.raises(ValueError, match="NO_TOLERANCE"):
+        worker.assert_exact_replay(old, replay)
+    replay = deepcopy(old)
+    replay["counters"]["actual"] += 84
+    with pytest.raises(ValueError, match="REPLAY_MISMATCH"):
+        worker.assert_exact_replay(old, replay)
+
+
+def test_physical_offset_is_not_optimizer_depth_and_preserves_old_record():
+    worker = module()
+    logical = {"attempted_optimizer_updates": 1428, "successful_optimizer_updates": 1428,
+        "actual_optimizer_step_calls_completed": 1428, "grad_scaler_skipped_updates": 0,
+        "microbatch_backwards": 2856, "completed_epochs": 17}
+    original = deepcopy(logical)
+    physical = worker.physical_after_verified_replay(logical)
+    assert logical == original
+    assert physical["actual_optimizer_step_calls_completed"] == 1512
+    assert physical["microbatch_backwards"] == 3024
+    assert physical["completed_epochs"] == 17
+    assert worker.logical_counters(physical) == logical
+    assert physical["attempted_optimizer_updates"] == physical["successful_optimizer_updates"]
+
+
+def shuffle_fixture():
+    pool = np.arange(37, dtype=np.int64)
+    generator = torch.Generator(device="cpu").manual_seed(42)
+    digest = hashlib.sha256()
+    history = []
+    for epoch in range(1, 17):
+        order = pool[torch.randperm(len(pool), generator=generator).numpy()]
+        body = order.astype("<i8", copy=False).tobytes()
+        history.append({"sample_order_hash": hashlib.sha256(body).hexdigest()})
+        digest.update(epoch.to_bytes(4, "little")); digest.update(body)
+    selected = {"metadata": {"sample_order_hash": digest.hexdigest()},
+                "rng": {"sample_order_generator": generator.get_state()}}
+    return pool, history, selected, generator
+
+
+def test_seed42_shuffle_rebuild_checks_prefix_digest_and_generator_state():
+    worker = module()
+    pool, history, selected, original = shuffle_fixture()
+    generator, digest = worker.rebuild_shuffle(torch, np, pool, history, selected)
+    assert digest.hexdigest() == selected["metadata"]["sample_order_hash"]
+    assert torch.equal(torch.randperm(len(pool), generator=generator),
+                       torch.randperm(len(pool), generator=original))
+    history[7]["sample_order_hash"] = "0" * 64
+    with pytest.raises(ValueError, match="PREFIX_SHUFFLE"):
+        worker.rebuild_shuffle(torch, np, pool, history, selected)
+
+
+def test_corrupt_saved_generator_is_rejected_without_any_training():
+    worker = module()
+    pool, history, selected, _ = shuffle_fixture()
+    selected["rng"]["sample_order_generator"] = torch.Generator().manual_seed(7).get_state()
+    with pytest.raises(ValueError, match="GENERATOR"):
+        worker.rebuild_shuffle(torch, np, pool, history, selected)
+
+
+def test_restore_covers_python_numpy_cpu_and_all_cuda_rng(monkeypatch):
+    worker = module()
+    calls = []
+    fake_torch = SimpleNamespace(cuda=SimpleNamespace(device_count=lambda: 1,
+        set_rng_state_all=lambda state: calls.append(("cuda", state))),
+        set_rng_state=lambda state: calls.append(("cpu", state)))
+    fake_np = SimpleNamespace(random=SimpleNamespace(set_state=lambda state: calls.append(("numpy", state))))
+    monkeypatch.setattr(worker.random, "setstate", lambda state: calls.append(("python", state)))
+    state = {"python": "py", "numpy": "np", "torch_cpu": "cpu", "torch_cuda": ["cuda"],
+             "sample_order_generator": "separate-gen"}
+    worker.restore_rng(fake_torch, fake_np, state)
+    assert calls == [("python", "py"), ("numpy", "np"), ("cpu", "cpu"), ("cuda", ["cuda"])]
+    with pytest.raises(ValueError, match="COMPLETE"):
+        worker.restore_rng(fake_torch, fake_np, {"python": "only-one"})
+
+
+def test_ledger_records_only_mock_returned_optimizer_calls(monkeypatch, tmp_path):
+    worker = module()
+    monkeypatch.setattr(worker, "HERE", tmp_path)
+    recorded = []
+    class Optimizer:
+        def step(self):
+            recorded.append("actual mock call")
+    def observe(optimizer, counters):
+        result = {"completed": 0}
+        original = optimizer.step
+        def step():
+            output = original()
+            result["completed"] += 1
+            counters["actual_optimizer_step_calls_completed"] += 1
+            return output
+        optimizer.step = step
+        return result
+    fake_train = SimpleNamespace(observe_optimizer_steps=observe,
+        _json_write=lambda path, value: None)
+    counters = {"actual_optimizer_step_calls_completed": 1344}
+    optimizer = Optimizer()
+    ledger = worker.RecoveryLedger(fake_train, counters, optimizer)
+    ledger.value["current_epoch"] = 17
+    for _ in range(84): optimizer.step()
+    assert len(recorded) == ledger.value["replay_actual_optimizer_updates"] == 84
+    assert counters["actual_optimizer_step_calls_completed"] == 1428
+    assert ledger.value["physical_known_total_lower_bound"] == 1512
+    ledger.value["current_epoch"] = 18
+    optimizer.step()
+    assert ledger.value["continuation_after_epoch17_actual_optimizer_updates"] == 1
+    assert ledger.value["replay_actual_optimizer_updates"] == 84
+
+
+def test_no_automatic_retry_or_checkpoint_read_before_preflight(monkeypatch, tmp_path):
+    worker = module()
+    monkeypatch.setattr(worker, "HERE", tmp_path)
+    with pytest.raises(ValueError, match="EXACT_PRIVATE"):
+        worker.preflight(tmp_path / "different.json", SimpleNamespace())
+    with pytest.raises(ValueError, match="SAFE_RELATIVE"):
+        worker.repo_path("../outside.pt")
