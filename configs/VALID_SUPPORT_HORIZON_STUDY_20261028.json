@@ -1,0 +1,92 @@
+{
+  "P2_started": false,
+  "add_post_stop_targets": false,
+  "arms": [
+    "N",
+    "A",
+    "D"
+  ],
+  "base_commit": "6c133207774a9155eab3aca9950fc9578bf9fea8",
+  "bootstrap": {
+    "resamples": 2000,
+    "seed": 3407,
+    "unit": "domain_stratified_paired_unique_battery_seed_risks_first"
+  },
+  "branch": "codex/valid-support-horizon-study-20261028",
+  "controls": {
+    "H_Gram_min_max_ratio_strict_min": 1e-08,
+    "H_tie_native_MAE_tolerance": 1e-12,
+    "H_transition_cycles": [
+      200,
+      500
+    ],
+    "lambda_grid": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "offset": "equal_seed_domain_battery_point_weighted_median_interval_midpoint",
+    "order": "query_combination_then_original_FP64_dense_interpolation",
+    "seed_prediction_ensemble": false
+  },
+  "exit_A": {
+    "D_vs_N_full_gain_min": 0.02,
+    "both_seeds_better": true,
+    "domains_better_min": 3,
+    "near_worsening_max": 0.05
+  },
+  "exit_B": {
+    "H_vs_G_full_gain_min": 0.01,
+    "H_vs_N_near_worsening_max": 0.02,
+    "both_seeds_better": true,
+    "domains_better_min": 3
+  },
+  "extra_seed_allowed": false,
+  "legacy_development": true,
+  "max_neural_fits": 24,
+  "new_architecture_allowed": false,
+  "outer_evaluations": 0,
+  "plan_id": "PCSA_VALID_SUPPORT_HORIZON_STUDY_20261028",
+  "retain_original_processed_values": true,
+  "ridge": {
+    "alpha_grid": [
+      0.0001,
+      0.001,
+      0.01,
+      0.1,
+      1.0,
+      10.0,
+      100.0,
+      1000.0,
+      10000.0
+    ],
+    "refit_groups": 6,
+    "reselect_groups": 6
+  },
+  "seeds": [
+    42,
+    3407
+  ],
+  "source_validation_reused_for_epoch_and_parameter_selection": true,
+  "target_support": "V1.1",
+  "tasks": [
+    "outer_HUST__inner_ISU_ILCC",
+    "outer_ISU_ILCC__inner_MATR",
+    "outer_RWTH__inner_Stanford_2",
+    "outer_MATR__inner_Tongji"
+  ],
+  "training": {
+    "batch_size": 32,
+    "clip_norm": 1.0,
+    "loss": "masked_query_MSE_encoded",
+    "lr": 0.0003,
+    "max_epochs": 80,
+    "optimizer": "AdamW",
+    "patience": 10,
+    "precision": "CUDA_FP16_GradScaler",
+    "selection": "source_validation_full_native_MAE_battery_then_equal_domain_strict_less",
+    "weight_decay": 0.0001
+  }
+}
