@@ -3,11 +3,13 @@
 
 **主确认比较：A+M - N+M；状态：PASS。** 科学出口：BOTH_RAW_CONTRASTS_PASS；范围标记：BOTH_RAW_CONTRASTS_PASS、SCOPE_RESTRICTED、SPLIT_SENSITIVE、SIMPLE_BASELINE_COMPETITIVE。
 
+本轮主要研究决定：**保留 RAW 在本任务范围内的预测增量，以同信息 Ridge 为下一阶段最低基线；目前不进入复杂网络立项。** 主比较两份 G、两个 seed 均为正，16/18 组改善；metadata 两项辅助比较存在方向反转。SPLIT_SENSITIVE 标记对应 metadata 辅助对比，不否定两项 RAW 比较的 PASS。
+
 本报告由冻结留出聚合结果和执行回执自动生成；不打开未来标签、逐电池预测或模型权重。判断依据是固定七门槛，不把门槛解释为成功概率。置信度：计算及身份核验为高；跨协议科学外推受下述范围限制。
 
 统一 readout 执行状态：COMPLETE；封存成功但留出推理失败的单位保留身份与原因，相关比较标为 EXECUTION_LIMITED，其他完整比较独立判定。
 
-未提供可核验记录。
+无留出推理失败。
 
 
 ## 实际研究范围与排除
@@ -63,29 +65,31 @@ G 内 physical cell 与 split_group 不跨 train/val/test；G1/G2 test 组不相
 
 成功更新驱动每 25 步验证、patience=6、minimum_updates=200；每配置至多 800 次成功更新/1000 次有监督尝试。无有效 query 的 batch 不调用 optimizer。恢复不清零实际成本，early stopping 的主指标实际采用 cell→group→source MAE。
 
-| split | arm | seed | 状态 | 有效 update | 实际计费 | attempt | AMP skip | 完成 epoch | best step | 停止原因 | late best | test full MAE |
+| split | arm | seed | 状态 | 有效 update | 实际计费 | attempt | AMP skip | 完整遍历/部分offset | best step | 停止原因 | late best | test full MAE |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| G1 | A | 42 | COMPLETE | 325 | 325 | 325 | 0 | 81 | 175 | EARLY_STOPPING | 否 | 0.01924958 |
-| G1 | A | 3407 | COMPLETE | 300 | 300 | 300 | 0 | 74 | 150 | EARLY_STOPPING | 否 | 0.02006191 |
-| G1 | A+M | 42 | COMPLETE | 325 | 325 | 325 | 0 | 81 | 175 | EARLY_STOPPING | 否 | 0.02072082 |
-| G1 | A+M | 3407 | COMPLETE | 800 | 800 | 800 | 0 | 199 | 775 | MAX_SUCCESSFUL_UPDATES | 是 | 0.01607257 |
-| G1 | N | 42 | COMPLETE | 200 | 200 | 200 | 0 | 49 | 25 | EARLY_STOPPING | 否 | 0.03068395 |
-| G1 | N | 3407 | COMPLETE | 200 | 200 | 200 | 0 | 49 | 25 | EARLY_STOPPING | 否 | 0.02950852 |
-| G1 | N+M | 42 | COMPLETE | 200 | 200 | 200 | 0 | 49 | 25 | EARLY_STOPPING | 否 | 0.03067861 |
-| G1 | N+M | 3407 | COMPLETE | 200 | 200 | 200 | 0 | 49 | 25 | EARLY_STOPPING | 否 | 0.02950826 |
-| G2 | A | 42 | COMPLETE | 575 | 575 | 575 | 0 | 143 | 425 | EARLY_STOPPING | 否 | 0.03136288 |
-| G2 | A | 3407 | COMPLETE | 250 | 250 | 250 | 0 | 62 | 100 | EARLY_STOPPING | 否 | 0.0272286 |
-| G2 | A+M | 42 | COMPLETE | 425 | 425 | 425 | 0 | 106 | 275 | EARLY_STOPPING | 否 | 0.03335367 |
-| G2 | A+M | 3407 | COMPLETE | 250 | 250 | 250 | 0 | 62 | 100 | EARLY_STOPPING | 否 | 0.02684819 |
-| G2 | N | 42 | COMPLETE | 400 | 400 | 400 | 0 | 99 | 250 | EARLY_STOPPING | 否 | 0.03743019 |
-| G2 | N | 3407 | COMPLETE | 350 | 350 | 350 | 0 | 87 | 200 | EARLY_STOPPING | 否 | 0.03732407 |
-| G2 | N+M | 42 | COMPLETE | 450 | 450 | 450 | 0 | 112 | 300 | EARLY_STOPPING | 否 | 0.04050353 |
-| G2 | N+M | 3407 | COMPLETE | 575 | 575 | 575 | 0 | 143 | 425 | EARLY_STOPPING | 否 | 0.0407304 |
-| R | A | 42 | COMPLETE | 750 | 750 | 750 | 0 | 187 | 600 | EARLY_STOPPING | 否 | 0.0240729 |
-| R | A | 3407 | COMPLETE | 575 | 575 | 575 | 0 | 143 | 425 | EARLY_STOPPING | 否 | 0.02423548 |
-| R | N | 42 | COMPLETE | 800 | 800 | 800 | 0 | 199 | 675 | MAX_SUCCESSFUL_UPDATES | 否 | 0.03924429 |
-| R | N | 3407 | COMPLETE | 375 | 375 | 375 | 0 | 93 | 225 | EARLY_STOPPING | 否 | 0.0343241 |
+| G1 | A | 42 | COMPLETE | 325 | 325 | 325 | 0 | 81 + 32/99 | 175 | EARLY_STOPPING | 否 | 0.01924958 |
+| G1 | A | 3407 | COMPLETE | 300 | 300 | 300 | 0 | 75 + 0/99 | 150 | EARLY_STOPPING | 否 | 0.02006191 |
+| G1 | A+M | 42 | COMPLETE | 325 | 325 | 325 | 0 | 81 + 32/99 | 175 | EARLY_STOPPING | 否 | 0.02072082 |
+| G1 | A+M | 3407 | COMPLETE | 800 | 800 | 800 | 0 | 200 + 0/99 | 775 | MAX_SUCCESSFUL_UPDATES | 是 | 0.01607257 |
+| G1 | N | 42 | COMPLETE | 200 | 200 | 200 | 0 | 50 + 0/99 | 25 | EARLY_STOPPING | 否 | 0.03068395 |
+| G1 | N | 3407 | COMPLETE | 200 | 200 | 200 | 0 | 50 + 0/99 | 25 | EARLY_STOPPING | 否 | 0.02950852 |
+| G1 | N+M | 42 | COMPLETE | 200 | 200 | 200 | 0 | 50 + 0/99 | 25 | EARLY_STOPPING | 否 | 0.03067861 |
+| G1 | N+M | 3407 | COMPLETE | 200 | 200 | 200 | 0 | 50 + 0/99 | 25 | EARLY_STOPPING | 否 | 0.02950826 |
+| G2 | A | 42 | COMPLETE | 575 | 575 | 575 | 0 | 143 + 96/102 | 425 | EARLY_STOPPING | 否 | 0.03136288 |
+| G2 | A | 3407 | COMPLETE | 250 | 250 | 250 | 0 | 62 + 64/102 | 100 | EARLY_STOPPING | 否 | 0.0272286 |
+| G2 | A+M | 42 | COMPLETE | 425 | 425 | 425 | 0 | 106 + 32/102 | 275 | EARLY_STOPPING | 否 | 0.03335367 |
+| G2 | A+M | 3407 | COMPLETE | 250 | 250 | 250 | 0 | 62 + 64/102 | 100 | EARLY_STOPPING | 否 | 0.02684819 |
+| G2 | N | 42 | COMPLETE | 400 | 400 | 400 | 0 | 100 + 0/102 | 250 | EARLY_STOPPING | 否 | 0.03743019 |
+| G2 | N | 3407 | COMPLETE | 350 | 350 | 350 | 0 | 87 + 64/102 | 200 | EARLY_STOPPING | 否 | 0.03732407 |
+| G2 | N+M | 42 | COMPLETE | 450 | 450 | 450 | 0 | 112 + 64/102 | 300 | EARLY_STOPPING | 否 | 0.04050353 |
+| G2 | N+M | 3407 | COMPLETE | 575 | 575 | 575 | 0 | 143 + 96/102 | 425 | EARLY_STOPPING | 否 | 0.0407304 |
+| R | A | 42 | COMPLETE | 750 | 750 | 750 | 0 | 187 + 64/100 | 600 | EARLY_STOPPING | 否 | 0.0240729 |
+| R | A | 3407 | COMPLETE | 575 | 575 | 575 | 0 | 143 + 96/100 | 425 | EARLY_STOPPING | 否 | 0.02423548 |
+| R | N | 42 | COMPLETE | 800 | 800 | 800 | 0 | 200 + 0/100 | 675 | MAX_SUCCESSFUL_UPDATES | 否 | 0.03924429 |
+| R | N | 3407 | COMPLETE | 375 | 375 | 375 | 0 | 93 + 96/100 | 225 | EARLY_STOPPING | 否 | 0.0343241 |
 
+
+表中完整遍历/部分offset依据原回执的实际批次位置复算；完整边界停止时原 completed_epochs 尚未登记最后一轮。原台账不改，独立明细见 EPOCH_AND_UPDATE_ACCOUNTING_AUDIT.md/.csv/.json。
 
 Ridge 每个 split 从头用 train-only 特征尺度拟合九个固定 alpha，按 val group-macro native MAE 选一个 alpha，1e-12 内平局取较大 alpha；Ridge 无训练 seed。
 
@@ -329,3 +333,18 @@ results/condition_generalization_20261028 下的 TEST_BY_SOURCE_SPLIT_SEED.csv�
 
 详细限制见 LIMITATIONS.md。
 
+
+
+## 最终独立核验与执行收尾
+
+20 个神经配置全部完成，失败 0、未启动 0；10 个 Ridge grid（各 9 个 alpha）与 3 个零训练 Anchor 全部完成。正式有效/实际成功/有监督尝试/累计计费均为 8,325，AMP 跳步、未决或作废更新、真实数据调试更新均为 0。一次 checkpoint 文件占用故障经完整 post-step 工件验证恢复，新增与重放 optimizer 更新为 0；详细经过见 EXECUTION_RECOVERY_NOTE.md。
+
+G1/A+M/3407 在 800 步预算末端选中第 775 步，保留 late-best 标记；本轮没有延长预算，七门槛依原合同独立判定。
+
+独立脚本逐项复核 33 份预测工件、9,013 项数值、683 行协议组配对风险和 40 个 bootstrap 区间；指标最大绝对差 2.22e-16，独立插值最大差 5.55e-16。独立复核不调用原 scorer，不执行模型 forward 或训练；原 31 份冻结源码与执行锁未改变。核验摘要见 results/condition_generalization_20261028/INDEPENDENT_FINAL_READOUT_REPLAY.json。
+
+主 RAW 比较总体 near MAE 从 0.01473280 降至 0.01382226，但 G2 near 略有恶化（1.24%）；M0 的 seed3407 near 恶化 8.50%。全程仍有 2/18 个协议组未改善，不能声称所有组或所有时距均获益。far 只覆盖 40 块电池、17 个协议组，主全程覆盖 57 块、18 个组；同电池 B_joint 的近远端表已并列保存，不能把不同支持的 all-near/all-far 直接当成同一批电池。
+
+同信息 Ridge-A+M 的全程 MAE 为 0.02135404，低于 A+M 的 0.02424882；Ridge-A 也从同信息 Ridge-S 的 0.03481081 降至 0.02135606。因此本轮建立了可用 RAW 的预测增量，却没有建立新增复杂网络的必要性。下一阶段先明确并登记同信息 Ridge 尚未处理的具体、可复现误差，再决定针对性网络研究；本轮不自动追加训练、种子、划分或旧 outer 评分。
+
+信息与参数解释边界见 INTERPRETATION_BOUNDARIES.md，MATR 排除的证据与公开来源见 METADATA_EVIDENCE.md。结论是 ISU 内、已核实倍率逐维范围内的回顾性开发证据，不是跨材料/跨实验室或独立盲测证明，也不能据此宣称 CCF 级别或新颖机制。
