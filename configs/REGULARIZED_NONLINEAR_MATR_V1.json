@@ -1,0 +1,154 @@
+{
+  "MATR_scope_status": "TWO_SPLIT_INTERNAL_PROTOCOL_HOLDOUT",
+  "alphas": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1.0,
+    10.0,
+    100.0,
+    1000.0,
+    10000.0
+  ],
+  "base": "0178b0ae69a9a251ac3874cffeda0c769f1f86ee",
+  "bootstrap": {
+    "CI_is_gate": false,
+    "resamples": 2000,
+    "seed": 20261029,
+    "unit": "protocol_group_within_source_split"
+  },
+  "branch": "codex/regularized-nonlinear-matr-v1",
+  "etas": [
+    0.0,
+    0.1,
+    1.0
+  ],
+  "geometry": "train median positive pair squared distances; centered-trace scale",
+  "maximum_grid_units": 8,
+  "maximum_unique_candidates": 216,
+  "new_neural_training": 0,
+  "numeric_policy": {
+    "PSD_relative_eigenvalue_tolerance": 1e-09,
+    "PSD_roundoff_negative_eigenvalues": "verify_fixed_tolerance_then_set_to_zero",
+    "distance_algorithm": "direct_difference_sum_of_squares",
+    "dtype": "float64",
+    "equation_normwise_backward_error_tolerance": 5e-12,
+    "factorization": "symmetric_eigh_shared_across_nine_alphas",
+    "jitter": 0.0,
+    "negative_distance_tolerance": "64*float64_eps*max(1,max_abs_distance)",
+    "query_prediction_tolerance": {
+      "atol": 1e-07,
+      "rtol": 1e-06
+    },
+    "validation_native_risk_absolute_tolerance": 1e-08
+  },
+  "prior_development_exposure_retained": true,
+  "queries": 128,
+  "query_coordinates": "rint(linspace(101,5000,128)); supplied record coordinates",
+  "resource_gates": {
+    "absolute_full_gain_min": 0.0005,
+    "each_split_positive": true,
+    "near_worsening_max": 0.05,
+    "nonlinear_eta_selected": true,
+    "relative_full_gain_min": 0.02
+  },
+  "same_ISU_split_scalers_labels_masks_anchor_and_features": true,
+  "selection": "one eta/alpha pair for whole trajectory; val full group-macro native MAE",
+  "source_splits": {
+    "ISU_ILCC": [
+      "G1",
+      "G2"
+    ],
+    "MATR": [
+      "MG1",
+      "MG2"
+    ]
+  },
+  "sources_fitted_separately": true,
+  "stop_after_this_round": true,
+  "task_id": "PCSA_REGULARIZED_NONLINEAR_AND_MATR_V1",
+  "tie": "within1e-12 choose smaller_eta then larger_alpha",
+  "units": [
+    {
+      "feature_dimension": 522,
+      "guard_sha256": "0bffe9f0473dbf4dc3dc1a8c9590f3c1d88af2ca9084e59441a66513f560a491",
+      "information": "SM",
+      "source": "ISU_ILCC",
+      "split": "G1",
+      "train_cells": 99,
+      "unit_id": "ISU_ILCC__G1__SM",
+      "val_cells": 14
+    },
+    {
+      "feature_dimension": 882,
+      "guard_sha256": "0bffe9f0473dbf4dc3dc1a8c9590f3c1d88af2ca9084e59441a66513f560a491",
+      "information": "FULL",
+      "source": "ISU_ILCC",
+      "split": "G1",
+      "train_cells": 99,
+      "unit_id": "ISU_ILCC__G1__FULL",
+      "val_cells": 14
+    },
+    {
+      "feature_dimension": 522,
+      "guard_sha256": "dcdb613c0394d3dd63ccd1191c1e56bf5ade0dbce80cc9781906ed9f30539d1c",
+      "information": "SM",
+      "source": "ISU_ILCC",
+      "split": "G2",
+      "train_cells": 102,
+      "unit_id": "ISU_ILCC__G2__SM",
+      "val_cells": 12
+    },
+    {
+      "feature_dimension": 882,
+      "guard_sha256": "dcdb613c0394d3dd63ccd1191c1e56bf5ade0dbce80cc9781906ed9f30539d1c",
+      "information": "FULL",
+      "source": "ISU_ILCC",
+      "split": "G2",
+      "train_cells": 102,
+      "unit_id": "ISU_ILCC__G2__FULL",
+      "val_cells": 12
+    },
+    {
+      "feature_dimension": 523,
+      "guard_sha256": "1307b3a114ba9ab32e552810fb71441f3d0b854e1196f38ca5d2f9fdd45ca829",
+      "information": "SM",
+      "source": "MATR",
+      "split": "MG1",
+      "train_cells": 39,
+      "unit_id": "MATR__MG1__SM",
+      "val_cells": 6
+    },
+    {
+      "feature_dimension": 883,
+      "guard_sha256": "1307b3a114ba9ab32e552810fb71441f3d0b854e1196f38ca5d2f9fdd45ca829",
+      "information": "FULL",
+      "source": "MATR",
+      "split": "MG1",
+      "train_cells": 39,
+      "unit_id": "MATR__MG1__FULL",
+      "val_cells": 6
+    },
+    {
+      "feature_dimension": 523,
+      "guard_sha256": "b49ed0c074f118126078b1298da5e695f5994d6cd052f291619f52e5dd421ce7",
+      "information": "SM",
+      "source": "MATR",
+      "split": "MG2",
+      "train_cells": 39,
+      "unit_id": "MATR__MG2__SM",
+      "val_cells": 6
+    },
+    {
+      "feature_dimension": 883,
+      "guard_sha256": "b49ed0c074f118126078b1298da5e695f5994d6cd052f291619f52e5dd421ce7",
+      "information": "FULL",
+      "source": "MATR",
+      "split": "MG2",
+      "train_cells": 39,
+      "unit_id": "MATR__MG2__FULL",
+      "val_cells": 6
+    }
+  ]
+}
