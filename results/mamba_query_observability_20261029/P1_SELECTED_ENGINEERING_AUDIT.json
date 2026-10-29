@@ -1,0 +1,2658 @@
+{
+  "critical_semantic_failure": false,
+  "engineering_source_sha256": "876cc03d0b300aa9ba63ee69593f3db67e9041684cb766e3e2e97936bee4948d",
+  "execution_lock_sha256": "6253ab03e55e403a93cbf05144ee7ddfd4e61c8ea3fb9b8e4705a1f186c74dba",
+  "failed_results_retained_without_retraining_or_tolerance_changes": true,
+  "no_gate_or_selection_changes": true,
+  "numeric_policy": {
+    "cuda_matmul_allow_tf32": false,
+    "cudnn_allow_tf32": false,
+    "float32_matmul_precision": "highest"
+  },
+  "optimizer_updates": 0,
+  "phase": "P1",
+  "protocol_sha256": "125a754d4d74bcef88e0b1cb8e3aa84a164f2021cb8901b1ea82e95b1d5d3d05",
+  "scope": "selected source-train index0 and full source-train/validation Cnorm only; no labels/test inputs/accuracy probe",
+  "source_selection_sha256": "eeb41117f84c01f92ba7e7bf8ac60e3a2175623e6f5c1ac1edc869edf37b9961",
+  "status": "PASS",
+  "summary": {
+    "actual_backward_calls": 36,
+    "failed_or_not_auditable": 0,
+    "optimizer_updates": 0,
+    "pass": 12,
+    "query_tolerance_failed_checks": 0,
+    "registered": 12
+  },
+  "targets_decoded": false,
+  "test_loaded": false,
+  "units": [
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 99,
+          "finite": 99,
+          "greater_1e_6": 99,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            1.598349690437317,
+            1.8165841579437256,
+            2.073554754257202,
+            2.5181952238082888,
+            2.5751326084136963
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 14,
+          "finite": 14,
+          "greater_1e_6": 14,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            1.7847508192062378,
+            1.785819661617279,
+            1.9738913178443909,
+            2.3930144786834715,
+            2.4473836421966553
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_FULL_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 9.969642197714282e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 3.3306690738754696e-16,
+          "max_normalized_tolerance_error": 0.0001148736663496774,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.3631787896156311,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": true,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.12895995378494263,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.5131319165229797,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.24495258927345276,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.3490108251571655,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.5131324529647827,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.3293214738368988,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.2818977396369063,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.06652514175098494,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.03899770536046445,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.010264168480561884,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.18721697521271957,
+          "present": true
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.037581060801078175,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.010264168480561884,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.07971718809954946,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 42,
+      "selected_checkpoint_sha256": "807ce717deef2ac143e46cc18f23fe0109c648174ccd7b63e956c2400e305de6",
+      "selected_state_sha256": "2cba65440121d9e797e99af58ae73547da007ee025b67a47b3035450f3bd52b9",
+      "source_index": 0,
+      "split": "G1",
+      "status": "PASS",
+      "unit_id": "G1__QSR_FULL_A__seed42"
+    },
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 99,
+          "finite": 99,
+          "greater_1e_6": 99,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            3.08945894241333,
+            3.5435967683792113,
+            4.562264442443848,
+            5.008473825454712,
+            5.055334091186523
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 14,
+          "finite": 14,
+          "greater_1e_6": 14,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            2.681729555130005,
+            2.973501217365265,
+            4.32488751411438,
+            4.9300577402114865,
+            4.933673858642578
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_FULL_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 3.3306690738754696e-16,
+          "max_normalized_tolerance_error": 0.0001322301029011699,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 3.3306690738754696e-16,
+          "max_normalized_tolerance_error": 9.951074422825594e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 4.470348358154297e-08,
+          "max_normalized_tolerance_error": 0.13591688871383667,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": true,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.08900332450866699,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.5694136619567871,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.28011074662208557,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.4632266163825989,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.5694130063056946,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.2996828854084015,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.15404875770964926,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.14268010156456498,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.05151735579807116,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.015963173108369776,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.4799814609434333,
+          "present": true
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.05622299993798144,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.015963173108369776,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.1233708625198234,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 3407,
+      "selected_checkpoint_sha256": "f18af106a3715a9a746f7b251b0b964194ee4e9346bcc6aa4fb9a7854d28a720",
+      "selected_state_sha256": "82fb31df8a3700caf019ba724879de968538fc875ebef0a8710273d1ac8ff1f4",
+      "source_index": 0,
+      "split": "G1",
+      "status": "PASS",
+      "unit_id": "G1__QSR_FULL_A__seed3407"
+    },
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 99,
+          "finite": 99,
+          "greater_1e_6": 99,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            1.5668014287948608,
+            1.7896330118179322,
+            2.0872180461883545,
+            2.506796956062317,
+            2.606013298034668
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 14,
+          "finite": 14,
+          "greater_1e_6": 14,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            1.7583460807800293,
+            1.763038170337677,
+            1.9910475015640259,
+            2.38862384557724,
+            2.3895246982574463
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_PROJECTED_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 8.32635213546695e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 2.7755575615628914e-16,
+          "max_normalized_tolerance_error": 9.566707678157165e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.043081283569336e-07,
+          "max_normalized_tolerance_error": 0.3106611371040344,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": true,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.12036769092082977,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.5206102728843689,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_normalized_tolerance_error": 0.06889042258262634,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.46394744515419006,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.5206097364425659,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.335116982460022,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.2783354406303384,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.0572430482011341,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.03848793009571923,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.010013898535709838,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.1867476200595328,
+          "present": true
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.03531803362220072,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.010013898535709838,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.07766803441859907,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 42,
+      "selected_checkpoint_sha256": "41401640b6869a9af09a3919a0c03960ee2e2034a4b14d60b829b414f3a347fc",
+      "selected_state_sha256": "e59d70d3cb3d4baebbc279815124f2eaddd11861636aaa9e51366efad610f061",
+      "source_index": 0,
+      "split": "G1",
+      "status": "PASS",
+      "unit_id": "G1__QSR_PROJECTED_A__seed42"
+    },
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 99,
+          "finite": 99,
+          "greater_1e_6": 99,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            3.0653982162475586,
+            3.5379836320877076,
+            4.535714149475098,
+            4.984069204330444,
+            5.027953147888184
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 14,
+          "finite": 14,
+          "greater_1e_6": 14,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            2.691444158554077,
+            2.9817559838294985,
+            4.301004886627197,
+            4.901696252822876,
+            4.905324459075928
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_PROJECTED_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 3.3306690738754696e-16,
+          "max_normalized_tolerance_error": 8.536805589347701e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 9.411187160033369e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_normalized_tolerance_error": 0.10234185308218002,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": true,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.0993087887763977,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.47045063972473145,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_normalized_tolerance_error": 0.09248613566160202,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.6575068235397339,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.4854641556739807,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.3154812753200531,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.15396269077803515,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.13802483350188002,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.05207527573325304,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.01601296362578358,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.47210635787377236,
+          "present": true
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.05462507441915111,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.01601296362578358,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.12378173428739327,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 3407,
+      "selected_checkpoint_sha256": "91887d532c2c38a4b02c25dcea5a18bce8ce06b36928e0d48fbde2c901477e31",
+      "selected_state_sha256": "e0a09cca4f66980b308afe143dd312491313efc38d369f42b73e6eb96671b783",
+      "source_index": 0,
+      "split": "G1",
+      "status": "PASS",
+      "unit_id": "G1__QSR_PROJECTED_A__seed3407"
+    },
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 99,
+          "finite": 99,
+          "greater_1e_6": 99,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            1.592781662940979,
+            1.7790650129318237,
+            1.9461133480072021,
+            2.306920552253723,
+            2.842364549636841
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 14,
+          "finite": 14,
+          "greater_1e_6": 14,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            1.8628753423690796,
+            1.8657369792461396,
+            2.0751272439956665,
+            2.6093493580818174,
+            2.776531219482422
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_BYPASS_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 6.211747190392124e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 1.6653345369377348e-16,
+          "max_normalized_tolerance_error": 7.045432741779092e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_normalized_tolerance_error": 0.12970377504825592,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": false,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.07960564643144608,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.38689079880714417,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.279449462890625,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.5534791946411133,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.3868905007839203,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.4010535776615143,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.324085543266229,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.08182017691918643,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.043769257842799426,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.012123352584768241,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": null,
+          "nonzero": null,
+          "norm": null,
+          "present": false
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.04615806230772042,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.012123352584768241,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.09491438364099643,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 42,
+      "selected_checkpoint_sha256": "8b733930fed4e0f501f91adb284b4e5603b9dee665889c4ec093d7214f94cae6",
+      "selected_state_sha256": "efff277fbf166481d901eca77c25dbfe413b17e3be84fa863aa1f0055a08b3db",
+      "source_index": 0,
+      "split": "G1",
+      "status": "PASS",
+      "unit_id": "G1__QSR_BYPASS_A__seed42"
+    },
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 99,
+          "finite": 99,
+          "greater_1e_6": 99,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            3.063063144683838,
+            3.508942437171936,
+            4.573178291320801,
+            5.028681659698487,
+            5.075646877288818
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 14,
+          "finite": 14,
+          "greater_1e_6": 14,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            2.6278889179229736,
+            2.915580320358276,
+            4.3428380489349365,
+            4.935522031784058,
+            4.938923358917236
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_BYPASS_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 0.00012760723285635877,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 3.3306690738754696e-16,
+          "max_normalized_tolerance_error": 8.652866156308388e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 6.705522537231445e-08,
+          "max_normalized_tolerance_error": 0.24650642275810242,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": false,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.1429181545972824,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.5773423314094543,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.5766306519508362,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.36324504017829895,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.5773416757583618,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.3043266832828522,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.15169088641786901,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.14703216634672758,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.052682772395451716,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.016433333393690557,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": null,
+          "nonzero": null,
+          "norm": null,
+          "present": false
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.058385150653301146,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.016433333393690557,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.12740337685687567,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 3407,
+      "selected_checkpoint_sha256": "c0b078933f95fdf6eaf5d41942c2f859c9e4b27d07735a38e9da29bfd45ffebd",
+      "selected_state_sha256": "50d6d24128e88fdef65e268ee53d5d2d7f5b7132fb87da2ebfd4c8520c63b11b",
+      "source_index": 0,
+      "split": "G1",
+      "status": "PASS",
+      "unit_id": "G1__QSR_BYPASS_A__seed3407"
+    },
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 102,
+          "finite": 102,
+          "greater_1e_6": 102,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            1.2510844469070435,
+            1.7378981292247773,
+            1.949333131313324,
+            2.459036755561828,
+            3.327876091003418
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 12,
+          "finite": 12,
+          "greater_1e_6": 12,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            1.9562137126922607,
+            1.9658365726470948,
+            2.0215587615966797,
+            2.304002320766449,
+            2.3051939010620117
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_FULL_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 9.715202019961932e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 0.00011746112188288603,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 8.940696716308594e-08,
+          "max_normalized_tolerance_error": 0.24287089705467224,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": true,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.07895714789628983,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.29597207903862,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 0.0,
+          "max_normalized_tolerance_error": 0.0,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.25387802720069885,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.2959718704223633,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.2177363485097885,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.3918140146780061,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.06328346951106602,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.05186487726383682,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.014838574005484453,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.23393260299114946,
+          "present": true
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.039126813572173055,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.014838574005484453,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.11448301126234242,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 42,
+      "selected_checkpoint_sha256": "05243e4d392897c9447ca5028c5d2fd733e809ed9a6d1560c79f51fa630976ef",
+      "selected_state_sha256": "9fa2db4958a544633f5f855a8aef1609322c524adf0edcb9502bfe59fb56525a",
+      "source_index": 0,
+      "split": "G2",
+      "status": "PASS",
+      "unit_id": "G2__QSR_FULL_A__seed42"
+    },
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 102,
+          "finite": 102,
+          "greater_1e_6": 102,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            3.518880844116211,
+            3.8827696681022643,
+            4.791786432266235,
+            5.083150315284729,
+            5.088217258453369
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 12,
+          "finite": 12,
+          "greater_1e_6": 12,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            4.814019680023193,
+            4.817839241027832,
+            4.905170440673828,
+            5.07154610157013,
+            5.073268890380859
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_FULL_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 0.0002007228956035862,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 6.661338147750939e-16,
+          "max_normalized_tolerance_error": 0.0001916544016286294,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.4901161193847656e-07,
+          "max_normalized_tolerance_error": 0.31431424617767334,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": true,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.112459696829319,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.2937576174736023,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 0.0,
+          "max_normalized_tolerance_error": 0.0,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.19314581155776978,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.3730124235153198,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.1488305777311325,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.18881885300199655,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.19094712088932947,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.06204564778824926,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.022506543918271785,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.45202690249456023,
+          "present": true
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.07491747274225112,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.022506543918271785,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.17479292838346475,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 3407,
+      "selected_checkpoint_sha256": "28f8d8c3b30271eafce4268da50594365fe75515d94172cbfb73c64cad30b35f",
+      "selected_state_sha256": "96009935e9d42d150673bbffb7f3994e028c991a2b769d8a1232b79eb7d94482",
+      "source_index": 0,
+      "split": "G2",
+      "status": "PASS",
+      "unit_id": "G2__QSR_FULL_A__seed3407"
+    },
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 102,
+          "finite": 102,
+          "greater_1e_6": 102,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            1.4818391799926758,
+            1.7659297049045564,
+            1.9475476145744324,
+            2.5160710573196408,
+            3.4940311908721924
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 12,
+          "finite": 12,
+          "greater_1e_6": 12,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            1.931638240814209,
+            1.9402466773986817,
+            2.0065730214118958,
+            2.3547433614730835,
+            2.3554344177246094
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_PROJECTED_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 8.633853950437153e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 3.3306690738754696e-16,
+          "max_normalized_tolerance_error": 0.00010957516423516917,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 4.470348358154297e-08,
+          "max_normalized_tolerance_error": 0.1203043982386589,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": true,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.06183669716119766,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.2079574018716812,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.09009454399347305,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.2368190437555313,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.20795747637748718,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.18378210067749023,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.4148758455689105,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.057232044348280824,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.055732002311339,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.015910921191404078,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.23445637429240304,
+          "present": true
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.04128882089379361,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.015910921191404078,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.12283514348814858,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 42,
+      "selected_checkpoint_sha256": "1292be3e0e4025d305533c5b66c98f4c7735e356680c7189660b15901622d521",
+      "selected_state_sha256": "589bf26cf640b033da85d34712fcaf8f3c8ee2575352064fd8ea8fd35eca7369",
+      "source_index": 0,
+      "split": "G2",
+      "status": "PASS",
+      "unit_id": "G2__QSR_PROJECTED_A__seed42"
+    },
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 102,
+          "finite": 102,
+          "greater_1e_6": 102,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            3.536590576171875,
+            3.8971498012542725,
+            4.788264036178589,
+            5.071287131309509,
+            5.076526641845703
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 12,
+          "finite": 12,
+          "greater_1e_6": 12,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            4.806365013122559,
+            4.810441589355468,
+            4.896711826324463,
+            5.060177636146546,
+            5.061844825744629
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_PROJECTED_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 0.00014863875988610102,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 0.0001196523586333231,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 8.568167686462402e-08,
+          "max_normalized_tolerance_error": 0.30666232109069824,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": true,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.08078012615442276,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.24799390137195587,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.09376472979784012,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.28715571761131287,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.24799402058124542,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.21721835434436798,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.18848199826115578,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.1849005786617414,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.06191861335936068,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.022299188823113755,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.4533398625838239,
+          "present": true
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.07353011384090355,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.022299188823113755,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.1731417766751692,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 3407,
+      "selected_checkpoint_sha256": "8ea3f118b62fcd9ab95f16265a62a8a8a8d094f8c11b742e64b4b54b1e25f7d0",
+      "selected_state_sha256": "6c02519915bec713d934481557ef4fef5ff8b4b3f11a1db3f3ef0c094da1fd46",
+      "source_index": 0,
+      "split": "G2",
+      "status": "PASS",
+      "unit_id": "G2__QSR_PROJECTED_A__seed3407"
+    },
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 102,
+          "finite": 102,
+          "greater_1e_6": 102,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            1.8533878326416016,
+            1.9444869577884674,
+            2.056838870048523,
+            2.280548071861267,
+            2.33760404586792
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 12,
+          "finite": 12,
+          "greater_1e_6": 12,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            2.049429416656494,
+            2.0515794277191164,
+            2.064504027366638,
+            2.232450473308563,
+            2.2325069904327393
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_BYPASS_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 8.746979762884455e-05,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 0.000143577626257586,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.9802322387695312e-08,
+          "max_normalized_tolerance_error": 0.11131548881530762,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": false,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_normalized_tolerance_error": 0.048150476068258286,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.2761631906032562,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_normalized_tolerance_error": 0.08527259528636932,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.21432481706142426,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.2761630415916443,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.09015923738479614,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.41339350049700074,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.062452952186213426,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.06179841387443579,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.014997358304466715,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": null,
+          "nonzero": null,
+          "norm": null,
+          "present": false
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.057300899758631035,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.014997358304466715,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.11739532305421231,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 42,
+      "selected_checkpoint_sha256": "440284e55b10749ccff063c393ee3bca3164c5c2bdeac80bce86a2706c600fa7",
+      "selected_state_sha256": "85fe08053f7bec614fce8d8d98464e266bee7413919ad201a28f769751c8699b",
+      "source_index": 0,
+      "split": "G2",
+      "status": "PASS",
+      "unit_id": "G2__QSR_BYPASS_A__seed42"
+    },
+    {
+      "Cnorm_populations": [
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 102,
+          "finite": 102,
+          "greater_1e_6": 102,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            3.5199460983276367,
+            3.8878695130348206,
+            4.826840162277222,
+            5.125362753868103,
+            5.131843566894531
+          ],
+          "role": "source-train",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        },
+        {
+          "C_projection_branch_exact_zero_only": true,
+          "batch_size": 32,
+          "cells": 12,
+          "finite": 12,
+          "greater_1e_6": 12,
+          "labels_loaded": false,
+          "nonfinite": 0,
+          "positive_le_1e_6": 0,
+          "quantile_probabilities": [
+            0.0,
+            0.05,
+            0.5,
+            0.95,
+            1.0
+          ],
+          "quantile_values": [
+            4.8558669090271,
+            4.85934317111969,
+            4.935992240905762,
+            5.116051363945007,
+            5.1175312995910645
+          ],
+          "role": "source-validation",
+          "threshold_diagnostic_only": true,
+          "zero": 0
+        }
+      ],
+      "FP64_scope": "future algebra recomputed in FP64 from same learned values; U geometry and parallel state recomputed FP64, not FP64 observed encoder replay",
+      "arm": "QSR_BYPASS_A",
+      "backward_calls": 3,
+      "checks": {
+        "CFIX_FULL_PROJECTED": {
+          "U_inactive_gradient_zero_or_None_not_matched_effective_capacity_claim": true,
+          "backward_calls": 2,
+          "bitwise_all_parameter_gradients_equal": true,
+          "bitwise_output_equal": true,
+          "gradient_mismatches": [],
+          "pass": true
+        },
+        "FP64_full_three_basis": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 5.338611497318624e-16,
+          "max_normalized_tolerance_error": 0.00026643685208094865,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "FP64_full_three_basis_tied_projection": {
+          "atol": 2e-12,
+          "finite": true,
+          "max_abs_error": 6.661338147750939e-16,
+          "max_normalized_tolerance_error": 0.00012216591857625746,
+          "pass": true,
+          "rtol": 2e-12
+        },
+        "S100_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.2351741790771484e-08,
+          "max_normalized_tolerance_error": 0.06759682297706604,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_gradient_presence": {
+          "expected_present": false,
+          "finite_zero_permitted": true,
+          "pass": true
+        },
+        "all_source_Cnorm_finite": {
+          "pass": true
+        },
+        "anchor100": {
+          "bitwise_required": true,
+          "pass": true
+        },
+        "gradients_finite": {
+          "pass": true,
+          "zero_permitted": true
+        },
+        "observed_C_D_serial": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.07737334817647934,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_128_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.3631690442562103,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_256_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.11455857753753662,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_64_union": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.23522545397281647,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_shuffle_duplicate": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.3631693124771118,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_split": {
+          "atol": 2e-07,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.20163312554359436,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "critical_semantic_failure": false,
+      "gradients": {
+        "C100": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.18624472370079245,
+          "present": true
+        },
+        "Lambda": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.18815101548134913,
+          "present": true
+        },
+        "U_perp": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.06435942650427448,
+          "present": true
+        },
+        "U_raw": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.022701841842293534,
+          "present": true
+        },
+        "actual_state100": {
+          "finite": null,
+          "nonzero": null,
+          "norm": null,
+          "present": false
+        },
+        "last_A_log": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.07742999129345768,
+          "present": true
+        },
+        "query_projection_bias": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.022701841842293534,
+          "present": true
+        },
+        "query_projection_weight": {
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.1766011435933524,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "query_tolerance_failed_checks": [],
+      "seed": 3407,
+      "selected_checkpoint_sha256": "3d9002fe0a770d0c0c1c9cbdb357a1be355027d988ad2371c8dc2c21551de76b",
+      "selected_state_sha256": "63417dbcd928b3f22d9fe8d1622bb19c03e9fd3f05a9714f039fdf71dc763419",
+      "source_index": 0,
+      "split": "G2",
+      "status": "PASS",
+      "unit_id": "G2__QSR_BYPASS_A__seed3407"
+    }
+  ]
+}
