@@ -1,0 +1,142 @@
+{
+  "analytical_major_MAC_forward_FLOPs": {
+    "FLOPs_per_MAC": 2,
+    "P2_total_covered_forward_FLOPs": 7149314048,
+    "batch": 32,
+    "canonical_queries": 128,
+    "definition": "same V1 analytical linear/depthwise-convolution/dense-SSD accounting plus driver linears, terminal SSD state contraction, C100 contraction, tied future out_proj; excludes activations, normalization, pooling, bias additions, elementwise rank1 factors, exponential/cumsum/flow arithmetic, optimizer/backward and data movement",
+    "dense_SSD_scaling": "O(L^2)",
+    "new_terms_FLOPs": {
+      "driver": 1196032,
+      "fixed_C100_projection": 131072,
+      "terminal_state_contraction": 13107200,
+      "tied_future_out_projection": 67108864
+    },
+    "new_terms_MACs": {
+      "driver": 598016,
+      "fixed_C100_projection": 65536,
+      "terminal_state_contraction": 6553600,
+      "tied_future_out_projection": 33554432
+    },
+    "not_full_hardware_operation_count": true,
+    "not_incomplete_profiler_comparison": true,
+    "not_official_fused_Mamba_efficiency_claim": true,
+    "old_HierMamba_pooledFlow_FLOPs": 7067770880
+  },
+  "historical_v1_synthetic_optimizer_updates_not_new_v2_updates": 4,
+  "new_model_source_optimizer_updates": 0,
+  "new_model_synthetic_optimizer_updates": 0,
+  "parameter_counts": {
+    "P1_HierGRU_B": 124992,
+    "P2_Carry_and_Bypass": 153616,
+    "P2_added_rank1_driver": 19240,
+    "P2_identical_initial_parameters": true
+  },
+  "profile_identity": {
+    "CUDA_runtime": "12.1",
+    "activated_nonzero_readout_for_backprop_without_optimizer": true,
+    "backprop_only_no_optimizer_state_or_checkpoint_write_in_peak": true,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "numeric_policy": {
+      "cuda_matmul_allow_tf32": false,
+      "cudnn_allow_tf32": false,
+      "float32_matmul_precision": "highest"
+    },
+    "optimizer_updates": 0,
+    "small_timing_sample_not_precision_or_architecture_speed_claim": true,
+    "synthetic_only": true,
+    "timed_repetitions_per_arm_precision": 2,
+    "torch": "2.4.1+cu121",
+    "warmup_repetitions_per_arm_precision": 1
+  },
+  "profiles": [
+    {
+      "arm": "Mamba_SSMCarry_A",
+      "batch": 32,
+      "finite_output": true,
+      "median_forward_backward_ms": 95.92985000927001,
+      "optimizer_updates": 0,
+      "peak_MiB": 849.86181640625,
+      "precision": "BF16",
+      "registered_parameters": 153616,
+      "seconds": [
+        0.09740710002370179,
+        0.09445259999483824
+      ]
+    },
+    {
+      "arm": "Mamba_SSMCarry_A",
+      "batch": 32,
+      "finite_output": true,
+      "median_forward_backward_ms": 81.68830000795424,
+      "optimizer_updates": 0,
+      "peak_MiB": 922.3671875,
+      "precision": "FP32",
+      "registered_parameters": 153616,
+      "seconds": [
+        0.08080390002578497,
+        0.08257269999012351
+      ]
+    },
+    {
+      "arm": "Mamba_SSMBypass_A",
+      "batch": 32,
+      "finite_output": true,
+      "median_forward_backward_ms": 87.33494998887181,
+      "optimizer_updates": 0,
+      "peak_MiB": 850.16455078125,
+      "precision": "BF16",
+      "registered_parameters": 153616,
+      "seconds": [
+        0.0872923000715673,
+        0.08737759990617633
+      ]
+    },
+    {
+      "arm": "Mamba_SSMBypass_A",
+      "batch": 32,
+      "finite_output": true,
+      "median_forward_backward_ms": 84.47875001002103,
+      "optimizer_updates": 0,
+      "peak_MiB": 922.193359375,
+      "precision": "FP32",
+      "registered_parameters": 153616,
+      "seconds": [
+        0.08607930014841259,
+        0.08287819987162948
+      ]
+    }
+  ],
+  "scope": "synthetic engineering tests and resource profile; no formal training evidence",
+  "source_interface_check_sha256": "f222674fc7b57909d7db13823c9dfbd63d227b5a36cee5d24c2b9eefa88b4368",
+  "source_sha256": {
+    "src/models/battery_mamba_prefix_future/model.py": "1ac751e937580af39ba610d7283a1832005b3e204d2a997231dc49546633b158",
+    "src/models/mamba_flow_v2/__init__.py": "e73e0c1c491a657e2750aef211432e3fc0267260a9823fa9a221001bb7372823",
+    "src/models/mamba_flow_v2/model.py": "7f78265126624633e1428740414553772322f5c449b22a43fb1cca4800daf4aa",
+    "tests/test_mamba_flow_v2_model.py": "1f85bc859c3431f76a887cbaa058b2283c2f517db7e649ef3613dac21afc3b75"
+  },
+  "status": "PASS",
+  "test_evidence": {
+    "command": "python -m pytest tests/test_mamba_flow_v2_model.py -q",
+    "failed": 0,
+    "observed_stdout": "22 passed in 13.17s",
+    "passed": 22,
+    "skipped": 0,
+    "synthetic_optimizer_updates": 0,
+    "wall_seconds": 13.17
+  },
+  "theoretical_scope": {
+    "actual_state_shape": [
+      8,
+      16,
+      16
+    ],
+    "full_state_C100_nullspace_unobservable": true,
+    "future_observable_contraction": 128,
+    "max_exponential_modes": 8,
+    "not_full_future_selective_Mamba_update": true,
+    "not_identified_physical_state": true,
+    "positive_calibration_can_cancel_A_log_scale": true,
+    "rank1_factor_scale": "sqrt16"
+  }
+}

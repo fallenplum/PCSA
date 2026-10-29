@@ -1,0 +1,503 @@
+{
+  "design": {
+    "CPU_threads": 2,
+    "F00": "state_fixed_z0_and_time_zero_exact_anchor",
+    "F01": "state_fixed_z0_explicit_time_retained",
+    "F10": "propagated_state_explicit_time_zero",
+    "F11": "original_propagated_state_and_explicit_time",
+    "batch_size": 8,
+    "device": "cpu",
+    "four_interventions_only": true,
+    "fraction": "mean_abs_symmetric_state/(mean_abs_state+mean_abs_time)",
+    "interaction": "F11-F10-F01+F00",
+    "models": [
+      "HierMamba_Flow_A",
+      "HierMamba_Flow_B"
+    ],
+    "no_new_model_test_for_design": true,
+    "no_new_optimization": true,
+    "not_causal_or_biological_contribution": true,
+    "precision": "FP32_eval",
+    "quantiles": [
+      0.0,
+      0.05,
+      0.25,
+      0.5,
+      0.75,
+      0.95,
+      1.0
+    ],
+    "query_grid": "canonical128_rint_linspace101_5000",
+    "roles": [
+      "train",
+      "val"
+    ],
+    "seeds": [
+      42,
+      3407
+    ],
+    "source_label_errors_not_used_to_choose_probes": true,
+    "splits": [
+      "G1",
+      "G2"
+    ],
+    "state_symmetric_effect": ".5*((F10-F00)+(F11-F01))",
+    "time_scale": 1000.0,
+    "time_symmetric_effect": ".5*((F01-F00)+(F11-F10))",
+    "zero_denominator_fraction": null
+  },
+  "freeze_time_unix": 1793261001.666936,
+  "new_data_reference_sha256": "05da0ff18dc7ffd856c1a8ab0a8a42048efac4e02404807442a9a875daeda2f5",
+  "new_test_results_used": false,
+  "old_model_code_sha256": "1ac751e937580af39ba610d7283a1832005b3e204d2a997231dc49546633b158",
+  "optimization_updates": 0,
+  "p0_code_sha256": "a2a8a9451453c9f7fa2c0bdaa94d1a077c9625b23cbdfc3983d7025bb4263d69",
+  "scalers": {
+    "G1": {
+      "metadata_scaler": {
+        "path": "splits/G1/metadata_scaler.json",
+        "root": "COND_PRIVATE",
+        "sha256": "60e084f047d5e553412192644015881cd3af7c4d4c786f4a75710598139ac0c6"
+      },
+      "prefix_scaler": {
+        "path": "splits/G1/prefix_scaler.json",
+        "root": "COND_PRIVATE",
+        "sha256": "e4b8718f36dbd4959c67281ad9126822b47992c0248f2fd82889a82aac36aa18"
+      }
+    },
+    "G2": {
+      "metadata_scaler": {
+        "path": "splits/G2/metadata_scaler.json",
+        "root": "COND_PRIVATE",
+        "sha256": "1145b51c888eb9bfb2bde0ce6bc8410be3cc8403658cfababcf3910244b8f917"
+      },
+      "prefix_scaler": {
+        "path": "splits/G2/prefix_scaler.json",
+        "root": "COND_PRIVATE",
+        "sha256": "00330d52f8aaa38b50d9b9c73040c1e513ad30adeff38a1487538cac768c74bd"
+      }
+    }
+  },
+  "selected_models": [
+    {
+      "receipt_sha256": "74d4b47b4ab15b62e835c74f191a6c1dffc3269a497308489ba25aa692a15134",
+      "selected_checkpoint_sha256": "8d99113db9bcc2e82495fbeade00595a1f1694070bc613bb04c3670e86918698",
+      "unit": {
+        "arm": "HierMamba_Flow_A",
+        "budget": "A",
+        "encoder_initial_sha256": "0ef516551679080102ce4e91390c2433d6f0ddf5fcb03f5396740d85441d1f82",
+        "head_initial_sha256": "40d2b536c6724618cbd9862b3cac6bf7d1fa89aabd50e021f19870edf9b64feb",
+        "initial_state_sha256": "011c75f80ad1286d9a84232c345a4d71bba75b8450884b6cd20516df1ad278cb",
+        "input_RAW_shape": [
+          100,
+          2,
+          3,
+          150
+        ],
+        "metadata_dim": 2,
+        "model": "HierMamba_Flow_A",
+        "model_spec": {
+          "Mamba_backend": "pure_PyTorch_dense_causal_SSD_O_L_squared",
+          "SOH_output_semigroup_or_monotonicity_claim": false,
+          "architecture": "HierMamba",
+          "budget": "A_no_M",
+          "cycle_layers": 2,
+          "d_model": 64,
+          "expand": 2,
+          "flow_rate_epsilon": 0.0001,
+          "head": "Flow",
+          "head_dimension": 16,
+          "local_phase_layers": 1,
+          "metadata_disabled_by_explicit_zero": true,
+          "metadata_slots": 2,
+          "official_fused_efficiency_claim": false,
+          "parameter_inactive_metadata_columns_possible_in_A": true,
+          "patch_raw_points": 10,
+          "phase_patches": 15,
+          "query_time_scale": 1000.0,
+          "semigroup_only_for_fixed_latent_flow_context": true,
+          "state": 16,
+          "strict_anchor": true
+        },
+        "registered_parameters": 134376,
+        "seed": 42,
+        "shared_initial_sha256": "0ef516551679080102ce4e91390c2433d6f0ddf5fcb03f5396740d85441d1f82",
+        "source": "ISU_ILCC",
+        "split": "G1",
+        "stage": "P2",
+        "unit_id": "G1__HierMamba_Flow_A__seed42"
+      }
+    },
+    {
+      "receipt_sha256": "12d960419841b2252509c5587c3098c9354d63f987f086d08a532f5499001ec9",
+      "selected_checkpoint_sha256": "5429ab9f1aebb2148a4f2453814396888e21047f7b61b039130439b4139b7aa6",
+      "unit": {
+        "arm": "HierMamba_Flow_A",
+        "budget": "A",
+        "encoder_initial_sha256": "321ec75bfddfe0611199488c7b30189bbd4cf37a91f363f36c556f8e886a575b",
+        "head_initial_sha256": "6741b76a06a9a37fb3564bb0612c83f67873fbf3c710b9453031239303110d2f",
+        "initial_state_sha256": "a455623db731d37c076bea5631ed9056889bc55e604495f97fd11daf28ebadcc",
+        "input_RAW_shape": [
+          100,
+          2,
+          3,
+          150
+        ],
+        "metadata_dim": 2,
+        "model": "HierMamba_Flow_A",
+        "model_spec": {
+          "Mamba_backend": "pure_PyTorch_dense_causal_SSD_O_L_squared",
+          "SOH_output_semigroup_or_monotonicity_claim": false,
+          "architecture": "HierMamba",
+          "budget": "A_no_M",
+          "cycle_layers": 2,
+          "d_model": 64,
+          "expand": 2,
+          "flow_rate_epsilon": 0.0001,
+          "head": "Flow",
+          "head_dimension": 16,
+          "local_phase_layers": 1,
+          "metadata_disabled_by_explicit_zero": true,
+          "metadata_slots": 2,
+          "official_fused_efficiency_claim": false,
+          "parameter_inactive_metadata_columns_possible_in_A": true,
+          "patch_raw_points": 10,
+          "phase_patches": 15,
+          "query_time_scale": 1000.0,
+          "semigroup_only_for_fixed_latent_flow_context": true,
+          "state": 16,
+          "strict_anchor": true
+        },
+        "registered_parameters": 134376,
+        "seed": 3407,
+        "shared_initial_sha256": "321ec75bfddfe0611199488c7b30189bbd4cf37a91f363f36c556f8e886a575b",
+        "source": "ISU_ILCC",
+        "split": "G1",
+        "stage": "P2",
+        "unit_id": "G1__HierMamba_Flow_A__seed3407"
+      }
+    },
+    {
+      "receipt_sha256": "2e75ccde9b9b4e6777fd04557372acccb1dc28b89f22957471de1e3e046a02ce",
+      "selected_checkpoint_sha256": "7df11c633ec6dfae747420648f122c4e8b2562c6cb055f869dec8142e9bff265",
+      "unit": {
+        "arm": "HierMamba_Flow_A",
+        "budget": "A",
+        "encoder_initial_sha256": "0ef516551679080102ce4e91390c2433d6f0ddf5fcb03f5396740d85441d1f82",
+        "head_initial_sha256": "40d2b536c6724618cbd9862b3cac6bf7d1fa89aabd50e021f19870edf9b64feb",
+        "initial_state_sha256": "011c75f80ad1286d9a84232c345a4d71bba75b8450884b6cd20516df1ad278cb",
+        "input_RAW_shape": [
+          100,
+          2,
+          3,
+          150
+        ],
+        "metadata_dim": 2,
+        "model": "HierMamba_Flow_A",
+        "model_spec": {
+          "Mamba_backend": "pure_PyTorch_dense_causal_SSD_O_L_squared",
+          "SOH_output_semigroup_or_monotonicity_claim": false,
+          "architecture": "HierMamba",
+          "budget": "A_no_M",
+          "cycle_layers": 2,
+          "d_model": 64,
+          "expand": 2,
+          "flow_rate_epsilon": 0.0001,
+          "head": "Flow",
+          "head_dimension": 16,
+          "local_phase_layers": 1,
+          "metadata_disabled_by_explicit_zero": true,
+          "metadata_slots": 2,
+          "official_fused_efficiency_claim": false,
+          "parameter_inactive_metadata_columns_possible_in_A": true,
+          "patch_raw_points": 10,
+          "phase_patches": 15,
+          "query_time_scale": 1000.0,
+          "semigroup_only_for_fixed_latent_flow_context": true,
+          "state": 16,
+          "strict_anchor": true
+        },
+        "registered_parameters": 134376,
+        "seed": 42,
+        "shared_initial_sha256": "0ef516551679080102ce4e91390c2433d6f0ddf5fcb03f5396740d85441d1f82",
+        "source": "ISU_ILCC",
+        "split": "G2",
+        "stage": "P2",
+        "unit_id": "G2__HierMamba_Flow_A__seed42"
+      }
+    },
+    {
+      "receipt_sha256": "86022f82f1e95d9f3e44c187b55183905c4f3e398b2137aa1c3b9e313e2e0731",
+      "selected_checkpoint_sha256": "3ae91a78abd95bb66aac101405c70b7fdeea09b06cf30c3ea79564e94e80ec96",
+      "unit": {
+        "arm": "HierMamba_Flow_A",
+        "budget": "A",
+        "encoder_initial_sha256": "321ec75bfddfe0611199488c7b30189bbd4cf37a91f363f36c556f8e886a575b",
+        "head_initial_sha256": "6741b76a06a9a37fb3564bb0612c83f67873fbf3c710b9453031239303110d2f",
+        "initial_state_sha256": "a455623db731d37c076bea5631ed9056889bc55e604495f97fd11daf28ebadcc",
+        "input_RAW_shape": [
+          100,
+          2,
+          3,
+          150
+        ],
+        "metadata_dim": 2,
+        "model": "HierMamba_Flow_A",
+        "model_spec": {
+          "Mamba_backend": "pure_PyTorch_dense_causal_SSD_O_L_squared",
+          "SOH_output_semigroup_or_monotonicity_claim": false,
+          "architecture": "HierMamba",
+          "budget": "A_no_M",
+          "cycle_layers": 2,
+          "d_model": 64,
+          "expand": 2,
+          "flow_rate_epsilon": 0.0001,
+          "head": "Flow",
+          "head_dimension": 16,
+          "local_phase_layers": 1,
+          "metadata_disabled_by_explicit_zero": true,
+          "metadata_slots": 2,
+          "official_fused_efficiency_claim": false,
+          "parameter_inactive_metadata_columns_possible_in_A": true,
+          "patch_raw_points": 10,
+          "phase_patches": 15,
+          "query_time_scale": 1000.0,
+          "semigroup_only_for_fixed_latent_flow_context": true,
+          "state": 16,
+          "strict_anchor": true
+        },
+        "registered_parameters": 134376,
+        "seed": 3407,
+        "shared_initial_sha256": "321ec75bfddfe0611199488c7b30189bbd4cf37a91f363f36c556f8e886a575b",
+        "source": "ISU_ILCC",
+        "split": "G2",
+        "stage": "P2",
+        "unit_id": "G2__HierMamba_Flow_A__seed3407"
+      }
+    },
+    {
+      "receipt_sha256": "3196010020a09ae2fd33b91fb8e0a7d5b5501566ea70d0c1f3ebee82d0c591e7",
+      "selected_checkpoint_sha256": "666026e5d7b9d91ae26999e025246ffe78d6f0eb8d1ac854e14876bd9112b090",
+      "unit": {
+        "arm": "HierMamba_Flow_B",
+        "budget": "B",
+        "encoder_initial_sha256": "0ef516551679080102ce4e91390c2433d6f0ddf5fcb03f5396740d85441d1f82",
+        "head_initial_sha256": "40d2b536c6724618cbd9862b3cac6bf7d1fa89aabd50e021f19870edf9b64feb",
+        "initial_state_sha256": "011c75f80ad1286d9a84232c345a4d71bba75b8450884b6cd20516df1ad278cb",
+        "input_RAW_shape": [
+          100,
+          2,
+          3,
+          150
+        ],
+        "metadata_dim": 2,
+        "model": "HierMamba_Flow_B",
+        "model_spec": {
+          "Mamba_backend": "pure_PyTorch_dense_causal_SSD_O_L_squared",
+          "SOH_output_semigroup_or_monotonicity_claim": false,
+          "architecture": "HierMamba",
+          "budget": "B_known_M2",
+          "cycle_layers": 2,
+          "d_model": 64,
+          "expand": 2,
+          "flow_rate_epsilon": 0.0001,
+          "head": "Flow",
+          "head_dimension": 16,
+          "local_phase_layers": 1,
+          "metadata_disabled_by_explicit_zero": false,
+          "metadata_slots": 2,
+          "official_fused_efficiency_claim": false,
+          "parameter_inactive_metadata_columns_possible_in_A": true,
+          "patch_raw_points": 10,
+          "phase_patches": 15,
+          "query_time_scale": 1000.0,
+          "semigroup_only_for_fixed_latent_flow_context": true,
+          "state": 16,
+          "strict_anchor": true
+        },
+        "registered_parameters": 134376,
+        "seed": 42,
+        "shared_initial_sha256": "0ef516551679080102ce4e91390c2433d6f0ddf5fcb03f5396740d85441d1f82",
+        "source": "ISU_ILCC",
+        "split": "G1",
+        "stage": "P2",
+        "unit_id": "G1__HierMamba_Flow_B__seed42"
+      }
+    },
+    {
+      "receipt_sha256": "7c13649edf522f24f6b966320cb5d4394df1b7bf71e1135663955cf9400ac5dd",
+      "selected_checkpoint_sha256": "9b7ff5ab68785fbfe63467aaf2db0a8c6c3aca1dae32c0b0e658080ca148ecb5",
+      "unit": {
+        "arm": "HierMamba_Flow_B",
+        "budget": "B",
+        "encoder_initial_sha256": "321ec75bfddfe0611199488c7b30189bbd4cf37a91f363f36c556f8e886a575b",
+        "head_initial_sha256": "6741b76a06a9a37fb3564bb0612c83f67873fbf3c710b9453031239303110d2f",
+        "initial_state_sha256": "a455623db731d37c076bea5631ed9056889bc55e604495f97fd11daf28ebadcc",
+        "input_RAW_shape": [
+          100,
+          2,
+          3,
+          150
+        ],
+        "metadata_dim": 2,
+        "model": "HierMamba_Flow_B",
+        "model_spec": {
+          "Mamba_backend": "pure_PyTorch_dense_causal_SSD_O_L_squared",
+          "SOH_output_semigroup_or_monotonicity_claim": false,
+          "architecture": "HierMamba",
+          "budget": "B_known_M2",
+          "cycle_layers": 2,
+          "d_model": 64,
+          "expand": 2,
+          "flow_rate_epsilon": 0.0001,
+          "head": "Flow",
+          "head_dimension": 16,
+          "local_phase_layers": 1,
+          "metadata_disabled_by_explicit_zero": false,
+          "metadata_slots": 2,
+          "official_fused_efficiency_claim": false,
+          "parameter_inactive_metadata_columns_possible_in_A": true,
+          "patch_raw_points": 10,
+          "phase_patches": 15,
+          "query_time_scale": 1000.0,
+          "semigroup_only_for_fixed_latent_flow_context": true,
+          "state": 16,
+          "strict_anchor": true
+        },
+        "registered_parameters": 134376,
+        "seed": 3407,
+        "shared_initial_sha256": "321ec75bfddfe0611199488c7b30189bbd4cf37a91f363f36c556f8e886a575b",
+        "source": "ISU_ILCC",
+        "split": "G1",
+        "stage": "P2",
+        "unit_id": "G1__HierMamba_Flow_B__seed3407"
+      }
+    },
+    {
+      "receipt_sha256": "0c157363035991436b47ec60bcde630c84160462aa46c4b56eb16cc5488081bf",
+      "selected_checkpoint_sha256": "0a101ffb965b85ebf39e7aaed306d540899a0bf226090a40cbf27246b2a6c2d1",
+      "unit": {
+        "arm": "HierMamba_Flow_B",
+        "budget": "B",
+        "encoder_initial_sha256": "0ef516551679080102ce4e91390c2433d6f0ddf5fcb03f5396740d85441d1f82",
+        "head_initial_sha256": "40d2b536c6724618cbd9862b3cac6bf7d1fa89aabd50e021f19870edf9b64feb",
+        "initial_state_sha256": "011c75f80ad1286d9a84232c345a4d71bba75b8450884b6cd20516df1ad278cb",
+        "input_RAW_shape": [
+          100,
+          2,
+          3,
+          150
+        ],
+        "metadata_dim": 2,
+        "model": "HierMamba_Flow_B",
+        "model_spec": {
+          "Mamba_backend": "pure_PyTorch_dense_causal_SSD_O_L_squared",
+          "SOH_output_semigroup_or_monotonicity_claim": false,
+          "architecture": "HierMamba",
+          "budget": "B_known_M2",
+          "cycle_layers": 2,
+          "d_model": 64,
+          "expand": 2,
+          "flow_rate_epsilon": 0.0001,
+          "head": "Flow",
+          "head_dimension": 16,
+          "local_phase_layers": 1,
+          "metadata_disabled_by_explicit_zero": false,
+          "metadata_slots": 2,
+          "official_fused_efficiency_claim": false,
+          "parameter_inactive_metadata_columns_possible_in_A": true,
+          "patch_raw_points": 10,
+          "phase_patches": 15,
+          "query_time_scale": 1000.0,
+          "semigroup_only_for_fixed_latent_flow_context": true,
+          "state": 16,
+          "strict_anchor": true
+        },
+        "registered_parameters": 134376,
+        "seed": 42,
+        "shared_initial_sha256": "0ef516551679080102ce4e91390c2433d6f0ddf5fcb03f5396740d85441d1f82",
+        "source": "ISU_ILCC",
+        "split": "G2",
+        "stage": "P2",
+        "unit_id": "G2__HierMamba_Flow_B__seed42"
+      }
+    },
+    {
+      "receipt_sha256": "91736a91c22a4957ebfbbb5f19013e1ef6405d055c4c49e47254af0c01deb91e",
+      "selected_checkpoint_sha256": "cb0d2bc72bd19a13aac7ef9cdc3fe37d79604e47f5ecf28ac9b4cc48519e69ce",
+      "unit": {
+        "arm": "HierMamba_Flow_B",
+        "budget": "B",
+        "encoder_initial_sha256": "321ec75bfddfe0611199488c7b30189bbd4cf37a91f363f36c556f8e886a575b",
+        "head_initial_sha256": "6741b76a06a9a37fb3564bb0612c83f67873fbf3c710b9453031239303110d2f",
+        "initial_state_sha256": "a455623db731d37c076bea5631ed9056889bc55e604495f97fd11daf28ebadcc",
+        "input_RAW_shape": [
+          100,
+          2,
+          3,
+          150
+        ],
+        "metadata_dim": 2,
+        "model": "HierMamba_Flow_B",
+        "model_spec": {
+          "Mamba_backend": "pure_PyTorch_dense_causal_SSD_O_L_squared",
+          "SOH_output_semigroup_or_monotonicity_claim": false,
+          "architecture": "HierMamba",
+          "budget": "B_known_M2",
+          "cycle_layers": 2,
+          "d_model": 64,
+          "expand": 2,
+          "flow_rate_epsilon": 0.0001,
+          "head": "Flow",
+          "head_dimension": 16,
+          "local_phase_layers": 1,
+          "metadata_disabled_by_explicit_zero": false,
+          "metadata_slots": 2,
+          "official_fused_efficiency_claim": false,
+          "parameter_inactive_metadata_columns_possible_in_A": true,
+          "patch_raw_points": 10,
+          "phase_patches": 15,
+          "query_time_scale": 1000.0,
+          "semigroup_only_for_fixed_latent_flow_context": true,
+          "state": 16,
+          "strict_anchor": true
+        },
+        "registered_parameters": 134376,
+        "seed": 3407,
+        "shared_initial_sha256": "321ec75bfddfe0611199488c7b30189bbd4cf37a91f363f36c556f8e886a575b",
+        "source": "ISU_ILCC",
+        "split": "G2",
+        "stage": "P2",
+        "unit_id": "G2__HierMamba_Flow_B__seed3407"
+      }
+    }
+  ],
+  "source_role_references": {
+    "G1": {
+      "train": {
+        "path": "splits/G1/train.npz",
+        "root": "COND_PRIVATE",
+        "sha256": "66a3235e87756600014e87182908c206d27ebdbf1013eafbc3f19782c6094730"
+      },
+      "val": {
+        "path": "splits/G1/val.npz",
+        "root": "COND_PRIVATE",
+        "sha256": "3823becd97e60b3c1072536c607d50dcb7b621b3d8cf4d5a99e79d99b5441d63"
+      }
+    },
+    "G2": {
+      "train": {
+        "path": "splits/G2/train.npz",
+        "root": "COND_PRIVATE",
+        "sha256": "34d79489af56464bb214540ed78f75d2d292db775f705357ce1bfaf5ac3a5993"
+      },
+      "val": {
+        "path": "splits/G2/val.npz",
+        "root": "COND_PRIVATE",
+        "sha256": "c411e6d95e15b461486cdd3d9dd118136b482de900f88297503d6a264aa6b769"
+      }
+    }
+  },
+  "status": "FROZEN_BEFORE_SELECTED_MODEL_PROBES",
+  "v1_lock_sha256": "84fc242695c095fac55e87d507c3a82ee50bd156343f5fd7afedd44e613b96ce"
+}
