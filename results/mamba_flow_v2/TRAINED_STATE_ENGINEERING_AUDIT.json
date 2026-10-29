@@ -1,0 +1,1339 @@
+{
+  "P2_selection_sha256": "ce5f875ffebea397408ddbe3d724f3f70b11c5f2a80c6da26ed5ce1b584438b8",
+  "audit_lock_sha256": "79e6e3d0c6869995fb64ad48a18b268c945663ff6ccc44cbb0446be60cd34bf7",
+  "execution_lock_sha256": "dd8bde3e6de928bd95b758b55fdad4ed760cc96f3dadec2712d9c1ccd32dba20",
+  "failures_retained_without_model_repair_reselection_or_tolerance_change": true,
+  "numeric_policy": {
+    "cuda_matmul_allow_tf32": false,
+    "cudnn_allow_tf32": false,
+    "float32_matmul_precision": "highest"
+  },
+  "optimizer_updates": 0,
+  "private_script_sha256": "ed82ec4c848505daf288277c2683dfcfe53c73a4aa24e2d361f6b01833a97b4c",
+  "scope": "fixed source-train index0 selected-weight CPU engineering replay; no accuracy or physical-causal evidence",
+  "status": "PASS",
+  "targets_decoded": false,
+  "units": [
+    {
+      "arm": "Mamba_SSMCarry_A",
+      "backward_calls": 1,
+      "checks": {
+        "FP64_full_vs_contracted_C_readout": {
+          "atol": 2e-13,
+          "elements": 640,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 0.0006553690387565144,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "FP64_full_vs_contracted_tied_out_proj": {
+          "atol": 2e-13,
+          "elements": 320,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 0.0008877177747228568,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "S100_C100_vs_last_pre_gate_minus_Dx": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.0838216245174408,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_vs_independent_serial": {
+          "atol": 2e-07,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 1.043081283569336e-07,
+          "max_normalized_tolerance_error": 0.29109349846839905,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "all_observed_pre_gate_outputs_including_C_and_D": {
+          "atol": 2e-07,
+          "elements": 12800,
+          "finite": true,
+          "max_abs_error": 1.7881393432617188e-07,
+          "max_normalized_tolerance_error": 0.09553427249193192,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "anchor100_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "explicit_actual_S100_gradient_presence": {
+          "expected_present": true,
+          "pass": true
+        },
+        "finite_context_and_positive_Lambda": {
+          "fields_finite": {
+            "C100": true,
+            "Lambda": true,
+            "P": true,
+            "S_init": true,
+            "Sinf": true,
+            "actual_state100": true,
+            "z100": true
+          },
+          "pass": true
+        },
+        "finite_present_gradients": {
+          "absent_other_gradients_recorded_not_reclassified_as_zero": true,
+          "pass": true,
+          "zero_gradients_allowed_and_recorded": true
+        },
+        "fixed_context_FP64_semigroup": {
+          "atol": 3e-14,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 5.551115123125783e-17,
+          "max_normalized_tolerance_error": 0.0018241933731437062,
+          "pass": true,
+          "rtol": 3e-14
+        },
+        "flow_zero_time_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "query_grid_128_vs_union": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.39625829458236694,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_256_vs_union": {
+          "atol": 2e-07,
+          "elements": 256,
+          "finite": true,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_normalized_tolerance_error": 0.1085752621293068,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_64_vs_union": {
+          "atol": 2e-07,
+          "elements": 64,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.41335079073905945,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_reordered_and_duplicated_vs_canonical128": {
+          "atol": 2e-07,
+          "elements": 132,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.3962585926055908,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "fixed_index": 0,
+      "gradients": {
+        "C100": {
+          "elements": 16,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.23534701764583588,
+          "present": true
+        },
+        "Lambda": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.04147723689675331,
+          "present": true
+        },
+        "actual_state100": {
+          "elements": 2048,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.16988803446292877,
+          "present": true
+        },
+        "explicit_actual_state100_path_expected_present": true,
+        "last_history_A_log": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.027360742911696434,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "role": "source-train",
+      "seed": 42,
+      "selected_checkpoint_sha256": "1d933835b39b696067826263cdcc2f58520c392ff6dc60b70a5b92e9ef257468",
+      "selected_state_sha256": "ae65ab8a2b136fd1dc2eac044550447b31b0437a346865edf6662a5b5e0b253e",
+      "split": "G1",
+      "status": "PASS",
+      "unit_id": "G1__Mamba_SSMCarry_A__seed42"
+    },
+    {
+      "arm": "Mamba_SSMCarry_A",
+      "backward_calls": 1,
+      "checks": {
+        "FP64_full_vs_contracted_C_readout": {
+          "atol": 2e-13,
+          "elements": 640,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 0.0006688700263496925,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "FP64_full_vs_contracted_tied_out_proj": {
+          "atol": 2e-13,
+          "elements": 320,
+          "finite": true,
+          "max_abs_error": 2.7755575615628914e-16,
+          "max_normalized_tolerance_error": 0.0009414594260483958,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "S100_C100_vs_last_pre_gate_minus_Dx": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 2.9802322387695312e-08,
+          "max_normalized_tolerance_error": 0.09816553443670273,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_vs_independent_serial": {
+          "atol": 2e-07,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 8.940696716308594e-08,
+          "max_normalized_tolerance_error": 0.1812100112438202,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "all_observed_pre_gate_outputs_including_C_and_D": {
+          "atol": 2e-07,
+          "elements": 12800,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.15539292991161346,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "anchor100_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "explicit_actual_S100_gradient_presence": {
+          "expected_present": true,
+          "pass": true
+        },
+        "finite_context_and_positive_Lambda": {
+          "fields_finite": {
+            "C100": true,
+            "Lambda": true,
+            "P": true,
+            "S_init": true,
+            "Sinf": true,
+            "actual_state100": true,
+            "z100": true
+          },
+          "pass": true
+        },
+        "finite_present_gradients": {
+          "absent_other_gradients_recorded_not_reclassified_as_zero": true,
+          "pass": true,
+          "zero_gradients_allowed_and_recorded": true
+        },
+        "fixed_context_FP64_semigroup": {
+          "atol": 3e-14,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 2.7755575615628914e-17,
+          "max_normalized_tolerance_error": 0.0009128904083149542,
+          "pass": true,
+          "rtol": 3e-14
+        },
+        "flow_zero_time_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "query_grid_128_vs_union": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.590462863445282,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_256_vs_union": {
+          "atol": 2e-07,
+          "elements": 256,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.2390017807483673,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_64_vs_union": {
+          "atol": 2e-07,
+          "elements": 64,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.3248790204524994,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_reordered_and_duplicated_vs_canonical128": {
+          "atol": 2e-07,
+          "elements": 132,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.5904621481895447,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "fixed_index": 0,
+      "gradients": {
+        "C100": {
+          "elements": 16,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.15998776257038116,
+          "present": true
+        },
+        "Lambda": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.12949226796627045,
+          "present": true
+        },
+        "actual_state100": {
+          "elements": 2048,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.5487543344497681,
+          "present": true
+        },
+        "explicit_actual_state100_path_expected_present": true,
+        "last_history_A_log": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.05424957722425461,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "role": "source-train",
+      "seed": 3407,
+      "selected_checkpoint_sha256": "09dbb374b9263619a0590f87b3c2c5c74bce3a19dba1e87b88989ec402193dde",
+      "selected_state_sha256": "f1562463bf88d7a54a8b65d6ef2b78bb69f6c9b9fd7134081f5140463acc525a",
+      "split": "G1",
+      "status": "PASS",
+      "unit_id": "G1__Mamba_SSMCarry_A__seed3407"
+    },
+    {
+      "arm": "Mamba_SSMBypass_A",
+      "backward_calls": 1,
+      "checks": {
+        "FP64_full_vs_contracted_C_readout": {
+          "atol": 2e-13,
+          "elements": 640,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 0.000574486650094745,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "FP64_full_vs_contracted_tied_out_proj": {
+          "atol": 2e-13,
+          "elements": 320,
+          "finite": true,
+          "max_abs_error": 1.6653345369377348e-16,
+          "max_normalized_tolerance_error": 0.0007528972119569049,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "S100_C100_vs_last_pre_gate_minus_Dx": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_normalized_tolerance_error": 0.1268257349729538,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_vs_independent_serial": {
+          "atol": 2e-07,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 1.7136335372924805e-07,
+          "max_normalized_tolerance_error": 0.3873046636581421,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "all_observed_pre_gate_outputs_including_C_and_D": {
+          "atol": 2e-07,
+          "elements": 12800,
+          "finite": true,
+          "max_abs_error": 1.7881393432617188e-07,
+          "max_normalized_tolerance_error": 0.08720986545085907,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "anchor100_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "explicit_actual_S100_gradient_presence": {
+          "expected_present": false,
+          "pass": true
+        },
+        "finite_context_and_positive_Lambda": {
+          "fields_finite": {
+            "C100": true,
+            "Lambda": true,
+            "P": true,
+            "S_init": true,
+            "Sinf": true,
+            "actual_state100": true,
+            "z100": true
+          },
+          "pass": true
+        },
+        "finite_present_gradients": {
+          "absent_other_gradients_recorded_not_reclassified_as_zero": true,
+          "pass": true,
+          "zero_gradients_allowed_and_recorded": true
+        },
+        "fixed_context_FP64_semigroup": {
+          "atol": 3e-14,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 1.1102230246251565e-16,
+          "max_normalized_tolerance_error": 0.002335494502366549,
+          "pass": true,
+          "rtol": 3e-14
+        },
+        "flow_zero_time_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "query_grid_128_vs_union": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.52836012840271,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_256_vs_union": {
+          "atol": 2e-07,
+          "elements": 256,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.21689629554748535,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_64_vs_union": {
+          "atol": 2e-07,
+          "elements": 64,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.19969281554222107,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_reordered_and_duplicated_vs_canonical128": {
+          "atol": 2e-07,
+          "elements": 132,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.5283595323562622,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "fixed_index": 0,
+      "gradients": {
+        "C100": {
+          "elements": 16,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.2955445647239685,
+          "present": true
+        },
+        "Lambda": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.060735780745744705,
+          "present": true
+        },
+        "actual_state100": {
+          "elements": 0,
+          "finite": null,
+          "nonzero": null,
+          "norm": null,
+          "present": false
+        },
+        "explicit_actual_state100_path_expected_present": false,
+        "last_history_A_log": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.03887741640210152,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "role": "source-train",
+      "seed": 42,
+      "selected_checkpoint_sha256": "21808c30479228a0fa4c349542b832e1f9850105602e7f950dc7e34084b73b85",
+      "selected_state_sha256": "f0593044ae4dfe657ec58ee318380c0f88b7e7fe5c4dc01886929cda37c9e626",
+      "split": "G1",
+      "status": "PASS",
+      "unit_id": "G1__Mamba_SSMBypass_A__seed42"
+    },
+    {
+      "arm": "Mamba_SSMBypass_A",
+      "backward_calls": 1,
+      "checks": {
+        "FP64_full_vs_contracted_C_readout": {
+          "atol": 2e-13,
+          "elements": 640,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 0.0005999605379866012,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "FP64_full_vs_contracted_tied_out_proj": {
+          "atol": 2e-13,
+          "elements": 320,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 0.000696967879595885,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "S100_C100_vs_last_pre_gate_minus_Dx": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 7.450580596923828e-08,
+          "max_normalized_tolerance_error": 0.13072164356708527,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_vs_independent_serial": {
+          "atol": 2e-07,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 2.2351741790771484e-08,
+          "max_normalized_tolerance_error": 0.06238991394639015,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "all_observed_pre_gate_outputs_including_C_and_D": {
+          "atol": 2e-07,
+          "elements": 12800,
+          "finite": true,
+          "max_abs_error": 1.7881393432617188e-07,
+          "max_normalized_tolerance_error": 0.12480287998914719,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "anchor100_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "explicit_actual_S100_gradient_presence": {
+          "expected_present": false,
+          "pass": true
+        },
+        "finite_context_and_positive_Lambda": {
+          "fields_finite": {
+            "C100": true,
+            "Lambda": true,
+            "P": true,
+            "S_init": true,
+            "Sinf": true,
+            "actual_state100": true,
+            "z100": true
+          },
+          "pass": true
+        },
+        "finite_present_gradients": {
+          "absent_other_gradients_recorded_not_reclassified_as_zero": true,
+          "pass": true,
+          "zero_gradients_allowed_and_recorded": true
+        },
+        "fixed_context_FP64_semigroup": {
+          "atol": 3e-14,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 2.7755575615628914e-17,
+          "max_normalized_tolerance_error": 0.0008465699581595414,
+          "pass": true,
+          "rtol": 3e-14
+        },
+        "flow_zero_time_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "query_grid_128_vs_union": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.3429557979106903,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_256_vs_union": {
+          "atol": 2e-07,
+          "elements": 256,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.24241773784160614,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_64_vs_union": {
+          "atol": 2e-07,
+          "elements": 64,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.40406015515327454,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_reordered_and_duplicated_vs_canonical128": {
+          "atol": 2e-07,
+          "elements": 132,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.3429560363292694,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "fixed_index": 0,
+      "gradients": {
+        "C100": {
+          "elements": 16,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.1535736471414566,
+          "present": true
+        },
+        "Lambda": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.13129186630249023,
+          "present": true
+        },
+        "actual_state100": {
+          "elements": 0,
+          "finite": null,
+          "nonzero": null,
+          "norm": null,
+          "present": false
+        },
+        "explicit_actual_state100_path_expected_present": false,
+        "last_history_A_log": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.05794083699584007,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "role": "source-train",
+      "seed": 3407,
+      "selected_checkpoint_sha256": "414d30dee0bc76b75d9d4803ce287adb2ce8802420ab5354db5d5e52f205ab79",
+      "selected_state_sha256": "47be4370785f2645c555c7dfe3e8d5b5537c46f29c5e8f19e5618760539711ae",
+      "split": "G1",
+      "status": "PASS",
+      "unit_id": "G1__Mamba_SSMBypass_A__seed3407"
+    },
+    {
+      "arm": "Mamba_SSMCarry_A",
+      "backward_calls": 1,
+      "checks": {
+        "FP64_full_vs_contracted_C_readout": {
+          "atol": 2e-13,
+          "elements": 640,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 0.0005799183027785186,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "FP64_full_vs_contracted_tied_out_proj": {
+          "atol": 2e-13,
+          "elements": 320,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 0.0008496943090381473,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "S100_C100_vs_last_pre_gate_minus_Dx": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_normalized_tolerance_error": 0.0983801931142807,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_vs_independent_serial": {
+          "atol": 2e-07,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 4.0978193283081055e-08,
+          "max_normalized_tolerance_error": 0.14128752052783966,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "all_observed_pre_gate_outputs_including_C_and_D": {
+          "atol": 2e-07,
+          "elements": 12800,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.08049151301383972,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "anchor100_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "explicit_actual_S100_gradient_presence": {
+          "expected_present": true,
+          "pass": true
+        },
+        "finite_context_and_positive_Lambda": {
+          "fields_finite": {
+            "C100": true,
+            "Lambda": true,
+            "P": true,
+            "S_init": true,
+            "Sinf": true,
+            "actual_state100": true,
+            "z100": true
+          },
+          "pass": true
+        },
+        "finite_present_gradients": {
+          "absent_other_gradients_recorded_not_reclassified_as_zero": true,
+          "pass": true,
+          "zero_gradients_allowed_and_recorded": true
+        },
+        "fixed_context_FP64_semigroup": {
+          "atol": 3e-14,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 1.1102230246251565e-16,
+          "max_normalized_tolerance_error": 0.0029699450974034034,
+          "pass": true,
+          "rtol": 3e-14
+        },
+        "flow_zero_time_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "query_grid_128_vs_union": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.17378316819667816,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_256_vs_union": {
+          "atol": 2e-07,
+          "elements": 256,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.054851263761520386,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_64_vs_union": {
+          "atol": 2e-07,
+          "elements": 64,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.5344390869140625,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_reordered_and_duplicated_vs_canonical128": {
+          "atol": 2e-07,
+          "elements": 132,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.3705621361732483,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "fixed_index": 0,
+      "gradients": {
+        "C100": {
+          "elements": 16,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.35072699189186096,
+          "present": true
+        },
+        "Lambda": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.07554181665182114,
+          "present": true
+        },
+        "actual_state100": {
+          "elements": 2048,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.26498323678970337,
+          "present": true
+        },
+        "explicit_actual_state100_path_expected_present": true,
+        "last_history_A_log": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.03858943283557892,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "role": "source-train",
+      "seed": 42,
+      "selected_checkpoint_sha256": "bef6aa25e2199373f3819710cc03283c5ab57aef2c0a968faa6506983bebec37",
+      "selected_state_sha256": "f300d1b1124037ac1abdded27b23f1f5ceee46a86a6b0020cedea3b4fc7676d7",
+      "split": "G2",
+      "status": "PASS",
+      "unit_id": "G2__Mamba_SSMCarry_A__seed42"
+    },
+    {
+      "arm": "Mamba_SSMCarry_A",
+      "backward_calls": 1,
+      "checks": {
+        "FP64_full_vs_contracted_C_readout": {
+          "atol": 2e-13,
+          "elements": 640,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 0.000972298025346868,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "FP64_full_vs_contracted_tied_out_proj": {
+          "atol": 2e-13,
+          "elements": 320,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 0.0012310558239790464,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "S100_C100_vs_last_pre_gate_minus_Dx": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_normalized_tolerance_error": 0.13698738813400269,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_vs_independent_serial": {
+          "atol": 2e-07,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.17855577170848846,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "all_observed_pre_gate_outputs_including_C_and_D": {
+          "atol": 2e-07,
+          "elements": 12800,
+          "finite": true,
+          "max_abs_error": 1.7881393432617188e-07,
+          "max_normalized_tolerance_error": 0.27762237191200256,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "anchor100_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "explicit_actual_S100_gradient_presence": {
+          "expected_present": true,
+          "pass": true
+        },
+        "finite_context_and_positive_Lambda": {
+          "fields_finite": {
+            "C100": true,
+            "Lambda": true,
+            "P": true,
+            "S_init": true,
+            "Sinf": true,
+            "actual_state100": true,
+            "z100": true
+          },
+          "pass": true
+        },
+        "finite_present_gradients": {
+          "absent_other_gradients_recorded_not_reclassified_as_zero": true,
+          "pass": true,
+          "zero_gradients_allowed_and_recorded": true
+        },
+        "fixed_context_FP64_semigroup": {
+          "atol": 3e-14,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 2.7755575615628914e-17,
+          "max_normalized_tolerance_error": 0.0009147649695966473,
+          "pass": true,
+          "rtol": 3e-14
+        },
+        "flow_zero_time_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "query_grid_128_vs_union": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.21130934357643127,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_256_vs_union": {
+          "atol": 2e-07,
+          "elements": 256,
+          "finite": true,
+          "max_abs_error": 0.0,
+          "max_normalized_tolerance_error": 0.0,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_64_vs_union": {
+          "atol": 2e-07,
+          "elements": 64,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.1599465310573578,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_reordered_and_duplicated_vs_canonical128": {
+          "atol": 2e-07,
+          "elements": 132,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.21130941808223724,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "fixed_index": 0,
+      "gradients": {
+        "C100": {
+          "elements": 16,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.19607090950012207,
+          "present": true
+        },
+        "Lambda": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.1949360966682434,
+          "present": true
+        },
+        "actual_state100": {
+          "elements": 2048,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.5063294172286987,
+          "present": true
+        },
+        "explicit_actual_state100_path_expected_present": true,
+        "last_history_A_log": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.07819103449583054,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "role": "source-train",
+      "seed": 3407,
+      "selected_checkpoint_sha256": "61655dd86feb556608b0b190e077c41c8b14c86a8d4177b6f5aae52f1d4cfe38",
+      "selected_state_sha256": "a6455afd3b25deaf1638fb2baf7af434947df102ca4a35992559e70c2e71ca7f",
+      "split": "G2",
+      "status": "PASS",
+      "unit_id": "G2__Mamba_SSMCarry_A__seed3407"
+    },
+    {
+      "arm": "Mamba_SSMBypass_A",
+      "backward_calls": 1,
+      "checks": {
+        "FP64_full_vs_contracted_C_readout": {
+          "atol": 2e-13,
+          "elements": 640,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 0.0006391716264039939,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "FP64_full_vs_contracted_tied_out_proj": {
+          "atol": 2e-13,
+          "elements": 320,
+          "finite": true,
+          "max_abs_error": 3.3306690738754696e-16,
+          "max_normalized_tolerance_error": 0.0010027084965478009,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "S100_C100_vs_last_pre_gate_minus_Dx": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 2.6309862732887268e-08,
+          "max_normalized_tolerance_error": 0.13011309504508972,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_vs_independent_serial": {
+          "atol": 2e-07,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 1.862645149230957e-08,
+          "max_normalized_tolerance_error": 0.07006038725376129,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "all_observed_pre_gate_outputs_including_C_and_D": {
+          "atol": 2e-07,
+          "elements": 12800,
+          "finite": true,
+          "max_abs_error": 5.960464477539063e-08,
+          "max_normalized_tolerance_error": 0.04609547182917595,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "anchor100_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "explicit_actual_S100_gradient_presence": {
+          "expected_present": false,
+          "pass": true
+        },
+        "finite_context_and_positive_Lambda": {
+          "fields_finite": {
+            "C100": true,
+            "Lambda": true,
+            "P": true,
+            "S_init": true,
+            "Sinf": true,
+            "actual_state100": true,
+            "z100": true
+          },
+          "pass": true
+        },
+        "finite_present_gradients": {
+          "absent_other_gradients_recorded_not_reclassified_as_zero": true,
+          "pass": true,
+          "zero_gradients_allowed_and_recorded": true
+        },
+        "fixed_context_FP64_semigroup": {
+          "atol": 3e-14,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 6.938893903907228e-17,
+          "max_normalized_tolerance_error": 0.002178058978015987,
+          "pass": true,
+          "rtol": 3e-14
+        },
+        "flow_zero_time_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "query_grid_128_vs_union": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.23373064398765564,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_256_vs_union": {
+          "atol": 2e-07,
+          "elements": 256,
+          "finite": true,
+          "max_abs_error": 0.0,
+          "max_normalized_tolerance_error": 0.0,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_64_vs_union": {
+          "atol": 2e-07,
+          "elements": 64,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.20394447445869446,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_reordered_and_duplicated_vs_canonical128": {
+          "atol": 2e-07,
+          "elements": 132,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.233730748295784,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "fixed_index": 0,
+      "gradients": {
+        "C100": {
+          "elements": 16,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.379264771938324,
+          "present": true
+        },
+        "Lambda": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.06566210836172104,
+          "present": true
+        },
+        "actual_state100": {
+          "elements": 0,
+          "finite": null,
+          "nonzero": null,
+          "norm": null,
+          "present": false
+        },
+        "explicit_actual_state100_path_expected_present": false,
+        "last_history_A_log": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.05224183201789856,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "role": "source-train",
+      "seed": 42,
+      "selected_checkpoint_sha256": "369c4fba1312164749f34dbbe1bf0270a90d1765fb56ab9e0a12eec3f55c0499",
+      "selected_state_sha256": "eb9a6c002687201a452959b18ea1996c2c407557a21c1c8270ac9f1e5ab904d7",
+      "split": "G2",
+      "status": "PASS",
+      "unit_id": "G2__Mamba_SSMBypass_A__seed42"
+    },
+    {
+      "arm": "Mamba_SSMBypass_A",
+      "backward_calls": 1,
+      "checks": {
+        "FP64_full_vs_contracted_C_readout": {
+          "atol": 2e-13,
+          "elements": 640,
+          "finite": true,
+          "max_abs_error": 2.220446049250313e-16,
+          "max_normalized_tolerance_error": 0.0006647204750437152,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "FP64_full_vs_contracted_tied_out_proj": {
+          "atol": 2e-13,
+          "elements": 320,
+          "finite": true,
+          "max_abs_error": 4.440892098500626e-16,
+          "max_normalized_tolerance_error": 0.001518223185031438,
+          "pass": true,
+          "rtol": 2e-13
+        },
+        "S100_C100_vs_last_pre_gate_minus_Dx": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 2.9802322387695312e-08,
+          "max_normalized_tolerance_error": 0.1310729682445526,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "actual_S100_vs_independent_serial": {
+          "atol": 2e-07,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 2.2351741790771484e-08,
+          "max_normalized_tolerance_error": 0.06554888188838959,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "all_observed_pre_gate_outputs_including_C_and_D": {
+          "atol": 2e-07,
+          "elements": 12800,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.06471500545740128,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "anchor100_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "explicit_actual_S100_gradient_presence": {
+          "expected_present": false,
+          "pass": true
+        },
+        "finite_context_and_positive_Lambda": {
+          "fields_finite": {
+            "C100": true,
+            "Lambda": true,
+            "P": true,
+            "S_init": true,
+            "Sinf": true,
+            "actual_state100": true,
+            "z100": true
+          },
+          "pass": true
+        },
+        "finite_present_gradients": {
+          "absent_other_gradients_recorded_not_reclassified_as_zero": true,
+          "pass": true,
+          "zero_gradients_allowed_and_recorded": true
+        },
+        "fixed_context_FP64_semigroup": {
+          "atol": 3e-14,
+          "elements": 2048,
+          "finite": true,
+          "max_abs_error": 5.551115123125783e-17,
+          "max_normalized_tolerance_error": 0.0015981764796663299,
+          "pass": true,
+          "rtol": 3e-14
+        },
+        "flow_zero_time_strict": {
+          "bitwise_equality_required": true,
+          "pass": true
+        },
+        "query_grid_128_vs_union": {
+          "atol": 2e-07,
+          "elements": 128,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.266002357006073,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_256_vs_union": {
+          "atol": 2e-07,
+          "elements": 256,
+          "finite": true,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_normalized_tolerance_error": 0.09009745717048645,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_grid_64_vs_union": {
+          "atol": 2e-07,
+          "elements": 64,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.19196690618991852,
+          "pass": true,
+          "rtol": 2e-06
+        },
+        "query_reordered_and_duplicated_vs_canonical128": {
+          "atol": 2e-07,
+          "elements": 132,
+          "finite": true,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_normalized_tolerance_error": 0.26600250601768494,
+          "pass": true,
+          "rtol": 2e-06
+        }
+      },
+      "fixed_index": 0,
+      "gradients": {
+        "C100": {
+          "elements": 16,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.18799224495887756,
+          "present": true
+        },
+        "Lambda": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.20022040605545044,
+          "present": true
+        },
+        "actual_state100": {
+          "elements": 0,
+          "finite": null,
+          "nonzero": null,
+          "norm": null,
+          "present": false
+        },
+        "explicit_actual_state100_path_expected_present": false,
+        "last_history_A_log": {
+          "elements": 8,
+          "finite": true,
+          "nonzero": true,
+          "norm": 0.08169278502464294,
+          "present": true
+        }
+      },
+      "optimizer_updates": 0,
+      "role": "source-train",
+      "seed": 3407,
+      "selected_checkpoint_sha256": "d47748223c1ea6514a5dc28851e3d9ba52ecf6011c367ccf578249fcddb1cfa8",
+      "selected_state_sha256": "1a74930c676e307c96dac9a205f9155ae489afb68970f597998b906ad2ff1891",
+      "split": "G2",
+      "status": "PASS",
+      "unit_id": "G2__Mamba_SSMBypass_A__seed3407"
+    }
+  ],
+  "validation_or_test_loaded": false
+}
