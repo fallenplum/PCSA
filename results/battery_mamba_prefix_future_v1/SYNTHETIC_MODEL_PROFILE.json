@@ -1,0 +1,156 @@
+{
+  "actual_optimizer_updates": 0,
+  "analytical_count_definition": {
+    "front": "B*100*2*15*40*d + B*100*(2*d+4+m)*d",
+    "gru": "seqs*L*6*d^2",
+    "head": "B*((d+m)*d+d*2*d)+(B*Q+B)*((3*d+2+m)*128+128)",
+    "mamba": "seqs*L*(d*(2*inner+2*N+H)+inner*d)+seqs*(L+3)*(inner+2*N)*4+seqs*L^2*N+seqs*H*L^2*P"
+  },
+  "cuda_device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "cumulative_actual_synthetic_optimizer_updates": 4,
+  "identity": {
+    "batch": 32,
+    "dtype": "CUDA_BF16_training_FP32_SSD_and_flow",
+    "measurement": "synthetic_only",
+    "numeric_policy": {
+      "cuda_matmul_allow_tf32": false,
+      "cudnn_allow_tf32": false,
+      "float32_matmul_precision": "highest"
+    },
+    "source_sha256": "1ac751e937580af39ba610d7283a1832005b3e204d2a997231dc49546633b158"
+  },
+  "previous_profile_identity": {
+    "batch": 32,
+    "dtype": "CUDA_BF16_training_FP32_SSD_and_flow",
+    "measurement": "synthetic_only",
+    "source_sha256": "1ac751e937580af39ba610d7283a1832005b3e204d2a997231dc49546633b158"
+  },
+  "profile_refresh_reason": "prelock source-only numerical parity check required TF32-off policy; no validation/test outcome tuning",
+  "profiles": [
+    {
+      "FLOPs_limitation": "PyTorch profiler reported multiply-add FLOPs; elementwise ops, softmax-like reductions, convolution1d and cuDNN GRU may be uncounted; not a fused Mamba complexity claim",
+      "analytical_FLOPs_limit": "2 FLOPs per MAC; linear/depthwise_conv/dense_SSD/GRU_gates included; nonlinear/elementwise/reductions/flow_exp not counted.",
+      "analytical_linear_conv_kernel_FLOPs_batch32": 1295482880,
+      "analytical_linear_conv_kernel_MACs_batch32": 647741440,
+      "architecture": "FlatMamba",
+      "batch32_forward_backward_ms_median": 36.67269996367395,
+      "batch32_forward_backward_ms_samples": [
+        57.351799914613366,
+        57.230700040236115,
+        34.85019993968308,
+        24.504899978637695,
+        36.67269996367395
+      ],
+      "finite_queries": true,
+      "forced_nonzero_readout_only_for_gradient_timing": true,
+      "forward_profiler_covered_FLOPs_batch32": 1318894722,
+      "head": "Direct",
+      "optimizer_updates_in_this_timing": 0,
+      "peak_allocated_bytes": 190543872,
+      "registered_parameters": 106160
+    },
+    {
+      "FLOPs_limitation": "PyTorch profiler reported multiply-add FLOPs; elementwise ops, softmax-like reductions, convolution1d and cuDNN GRU may be uncounted; not a fused Mamba complexity claim",
+      "analytical_FLOPs_limit": "2 FLOPs per MAC; linear/depthwise_conv/dense_SSD/GRU_gates included; nonlinear/elementwise/reductions/flow_exp not counted.",
+      "analytical_linear_conv_kernel_FLOPs_batch32": 7067770880,
+      "analytical_linear_conv_kernel_MACs_batch32": 3533885440,
+      "architecture": "HierMamba",
+      "batch32_forward_backward_ms_median": 73.17580003291368,
+      "batch32_forward_backward_ms_samples": [
+        80.32949990592897,
+        70.62210002914071,
+        73.17580003291368,
+        71.52720005251467,
+        80.2933000959456
+      ],
+      "finite_queries": true,
+      "forced_nonzero_readout_only_for_gradient_timing": true,
+      "forward_profiler_covered_FLOPs_batch32": 7036750722,
+      "head": "Direct",
+      "optimizer_updates_in_this_timing": 0,
+      "peak_allocated_bytes": 890165760,
+      "registered_parameters": 134376
+    },
+    {
+      "FLOPs_limitation": "PyTorch profiler reported multiply-add FLOPs; elementwise ops, softmax-like reductions, convolution1d and cuDNN GRU may be uncounted; not a fused Mamba complexity claim",
+      "analytical_FLOPs_limit": "2 FLOPs per MAC; linear/depthwise_conv/dense_SSD/GRU_gates included; nonlinear/elementwise/reductions/flow_exp not counted.",
+      "analytical_linear_conv_kernel_FLOPs_batch32": 7067770880,
+      "analytical_linear_conv_kernel_MACs_batch32": 3533885440,
+      "architecture": "HierMamba",
+      "batch32_forward_backward_ms_median": 78.7425001617521,
+      "batch32_forward_backward_ms_samples": [
+        76.8860001116991,
+        78.872200101614,
+        77.73310015909374,
+        78.87289999052882,
+        78.7425001617521
+      ],
+      "finite_queries": true,
+      "forced_nonzero_readout_only_for_gradient_timing": true,
+      "forward_profiler_covered_FLOPs_batch32": 7037537410,
+      "head": "Flow",
+      "optimizer_updates_in_this_timing": 0,
+      "peak_allocated_bytes": 890165760,
+      "registered_parameters": 134376
+    },
+    {
+      "FLOPs_limitation": "PyTorch profiler reported multiply-add FLOPs; elementwise ops, softmax-like reductions, convolution1d and cuDNN GRU may be uncounted; not a fused Mamba complexity claim",
+      "analytical_FLOPs_limit": "2 FLOPs per MAC; linear/depthwise_conv/dense_SSD/GRU_gates included; nonlinear/elementwise/reductions/flow_exp not counted.",
+      "analytical_linear_conv_kernel_FLOPs_batch32": 5788549120,
+      "analytical_linear_conv_kernel_MACs_batch32": 2894274560,
+      "architecture": "HierGRU",
+      "batch32_forward_backward_ms_median": 25.932899909093976,
+      "batch32_forward_backward_ms_samples": [
+        37.3409001622349,
+        24.475200101733208,
+        25.397100020200014,
+        26.708600111305714,
+        25.932899909093976
+      ],
+      "finite_queries": true,
+      "forced_nonzero_readout_only_for_gradient_timing": true,
+      "forward_profiler_covered_FLOPs_batch32": 783233922,
+      "head": "Direct",
+      "optimizer_updates_in_this_timing": 0,
+      "peak_allocated_bytes": 536081408,
+      "registered_parameters": 124992
+    },
+    {
+      "FLOPs_limitation": "PyTorch profiler reported multiply-add FLOPs; elementwise ops, softmax-like reductions, convolution1d and cuDNN GRU may be uncounted; not a fused Mamba complexity claim",
+      "analytical_FLOPs_limit": "2 FLOPs per MAC; linear/depthwise_conv/dense_SSD/GRU_gates included; nonlinear/elementwise/reductions/flow_exp not counted.",
+      "analytical_linear_conv_kernel_FLOPs_batch32": 5788549120,
+      "analytical_linear_conv_kernel_MACs_batch32": 2894274560,
+      "architecture": "HierGRU",
+      "batch32_forward_backward_ms_median": 22.97680010087788,
+      "batch32_forward_backward_ms_samples": [
+        23.64319982007146,
+        22.53980003297329,
+        22.032400127500296,
+        24.568600114434958,
+        22.97680010087788
+      ],
+      "finite_queries": true,
+      "forced_nonzero_readout_only_for_gradient_timing": true,
+      "forward_profiler_covered_FLOPs_batch32": 784020610,
+      "head": "Flow",
+      "optimizer_updates_in_this_timing": 0,
+      "peak_allocated_bytes": 536081408,
+      "registered_parameters": 124992
+    }
+  ],
+  "real_data_or_targets_used": false,
+  "torch": "2.4.1+cu121",
+  "zero_start_gradient_check_note": "Inherited from earlier four synthetic optimizer updates, before explicit final TF32-off policy. This final-policy timing uses no optimizer and is not an additional learning check.",
+  "zero_start_then_learning_gradients": [
+    {
+      "frontend_abs_gradient": 0.0,
+      "head_context_abs_gradient": 0.0,
+      "step": 1
+    },
+    {
+      "frontend_abs_gradient": 0.18244689446873963,
+      "head_context_abs_gradient": 0.11368365539237857,
+      "step": 2
+    }
+  ]
+}
