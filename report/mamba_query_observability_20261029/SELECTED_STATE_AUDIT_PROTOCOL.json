@@ -1,0 +1,60 @@
+{
+  "CFIX_is_frozen_intervention_not_retrained_capacity_control": true,
+  "Cnorm_description": {
+    "C_projection_numerical_branch": "exact_zero_only_no_tiny_norm_cutoff",
+    "batch_size": 32,
+    "counts": [
+      "zero",
+      "positive_le_1e-6",
+      "greater_1e-6"
+    ],
+    "quantiles": [
+      0,
+      0.05,
+      0.5,
+      0.95,
+      1
+    ],
+    "roles": [
+      "source_train",
+      "source_validation"
+    ],
+    "threshold_diagnostic_only": true
+  },
+  "FP64_equivalence_tolerance": {
+    "atol": 2e-12,
+    "rtol": 2e-12
+  },
+  "all_raw_arrays_and_labels_private": true,
+  "backward_calls_per_selected_model": 3,
+  "base_commit": "9dddcf66f0b3b4ea4cdc91ac685e20344eed4418",
+  "checks": [
+    "true_S100_and_observed_C_D_vs_serial",
+    "anchor100_exact",
+    "query_shuffle_duplicate_split_and_union64_128_256",
+    "same_selected_state_dict_FULL_and_PROJECTED_CFIX_bitwise_output_and_parameter_gradients",
+    "full_state_vs_three_basis_FP64",
+    "actual_mode_direct_S100_Lambda_C0_U_Alog_query_projection_gradient_presence_finite_norm"
+  ],
+  "critical_failure": "mathematical_equivalence_or_state_identity_failure_blocks_related_scientific_interpretation; report rather than repair through hyperparameters",
+  "device": "CPU_FP32",
+  "gradient_probe": "one canonical128.mean backward in actual trained mode and two same-weight CFIX_FULL/PROJECTED backward passes",
+  "maximum_neural_fits_unchanged": 36,
+  "new_optimizer_updates": 0,
+  "no_model_selection_or_gate_tuning_from_audit": true,
+  "noncritical_query_roundoff_failures_retained_without_relaxing_tolerance": true,
+  "numeric_backend": "TF32_off_highest",
+  "old_failures_preserved": {
+    "v1_query_tests_failed": 1,
+    "v1_query_tests_total": 40
+  },
+  "optimizer_updates_per_selected_model": 0,
+  "query_and_FP32_state_tolerance": {
+    "atol": 2e-07,
+    "rtol": 2e-06
+  },
+  "same_weight_CFIX_requirement": "bitwise_equal_not_approximately_equal",
+  "scope": "every approved phase selected model; source prefixes only; no target labels or test inputs",
+  "selected_source_train_index": 0,
+  "status": "FROZEN_BEFORE_ANY_NEW_QSR_FIT"
+}

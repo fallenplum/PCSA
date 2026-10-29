@@ -1,0 +1,198 @@
+{
+  "analytical_major_MAC_forward_FLOPs": {
+    "FLOPs_per_MAC": 2,
+    "FULL_and_BYPASS_covered_forward_FLOPs": 7151443968,
+    "PROJECTED_covered_forward_FLOPs": 7151575040,
+    "PROJECTED_extra_MACs_for_reconstructed_parallel_debug_state": 65536,
+    "V2_covered_forward_FLOPs": 7149314048,
+    "added_MACs": {
+      "U_linear": 540672,
+      "additional_basis_contractions": 524288
+    },
+    "batch": 32,
+    "definition": "same V2 analytic major linear/conv/denseSSD MAC accounting; add U projection, nine P/target/actual threebasis contractions versus one old C contraction, and projected reconstruction dot. Elementwise query mixing, orthogonal normalization/reductions, exp, bias, nonlinearities, backward, optimizer and movement excluded",
+    "dense_SSD_complexity": "O(L^2)",
+    "not_complete_hardware_work": true,
+    "not_incomplete_profiler_comparison": true,
+    "official_fused_efficiency_claim": false,
+    "queries": 128
+  },
+  "implementation_repair_history": [
+    {
+      "failed": 1,
+      "failed_check": "FP32 reconstructed S_parallel then C contraction",
+      "max_abs_error": 8.344650268554688e-07,
+      "passed": 27,
+      "response": "same strict projection rewritten as maxabs-scaled dot/squared-norm, avoiding two sqrt-normalization roundings; no epsilon/architecture/tolerance change",
+      "stage": "initial",
+      "wall_seconds": 11.61
+    },
+    {
+      "failed": 0,
+      "passed": 28,
+      "stage": "repair_retest",
+      "wall_seconds": 10.18
+    },
+    {
+      "failed": 0,
+      "passed": 29,
+      "stage": "final_extra_original_V2_CFIX_compatibility_check",
+      "wall_seconds": 9.92
+    }
+  ],
+  "new_source_optimizer_updates": 0,
+  "new_synthetic_optimizer_updates": 0,
+  "observability": {
+    "CFIX_effective_U_capacity_inactive": true,
+    "CFIX_only_frozen_intervention": true,
+    "C_projection_has_no_epsilon": true,
+    "C_zero_branch_exact_only": true,
+    "U_normalization": "Uperp/sqrt(norm_squared+(1e-6)^2)",
+    "max_memory_contractions": 384,
+    "query_amplitude": 0.25,
+    "total_state_entries": 2048
+  },
+  "parameter_counts": {
+    "baseV2_metadata2": 153616,
+    "metadata2_registered": 170768,
+    "metadata3_registered": 171280,
+    "new_U_projection_metadata2": 17152
+  },
+  "profile_identity": {
+    "CUDA_runtime": "12.1",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "manually_activated_nonzero_head_for_backprop": true,
+    "no_optimizer_state_or_checkpoint_write_in_peak": true,
+    "numeric_policy": {
+      "cuda_matmul_allow_tf32": false,
+      "cudnn_allow_tf32": false,
+      "float32_matmul_precision": "highest"
+    },
+    "optimizer_updates": 0,
+    "synthetic_only": true,
+    "timed_repetitions_per_arm_precision": 5,
+    "torch": "2.4.1+cu121",
+    "warmup_repetitions_per_arm_precision": 2
+  },
+  "profiles": [
+    {
+      "arm": "QSR_FULL_A",
+      "batch": 32,
+      "finite": true,
+      "median_forward_backward_ms": 95.41920013725758,
+      "optimizer_updates": 0,
+      "peak_allocated_MiB": 849.80126953125,
+      "precision": "BF16",
+      "registered_parameters": 170768,
+      "timed_forward_backward_seconds": [
+        0.09712829999625683,
+        0.09541920013725758,
+        0.0860336001496762,
+        0.10012179985642433,
+        0.08121999981813133
+      ]
+    },
+    {
+      "arm": "QSR_FULL_A",
+      "batch": 32,
+      "finite": true,
+      "median_forward_backward_ms": 91.8028000742197,
+      "optimizer_updates": 0,
+      "peak_allocated_MiB": 922.498046875,
+      "precision": "FP32",
+      "registered_parameters": 170768,
+      "timed_forward_backward_seconds": [
+        0.0918028000742197,
+        0.09999730018898845,
+        0.0801882001105696,
+        0.12960499990731478,
+        0.09151690010912716
+      ]
+    },
+    {
+      "arm": "QSR_PROJECTED_A",
+      "batch": 32,
+      "finite": true,
+      "median_forward_backward_ms": 85.66950005479157,
+      "optimizer_updates": 0,
+      "peak_allocated_MiB": 849.26220703125,
+      "precision": "BF16",
+      "registered_parameters": 170768,
+      "timed_forward_backward_seconds": [
+        0.08928210008889437,
+        0.09985350002534688,
+        0.08538340008817613,
+        0.08398570003919303,
+        0.08566950005479157
+      ]
+    },
+    {
+      "arm": "QSR_PROJECTED_A",
+      "batch": 32,
+      "finite": true,
+      "median_forward_backward_ms": 83.37329979985952,
+      "optimizer_updates": 0,
+      "peak_allocated_MiB": 922.021484375,
+      "precision": "FP32",
+      "registered_parameters": 170768,
+      "timed_forward_backward_seconds": [
+        0.08201869996264577,
+        0.08337329979985952,
+        0.08385309996083379,
+        0.08321559987962246,
+        0.09479800006374717
+      ]
+    },
+    {
+      "arm": "QSR_BYPASS_A",
+      "batch": 32,
+      "finite": true,
+      "median_forward_backward_ms": 82.04120001755655,
+      "optimizer_updates": 0,
+      "peak_allocated_MiB": 849.26220703125,
+      "precision": "BF16",
+      "registered_parameters": 170768,
+      "timed_forward_backward_seconds": [
+        0.08040560013614595,
+        0.08253129990771413,
+        0.08204120001755655,
+        0.07884440012276173,
+        0.08532229997217655
+      ]
+    },
+    {
+      "arm": "QSR_BYPASS_A",
+      "batch": 32,
+      "finite": true,
+      "median_forward_backward_ms": 80.41290007531643,
+      "optimizer_updates": 0,
+      "peak_allocated_MiB": 922.021484375,
+      "precision": "FP32",
+      "registered_parameters": 170768,
+      "timed_forward_backward_seconds": [
+        0.08010950009338558,
+        0.08081399998627603,
+        0.08041290007531643,
+        0.07957420009188354,
+        0.08103980007581413
+      ]
+    }
+  ],
+  "scope": "prefit synthetic and fixed source interface engineering acceptance, not formal training results",
+  "source_interface_check_sha256": "43b47c972c28a9e467110cae873b8f06ecdf5b4749cfe8c72f5ea98df5e652b6",
+  "source_sha256": {
+    "src/models/battery_mamba_prefix_future/model.py": "1ac751e937580af39ba610d7283a1832005b3e204d2a997231dc49546633b158",
+    "src/models/mamba_flow_v2/model.py": "7f78265126624633e1428740414553772322f5c449b22a43fb1cca4800daf4aa",
+    "src/models/mamba_query_observability/model.py": "0b611b526ae9b6274daad6d6cd1de254b21f3d2d5058750b962c96f0dd6a0a4d",
+    "tests/test_mamba_qsr_model.py": "a517356b082223aabb520e60c1797a6b278a651eb02acc619266703b11a7d064"
+  },
+  "status": "PASS",
+  "test_evidence": {
+    "command": "python -m pytest tests/test_mamba_qsr_model.py -q",
+    "failed": 0,
+    "passed": 29,
+    "skipped": 0,
+    "stdout": "29 passed in 9.92s",
+    "wall_seconds": 9.92
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "schema": "pcsa_qsr_prior_art_sources_v1",
+  "cutoff_date": "2026-10-29",
+  "status": "TARGETED_PRIMARY_SOURCE_VERIFICATION",
+  "scope": {
+    "purpose": "Identify direct methodological precedents and information-contract differences before new QSR model evaluation.",
+    "exhaustive_search": false,
+    "new_battery_model_forward_calls": 0,
+    "new_battery_data_audit_runs": 0,
+    "new_optimizer_updates": 0,
+    "new_test_results_used_for_design": false,
+    "unknown_means": "Not authenticated in this bounded verification; not evidence that a paper, code release or result does not exist.",
+    "inherited_prior_art": "report/mamba_prior_art; report/mamba_flow_v2/METHOD_AND_PRIOR_ART.md",
+    "inherited_support_audit": "report/mamba_flow_v2/SOURCE_SUPPORT_VS_FAILURE.md"
+  },
+  "search_execution": {
+    "tool": "web search plus direct primary-source open/find",
+    "google_normal_url_attempted": "https://www.google.com/search?q=RC-Mamba+1903497+github",
+    "google_outcome": "URL not accessible via available tool; Internal Error",
+    "google_result_page_actually_read": false,
+    "verification_bypass_attempted": false,
+    "new_dual_engine_sweep_run": false,
+    "queries": [
+      "\"RC-Mamba\" 2026",
+      "\"RC-Mamba\" \"C\" state space",
+      "\"RC-Mamba\" paper github",
+      "\"RC Mamba\" time varying readout",
+      "\"RC-Mamba\" \"Soliman\"",
+      "\"RC-Mamba\" \"regime\" github",
+      "\"RC-Mamba\" site:github.com",
+      "\"1903497\" code github",
+      "\"Waleed Soliman\" \"Mamba\" github",
+      "\"RC-Mamba\" \"code availability\"",
+      "\"BatteryMFormer\" 2026",
+      "\"Mamba-3\" 2603.15569",
+      "\"Coupling a capacity fade model with machine learning\" 125703"
+    ],
+    "excluded": [
+      "Unrelated numeric-ID search results",
+      "Unauthenticated third-party Mamba-3 forks as proof of official code",
+      "Abstract-only claims about precise train/test protocols"
+    ]
+  },
+  "sources": [
+    {
+      "key": "MAMBA2",
+      "title": "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality",
+      "authors": ["Tri Dao", "Albert Gu"],
+      "venue": "ICML 2024, PMLR 235:10041-10071",
+      "year": 2024,
+      "primary_urls": [
+        "https://proceedings.mlr.press/v235/dao24a.html",
+        "https://arxiv.org/html/2405.21060v1",
+        "https://github.com/state-spaces/mamba/blob/main/mamba_ssm/modules/mamba2.py"
+      ],
+      "code_url": "https://github.com/state-spaces/mamba",
+      "code_status": "OFFICIAL_REPOSITORY_AUTHENTICATED",
+      "code_version_scope": "Online main inspected for token-dependent C and actual state cache; this is not the frozen local execution commit.",
+      "evidence_locations": [
+        "mamba2.py: in_proj and convolved xBC split into x,B,C",
+        "mamba2.py: step state update and einsum bhpn,bn->bhp",
+        "mamba2.py: cache dimensions batch,nheads,headdim,d_state"
+      ],
+      "verified_prior": "Input-dependent C and actual SSM cache readout are native prior mechanisms.",
+      "qsr_difference": "Restricted future-query C is generated without future measured tokens, with a matched C0-orthogonal state-interface control.",
+      "claimed_novelty": false,
+      "confidence": "HIGH"
+    },
+    {
+      "key": "RC_MAMBA_2026",
+      "title": "RC-Mamba: regime-conditioned selective state-space models for probabilistic time-series forecasting",
+      "authors": ["Waleed Soliman", "Zhiyuan Chen", "Colin Johnson", "Sabrina Wong"],
+      "venue": "Frontiers in Artificial Intelligence",
+      "volume_article": "9:1903497",
+      "published_online": "2026-09-23",
+      "doi": "10.3389/frai.2026.1903497",
+      "primary_urls": [
+        "https://www.frontiersin.org/journals/artificial-intelligence/articles/10.3389/frai.2026.1903497/full",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC13642593/",
+        "https://pubmed.ncbi.nlm.nih.gov/42846233/"
+      ],
+      "code_url": null,
+      "code_status": "UNKNOWN",
+      "code_search_boundary": "Publisher availability text and bounded exact-title/author/DOI GitHub searches did not authenticate an author repository.",
+      "task": "Multi-asset probabilistic financial multi-step forecasting",
+      "observed_inputs": "Historical market/macro features with causal HMM filtering",
+      "additional_known_inputs": "Future calendar covariates and ticker/sector identifiers",
+      "time_varying_C": true,
+      "evidence_locations": [
+        "Section 3.1: information categories",
+        "Section 3.2.3: causal filtering",
+        "Section 3.2.4: future regime propagation, Equation 10",
+        "Section 3.3.4: regime-conditioned Delta,B,C projections",
+        "Section 3.4.2: historical and future inputs"
+      ],
+      "verified_prior": "Regime-conditioned Delta/B/C including future posterior propagation already precede QSR.",
+      "future_measured_macro_required_for_posterior_propagation": false,
+      "qsr_difference": "No HMM or observed recurrence modification; only a low-dimensional orthogonal query-readout audit under the fixed battery-prefix contract.",
+      "claimed_novelty": false,
+      "confidence": "HIGH"
+    },
+    {
+      "key": "PHYMAMBA_2026",
+      "title": "PhyMamba: Physics-Modulated Mamba for Robust Battery Health Prognostics",
+      "authors": ["Sara Sameer", "Yunyi Zhao", "Wei Zhang", "Minggang Zeng", "Wenqing Li", "Man-Fai Ng", "Yonggang Wen"],
+      "first_arxiv_submission": "2026-08-28",
+      "arxiv_id": "2608.27978",
+      "publication_status": "AUTHOR_PREPRINT; independently authenticated venue acceptance UNKNOWN",
+      "primary_urls": [
+        "https://arxiv.org/abs/2608.27978",
+        "https://arxiv.org/html/2608.27978v1"
+      ],
+      "code_url": null,
+      "code_status": "UNKNOWN",
+      "evidence_locations": [
+        "Section III and Algorithm 1: two-stage aging-feature modulation of Delta",
+        "Section IV: rolling history windows, 100 records, fixed multi-step targets, cell-wise split"
+      ],
+      "task": "Rolling-window battery SOH multi-step forecasting",
+      "fixed_beginning_of_life_prefix_to_entire_future_contract": false,
+      "protocol_group_exclusive_split": "UNKNOWN",
+      "qsr_difference": "Observed update remains unchanged; QSR tests future C0-orthogonal state access rather than aging-conditioned Delta.",
+      "claimed_novelty": false,
+      "confidence": "HIGH_FOR_STATED_FULLTEXT_FACTS"
+    },
+    {
+      "key": "MAMBA3_2026",
+      "title": "Mamba-3: Improved Sequence Modeling using State Space Principles",
+      "authors": ["Aakash Lahoti", "Kevin Y. Li", "Berlin Chen", "Caitlin Wang", "Aviv Bick", "J. Zico Kolter", "Tri Dao", "Albert Gu"],
+      "first_arxiv_submission": "2026-03-16",
+      "arxiv_id": "2603.15569",
+      "venue": "ICLR 2026; stated on primary arXiv record and conference paper",
+      "primary_urls": [
+        "https://arxiv.org/abs/2603.15569",
+        "https://arxiv.org/html/2603.15569v1",
+        "https://openreview.net/pdf?id=HwCvaJOiCj"
+      ],
+      "code_url": null,
+      "code_status": "UNKNOWN_IN_THIS_BOUNDED_VERIFICATION",
+      "evidence_locations": [
+        "Primary paper: discretization-derived recurrence, complex state tracking and MIMO"
+      ],
+      "qsr_difference": "The present model remains a real Mamba2 scalar-head continuation. Two U readout bases are not Mamba-3 MIMO.",
+      "efficiency_or_accuracy_transferred_to_qsr": false,
+      "claimed_novelty": false,
+      "confidence": "HIGH"
+    },
+    {
+      "key": "LATENT_ODE_2019",
+      "title": "Latent ODEs for Irregularly-Sampled Time Series",
+      "authors": ["Yulia Rubanova", "Ricky T. Q. Chen", "David Duvenaud"],
+      "venue": "NeurIPS 2019",
+      "arxiv_id": "1907.03907",
+      "primary_urls": [
+        "https://arxiv.org/html/1907.03907v1",
+        "https://proceedings.neurips.cc/paper_files/paper/2019/file/42a6845a557bef704ad8ac9cb4461d43-Paper.pdf",
+        "https://github.com/YuliaRubanova/latent_ode"
+      ],
+      "code_url": "https://github.com/YuliaRubanova/latent_ode",
+      "code_status": "AUTHOR_REPOSITORY_AUTHENTICATED",
+      "verified_prior": "Observed-sequence recognition to latent initial conditions with continuous-time prediction already exists.",
+      "qsr_difference": "Fixed affine state continuation plus restricted query readout, not a general learned Neural ODE.",
+      "physical_identifiability_implied": false,
+      "claimed_novelty": false,
+      "confidence": "HIGH"
+    },
+    {
+      "key": "BATTERYMFORMER_2026",
+      "title": "BatteryMFormer: Multi-level Learning for Battery Degradation Trajectory Forecasting",
+      "venue": "KDD 2026",
+      "doi": "10.1145/3770855.3818948",
+      "arxiv_id": "2605.27044",
+      "primary_urls": [
+        "https://arxiv.org/html/2605.27044v1",
+        "https://github.com/Ruifeng-Tan/BatteryMFormer"
+      ],
+      "code_url": "https://github.com/Ruifeng-Tan/BatteryMFormer",
+      "code_status": "OFFICIAL_REPOSITORY_AUTHENTICATED",
+      "evidence_locations": [
+        "Paper: dual-view encoder",
+        "Paper: aging-condition queries and attention",
+        "Paper: meta degradation pattern memory",
+        "Official repository README"
+      ],
+      "qsr_difference": "Explicit actual-state orthogonal-interface control rather than condition-memory retrieval.",
+      "matched_V1_1_budget_A_new_fit_completed_here": false,
+      "qsr_superiority_to_original_method_established": false,
+      "claimed_novelty": false,
+      "confidence": "HIGH_FOR_STATED_COMPONENTS"
+    },
+    {
+      "key": "LI_EMPIRICAL_2025",
+      "title": "Coupling a capacity fade model with machine learning for early prediction of the battery capacity trajectory",
+      "authors": ["Tingkai Li", "Jinqiang Liu", "Adam Thelen", "Ankush Kumar Mishra", "Xiao-Guang Yang", "Zhaoyu Wang", "Chao Hu"],
+      "venue": "Applied Energy 389 (2025) 125703",
+      "doi": "10.1016/j.apenergy.2025.125703",
+      "primary_urls": [
+        "https://www.sciencedirect.com/science/article/pii/S0306261925004337",
+        "https://github.com/tingkai-li/empirical_early_prediction"
+      ],
+      "code_url": "https://github.com/tingkai-li/empirical_early_prediction",
+      "code_status": "AUTHOR_REPOSITORY_AUTHENTICATED",
+      "prior_pinned_code_commit": "6709a7ca155b1e1c91aac9e36edb7b6c733d09f5",
+      "prior_pinned_notebook": "Main_study/end_to_end.ipynb",
+      "prior_code_audit_reexecuted_here": false,
+      "evidence_locations": [
+        "Author README: end-to-end empirical fade-parameter estimation",
+        "Author archive: trajectory_Ah_throughput_interp files"
+      ],
+      "verified_prior": "Early features predicting parameters of a complete capacity function are an established baseline.",
+      "qsr_difference": "Native provided-record coordinate and actual SSM interface; future Ah-throughput is not automatically a known legal input.",
+      "same_information_superiority_established": false,
+      "claimed_novelty": false,
+      "confidence": "HIGH_FOR_STATED_INFORMATION_BOUNDARY"
+    }
+  ],
+  "conclusions": {
+    "dynamic_C_is_basic_theory_novelty": false,
+    "continuous_latent_forecasting_is_new": false,
+    "conditional_battery_queries_are_new": false,
+    "qsr_specific_candidate": "A fixed low-dimensional future-query C with exact C0-projected state controls under the unchanged prefix contract.",
+    "predictive_value": "UNESTABLISHED_BY_THIS_PRIOR_ART_FILE",
+    "physical_causal_state_identification": "NOT_ESTABLISHED",
+    "publication_level_novelty": "NOT_ESTABLISHED"
+  }
+}
