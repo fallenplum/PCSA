@@ -1,0 +1,253 @@
+{
+  "P0_status": "COMPLETE",
+  "P1_rules": {
+    "S_and_RAW_share_same_subset_and_preprocessing": true,
+    "alpha_grid": [
+      0.0001,
+      0.001,
+      0.01,
+      0.1,
+      1.0,
+      10.0,
+      100.0,
+      1000.0,
+      10000.0
+    ],
+    "alpha_selection": "original source-val full native group-macro MAE; tie1e-12 larger alpha",
+    "candidate_generator": "sorted original train groups; each candidate uniform group count 1..G, then RNG permutation prefix",
+    "candidate_rank": "preferred_37_to_41_first; then abs(cells-39); then earliest generated candidate index",
+    "candidates_per_G_seed": 2048,
+    "existing_selected_validation_replay": {
+      "archive_bytes": "preserve; score stored canonical selected queries",
+      "full_native_MAE_max_abs_difference": 1e-12,
+      "non_prediction_fields": "exact",
+      "query_and_dense_max_abs_difference": 1e-10
+    },
+    "feature_dimensions": {
+      "RAW_feature_dimension": 880,
+      "S_feature_dimension": 520
+    },
+    "information_budget": "A; no planned metadata columns",
+    "labels_RAW_val_or_test_used_for_subset_selection": false,
+    "new_Ridge_grid_maximum": 16,
+    "new_neural_training": 0,
+    "optimizer_updates": 0,
+    "preferred_cells": [
+      37,
+      41
+    ],
+    "refit_per_subset": [
+      "native prefix pooled phase-channel/SOH scaler",
+      "shared feature-column scaler",
+      "FULL880 train-zero guard"
+    ],
+    "sampling_unit": "complete original source-train protocol group; preserve original row order within selected groups",
+    "selection_inputs": [
+      "train ids",
+      "train split_groups"
+    ],
+    "subset_seeds": [
+      19,
+      41,
+      73,
+      103
+    ],
+    "target_cells": 39
+  },
+  "P2_scope": "five_competing_explanations; at_most_one_evidence_justified_Mamba_hypothesis_else_NO_JUSTIFIED_ARCHITECTURE_NEXT",
+  "alphas_per_grid": 9,
+  "automatic_new_network_training": false,
+  "base_commit": "2aa20b4a10af6811e56bc36b5b38973b4372d189",
+  "branch": "codex/source-transfer-failure-diagnosis-v1-20261029",
+  "max_new_Ridge_grids": 16,
+  "new_data_download": false,
+  "new_kernel_grids": 0,
+  "new_neural_training": 0,
+  "new_test_predictions_for_subsample_models": false,
+  "outer_evaluations": 0,
+  "physical_optimizer_updates": 0,
+  "sample_count_not_cross_source_causal_proof": true,
+  "source_artifact_status": "COMPLETE",
+  "source_test_exposure_retained": true,
+  "source_validation_selection_only": true,
+  "stage": "source_transfer_failure_v1",
+  "stop_after_this_finite_task": true,
+  "units": [
+    {
+      "budget": "A",
+      "family": "S",
+      "model": "Ridge_S_A",
+      "split": "G1",
+      "subset_plan_sha256": "cf6c7f3bd1632045c0d8d4150fd4a30907bb74aae76264bd7fe70d5ce39775cf",
+      "subset_seed": 19,
+      "train_cells": 39,
+      "train_groups": 11,
+      "unit_id": "G1__seed19__Ridge_S_A"
+    },
+    {
+      "budget": "A",
+      "family": "RAW",
+      "model": "Ridge_RAW_A",
+      "split": "G1",
+      "subset_plan_sha256": "cf6c7f3bd1632045c0d8d4150fd4a30907bb74aae76264bd7fe70d5ce39775cf",
+      "subset_seed": 19,
+      "train_cells": 39,
+      "train_groups": 11,
+      "unit_id": "G1__seed19__Ridge_RAW_A"
+    },
+    {
+      "budget": "A",
+      "family": "S",
+      "model": "Ridge_S_A",
+      "split": "G1",
+      "subset_plan_sha256": "71dda3e558e1c939cf18433a7c68019b8251a412fab928a9523119e4eb2213a6",
+      "subset_seed": 41,
+      "train_cells": 39,
+      "train_groups": 12,
+      "unit_id": "G1__seed41__Ridge_S_A"
+    },
+    {
+      "budget": "A",
+      "family": "RAW",
+      "model": "Ridge_RAW_A",
+      "split": "G1",
+      "subset_plan_sha256": "71dda3e558e1c939cf18433a7c68019b8251a412fab928a9523119e4eb2213a6",
+      "subset_seed": 41,
+      "train_cells": 39,
+      "train_groups": 12,
+      "unit_id": "G1__seed41__Ridge_RAW_A"
+    },
+    {
+      "budget": "A",
+      "family": "S",
+      "model": "Ridge_S_A",
+      "split": "G1",
+      "subset_plan_sha256": "f6a47df0b7346cd1ce8f597a68109be6947f8b292bc2ea1b86e289c86c003c3b",
+      "subset_seed": 73,
+      "train_cells": 39,
+      "train_groups": 9,
+      "unit_id": "G1__seed73__Ridge_S_A"
+    },
+    {
+      "budget": "A",
+      "family": "RAW",
+      "model": "Ridge_RAW_A",
+      "split": "G1",
+      "subset_plan_sha256": "f6a47df0b7346cd1ce8f597a68109be6947f8b292bc2ea1b86e289c86c003c3b",
+      "subset_seed": 73,
+      "train_cells": 39,
+      "train_groups": 9,
+      "unit_id": "G1__seed73__Ridge_RAW_A"
+    },
+    {
+      "budget": "A",
+      "family": "S",
+      "model": "Ridge_S_A",
+      "split": "G1",
+      "subset_plan_sha256": "3034cb5205eadd1a1cac8f7c1da8ae34d285a2550e1ef6b8798880415c1860f8",
+      "subset_seed": 103,
+      "train_cells": 39,
+      "train_groups": 9,
+      "unit_id": "G1__seed103__Ridge_S_A"
+    },
+    {
+      "budget": "A",
+      "family": "RAW",
+      "model": "Ridge_RAW_A",
+      "split": "G1",
+      "subset_plan_sha256": "3034cb5205eadd1a1cac8f7c1da8ae34d285a2550e1ef6b8798880415c1860f8",
+      "subset_seed": 103,
+      "train_cells": 39,
+      "train_groups": 9,
+      "unit_id": "G1__seed103__Ridge_RAW_A"
+    },
+    {
+      "budget": "A",
+      "family": "S",
+      "model": "Ridge_S_A",
+      "split": "G2",
+      "subset_plan_sha256": "08a3727b7de703a328787546fc38e1603888fa0e4e4a0b18cffe16b2b0a9c061",
+      "subset_seed": 19,
+      "train_cells": 39,
+      "train_groups": 7,
+      "unit_id": "G2__seed19__Ridge_S_A"
+    },
+    {
+      "budget": "A",
+      "family": "RAW",
+      "model": "Ridge_RAW_A",
+      "split": "G2",
+      "subset_plan_sha256": "08a3727b7de703a328787546fc38e1603888fa0e4e4a0b18cffe16b2b0a9c061",
+      "subset_seed": 19,
+      "train_cells": 39,
+      "train_groups": 7,
+      "unit_id": "G2__seed19__Ridge_RAW_A"
+    },
+    {
+      "budget": "A",
+      "family": "S",
+      "model": "Ridge_S_A",
+      "split": "G2",
+      "subset_plan_sha256": "b7cc45ccab2070941b40f3bcbd65041ab5c2eba8a6c5692dd2194c069916260a",
+      "subset_seed": 41,
+      "train_cells": 39,
+      "train_groups": 14,
+      "unit_id": "G2__seed41__Ridge_S_A"
+    },
+    {
+      "budget": "A",
+      "family": "RAW",
+      "model": "Ridge_RAW_A",
+      "split": "G2",
+      "subset_plan_sha256": "b7cc45ccab2070941b40f3bcbd65041ab5c2eba8a6c5692dd2194c069916260a",
+      "subset_seed": 41,
+      "train_cells": 39,
+      "train_groups": 14,
+      "unit_id": "G2__seed41__Ridge_RAW_A"
+    },
+    {
+      "budget": "A",
+      "family": "S",
+      "model": "Ridge_S_A",
+      "split": "G2",
+      "subset_plan_sha256": "4bae977bd1c485e0a611ba8fefbe6c4743ae47a53a5c278dee061fd4240c0c53",
+      "subset_seed": 73,
+      "train_cells": 39,
+      "train_groups": 10,
+      "unit_id": "G2__seed73__Ridge_S_A"
+    },
+    {
+      "budget": "A",
+      "family": "RAW",
+      "model": "Ridge_RAW_A",
+      "split": "G2",
+      "subset_plan_sha256": "4bae977bd1c485e0a611ba8fefbe6c4743ae47a53a5c278dee061fd4240c0c53",
+      "subset_seed": 73,
+      "train_cells": 39,
+      "train_groups": 10,
+      "unit_id": "G2__seed73__Ridge_RAW_A"
+    },
+    {
+      "budget": "A",
+      "family": "S",
+      "model": "Ridge_S_A",
+      "split": "G2",
+      "subset_plan_sha256": "b47e929677859861ec0a7fe01294d59832d62ff91deca0197788a19f87e163f3",
+      "subset_seed": 103,
+      "train_cells": 39,
+      "train_groups": 11,
+      "unit_id": "G2__seed103__Ridge_S_A"
+    },
+    {
+      "budget": "A",
+      "family": "RAW",
+      "model": "Ridge_RAW_A",
+      "split": "G2",
+      "subset_plan_sha256": "b47e929677859861ec0a7fe01294d59832d62ff91deca0197788a19f87e163f3",
+      "subset_seed": 103,
+      "train_cells": 39,
+      "train_groups": 11,
+      "unit_id": "G2__seed103__Ridge_RAW_A"
+    }
+  ]
+}
