@@ -25,3 +25,9 @@ CP 原完整快照是成功更新1000、attempt1001、AMP跳过1；原selected�
 新的接续主进程与等待队列用DETACHED_PROCESS和CREATE_NEW_PROCESS_GROUP启动，队列实测无控制台；这是进程隔离措施，不是已查明中断原因的证据。代码副本 `CONTINUATION_DRIVER.py` SHA为 `263e3b5761116951c4d92d0d6153e9975469241d6ebf0752aa65e529a2b107d3`；`TELEMETRY_RECOVERY_QUEUE_V2.py` SHA为 `d2e586d5e6cc46fabfd3f40e6da7086fba1c3641afd169a0be6276873cab2ea6`。原9a兼容包装和原执行锁均未修改。v2只在新主进程退出、其他11个COMPLETE、原12个BEGIN、仅HUST已知遥测失败且无封存/新目标结果时，调用同一HUST恢复器；其他错误停止，不扩大恢复范围。
 
 最终台账必须分别报告这两次真实中断、各自恢复物化及pending不确定性。“未解决失败0”只指最终状态，不抹去历史中断。
+
+## 最终接续结果
+
+本附录前文保留各登记时点的真实状态。之后已完成 HUST/B0 的60步、ISU_ILCC/CP 的24步及资源调度暂停后 ISU_ILCC/BMF 的57步恢复物化，共141步；CP原pending1025的旧硬件执行状态仍为UNKNOWN。第三次暂停、并行授权及零训练导入故障见 `PARALLEL_SCHEDULING_ADDENDUM.md`，三份独立恢复身份审核均已保存，没有新增初始化轨迹。
+
+最终12/12个source训练完成后封存选择，再统一执行12个目标评分。`INDEPENDENT_REPLAY.json` 为PASS，复算395次验证，包含选中模型恢复前向核验；`COMPLETE.json` 为COMPLETE_VERIFIED。总逻辑成功更新39500次、AMP跳过10次，真实数据debug更新0。正式复算没有改变选中权重、选择规则或科学代码。最终证据与限制以 `FINAL_SCIENTIFIC_REVIEW.md`、`SOURCE_ENGINEERING_LEDGER_AUDIT.md` 和原自动研究决定为准。
