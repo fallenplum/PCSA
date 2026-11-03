@@ -61,6 +61,15 @@ def review():
     known=set(c.FOLDS)
     for row in c.read(c.PUBLIC/'C0_REUSE_AUTHENTICATION.json').values():
         known.update(row['source_validation']['full']['sources'])
+    selected=c.read(c.PUBLIC/'P1_SOURCE_DECISION.json')['selected_backbone']
+    units=c.units('P1')
+    if selected:
+        units+=c.units('P2',selected)+c.units('P3',selected)
+        for arm in ['CPTransformer-VIQ-FAIR','BatteryMFormer-VIQ-FAIR']:
+            for fold in c.FOLDS:
+                units.append(dict(stage='P3',arm=arm,fold=fold,seed=42,
+                    name=f'P3_{fold}_{arm}_seed42',action='EXACT_FAIR_SELECTED_WEIGHT_REUSE'))
+    allowed_units={u['name']:u for u in units}
     paths=publication.allowed()
     for p in paths:
         assert p.is_relative_to(c.ROOT) and not p.is_relative_to(c.PRIVATE)
@@ -68,6 +77,8 @@ def review():
         public_guard(raw.decode('utf-8'))
         if p.suffix=='.json':
             value=c.read(p)
-            if p.parent==c.PUBLIC/'evaluation_receipts':evaluation_guard_input(value,known)
+            if p.parent==c.PUBLIC/'evaluation_receipts':
+                assert p.stem in allowed_units and value['unit']==allowed_units[p.stem]
+                evaluation_guard_input(value,known)
             else:public_guard(value)
     return paths
