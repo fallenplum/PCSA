@@ -20,6 +20,8 @@ def selected_paths(unit):
         return root,receipt,True
     if unit['seed']==42 and unit['arm'].endswith('-FAIR'):
         root=c.PRIVATE/'reused_baselines'/(unit['fold']+'_'+unit['arm']+'_seed42')
+        expected=c.read(c.PUBLIC/'BASELINE_REUSE_AUTHENTICATION.json')[root.name]
+        assert c.sha(root/'receipt.json')==expected['receipt_sha256']
         return root,c.read(root/'receipt.json'),True
     root=c.PRIVATE/'fits'/unit['name']
     return root,c.read(c.PUBLIC/'fits'/(unit['name']+'.json')),False

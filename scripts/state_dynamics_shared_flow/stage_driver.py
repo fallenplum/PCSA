@@ -1,6 +1,7 @@
 """Server queue: finite P1, preregistered source gates, then sealed evaluation."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -30,10 +31,13 @@ def run_stage(units,mode='train'):
                 if status or not (c.PUBLIC/folder/(name+'.json')).exists():failed.append(name)
                 events.append(dict(event='EXIT',unit=name,returncode=status,gpu=info['gpu'],unix=time.time()))
                 del running[name]
-        if queue and len(running)<8:
+        if queue and len(running)<8 and shutil.disk_usage(c.PRIVATE).free>=4*2**30:
             snapshot=gpu_snapshot();count={g:sum(v['gpu']==g for v in running.values()) for g,_,_ in snapshot}
             # Memory is only one criterion; live compute load also ranks placement.
-            available=[row for row in snapshot if row[1]>=4096 and count[row[0]]<2]
+            next_strong=queue[0]['arm'].endswith('-FAIR')
+            strong_running=sum(v['strong'] for v in running.values())
+            enough_disk=not next_strong or (strong_running<2 and shutil.disk_usage(c.PRIVATE).free>=12*2**30)
+            available=[row for row in snapshot if row[1]>=4096 and count[row[0]]<2 and enough_disk]
             available.sort(key=lambda row:(row[2]+35*count[row[0]],-row[1]))
             if available:
                 gpu,free,util=available[0];unit=queue.pop(0)
@@ -44,7 +48,7 @@ def run_stage(units,mode='train'):
                 module='scripts.state_dynamics_shared_flow.'+('train' if mode=='train' else 'evaluate')
                 proc=subprocess.Popen([sys.executable,'-u','-m',module,
                     json.dumps(unit)],cwd=c.ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
-                running[unit['name']]=dict(process=proc,log=log,gpu=gpu)
+                running[unit['name']]=dict(process=proc,log=log,gpu=gpu,strong=next_strong)
                 events.append(dict(event='START',unit=unit['name'],pid=proc.pid,gpu=gpu,
                     free_MiB=free,utilization_percent=util,unix=time.time()))
         if time.time()-last_telemetry>=15:
@@ -60,6 +64,10 @@ def run_stage(units,mode='train'):
 
 def main():
     preflight();verify_lock()
+    c.write(c.PUBLIC/'EXECUTION_STATUS.json',dict(status='SOURCE_TRAINING',
+        user_explicitly_authorized_temporary_server_data=True,private_data_staged=True,
+        private_weights_staged=True,old_target_predictions_transferred=False,
+        execution_lock_sha256=c.sha(c.REPORT/'EXPERIMENT_LOCK.json'),new_target_results_read=False))
     run_stage(c.units('P1'))
     decision=gates.decide();selected=decision['selected_backbone']
     executed=c.units('P1')
@@ -79,6 +87,7 @@ def main():
     c.write(c.PUBLIC/'SOURCE_SELECTIONS_SEALED.json',dict(status='ALL_AUTHORIZED_SOURCE_SELECTIONS_SEALED',
         lock_sha256=c.sha(c.REPORT/'EXPERIMENT_LOCK.json'),unit_receipts=receipt_hashes,
         reused_C0_sha256=c.sha(c.PUBLIC/'C0_REUSE_AUTHENTICATION.json'),
+        reused_strong_baselines_sha256=c.sha(c.PUBLIC/'BASELINE_REUSE_AUTHENTICATION.json'),
         P1_decision_sha256=c.sha(c.PUBLIC/'P1_SOURCE_DECISION.json'),
         P2_decision_sha256=c.sha(c.PUBLIC/'P2_SOURCE_DECISION.json'),
         P3_decision_sha256=c.sha(c.PUBLIC/'P3_SOURCE_DECISION.json'),

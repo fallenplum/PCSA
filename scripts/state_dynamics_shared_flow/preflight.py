@@ -27,6 +27,15 @@ def run():
     for fold in c.FOLDS:
         assert c.sha(c.PRIVATE/'data'/fold/'scaler.json')==auth['folds'][fold]['scaler_sha256']
         assert c.sha(c.PRIVATE/'data'/fold/'aux_support.npz')==auth['folds'][fold]['aux_support_sha256']
+    strong=c.read(c.PUBLIC/'BASELINE_REUSE_AUTHENTICATION.json')
+    pending_strong=[]
+    for name,row in strong.items():
+        root=c.PRIVATE/'reused_baselines'/name
+        if all((root/p).exists() for p in ['receipt.json','selected.pt','source_validation.npz']):
+            assert c.sha(root/'receipt.json')==row['receipt_sha256']
+            assert c.sha(root/'selected.pt')==row['selected_checkpoint_sha256']
+            assert c.sha(root/'source_validation.npz')==row['validation_archive_sha256']
+        else:pending_strong.append(name)
     test=subprocess.run([sys.executable,'-m','pytest','-q','tests/test_state_dynamics_shared_flow.py',
         '--disable-warnings','--tb=short'],cwd=c.ROOT,capture_output=True,text=True)
     (c.PRIVATE/'preflight').mkdir(parents=True,exist_ok=True)
@@ -80,7 +89,9 @@ def run():
         synthetic_CPU_recovery_test_optimizer_calls=6,new_real_debug_updates=0)
     c.write(c.PUBLIC/'P0_ACCEPTANCE.json',dict(status='PASS',synthetic_pytest_output_sha256=c.sha(c.PRIVATE/'preflight/pytest.txt'),
         synthetic_pytest_summary=test.stdout.splitlines()[-1],synthetic_GPU_profile=profile,
-        reused_C0_samples=samples,environment=env))
+        reused_C0_samples=samples,environment=env,
+        conditional_strong_baseline_copies_pending=pending_strong,
+        pending_strong_weights_must_authenticate_before_their_use=True))
     registry=[]
     for stage in ['P1','P2','P3']:
         for u in c.units(stage):
@@ -103,6 +114,7 @@ def run():
         specification_sha256=c.sha(c.REPORT/'SUPPLIED_SPEC.json'),task_sha256=c.sha(c.REPORT/'TASK_SPEC.md'),
         input_authentication_sha256=c.sha(c.PUBLIC/'INPUT_REUSE_AUTHENTICATION.json'),
         C0_reuse_authentication_sha256=c.sha(c.PUBLIC/'C0_REUSE_AUTHENTICATION.json'),
+        strong_baseline_reuse_sha256=c.sha(c.PUBLIC/'BASELINE_REUSE_AUTHENTICATION.json'),
         P0_sha256=c.sha(c.PUBLIC/'P0_ACCEPTANCE.json'),registry_sha256=c.sha(c.PUBLIC/'RUN_REGISTRY.json'),
         initializations=all_meta,core_configuration=configuration('C-MS'),
         statistics=dict(bootstrap_seed=20261103,replicates=10000,primary_comparison_coverage=.975,
@@ -124,6 +136,7 @@ def verify_lock():
     assert c.sha(c.REPORT/'SUPPLIED_SPEC.json')==lock['specification_sha256']
     assert c.sha(c.PUBLIC/'INPUT_REUSE_AUTHENTICATION.json')==lock['input_authentication_sha256']
     assert c.sha(c.PRIVATE/'DATA_AUTHENTICATION.json')==lock['input_authentication_sha256']
+    assert c.sha(c.PUBLIC/'BASELINE_REUSE_AUTHENTICATION.json')==lock['strong_baseline_reuse_sha256']
     return lock
 
 

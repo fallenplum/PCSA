@@ -235,6 +235,11 @@ def generate(units,selected):
         selected_restore_max_encoded_difference=max(r['maximum_restored_query_encoded_difference'] for r in receipts.values()),
         target_selected_any_models=False,new_optimizer_updates=0)
     c.write(c.PUBLIC/'INDEPENDENT_REPLAY.json',replay)
+    c.write(c.PUBLIC/'EXECUTION_STATUS.json',dict(status='COMPLETE_VERIFIED',
+        user_explicitly_authorized_temporary_server_data=True,new_training_completed=len(new),
+        P1_logical_units=40,P2_P3_triggered=bool(selected),
+        successful_updates=sum(r['new_successful_updates'] for r in new),
+        old_target_predictions_transferred=False,target_used_for_selection=False))
     paths=[p for p in c.PUBLIC.glob('*') if p.is_file() and p.name not in ['COMPLETE.json','RUN_STATUS.json']]
     paths.append(path)
     c.write(c.PUBLIC/'COMPLETE.json',dict(status='COMPLETE_VERIFIED',P1_logical_units=40,

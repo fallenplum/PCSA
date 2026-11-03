@@ -11,7 +11,7 @@ from .model import build
 from scripts.mamba_flow_fair_confirmation import train as fair
 from scripts.signal_only_4lodo_epo import metrics
 from scripts.signal_only_4lodo_epo.train import atomic_torch_save, rng_state, restore_rng, seed_training
-from scripts.mamba_flow_fair_confirmation.journal import scaler_state_after
+from scripts.mamba_flow_fair_confirmation.journal import scaler_state_after,pack_gradients,restore_gradients
 
 
 def configuration(arm):
@@ -25,8 +25,11 @@ def configuration(arm):
 def materialize(model, optimizer, scaler, payload):
     named=list(model.named_parameters())
     assert [n for n,_ in named]==[n for n,_ in payload['gradients']]
-    for (_,p),(_,g) in zip(named,payload['gradients']):
-        p.grad=None if g is None else g.to(device=p.device,dtype=p.dtype,copy=True)
+    if any(isinstance(g,dict) for _,g in payload['gradients']):
+        restore_gradients(model,payload['gradients'])
+    else:
+        for (_,p),(_,g) in zip(named,payload['gradients']):
+            p.grad=None if g is None else g.to(device=p.device,dtype=p.dtype,copy=True)
     if payload['finite']: optimizer.step()
     scaler.load_state_dict(payload['scaler_after'])
     restore_rng(payload['rng_after_forward'])
@@ -185,7 +188,7 @@ def fit(unit):
             alignment_denominator=int(train['loss_mask'][batch].any(-1).sum()) if cfg['lambda_mem'] else 0,
             auxiliary_cutoff=auxcut,auxiliary_anchor_denominator=auxden if auxcut else 0,losses=losses)
         payload=dict(previous_attempt=state['attempt'],next_state=nxt,record=record,finite=finite,
-            gradients=[(n,None if p.grad is None else p.grad.detach().cpu().clone()) for n,p in model.named_parameters()],
+            gradients=pack_gradients(model),
             scaler_after=scaler_state_after(scaler.state_dict(),finite),rng_after_forward=rng_state())
         jp=root/'journal'/f"{nxt['attempt']:07}.pt";atomic_torch_save(jp,payload)
         if finite:optimizer.step()

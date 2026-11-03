@@ -26,11 +26,14 @@ def execute(client, command, timeout=60):
 
 
 def mkdirs(sftp,path):
+    if not hasattr(sftp,'_pcsa_known_dirs'):sftp._pcsa_known_dirs=set()
     parts=path.strip('/').split('/'); current=''
     for part in parts:
         current+='/'+part
+        if current in sftp._pcsa_known_dirs:continue
         try:sftp.stat(current)
         except FileNotFoundError:sftp.mkdir(current,mode=0o700)
+        sftp._pcsa_known_dirs.add(current)
 
 
 def upload_file(sftp,local,remote):

@@ -141,6 +141,7 @@ def test_exact_optimizer_transaction_recovery_without_new_forward():
     from copy import deepcopy
     from scripts.state_dynamics_shared_flow.train import materialize
     from scripts.signal_only_4lodo_epo.train import rng_state
+    from scripts.mamba_flow_fair_confirmation.journal import pack_gradients
     torch.manual_seed(34)
     original=torch.nn.Linear(3,2);replica=deepcopy(original)
     a=torch.optim.AdamW(original.parameters(),lr=3e-4,weight_decay=.01)
@@ -150,7 +151,7 @@ def test_exact_optimizer_transaction_recovery_without_new_forward():
         a.zero_grad(set_to_none=True)
         original(torch.randn(4,3)).square().mean().backward()
         torch.nn.utils.clip_grad_norm_(original.parameters(),1.)
-        payload=dict(gradients=[(n,p.grad.detach().clone()) for n,p in original.named_parameters()],
+        payload=dict(gradients=pack_gradients(original),
             finite=True,scaler_after={},rng_after_forward=rng_state(),next_state=dict(attempt=step+1))
         a.step()
         state=materialize(replica,b,scale,payload)
