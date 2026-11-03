@@ -5,6 +5,7 @@ arrays, restore checkpoints, contact a server or publish Git changes. Private
 paths and per-file manifests are written only to the private delivery index.
 """
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import os
 import sys
 
@@ -59,12 +60,39 @@ class LocalIndex:
     def tree(self, root, kind, unit):
         root = Path(root).resolve()
         _need(root.is_dir(), 'REQUIRED_ARTIFACT_DIRECTORY_MISSING')
-        paths = sorted(path for path in root.rglob('*') if path.is_file())
-        _need(bool(paths), 'REQUIRED_ARTIFACT_DIRECTORY_EMPTY')
-        for path in paths:
-            _need(path.resolve().is_relative_to(root), 'ARTIFACT_TREE_ESCAPES_ROOT')
-            self.add(path, kind, unit)
-        return len(paths)
+        # These completed trees are immutable. Read bytes concurrently, while
+        # merging rows in the original sorted order on the main thread.
+        paths = sorted(root.rglob('*'))
+        known = set(self.rows)
+        def read_one(path):
+            if not path.is_file():
+                return None
+            path = path.resolve()
+            _need(path.is_relative_to(root), 'ARTIFACT_TREE_ESCAPES_ROOT')
+            key = str(path)
+            if key in known:
+                return key, None
+            stat = path.stat()
+            return key, dict(absolute_path=key,
+                relative_path=Path(os.path.relpath(path, c.ROOT)).as_posix(),
+                sha256=c.sha(path), bytes=stat.st_size, mtime_ns=stat.st_mtime_ns,
+                SHA_basis='current_file_bytes', kinds=[], units=[])
+        count = 0
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for result in pool.map(read_one, paths):
+                if result is None:
+                    continue
+                key, row = result
+                if key not in self.rows:
+                    self.rows[key] = row
+                saved = self.rows[key]
+                if kind not in saved['kinds']:
+                    saved['kinds'].append(kind)
+                if unit not in saved['units']:
+                    saved['units'].append(unit)
+                count += 1
+        _need(count > 0, 'REQUIRED_ARTIFACT_DIRECTORY_EMPTY')
+        return count
 
 
 def _marker(index, kind, name):
@@ -194,6 +222,7 @@ def _new_fits(index, new, ledger):
               'NEW_TRAINING_STEP_RECORDS_MISSING')
         files += index.tree(root, 'complete_new_fit_file', name)
         snapshots += len(history)
+        print('DELIVERY_FIT_INDEXED', name, 'FILES', files, flush=True)
     return files, snapshots
 
 
