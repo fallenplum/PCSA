@@ -1,0 +1,418 @@
+{
+  "name": "PCSA_MULTIPREFIX_SIGNAL_CONFIRMATION_V1",
+  "date": "2026-11-03",
+  "repository": "fallenplum/PCSA",
+  "base_commit": "cbc5399b4471bee8484879809afe8375c0e00051",
+  "branch": "codex/multiprefix-signal-confirmation-v1",
+  "new_fits": 20,
+  "reused_units": 28,
+  "logical_units": 48,
+  "all_new_units_mandatory": true,
+  "max_successful_updates_per_fit": 4000,
+  "max_new_successful_updates": 80000,
+  "task": {
+    "input": "VIQ_and_point_mask_only",
+    "main_cutoff": 100,
+    "coordinate": "provided_record",
+    "target_folds": [
+      "HUST",
+      "RWTH",
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "source_pool": "other_nine_sources_per_fold",
+    "metadata_input": false,
+    "observed_soh_input": false,
+    "query_grid": "existing_128_round_linspace_101_5000",
+    "no_new_dataset_or_split": true
+  },
+  "multi_prefix": {
+    "cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "weight": 0.25,
+    "schedule": "cutoffs[successful_update_index % 3]",
+    "future_query_grid": "same_101_5000_as_main",
+    "anchor_labels": "legal_source_y_at_cutoff_only",
+    "recompute_all_branches_from_truncated_prefix": true
+  },
+  "pooled_adapter": {
+    "new_trainable_parameters": 0,
+    "internal_query": "actual_query + 100 - cutoff",
+    "retain_100_input_slots": true,
+    "mask_all_records_after_cutoff_before_frontend": true,
+    "K100_exact_function_equivalence_required": true,
+    "do_not_shift_label_indices": true
+  },
+  "optimizer": {
+    "name": "AdamW",
+    "lr": 0.0003,
+    "weight_decay": 0.01,
+    "batch_size": 32,
+    "precision": "FP32",
+    "gradient_clip": 1.0,
+    "validate_every_successful_updates": 100,
+    "early_stop": "existing_FAIR_reset_stale_at1500_then_patience10",
+    "validation_cutoff": 100
+  },
+  "comparisons": {
+    "primary": [
+      "O-SINGLE minus O-MULTI",
+      "P-SINGLE minus P-MULTI"
+    ],
+    "secondary": [
+      "P-MULTI minus O-MULTI"
+    ],
+    "exploratory_interaction": "G_O - G_P"
+  },
+  "test_access": "all_new_source_selection_sealed_then_joint_scoring",
+  "exposure": "historical_target_exposure_retained;new_seeds_not_new_test_batteries",
+  "no_automatic_new_hypotheses": [
+    "hard_sharing",
+    "EPO",
+    "Carry",
+    "QSR",
+    "fixedgain_combination",
+    "r64_combination"
+  ],
+  "units": [
+    {
+      "arm": "P-SINGLE",
+      "seed": 42,
+      "fold": "HUST",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "P-SINGLE",
+      "seed": 42,
+      "fold": "RWTH",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "P-SINGLE",
+      "seed": 42,
+      "fold": "ISU_ILCC",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "P-SINGLE",
+      "seed": 42,
+      "fold": "MATR",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "P-SINGLE",
+      "seed": 3407,
+      "fold": "HUST",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "P-SINGLE",
+      "seed": 3407,
+      "fold": "RWTH",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "P-SINGLE",
+      "seed": 3407,
+      "fold": "ISU_ILCC",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "P-SINGLE",
+      "seed": 3407,
+      "fold": "MATR",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "P-SINGLE",
+      "seed": 2024,
+      "fold": "HUST",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "P-SINGLE",
+      "seed": 2024,
+      "fold": "RWTH",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "P-SINGLE",
+      "seed": 2024,
+      "fold": "ISU_ILCC",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "P-SINGLE",
+      "seed": 2024,
+      "fold": "MATR",
+      "action": "reuse",
+      "legacy_arm": "C0"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 42,
+      "fold": "HUST",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 42,
+      "fold": "RWTH",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 42,
+      "fold": "ISU_ILCC",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 42,
+      "fold": "MATR",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 3407,
+      "fold": "HUST",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 3407,
+      "fold": "RWTH",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 3407,
+      "fold": "ISU_ILCC",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 3407,
+      "fold": "MATR",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 2024,
+      "fold": "HUST",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 2024,
+      "fold": "RWTH",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 2024,
+      "fold": "ISU_ILCC",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-SINGLE",
+      "seed": 2024,
+      "fold": "MATR",
+      "action": "reuse",
+      "legacy_arm": "C-MU"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 42,
+      "fold": "HUST",
+      "action": "reuse",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 42,
+      "fold": "RWTH",
+      "action": "reuse",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 42,
+      "fold": "ISU_ILCC",
+      "action": "reuse",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 42,
+      "fold": "MATR",
+      "action": "reuse",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 3407,
+      "fold": "HUST",
+      "action": "new_train",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 3407,
+      "fold": "RWTH",
+      "action": "new_train",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 3407,
+      "fold": "ISU_ILCC",
+      "action": "new_train",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 3407,
+      "fold": "MATR",
+      "action": "new_train",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 2024,
+      "fold": "HUST",
+      "action": "new_train",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 2024,
+      "fold": "RWTH",
+      "action": "new_train",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 2024,
+      "fold": "ISU_ILCC",
+      "action": "new_train",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "O-MULTI",
+      "seed": 2024,
+      "fold": "MATR",
+      "action": "new_train",
+      "legacy_arm": "T-MULTI-U"
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 42,
+      "fold": "HUST",
+      "action": "new_train",
+      "legacy_arm": null
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 42,
+      "fold": "RWTH",
+      "action": "new_train",
+      "legacy_arm": null
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 42,
+      "fold": "ISU_ILCC",
+      "action": "new_train",
+      "legacy_arm": null
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 42,
+      "fold": "MATR",
+      "action": "new_train",
+      "legacy_arm": null
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 3407,
+      "fold": "HUST",
+      "action": "new_train",
+      "legacy_arm": null
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 3407,
+      "fold": "RWTH",
+      "action": "new_train",
+      "legacy_arm": null
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 3407,
+      "fold": "ISU_ILCC",
+      "action": "new_train",
+      "legacy_arm": null
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 3407,
+      "fold": "MATR",
+      "action": "new_train",
+      "legacy_arm": null
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 2024,
+      "fold": "HUST",
+      "action": "new_train",
+      "legacy_arm": null
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 2024,
+      "fold": "RWTH",
+      "action": "new_train",
+      "legacy_arm": null
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 2024,
+      "fold": "ISU_ILCC",
+      "action": "new_train",
+      "legacy_arm": null
+    },
+    {
+      "arm": "P-MULTI",
+      "seed": 2024,
+      "fold": "MATR",
+      "action": "new_train",
+      "legacy_arm": null
+    }
+  ]
+}
