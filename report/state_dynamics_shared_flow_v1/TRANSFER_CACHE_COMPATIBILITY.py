@@ -4,7 +4,7 @@ All source fits, checkpoints, journals and existing tarballs stay untouched on
 durable storage. The original bridge and all numerical code retain their SHA.
 """
 from pathlib import Path
-import argparse,getpass,inspect,sys
+import argparse,getpass,inspect,sys,tempfile
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from scripts.state_dynamics_shared_flow import common as c
@@ -23,10 +23,15 @@ def main():
     source=source.replace('str(out.relative_to(root))','str(out)')
     assert source.count("remote+'/'+record['archive']")==1
     source=source.replace("remote+'/'+record['archive']","record['archive']")
-    namespace=dict(vars(original));exec(compile(source,str(__file__),'exec'),namespace)
+    before="downloaded=c.PRIVATE/'download_archives'/(kind+'_'+unit+'.tar.gz')"
+    after="downloaded=Path(tempfile.gettempdir())/'pcsa_sdflow_20261103_transfer_archives'/(kind+'_'+unit+'.tar.gz')"
+    assert source.count(before)==1
+    source=source.replace(before,after)
+    namespace=dict(vars(original),tempfile=tempfile);exec(compile(source,str(__file__),'exec'),namespace)
     original.archive_download=namespace['archive_download']
     c.write(c.PUBLIC/'TRANSFER_CACHE_COMPATIBILITY.json',dict(status='TRANSFER_ONLY',
         archive_cache_medium='tmpfs_rebuildable_from_persistent_completed_units',
+        local_transfer_cache_medium='local_system_temp_disk;rebuildable_from_verified_persistent_results',
         model_checkpoints_and_optimizer_journals_on_persistent_disk=True,
         deletes_or_moves_existing_files=False,code_or_loss_or_budget_changes=False,
         original_bridge_sha256=c.sha(Path(original.__file__)),script_sha256=c.sha(Path(__file__))))

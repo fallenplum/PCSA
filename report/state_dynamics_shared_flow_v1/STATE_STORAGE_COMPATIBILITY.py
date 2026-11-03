@@ -1,7 +1,8 @@
-"""Move immutable temporary inputs to RAM and place future fits on durable storage.
+"""UNEXECUTED, REJECTED STORAGE PROPOSAL. Entry point intentionally disabled.
 
-All input bytes are verified before Linux RENAME_EXCHANGE atomically changes
-the path alias. Mutable checkpoints and optimizer journals never use RAM.
+Automatic approval rejected the proposed active-directory alias exchange and
+redundant-copy deletion. This proposal was never executed. The retained source
+documents that proposal only; authoritative training paths were unchanged.
 """
 from pathlib import Path
 import ctypes
@@ -71,4 +72,4 @@ def main(ram_path,persistent_path):
     print('STORAGE_COMPATIBILITY_PASS',len(proofs),len(made),flush=True)
 
 
-if __name__=='__main__':main(sys.argv[1],sys.argv[2])
+if __name__=='__main__':raise RuntimeError('UNEXECUTED_REJECTED_STORAGE_PROPOSAL_DISABLED')
