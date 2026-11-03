@@ -14,7 +14,8 @@ from scripts.state_dynamics_shared_flow import publication
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--host',required=True);p.add_argument('--port',type=int,required=True)
-    p.add_argument('--user',required=True);p.add_argument('--remote',required=True);a=p.parse_args()
+    p.add_argument('--user',required=True);p.add_argument('--remote',required=True)
+    p.add_argument('--cold-fit-root');a=p.parse_args()
     source=inspect.getsource(original.archive_download)
     before="out=root/'.cache/state_dynamics_shared_flow_v1/transfer_archives'/(KIND+'_'+UNIT+'.tar.gz')"
     after="out=Path('/dev/shm/pcsa_sdflow_20261103_transfer_archives')/(KIND+'_'+UNIT+'.tar.gz')"
@@ -28,7 +29,18 @@ def main():
     after="downloaded=Path(tempfile.gettempdir())/'pcsa_sdflow_20261103_transfer_archives'/(kind+'_'+unit+'.tar.gz')"
     assert source.count(before)==1
     source=source.replace(before,after)
-    namespace=dict(vars(original),tempfile=tempfile);exec(compile(source,str(__file__),'exec'),namespace)
+    storage_script=c.REPORT/'LOCAL_PRIVATE_STORAGE_COMPATIBILITY.py'
+    spec=importlib.util.spec_from_file_location('_sdflow_local_storage',storage_script)
+    storage=importlib.util.module_from_spec(spec);spec.loader.exec_module(storage)
+    before='    if marker.exists():return False'
+    assert source.count(before)==1
+    source=source.replace(before,before+'\n    storage_root=route_local_storage(kind,unit)')
+    before='assert member.isfile() and dest.is_relative_to(c.PRIVATE.resolve())'
+    after='assert member.isfile() and (dest.is_relative_to(c.PRIVATE.resolve()) or (storage_root is not None and dest.is_relative_to(storage_root)))'
+    assert source.count(before)==1;source=source.replace(before,after)
+    namespace=dict(vars(original),tempfile=tempfile,
+        route_local_storage=lambda kind,unit:storage.route(kind,unit,a.cold_fit_root))
+    exec(compile(source,str(__file__),'exec'),namespace)
     original.archive_download=namespace['archive_download']
     guard_script=c.REPORT/'PUBLIC_AGGREGATE_REVIEW_COMPATIBILITY.py'
     spec=importlib.util.spec_from_file_location('_sdflow_aggregate_review',guard_script)
