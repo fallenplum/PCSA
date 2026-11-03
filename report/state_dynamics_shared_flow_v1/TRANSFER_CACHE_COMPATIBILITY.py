@@ -1,0 +1,36 @@
+"""External transport adapter: rebuildable transfer tarballs use tmpfs only.
+
+All source fits, checkpoints, journals and existing tarballs stay untouched on
+durable storage. The original bridge and all numerical code retain their SHA.
+"""
+from pathlib import Path
+import argparse,getpass,inspect,sys
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT))
+from scripts.state_dynamics_shared_flow import common as c
+from scripts.state_dynamics_shared_flow import local_bridge as original
+
+
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--host',required=True);p.add_argument('--port',type=int,required=True)
+    p.add_argument('--user',required=True);p.add_argument('--remote',required=True);a=p.parse_args()
+    source=inspect.getsource(original.archive_download)
+    before="out=root/'.cache/state_dynamics_shared_flow_v1/transfer_archives'/(KIND+'_'+UNIT+'.tar.gz')"
+    after="out=Path('/dev/shm/pcsa_sdflow_20261103_transfer_archives')/(KIND+'_'+UNIT+'.tar.gz')"
+    assert source.count(before)==1
+    source=source.replace(before,after)
+    assert source.count('str(out.relative_to(root))')==1
+    source=source.replace('str(out.relative_to(root))','str(out)')
+    assert source.count("remote+'/'+record['archive']")==1
+    source=source.replace("remote+'/'+record['archive']","record['archive']")
+    namespace=dict(vars(original));exec(compile(source,str(__file__),'exec'),namespace)
+    original.archive_download=namespace['archive_download']
+    c.write(c.PUBLIC/'TRANSFER_CACHE_COMPATIBILITY.json',dict(status='TRANSFER_ONLY',
+        archive_cache_medium='tmpfs_rebuildable_from_persistent_completed_units',
+        model_checkpoints_and_optimizer_journals_on_persistent_disk=True,
+        deletes_or_moves_existing_files=False,code_or_loss_or_budget_changes=False,
+        original_bridge_sha256=c.sha(Path(original.__file__)),script_sha256=c.sha(Path(__file__))))
+    original.run(a.host,a.port,a.user,getpass.getpass('SSH password: '),a.remote)
+
+
+if __name__=='__main__':main()
