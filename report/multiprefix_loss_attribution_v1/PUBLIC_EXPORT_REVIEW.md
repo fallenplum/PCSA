@@ -52,3 +52,15 @@
 此外，对实际原P0调用其纯内存脱敏函数，确认改变的JSON字段只有 `pytest_summary`，导出P0内剩余私人绝对路径命中为0，工具源码也没有硬编码原私人路径。本次检查没有调用该工具的prepare或publish，没有写出导出P0，也没有推送。按当前工具生成的实际公开P0 blob SHA为 `3806bedfa8012a3bad2ac1f3c4c3ec6e0933d8ba2afddfa40f70a5b11520b5d2`；最终仍须由发布器以实际提交blob及manifest再次核验，不能仅依赖本说明。
 
 该实现公开原COMPLETE并将其标为原始证据视图，且明确原 `pytest_output_sha256` 认证完整原始pytest日志，不等于summary文本本身。此解释与本轮证据链一致。发布工具自带的3例合成检查、实际P0单字段内存检查，以及提交后的全部blob映射检查分属不同层次，不应互相代替。
+
+## Git I/O运维修订复核
+
+第一次隔离index发布长时间未返回。原工具没有细分阶段日志，因此不能确认阻塞的具体Git子命令。执行方核验PID和命令后仅停止发布Python；随后观察到一次延迟落地的本轮commit，而普通index仍精确等于其父提交。已备份该index并仅对齐本轮HEAD，原P0及工作文件字节保持。底层原因仍未知，不归因于LFS、文件系统监视器或其它未经证实的因素。该事件发生于训练和评分完成后的发布步骤，没有新增神经训练或改变研究结果。
+
+随后只修改新导出工具的Git I/O：禁用fsmonitor/untrackedCache，保存私有阶段日志；对已通过UTF-8/LF审查的明确文件列表使用 `hash-object -w --no-filters --stdin-paths` 生成原字节blob，再以 `update-index -z --index-info` 写入隔离index，替代 `git add`。本机Git帮助确认该hash-object参数组合受支持。该替代不要求扫描全工作区，也不调用clean filter；它不证明此前阻塞的原因已被识别。
+
+已只读复核这些改动，**未发现阻断**。唯一P0公开blob覆盖、提交后全部blob SHA核验、普通index并发变化检查、原P0字节保留、唯一预期工作树差异、确切分支和远端SHA守卫均保留。文件若在审查与读取间变化，提交后blob与manifest核验应在推送前失败；发布期间仍须独占Git写操作。新版3例合成检查由执行方重新通过；本次复核没有再次发布或操作训练工件。
+
+此新版审阅替代原Git I/O版本的审阅身份：原工具SHA为 `df6f048bb14f389041c47a953b7e8a475f43e65a84b31193fb971c97912a273f`，新版工具SHA为 `fac86550d5a376e9ddb00ab87df589bd80247421b662a6bf7228a56b0f3b9a92`。原始P0、COMPLETE及科学锁仍使用前述原始SHA；更新后的报告及工具应重新纳入实际导出manifest。
+
+后续执行修订进一步限定为Git对象操作：隔离index从父提交读树，仅写已审查路径；通过write-tree/commit-tree构建同父提交的新commit，先核全部公开blob，再以带旧HEAD比较条件的update-ref正常前进本轮分支。没有扫描或暂存旧工件，未改写历史。刷新普通index后，部分历史文本显示本地差异；本轮未写这些旧文件，也未将其加入隔离index。公开manifest中“唯一预期P0差异”的范围是已审查的本轮文件清单，不表示整个历史工作区已清理或无差异。此最后修订的实际脚本身份以最终manifest为准，不沿用上段较早SHA；最终发布须完成同父树范围、公开blob及远端SHA核验。

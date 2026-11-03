@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -51,9 +52,16 @@ def git(*args, data=None, isolated_index=None):
     env = dict(os.environ, GIT_TERMINAL_PROMPT='0')
     if isolated_index is not None:
         env['GIT_INDEX_FILE'] = str(isolated_index)
+    started = time.time()
+    c.write(c.PRIVATE/'FINAL_EXPORT_LAST_OPERATION.json', dict(
+        command=list(args), status='STARTED', unix=started))
     result = subprocess.run(['git', '-c', 'core.autocrlf=false', '-c',
+                             'core.fsmonitor=false', '-c', 'core.untrackedCache=false', '-c',
                              'http.version=HTTP/1.1', *args], cwd=ROOT, env=env,
                             input=data, capture_output=True, timeout=90)
+    c.write(c.PRIVATE/'FINAL_EXPORT_LAST_OPERATION.json', dict(
+        command=list(args), status='RETURNED', returncode=result.returncode,
+        elapsed_seconds=time.time()-started))
     if result.returncode:
         c.write(c.PRIVATE/'FINAL_EXPORT_GIT_FAILURE.json', dict(
             command=list(args), returncode=result.returncode,
@@ -98,6 +106,7 @@ def prepare():
         pytest_output_sha256_reference='original_private_pytest_log_not_public_summary_text',
         public_view_validation='exported_sha256_in_this_manifest;do_not_silently_substitute_original_receipt_hashes',
         expected_source_worktree_difference=[P0],
+        expected_difference_scope='reviewed_stage_inventory_only;unrelated_worktree_files_not_staged_or_scanned',
         original_milestone_environment_path_in_git_history=True,
         history_rewritten=False, force_push=False,
         full_file_inventory_excludes_this_self_referential_manifest=True,
@@ -133,8 +142,9 @@ def publish(message):
     assert not git('diff', '--cached', '--name-only', '-z'), 'EXISTING_STAGED_CHANGES'
     paths, manifest, exported = prepare()
     relative = [path.relative_to(ROOT).as_posix() for path in paths]
-    changed = set(git('diff', '--name-only', '-z').decode().split('\0')) - {''}
-    assert changed <= set(relative), 'UNREVIEWED_TRACKED_CHANGE'
+    # An isolated index starts from HEAD and receives only reviewed paths.
+    # Unrelated historical worktree files are neither refreshed nor staged.
+    parent = git('rev-parse', 'HEAD').decode().strip()
     canonical_sha = c.sha(ROOT/P0)
     index_name = git('rev-parse', '--git-path', 'index').decode().strip()
     default_index = Path(index_name)
@@ -145,24 +155,34 @@ def publish(message):
     if isolated.exists():
         isolated.unlink()
     git('read-tree', 'HEAD', isolated_index=isolated)
-    pathspec = c.PRIVATE/'FINAL_EXPORT_PATHSPEC.bin'
-    pathspec.write_bytes(('\0'.join(relative)+'\0').encode())
-    git('--literal-pathspecs', 'add', '--pathspec-from-file='+str(pathspec),
-        '--pathspec-file-nul', isolated_index=isolated)
+    assert all('\n' not in name and '\0' not in name for name in relative)
+    # Stage only these already-reviewed exact bytes, without a worktree scan
+    # or clean-filter process. All reviewed files are UTF-8/LF plain text.
+    blobs = git('hash-object', '-w', '--no-filters', '--stdin-paths',
+                data=('\n'.join(relative)+'\n').encode()).decode().splitlines()
+    assert len(blobs) == len(relative)
+    entries = b''.join(('100644 '+oid+'\t'+name+'\0').encode()
+                       for name, oid in zip(relative, blobs))
+    git('update-index', '-z', '--index-info', data=entries, isolated_index=isolated)
     public_blob = git('hash-object', '-w', '--stdin', data=exported).decode().strip()
     git('update-index', '--cacheinfo', '100644', public_blob, P0, isolated_index=isolated)
     staged = set(git('diff', '--cached', '--name-only', '-z', isolated_index=isolated).decode().split('\0'))-{''}
     assert staged <= set(relative)
     assert digest(git('show', ':'+P0, isolated_index=isolated)) == manifest['exported_P0_sha256']
     if staged:
-        git('commit', '-m', 'research: '+message, isolated_index=isolated)
-    head = git('rev-parse', 'HEAD').decode().strip()
+        tree = git('write-tree', isolated_index=isolated).decode().strip()
+        head = git('commit-tree', tree, '-p', parent, '-m', 'research: '+message).decode().strip()
+    else:
+        head = parent
     verified = verify_git_blobs(head, paths, manifest)
     assert c.sha(default_index) == index_before, 'DEFAULT_INDEX_CHANGED_CONCURRENTLY'
+    if head != parent:
+        git('update-ref', 'refs/heads/'+p.BRANCH, head, parent)
     # Update only index metadata. Preserve every canonical working file.
     git('read-tree', 'HEAD')
     assert c.sha(ROOT/P0) == canonical_sha
-    assert set(git('diff', '--name-only', '-z').decode().split('\0'))-{''} == {P0}
+    for row in manifest['files']:
+        assert c.sha(ROOT/row['path']) == row['canonical_sha256'], row['path']
     assert not git('diff', '--cached', '--name-only', '-z')
     git('push', p.REMOTE, head+':refs/heads/'+p.BRANCH)
     remote = git('ls-remote', '--heads', p.REMOTE, 'refs/heads/'+p.BRANCH).decode().split()
