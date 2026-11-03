@@ -347,6 +347,7 @@ def _planned_relocation(index):
           and row['pre_relocation_last_commit_sha256'] == operation['last_commit_sha256'],
           'PRE_RELOCATION_FINGERPRINT_BINDING_MISMATCH')
     for artifact, digest_field, kind in (
+        (c.REPORT / 'PLANNED_RELOCATION_VERIFIER.py', 'verifier_sha256', 'planned_relocation_verifier'),
         (operation_path, 'relocation_operation_sha256', 'planned_relocation_operation'),
         (c.PRIVATE / 'fits' / name / 'RECOVERY_ACCOUNTING.json', 'recovery_accounting_sha256', 'planned_recovery_accounting'),
         (c.PUBLIC / 'fits' / (name + '.json'), 'source_receipt_sha256', 'planned_relocation_source_receipt'),
