@@ -22,6 +22,9 @@ RECOVERY = c.PRIVATE/'fits'/UNIT/'RECOVERY_ACCOUNTING.json'
 OUTPUT = c.PUBLIC/'PLANNED_RELOCATION_VERIFICATION.json'
 SUMMARY = c.PUBLIC/'PLANNED_RELOCATION_SUMMARY_VERIFICATION.json'
 LEDGER = c.PUBLIC/'SOURCE_LEDGER_INDEPENDENT_AUDIT.json'
+COMPLETED_STATUS = 'PLANNED_RELOCATION_COMPLETED_SAME_TRAINING_IDENTITY'
+DRIVER_INCIDENT = c.PUBLIC/'resolved_incidents'/'PLANNED_GPU_RELOCATION_DRIVER_EXIT.json'
+RESOLUTION = c.PUBLIC/'resolved_incidents'/'PLANNED_GPU_RELOCATION_RESOLUTION.json'
 
 
 def require(condition, code):
@@ -43,7 +46,7 @@ def audit_summary():
     unit = next(row for row in c.units() if row['name'] == UNIT)
     require(unit['action'] == 'new_train' and operation['unit'] == unit,
             'RELOCATION_UNIT_IDENTITY')
-    require(operation['status'] == 'SAME_TRAJECTORY_RESTARTED_ON_FASTER_GPU',
+    require(operation['status'] in ('SAME_TRAJECTORY_RESTARTED_ON_FASTER_GPU', COMPLETED_STATUS),
             'RELOCATION_OPERATION_STATUS')
     require(operation['lock_sha256'] == c.sha(c.REPORT/'EXPERIMENT_LOCK.json'),
             'RELOCATION_LOCK_IDENTITY')
@@ -86,6 +89,7 @@ def audit_summary():
         separators=(',', ':')).encode('utf-8')).hexdigest()
     return dict(
         status='PASS_SAVED_SUMMARY_CONSISTENCY_ONLY', unit=UNIT,
+        operation_status=operation['status'],
         planned_relocations=1, new_unique_training_trajectories=0,
         new_logical_optimizer_updates=0, physical_optimizer_replay_steps=18,
         original_pending_INTENTs=0,
@@ -106,9 +110,10 @@ def audit_summary():
 
 def completed_evidence_ready():
     marker = c.PRIVATE/'bridge_receipts'/('fits_'+UNIT+'.json')
-    if not marker.exists() or not LEDGER.exists():
+    if not marker.exists() or not LEDGER.exists() or not DRIVER_INCIDENT.exists() or not RESOLUTION.exists():
         return False
-    return c.read(LEDGER).get('status') == 'PASS_ALL_NEW_SOURCE_UNITS'
+    return (c.read(LEDGER).get('status') == 'PASS_ALL_NEW_SOURCE_UNITS'
+            and c.read(OPERATION).get('status') == COMPLETED_STATUS)
 
 
 def audit_completed():
@@ -116,6 +121,7 @@ def audit_completed():
     result = audit_summary()
     require(completed_evidence_ready(), 'COMPLETE_FIT_AND_SOURCE_LEDGER_PENDING')
     operation, recovery = c.read(OPERATION), c.read(RECOVERY)
+    require(operation['status'] == COMPLETED_STATUS, 'COMPLETED_RELOCATION_OPERATION_REQUIRED')
     root = c.PRIVATE/'fits'/UNIT
     marker_path = c.PRIVATE/'bridge_receipts'/('fits_'+UNIT+'.json')
     marker = c.read(marker_path)
@@ -128,6 +134,27 @@ def audit_completed():
             'FINAL_FIT_RECEIPT')
     require(receipt['lock_sha256'] == operation['lock_sha256']
             and receipt['recovery'] == recovery, 'FINAL_RECOVERY_IDENTITY')
+    require(operation['source_fit_receipt_sha256'] == c.sha(receipt_path),
+            'COMPLETED_OPERATION_SOURCE_RECEIPT_HASH')
+    incident, resolution = c.read(DRIVER_INCIDENT), c.read(RESOLUTION)
+    require(operation['original_scheduler_failure_sha256'] == c.sha(DRIVER_INCIDENT)
+            and incident['status'] == 'FAILED_RETAINED'
+            and incident['exception_type'] == 'RuntimeError'
+            and incident['no_automatic_new_hypotheses'] is True,
+            'ORIGINAL_DRIVER_FAILURE_PRESERVED')
+    require(resolution['status'] == 'SAME_TRAJECTORY_RECOVERY_COMPLETED'
+            and resolution['unit'] == operation['unit']
+            and resolution['original_scheduler_failure_sha256'] == c.sha(DRIVER_INCIDENT)
+            and resolution['private_operation_record_sha256'] == c.sha(OPERATION)
+            and resolution['original_driver_nonzero_exit_preserved'] is True
+            and resolution['all20_source_fit_receipts_present_before_pipeline_restart'] is True
+            and resolution['scientific_training_failures_unresolved'] == 0
+            and resolution['new_training_initializations'] == 0
+            and resolution['additional_successful_updates'] == 0
+            and resolution['maximum_unpersisted_training_batch_recomputation'] == 1
+            and resolution['maximum_incomplete_validation_recomputation'] == 1
+            and resolution['recovery'] == recovery,
+            'COMPLETED_RELOCATION_RESOLUTION_IDENTITY')
 
     boundary = c.read(root/'boundaries'/'0001100.json')
     require(boundary == dict(attempt=1100, update=1100,
@@ -206,6 +233,8 @@ def audit_completed():
         retained_pre_relocation_boundary_sha256=c.sha(root/'boundaries'/'0001100.json'),
         final_BEGIN_sha256=c.sha(begin_path),
         scheduler_events_sha256=c.sha(event_path),
+        original_scheduler_failure_sha256=c.sha(DRIVER_INCIDENT),
+        planned_relocation_resolution_sha256=c.sha(RESOLUTION),
         completed_unit_successful_updates=row['successful_updates'],
         all20_successful_updates=ledger['successful_updates'])
     c.write(OUTPUT, result)
