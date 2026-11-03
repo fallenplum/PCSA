@@ -21,7 +21,7 @@ def route(kind,unit,root):
         marker.write_text(identity,encoding='utf-8')
     parent=root/'fits';parent.mkdir(exist_ok=True)
     # Transparent filesystem compression changes no logical file bytes.
-    result=subprocess.run(['compact.exe','/C','/I',str(parent)],capture_output=True,text=True,
+    result=subprocess.run(['compact.exe','/C','/I',str(parent)],capture_output=True,
         creationflags=subprocess.CREATE_NO_WINDOW)
     assert result.returncode==0,'LOCAL_TRANSPARENT_COMPRESSION_UNAVAILABLE'
     destination=(parent/unit).resolve();assert destination.parent==parent.resolve()
@@ -35,7 +35,7 @@ def route(kind,unit,root):
     env=dict(os.environ,PCSA_COLD_LINK=str(alias),PCSA_COLD_DESTINATION=str(destination))
     command="$ErrorActionPreference='Stop'; New-Item -ItemType Junction -Path $env:PCSA_COLD_LINK -Target $env:PCSA_COLD_DESTINATION | Out-Null"
     subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',command],
-        env=env,capture_output=True,text=True,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
+        env=env,capture_output=True,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
     assert alias.resolve()==destination and alias.is_dir()
     private=c.PRIVATE/'LOCAL_COLD_STORAGE_BINDING.json'
     state=c.read(private) if private.exists() else dict(root=str(root),units=[])
