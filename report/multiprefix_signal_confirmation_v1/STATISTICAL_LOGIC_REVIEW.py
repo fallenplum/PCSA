@@ -152,14 +152,21 @@ def actual_review():
     for key in ('MAPE','MAE'):
         groups={}
         for fold in c.FOLDS:
-            ps,pm,os,om=(average(a,fold,'full',key) for a in frozen.ARMS)
+            ps,pm,os,om=(average(a,fold,'full',key) for a in ('P-SINGLE','P-MULTI','O-SINGLE','O-MULTI'))
             groups[fold]=[(os[i]-om[i])-(ps[i]-pm[i]) for i in sorted(ps)]
         reference=reference_bootstrap(groups,.95);interaction[key]=reference
         actual=c.read(c.PUBLIC/'INTERACTION.json')['G_O_minus_G_P'][key]
         for k in reference:close(actual[k],reference[k],'interaction.'+key+'.'+k);checks+=1
-    joint_rows=read_csv('NEAR_FAR_SAME_CELL');neutral=[]
+    joint_rows=read_csv('NEAR_FAR_SAME_CELL');neutral=[];risk_results={}
     for label,candidate,control,_ in frozen.COMPARISONS:
+        joint_means={w:[] for w in ('near','far1000')}
+        domain_MAPE=[];domain_MAE=[];domain_relative=[]
         for fold in c.FOLDS:
+            ca,co=average(candidate,fold,'full','MAPE'),average(control,fold,'full','MAPE')
+            x,y=np.mean(list(ca.values())),np.mean(list(co.values()))
+            domain_MAPE.append(float(y-x));domain_relative.append(float((y-x)/y))
+            ca,co=average(candidate,fold,'full','MAE'),average(control,fold,'full','MAE')
+            domain_MAE.append(float(np.mean(list(co.values()))-np.mean(list(ca.values()))))
             cn,cf,un,uf=(average(a,fold,w,'MAE') for a,w in ((candidate,'near'),(candidate,'far1000'),(control,'near'),(control,'far1000')))
             names=sorted(set(cn)&set(cf)&set(un)&set(uf));dn=np.asarray([un[i]-cn[i] for i in names]);df=np.asarray([uf[i]-cf[i] for i in names])
             row=next(r for r in joint_rows if r['comparison']==label and r['group']=='ALL_THREE' and r['fold']==fold)
@@ -167,9 +174,32 @@ def actual_review():
             for k,v in expected.items():assert int(row[k])==v;checks+=1
             tied=int(((dn==0)|(df==0)).sum());assert sum(expected[k] for k in expected if k!='cells')+tied==len(names)
             neutral.append(dict(comparison=label,fold=fold,common_cells=len(names),one_or_both_windows_tied=tied))
+            if names:
+                joint_means['near'].append((np.mean([cn[i] for i in names]),np.mean([un[i] for i in names])))
+                joint_means['far1000'].append((np.mean([cf[i] for i in names]),np.mean([uf[i] for i in names])))
+        seed_positive=[]
+        for seed in frozen.SEEDS:
+            effects=[]
+            for key in ('MAPE','MAE'):
+                effects.append(np.mean([np.mean(list(average(control,f,'full',key,(seed,)).values()))-
+                    np.mean(list(average(candidate,f,'full',key,(seed,)).values())) for f in c.FOLDS]))
+            seed_positive.append(all(v>0 for v in effects))
+        total_control=np.mean([np.mean(list(average(control,f,'full','MAPE').values())) for f in c.FOLDS])
+        criteria=dict(relative_MAPE_at_least2pct=np.mean(domain_MAPE)/total_control>=.02,
+            native_MAE_gain_at_least0005=np.mean(domain_MAE)>=.0005,
+            all_three_seed_directions_positive=all(seed_positive),
+            at_least_three_domains_MAPE_positive=sum(v>0 for v in domain_MAPE)>=3,
+            no_domain_MAPE_degradation_over5pct=all(v>=-.05 for v in domain_relative),
+            same_cell_domain_equal_window_safety=all(v and np.mean([a for a,b in v])<=1.05*np.mean([b for a,b in v]) for v in joint_means.values()))
+        criteria={k:bool(v) for k,v in criteria.items()}
+        filename={'G_O':'MULTIPREFIX_REPRODUCIBILITY','G_P':'POOLED_MULTIPREFIX_GAIN','OBSERVER_INCREMENT':'OBSERVER_INCREMENT_OVER_POOLED'}[label]
+        assert c.read(c.PUBLIC/(filename+'.json'))['criteria']==criteria,'PRACTICAL_CRITERIA_DIFFERENCE '+label
+        risk_results[label]=criteria;checks+=len(criteria)
     return dict(status='PASS',mode='all_48_complete_read_only',checks=checks,
         intervals_independently_recomputed=interval_results,interaction_independently_recomputed=interaction,
-        same_cell_neutral_support=neutral,new_model_forward_calls=0,new_optimizer_updates=0,
+        practical_criteria_independently_recomputed=risk_results,same_cell_neutral_support=neutral,
+        positive_same_training_increment_does_not_establish_positive_interaction=True,
+        new_model_forward_calls=0,new_optimizer_updates=0,
         primary_tables_or_classification_criteria_changed=False)
 
 
