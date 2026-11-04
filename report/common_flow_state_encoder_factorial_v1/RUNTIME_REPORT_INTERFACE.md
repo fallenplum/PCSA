@@ -4,6 +4,18 @@
 
 ## 调用
 
+`execution_manifest.prepare_evaluation()`在24份source完成收据及selected、last、history、source-validation归档SHA全部通过后，按原driver字段生成本轮source seal。它依据冻结的source迁移计划构建私有pending manifest，并返回和保存`MIGRATION_EVALUATION_PLAN.json`。
+
+返回计划的`local_evaluation_units`与`remote_evaluation_units`分别提供两条评价队列。RWTH_OA16_seed3407的selected若为update100，必须同时匹配迁移边界登记的selected及source归档SHA，随后路由本机。其余selected必须至少为update200，随后路由服务器。两种情况分别对应11/21或10/22个本机/服务器评价单元。
+
+`execution_manifest.complete_manifest()`在32份评价收据齐全后，绑定selected SHA、source seal、恢复差异及服务器runtime收据，并将私有manifest状态设为COMPLETE。该函数与prepare均支持相同身份的幂等调用。pending manifest、source seal或已冻结评价计划的身份出现变化时执行失败。
+
+顺序为`prepare_evaluation()`、按返回队列运行原评价入口、`complete_manifest()`、原`report.generate()`、`runtime_report.postprocess()`、publication。两个新模块的SHA在评价计划中作为supplemental代码身份绑定。
+
+初值来源分别记录observer canonical构造、未训练Windows CPU pooled projection的四张量归档及认证runtime恢复。完整八项初值hash以原科学锁为准。
+
+服务器worker收据的`runtime.torch`来自`importlib.metadata.version`，接受本次包元数据的`2.9.1`及对应带标记版本`2.9.1+cu128`。清单环境的`torch`来自平台验收的framework build，须为`2.9.1+cu128`且`cuda_build`为`12.8`。这两种版本语义分别核对，并绑定已冻结平台验收SHA、worker SHA及runtime_entry SHA。初始化哈希和`1e-10`复算容差沿原合同。
+
 `python -m scripts.common_flow_state_encoder_factorial.runtime_report --manifest PRIVATE/RUNTIME_EXECUTION_MANIFEST.json`
 
 Python接口为`postprocess(manifest_path=None, source_bindings=None)`。缺省清单位于本stage私有目录的`RUNTIME_EXECUTION_MANIFEST.json`。`source_bindings`可为`{unit_name: [{host_alias, path}, ...]}`，其中path仅用于读取私有source step与恢复记录。

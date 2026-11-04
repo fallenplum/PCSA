@@ -265,7 +265,7 @@ def render_runtime_review(manifest, source_costs):
         '1. D_M比较历史服务器OM16与本轮本机PM16，观察器增量同时伴随训练平台路径差异。D_A的HUST比较本机OA16与服务器PA16，其余三域双方的后续训练在服务器，RWTH3407仍含本机前段及INTENT恢复。',
         '2. BACKBONE_O的HUST包含跨平台差异，其余三域为服务器类平台并保留历史节点、新节点及RWTH3407轨迹来源。BACKBONE_P四域均为本机PM16与服务器PA16。I同时带有这些执行路径变化。',
         '3. 每域与近远端风险按该单元的完整训练轨迹和selected验证origin解释。selected所在平台、最后训练平台及完整训练路径分别保留。',
-        '4. canonical初值核验提供公共初始化的一致性证据，实际训练平台与恢复路径仍随部分结构比较共同变化。结构贡献的解释限定在本次记录的执行条件下。', '']
+        '4. observer公共初值由原canonical恢复，跨CPU的P分支还通过认证的未训练Windows CPU四张量projection归档恢复，并核对八项原锁完整初值hash。实际训练平台与恢复路径仍随部分结构比较共同变化。结构贡献的解释限定在本次记录的执行条件下。', '']
     return '\n'.join(text), counts
 
 
@@ -274,7 +274,7 @@ def _revise_frozen_template(original, manifest, review):
     old_scope = 'I描述状态推断增量随条件骨干变化的差值，其解释结合四臂绝对风险、两个D和source方向。某个控制较弱也可能放大I。OM16的8条历史训练来自Linux/A6000，其余24条来自本轮Windows/4060。D_M、观察器下M/A比较BACKBONE_O及I同时包含这一平台路径差异，D_A及pooling下M/A比较BACKBONE_P的双方均在本轮本机训练。跨记录M/A比较的范围限于固定局部Mamba前端和共同未来Flow的本矩阵。'
     new_scope = 'I描述状态推断增量随条件骨干变化的差值，其解释结合四臂绝对风险、两个D和source方向。某个控制较弱也可能放大I。OM16的8条历史训练来自Linux/A6000，PM16的8条来自本轮Windows/4060。OA16的HUST两条在本机完成，其余三域迁移至服务器，其中RWTH3407含本机前100更新及跨平台INTENT恢复。PA16的8条在服务器训练。D_M、BACKBONE_P和I包含平台路径混杂，D_A与BACKBONE_O在HUST也含该差异，RWTH3407另保留混合轨迹。跨记录M/A比较的范围限于固定局部Mamba前端和共同未来Flow的本矩阵。'
     old_canonical = '本机build恢复canonical state，P初态映射继续使用固定独立key的本机初始化。'
-    new_canonical = '各新增训练环境恢复同一canonical state，P初态映射按固定独立key初始化，并核对原8项完整初值hash。'
+    new_canonical = '各新增训练环境恢复同一observer canonical state。P分支另通过认证的未训练Windows CPU四张量projection归档恢复跨CPU初值，并核对原8项完整初值hash。'
     old_count = 'canonical恢复支持公共初值逐位匹配。8条旧OM16训练与24条新增训练仍分别来自Linux/A6000/cu128和Windows/4060/cu126，初始化认证与训练环境范围分别保留。'
     new_count = f"canonical恢复支持公共初值逐位匹配。24条新增轨迹的实际构成为Windows完整轨迹{counts['new_local_only']}条、Linux完整轨迹{counts['new_server_only']}条、跨平台续训{counts['new_cross_platform']}条，8条OM16沿历史认证归档复用。训练轨迹和selected验证来源见执行平台补充。"
     replacements = [(old_scope, new_scope), (old_canonical, new_canonical), (old_count, new_count)]
