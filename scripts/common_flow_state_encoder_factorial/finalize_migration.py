@@ -206,7 +206,6 @@ def deliver():
     complete_manifest()
     if not (c.PUBLIC/'COMPLETE.json').exists():
         generate()
-    postprocess()
     units=c.units()
     new=[unit for unit in units if unit['action']=='new_train']
     fits=[c.read(c.PUBLIC/'fits'/(unit['name']+'.json')) for unit in new]
@@ -215,7 +214,7 @@ def deliver():
     remote_events=c.read(c.PRIVATE/'migration/REMOTE_SCHEDULER_EVENTS_source.json')
     local_failures=sum(row['event']=='EXIT' and row['returncode']!=0 for row in local_events)
     remote_failures=sum(row['event']=='EXIT' and not row['receipt_COMPLETE'] for row in remote_events)
-    status=dict(status='COMPLETE_VERIFIED',new_source_fits=24,reused_control_units=8,
+    status=dict(status='CORE_EVALUATIONS_VERIFIED',new_source_fits=24,reused_control_units=8,
         core_evaluation_units=32,private_prediction_archives=64,
         successful_logical_updates=sum(row['successful_updates'] for row in fits),
         recorded_optimizer_materializations=replays,unstarted_authorized_training=0,
@@ -224,16 +223,33 @@ def deliver():
         real_data_debug_optimizer_updates=0,synthetic_optimizer_updates=0,
         original_scientific_lock_sha256=c.sha(c.REPORT/'EXPERIMENT_LOCK.json'),
         source_seal_sha256=c.sha(c.PUBLIC/'SOURCE_SELECTIONS_SEALED.json'),
-        execution_platform_manifest_sha256=c.sha(c.PUBLIC/'EXECUTION_PLATFORM_MANIFEST.json'),
+        execution_platform_manifest_input_sha256=c.sha(c.PRIVATE/'RUNTIME_EXECUTION_MANIFEST.json'),
         hardware_mix_explicitly_reported=True,automatic_next_round_training_started=False)
     c.write(c.PUBLIC/'FINAL_DELIVERY_STATUS.json',status)
     complete=c.read(c.PUBLIC/'COMPLETE.json')
     relative=(c.PUBLIC/'FINAL_DELIVERY_STATUS.json').relative_to(c.ROOT).as_posix()
-    complete['outputs']=[row for row in complete['outputs'] if row['path']!=relative]
-    complete['outputs'].append(dict(path=relative,sha256=c.sha(c.PUBLIC/'FINAL_DELIVERY_STATUS.json')))
-    c.write(c.PUBLIC/'COMPLETE.json',complete)
-    c.write(c.PUBLIC/'RUN_STATUS.json',dict(status,active=[],queued=0))
-    publish('Complete common-flow factorial and selected-origin runtime review')
+    existing=[row for row in complete['outputs'] if row['path']==relative]
+    expected=dict(path=relative,sha256=c.sha(c.PUBLIC/'FINAL_DELIVERY_STATUS.json'))
+    if existing:
+        assert existing==[expected]
+    else:
+        assert not (c.PRIVATE/'RUNTIME_REPORT_TRANSACTION.json').exists()
+        complete['outputs'].append(expected)
+        c.write(c.PUBLIC/'COMPLETE.json',complete)
+    # The runtime transaction sees the complete delivery snapshot. Its bound
+    # COMPLETE file remains stable on later retries.
+    postprocess()
+    c.write(c.PUBLIC/'RUN_STATUS.json',dict(status,status='COMPLETE_VERIFIED',active=[],queued=0))
+    from .publication import publish as publish_stage
+    for attempt in range(3):
+        try:
+            publish_stage('Complete common-flow factorial and selected-origin runtime review')
+            break
+        except Exception as error:
+            c.write(c.PRIVATE/'migration/final_publication_pending.json',dict(
+                attempt=attempt+1,exception_type=type(error).__name__,all_local_results_retained=True))
+            if attempt<2:
+                time.sleep(5*(attempt+1))
     print('COMMON_FLOW_FACTORIAL_ALL_24_NEW_8_REUSE_32_EVALUATIONS_DELIVERED',flush=True)
 
 
