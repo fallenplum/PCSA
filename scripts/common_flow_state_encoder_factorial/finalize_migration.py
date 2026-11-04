@@ -1,5 +1,6 @@
 """Seal the original source matrix, evaluate by selected origin, and deliver."""
 import ctypes
+import errno
 import json
 import os
 from pathlib import Path
@@ -9,6 +10,8 @@ import sys
 import time
 
 import psutil
+from paramiko import AuthenticationException, SSHException
+from paramiko.ssh_exception import NoValidConnectionsError
 
 from . import common as c
 from .migration_bridge import Bridge, download_unit, publish
@@ -70,114 +73,350 @@ def evaluate_local(unit):
     publish('Complete original-local selected evaluation '+name)
 
 
-def prepare_remote(bridge, planpath, plan):
-    for unit in c.units():
-        if unit['action']=='new_train':
-            path=c.PUBLIC/'fits'/(unit['name']+'.json')
-            bridge.upload(path,path.relative_to(c.ROOT).as_posix())
-    for path in (c.PUBLIC/'SOURCE_SELECTIONS_SEALED.json',planpath):
-        bridge.upload(path,path.relative_to(c.ROOT).as_posix())
+def _evaluation_network_error(error):
+    if isinstance(error,AuthenticationException):
+        return False
+    return (isinstance(error,(EOFError,SSHException,NoValidConnectionsError,TimeoutError,ConnectionError))
+        or isinstance(error,OSError) and error.errno in (
+            errno.ECONNRESET,errno.ECONNABORTED,errno.ETIMEDOUT,errno.EPIPE,
+            errno.ENETUNREACH,errno.EHOSTUNREACH,errno.ENETDOWN,errno.ENOTCONN))
+
+
+def _reconnect_evaluation(bridge,error):
+    if not _evaluation_network_error(error):
+        raise error
+    while True:
+        c.write(c.PRIVATE/'migration/evaluation_network_last_error.json',dict(
+            exception_type=type(error).__name__,unix=time.time(),recovery='reconnect_then_read_only_probe'))
+        time.sleep(10)
+        try:
+            bridge.reconnect()
+            return
+        except (EOFError,OSError,SSHException) as reconnect_error:
+            if not _evaluation_network_error(reconnect_error):
+                raise
+            error=reconnect_error
+
+
+def _evaluation_remote_prelude(planpath,expected):
     relative=planpath.relative_to(c.ROOT).as_posix()
-    expected=c.sha(planpath)
-    source="""from pathlib import Path
-import json,os,psutil,subprocess,sys
+    return """import json,os,psutil,subprocess,sys,time
+from pathlib import Path
 from scripts.common_flow_state_encoder_factorial import common as c
-from scripts.common_flow_state_encoder_factorial.remote_worker import load_plan
 plan_path=Path(%s)
 expected=%s
-load_plan(plan_path,expected,'evaluate')
-module='scripts.common_flow_state_encoder_factorial.remote_worker'
-existing=[]
-for process in psutil.process_iter(['pid','cmdline','cwd']):
-    try:
-        command=process.info['cmdline'] or []
-        if process.info['cwd']==str(c.ROOT) and module in command and expected in command:
-            existing.append(process.pid)
-    except (psutil.NoSuchProcess,psutil.AccessDenied):
-        continue
-if existing:
-    assert len(existing)==1
-    print('ATTACHED_EXISTING_EVALUATION_CONTROLLER')
-else:
-    log=c.PRIVATE/'logs/migration_evaluation_controller.log'
-    log.parent.mkdir(parents=True,exist_ok=True)
-    with log.open('ab',buffering=0) as output:
-        child=subprocess.Popen([sys.executable,'-u','-m',module,'--plan',str(plan_path),
-            '--plan-sha256',expected,'--mode','evaluate'],cwd=c.ROOT,
-            stdin=subprocess.DEVNULL,stdout=output,stderr=subprocess.STDOUT,
-            start_new_session=True,close_fds=True)
-    c.write(c.PRIVATE/'migration_evaluation_launch.json',dict(pid=child.pid,plan_sha256=expected))
-    print('DETACHED_EVALUATION_CONTROLLER_LAUNCHED')
-""" % (repr(relative),repr(expected))
-    print(bridge.python(source),flush=True)
-
-
-def collect_evaluations(bridge, planpath, plan):
-    remote={unit['name']:unit for unit in plan['remote_evaluation_units']
-        if not verified_evaluation(unit)}
-    local=[unit for unit in plan['local_evaluation_units'] if not verified_evaluation(unit)]
-    expected=c.sha(planpath)
-    launch_time=time.time()
-    last_status=0
-    while remote or local:
-        # Local neural inference and Git transport are serialized to preserve
-        # host commit headroom during the already observed memory incident.
-        if local and not remote and local_ready():
-            evaluate_local(local.pop(0))
-        for name,unit in list(remote.items()):
-            relative='results/'+c.STAGE+'/remote_runtime_receipts/'+name+'_evaluate.json'
-            try:
-                with bridge.sftp.file(bridge.remote(relative),'r') as handle:
-                    metadata=json.loads(handle.read())
-            except FileNotFoundError:
-                continue
-            assert metadata['unit']==unit and metadata['mode']=='evaluate'
-            assert metadata['plan_sha256']==expected
-            if metadata['status']!='COMPLETE':
-                continue
-            download_unit(bridge,unit,'evaluate')
-            assert verified_evaluation(unit)
-            del remote[name]
-            print('REMOTE_EVALUATION_TRANSFERRED',name,flush=True)
-            publish('Complete selected-origin evaluation '+name)
-        relative='results/'+c.STAGE+'/REMOTE_WORKER_STATUS.json'
+assert c.sha(plan_path)==expected,'EVALUATION_PLAN_SHA_CHANGED'
+plan=c.read(plan_path)
+c.verify_source_seal()
+assert c.sha(c.PUBLIC/'SOURCE_SELECTIONS_SEALED.json')==plan['global_source_seal_sha256']
+assert c.sha(c.PUBLIC/'MIGRATION_SOURCE_PLAN.json')==plan['source_plan_sha256']
+assert c.sha(c.REPORT/'EXPERIMENT_LOCK.json')==plan['original_lock_sha256']
+remote_units={unit['name']:unit for unit in plan['remote_evaluation_units']}
+source_units={unit['name']:unit for unit in plan['remote_source_units']}
+prefix='scripts.common_flow_state_encoder_factorial.'
+def argument(command,flag):
+    assert command.count(flag)==1 and command.index(flag)+1<len(command),'PROCESS_ARGUMENT_SCHEMA'
+    return command[command.index(flag)+1]
+def live_evaluations():
+    controllers,evaluations,source_processes=[],[],[]
+    for process in psutil.process_iter(['pid','cmdline']):
         try:
-            with bridge.sftp.file(bridge.remote(relative),'r') as handle:
-                status=json.loads(handle.read())
-            if status['mode']=='evaluate':
-                assert status['plan_sha256']==expected
-                c.write(c.PUBLIC/'REMOTE_EVALUATION_STATUS.json',status)
-                if status['status']=='FAILED_RETAINED_UNSTARTED_PRESERVED':
-                    bridge.download('.cache/'+c.STAGE+'/logs/migration_evaluation_controller.log',
-                        c.PRIVATE/'migration/evaluation_controller_failure.log')
-                    raise RuntimeError('REMOTE_EVALUATION_CONTROLLER_FAILED')
-            elif time.time()-launch_time>180:
-                raise RuntimeError('REMOTE_EVALUATION_STARTUP_ACK_MISSING')
-        except FileNotFoundError:
-            if time.time()-launch_time>180:
-                raise RuntimeError('REMOTE_EVALUATION_STATUS_MISSING')
-        if time.time()-last_status>=15:
+            command=process.info['cmdline'] or []
+            modules=[item for item in command if item in (prefix+'remote_worker',prefix+'runtime_entry',prefix+'train',prefix+'evaluate')]
+            if not modules or Path(process.cwd()).resolve()!=c.ROOT.resolve():continue
+            assert len(modules)==1,'AMBIGUOUS_STAGE_PROCESS'
+            module=modules[0]
+            if module==prefix+'remote_worker':
+                mode=argument(command,'--mode')
+                if mode=='source':
+                    assert argument(command,'--plan-sha256')==plan['source_plan_sha256'],'FOREIGN_SOURCE_CONTROLLER'
+                    source_processes.append(dict(pid=process.pid,kind='source_controller'))
+                else:
+                    assert mode=='evaluate' and argument(command,'--plan-sha256')==expected,'FOREIGN_EVALUATION_CONTROLLER'
+                    controllers.append(dict(pid=process.pid))
+            else:
+                if module==prefix+'runtime_entry':
+                    mode=argument(command,'--mode')
+                    unit=json.loads(argument(command,'--unit-json'))
+                else:
+                    mode='train' if module==prefix+'train' else 'evaluate'
+                    unit=json.loads(command[command.index(module)+1])
+                if mode=='train':
+                    assert unit==source_units.get(unit.get('name')),'FOREIGN_SOURCE_UNIT'
+                    source_processes.append(dict(pid=process.pid,kind='source_unit',unit=unit['name']))
+                else:
+                    assert mode=='evaluate' and unit==remote_units.get(unit.get('name')),'FOREIGN_EVALUATION_UNIT'
+                    evaluations.append(dict(pid=process.pid,unit=unit['name']))
+        except psutil.NoSuchProcess:
+            continue
+        except psutil.AccessDenied:
+            raise RuntimeError('STAGE_PROCESS_IDENTITY_NOT_READABLE') from None
+    assert len(controllers)<=1 and len({row['unit'] for row in evaluations})==len(evaluations),'DUPLICATE_EVALUATION_PROCESS'
+    return controllers,evaluations,source_processes
+""" % (repr(relative),repr(expected))
+
+
+def _probe_remote_evaluation(bridge,planpath,expected):
+    source=_evaluation_remote_prelude(planpath,expected)+"""
+controllers,evaluations,source_processes=live_evaluations()
+status_path=c.PUBLIC/'REMOTE_WORKER_STATUS.json'
+status=c.read(status_path) if status_path.exists() else None
+if status is not None:
+    if status['mode']=='source':
+        assert status['plan_sha256']==plan['source_plan_sha256'],'SOURCE_STATUS_PLAN_SHA'
+        status=None
+    else:
+        assert status['mode']=='evaluate' and status['plan_sha256']==expected,'EVALUATION_STATUS_PLAN_SHA'
+complete_path=c.PRIVATE/'REMOTE_WORKER_COMPLETE_evaluate.json'
+completion=c.read(complete_path) if complete_path.exists() else None
+ready=[]
+for name,unit in remote_units.items():
+    path=c.PUBLIC/'remote_runtime_receipts'/(name+'_evaluate.json')
+    if not path.exists():continue
+    row=c.read(path)
+    assert row['unit']==unit and row['mode']=='evaluate' and row['plan_sha256']==expected,'REMOTE_RUNTIME_UNIT_IDENTITY'
+    assert row['original_lock_sha256']==plan['original_lock_sha256'],'REMOTE_RUNTIME_LOCK_IDENTITY'
+    assert row['worker_source_sha256']==plan['remote_worker_sha256'],'REMOTE_RUNTIME_WORKER_IDENTITY'
+    assert row['runtime_entry_sha256']==plan['runtime_entry_sha256'],'REMOTE_RUNTIME_ENTRY_IDENTITY'
+    assert row['pooled_projection_manifest_sha256']==plan['pooled_projection_manifest_sha256'],'REMOTE_RUNTIME_PROJECTION_IDENTITY'
+    if row['status']=='COMPLETE':ready.append(name)
+print(json.dumps(dict(controllers=controllers,evaluations=evaluations,source_processes=source_processes,
+    status=status,completion=completion,ready=sorted(ready))))
+"""
+    return json.loads(bridge.python(source,120))
+
+
+def _start_remote_evaluation(bridge,planpath,expected):
+    source=_evaluation_remote_prelude(planpath,expected)+"""
+with c.process_lock(c.PRIVATE/'MIGRATION_EVALUATION_LAUNCH_LOCK'):
+    controllers,evaluations,source_processes=live_evaluations()
+    if controllers or evaluations or source_processes:
+        print(json.dumps(dict(status='ATTACHED_EXISTING_STAGE_PROCESSES')))
+    else:
+        from scripts.common_flow_state_encoder_factorial.remote_worker import load_plan
+        load_plan(plan_path,expected,'evaluate')
+        log=c.PRIVATE/'logs/migration_evaluation_controller.log'
+        log.parent.mkdir(parents=True,exist_ok=True)
+        environment=dict(os.environ,OMP_NUM_THREADS='2',MKL_NUM_THREADS='2',PYTHONUNBUFFERED='1')
+        with log.open('ab',buffering=0) as output:
+            child=subprocess.Popen([sys.executable,'-u','-m',prefix+'remote_worker','--plan',str(plan_path),
+                '--plan-sha256',expected,'--mode','evaluate'],cwd=c.ROOT,env=environment,
+                stdin=subprocess.DEVNULL,stdout=output,stderr=subprocess.STDOUT,
+                start_new_session=True,close_fds=True)
+        c.write(c.PRIVATE/'migration_evaluation_launch.json',dict(pid=child.pid,plan_sha256=expected))
+        print(json.dumps(dict(status='DETACHED_EVALUATION_CONTROLLER_LAUNCHED',pid=child.pid)))
+"""
+    return json.loads(bridge.python(source,120))
+
+
+def _recover_remote_evaluation_metadata(bridge,planpath,expected,names):
+    source=_evaluation_remote_prelude(planpath,expected)+"""
+names=%s
+assert set(names)<=set(remote_units),'UNREGISTERED_METADATA_RECOVERY_UNIT'
+with c.process_lock(c.PRIVATE/'MIGRATION_EVALUATION_LAUNCH_LOCK'):
+    controllers,evaluations,source_processes=live_evaluations()
+    assert not evaluations and not source_processes,'LIVE_CHILD_DURING_METADATA_RECOVERY'
+    completion_path=c.PRIVATE/'REMOTE_WORKER_COMPLETE_evaluate.json'
+    completion=c.read(completion_path)
+    assert completion['status']=='REMOTE_EVALUATION_UNITS_COMPLETE' and completion['plan_sha256']==expected
+    assert completion['original_lock_sha256']==plan['original_lock_sha256']
+    assert completion['assigned_units']==len(remote_units) and len(completion['completed_units'])==len(remote_units)
+    assert set(completion['completed_units'])==set(remote_units)
+    completion_sha=c.sha(completion_path)
+    recovered=[]
+    for name in names:
+        unit=remote_units[name]
+        runtime_path=c.PUBLIC/'remote_runtime_receipts'/(name+'_evaluate.json')
+        runtime=c.read(runtime_path)
+        assert runtime['unit']==unit and runtime['mode']=='evaluate' and runtime['plan_sha256']==expected
+        assert runtime['original_lock_sha256']==plan['original_lock_sha256']
+        assert runtime['worker_source_sha256']==plan['remote_worker_sha256']
+        assert runtime['runtime_entry_sha256']==plan['runtime_entry_sha256']
+        assert runtime['pooled_projection_manifest_sha256']==plan['pooled_projection_manifest_sha256']
+        if runtime['status']=='COMPLETE':continue
+        assert runtime['status'] in ('STARTED','FAILED_RETAINED'),'UNSUPPORTED_RUNTIME_STATUS_FOR_RECOVERY'
+        receipt_path=c.PUBLIC/'evaluation_receipts'/(name+'.json')
+        receipt=c.read(receipt_path)
+        assert receipt['status']=='COMPLETE' and receipt['unit']==unit
+        assert receipt['lock_sha256']==plan['original_lock_sha256']
+        assert receipt['source_selection_seal_sha256']==plan['global_source_seal_sha256']
+        assert receipt['target_used_for_selection'] is False and receipt['new_optimizer_updates']==0
+        assert set(receipt['outputs'])=={'source','target'}
+        for role in ('source','target'):
+            assert c.sha(c.PRIVATE/'evaluations'/name/(role+'.npz'))==receipt['outputs'][role]['archive_sha256']
+        old_sha=c.sha(runtime_path)
+        preserved=c.PRIVATE/'migration_metadata_recovery'/(name+'_'+old_sha+'.json')
+        if preserved.exists():assert c.sha(preserved)==old_sha
+        else:
+            preserved.parent.mkdir(parents=True,exist_ok=True)
+            preserved.write_bytes(runtime_path.read_bytes())
+            assert c.sha(preserved)==old_sha
+        updated=dict(runtime,status='COMPLETE',runtime_completion_metadata_recovered=True,
+            prior_runtime_status=runtime['status'],prior_runtime_receipt_sha256=old_sha,
+            completed_evaluation_receipt_sha256=c.sha(receipt_path),
+            authenticated_worker_completion_sha256=completion_sha,
+            recovery_model_forward_calls=0,recovery_optimizer_updates=0)
+        c.write(runtime_path,updated)
+        c.write(c.PRIVATE/'migration_metadata_recovery'/(name+'_recovery.json'),dict(
+            plan_sha256=expected,original_runtime_sha256=old_sha,
+            recovered_runtime_sha256=c.sha(runtime_path),worker_completion_sha256=completion_sha))
+        recovered.append(name)
+    print(json.dumps(dict(status='AUTHENTICATED_RUNTIME_METADATA_RECOVERY_COMPLETE',units=recovered)))
+""" % repr(sorted(names))
+    return json.loads(bridge.python(source,120))
+
+
+def _evaluation_action(snapshot):
+    assert len(snapshot['controllers'])<=1,'DUPLICATE_EVALUATION_CONTROLLERS'
+    if snapshot['status'] and snapshot['status']['status']=='FAILED_RETAINED_UNSTARTED_PRESERVED':
+        return 'failed'
+    if snapshot['completion']:
+        return 'complete'
+    if snapshot['controllers']:
+        return 'attached'
+    if snapshot['evaluations'] or snapshot['source_processes']:
+        return 'waiting_for_orphan_or_source_processes'
+    return 'launch'
+
+
+def _verify_remote_completion(receipt,plan,expected):
+    assigned={unit['name'] for unit in plan['remote_evaluation_units']}
+    assert receipt['status']=='REMOTE_EVALUATION_UNITS_COMPLETE'
+    assert receipt['plan_sha256']==expected and receipt['original_lock_sha256']==plan['original_lock_sha256']
+    assert receipt['assigned_units']==len(assigned) and len(receipt['completed_units'])==len(assigned)
+    assert set(receipt['completed_units'])==assigned
+
+
+def _verified_remote_evaluation(unit,plan,expected):
+    name=unit['name']
+    runtime_path=c.PUBLIC/'remote_runtime_receipts'/(name+'_evaluate.json')
+    marker_path=c.PRIVATE/'migration/verified_transfers'/(name+'_evaluate.json')
+    if not runtime_path.exists() or not marker_path.exists() or not verified_evaluation(unit):
+        return False
+    runtime=c.read(runtime_path)
+    assert runtime['status']=='COMPLETE' and runtime['unit']==unit and runtime['mode']=='evaluate'
+    assert runtime['plan_sha256']==expected and runtime['original_lock_sha256']==plan['original_lock_sha256']
+    assert runtime['worker_source_sha256']==plan['remote_worker_sha256']
+    assert runtime['runtime_entry_sha256']==plan['runtime_entry_sha256']
+    assert runtime['pooled_projection_manifest_sha256']==plan['pooled_projection_manifest_sha256']
+    marker=c.read(marker_path)
+    assert marker['status']=='COMPLETE_VERIFIED' and marker['unit']==unit and marker['mode']=='evaluate'
+    assert marker['original_lock_sha256']==plan['original_lock_sha256']
+    assert marker['receipt_sha256']==c.sha(c.PUBLIC/'evaluation_receipts'/(name+'.json'))
+    assert marker['runtime_receipt_sha256']==c.sha(runtime_path)
+    return True
+
+
+def _retain_evaluation_metadata_recovery(bridge,unit):
+    name=unit['name']
+    runtime=c.read(c.PUBLIC/'remote_runtime_receipts'/(name+'_evaluate.json'))
+    if not runtime.get('runtime_completion_metadata_recovered',False):
+        return
+    old_sha=runtime['prior_runtime_receipt_sha256']
+    assert isinstance(old_sha,str) and len(old_sha)==64 and all(value in '0123456789abcdef' for value in old_sha)
+    destination=c.PRIVATE/'migration/metadata_recovery'
+    original=destination/(name+'_'+old_sha+'.json')
+    evidence=destination/(name+'_recovery.json')
+    for local in (original,evidence):
+        if not local.exists():
+            bridge.download('.cache/'+c.STAGE+'/migration_metadata_recovery/'+local.name,local)
+    assert c.sha(original)==old_sha
+    record=c.read(evidence)
+    assert record['plan_sha256']==runtime['plan_sha256'] and record['original_runtime_sha256']==old_sha
+    assert record['recovered_runtime_sha256']==c.sha(c.PUBLIC/'remote_runtime_receipts'/(name+'_evaluate.json'))
+    assert record['worker_completion_sha256']==runtime['authenticated_worker_completion_sha256']
+
+
+def prepare_remote(bridge,planpath,plan):
+    expected=c.sha(planpath)
+    source="""from pathlib import Path
+from scripts.common_flow_state_encoder_factorial.remote_worker import load_plan
+load_plan(Path(%s),%s,'evaluate')
+print('SEALED_EVALUATION_IDENTITIES_PRECHECK_PASS')
+""" % (repr(planpath.relative_to(c.ROOT).as_posix()),repr(expected))
+    while True:
+        try:
+            for unit in c.units():
+                if unit['action']=='new_train':
+                    path=c.PUBLIC/'fits'/(unit['name']+'.json')
+                    bridge.upload(path,path.relative_to(c.ROOT).as_posix())
+            for path in (c.PUBLIC/'SOURCE_SELECTIONS_SEALED.json',planpath):
+                bridge.upload(path,path.relative_to(c.ROOT).as_posix())
+            print(bridge.python(source,120),flush=True)
+            return
+        except (EOFError,OSError,SSHException) as error:
+            _reconnect_evaluation(bridge,error)
+
+
+def collect_evaluations(bridge,planpath,plan):
+    expected=c.sha(planpath)
+    all_remote={unit['name']:unit for unit in plan['remote_evaluation_units']}
+    local_units=plan['local_evaluation_units']
+    assert len(local_units) in (10,11) and len(all_remote)==32-len(local_units)
+    assert len({unit['name'] for unit in local_units})==len(local_units)
+    assert set(all_remote).isdisjoint({unit['name'] for unit in local_units})
+    assert {unit['name']:unit for unit in list(all_remote.values())+local_units}=={unit['name']:unit for unit in c.units()}
+    remote={name:unit for name,unit in all_remote.items() if not _verified_remote_evaluation(unit,plan,expected)}
+    local=[unit for unit in local_units if not verified_evaluation(unit)]
+    remote_complete=False
+    while not remote_complete or remote or local:
+        assert c.sha(planpath)==expected,'ACTIVE_EVALUATION_PLAN_CHANGED'
+        try:
+            snapshot=_probe_remote_evaluation(bridge,planpath,expected)
+            c.write(c.PRIVATE/'migration/EVALUATION_LATEST_PROBE.json',snapshot)
+            if snapshot['status']:
+                c.write(c.PUBLIC/'REMOTE_EVALUATION_STATUS.json',snapshot['status'])
+            for name in snapshot['ready']:
+                assert name in all_remote,'UNREGISTERED_REMOTE_EVALUATION_UNIT'
+                if name not in remote:
+                    _retain_evaluation_metadata_recovery(bridge,all_remote[name])
+                    continue
+                unit=remote[name]
+                download_unit(bridge,unit,'evaluate')
+                assert _verified_remote_evaluation(unit,plan,expected)
+                _retain_evaluation_metadata_recovery(bridge,unit)
+                del remote[name]
+                print('REMOTE_EVALUATION_TRANSFERRED',name,flush=True)
+                publish('Complete selected-origin evaluation '+name)
+            action=_evaluation_action(snapshot)
+            if action=='failed':
+                bridge.download('.cache/'+c.STAGE+'/logs/migration_evaluation_controller.log',
+                    c.PRIVATE/'migration/evaluation_controller_failure.log')
+                raise RuntimeError('REMOTE_EVALUATION_CONTROLLER_FAILED')
+            if action=='complete':
+                _verify_remote_completion(snapshot['completion'],plan,expected)
+                assert not snapshot['evaluations'] and not snapshot['source_processes'], 'REMOTE_COMPLETION_WITH_LIVE_CHILDREN'
+                if remote:
+                    missing_runtime=set(remote)-set(snapshot['ready'])
+                    assert missing_runtime,'REMOTE_COMPLETE_TRANSFER_STATE_INCONSISTENT'
+                    outcome=_recover_remote_evaluation_metadata(bridge,planpath,expected,missing_runtime)
+                    c.write(c.PRIVATE/'migration/EVALUATION_METADATA_RECOVERY.json',outcome)
+                    # Re-read the authenticated repaired metadata before any
+                    # transfer, local inference or controller launch.
+                    continue
+                if not remote_complete:
+                    c.write(c.PRIVATE/'migration/REMOTE_WORKER_COMPLETE_evaluate.json',snapshot['completion'])
+                remote_complete=True
+            elif action=='launch':
+                outcome=_start_remote_evaluation(bridge,planpath,expected)
+                events_path=c.PRIVATE/'migration/EVALUATION_LAUNCH_EVENTS.json'
+                events=c.read(events_path) if events_path.exists() else []
+                events.append(dict(unix=time.time(),plan_sha256=expected,outcome=outcome))
+                c.write(events_path,events)
+            # Local inference begins only after the remote controller has
+            # sealed its full unit list and no registered remote child lives.
+            if remote_complete and local and local_ready():
+                evaluate_local(local.pop(0))
             c.write(c.PUBLIC/'RUN_STATUS.json',dict(status='UNIFIED_SELECTED_ORIGIN_EVALUATION',
                 completed_new_source_fits=24,completed_evaluation_units=32-len(remote)-len(local),
                 pending_local_evaluations=len(local),pending_remote_evaluations=len(remote),
+                remote_evaluation_controller_complete=remote_complete,
                 source_selections_sealed=True,unix=time.time()))
-            last_status=time.time()
-        if remote or local:
+        except (EOFError,OSError,SSHException) as error:
+            _reconnect_evaluation(bridge,error)
+        if not remote_complete or remote or local:
             time.sleep(10)
-    relative='.cache/'+c.STAGE+'/REMOTE_WORKER_COMPLETE_evaluate.json'
-    for attempt in range(60):
-        try:
-            bridge.download(relative,c.PRIVATE/'migration/REMOTE_WORKER_COMPLETE_evaluate.json')
-            break
-        except FileNotFoundError:
-            if attempt==59:
-                raise RuntimeError('REMOTE_EVALUATION_COMPLETION_MISSING')
-            time.sleep(2)
-    receipt=c.read(c.PRIVATE/'migration/REMOTE_WORKER_COMPLETE_evaluate.json')
-    assert receipt['status']=='REMOTE_EVALUATION_UNITS_COMPLETE'
-    assert receipt['plan_sha256']==expected
-    assert receipt['original_lock_sha256']==plan['original_lock_sha256']
-    assert set(receipt['completed_units'])=={u['name'] for u in plan['remote_evaluation_units']}
+    assert all(verified_evaluation(unit) for unit in c.units()), 'ALL_32_EVALUATIONS_MUST_BE_VERIFIED'
 
 
 def retain_runtime_records(bridge):
