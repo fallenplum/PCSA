@@ -1,0 +1,507 @@
+{
+  "architecture": {
+    "A_condition": "existing_2_AttentionBlock; d64 heads4 ff88; same causal mask/dropout",
+    "M_condition": "existing_2_standard_Mamba2_blocks",
+    "anchor": "existing Linear(32,32)-GELU-Linear(32,1) on concat(s_K,c_K)",
+    "common_block_initial_values_match_by_seed": true,
+    "condition_dim": 16,
+    "condition_pool": "Linear(128,64)-GELU-Linear(64,16)",
+    "condition_width": 64,
+    "decoder": "existing Linear(16,64)-GELU-Linear(64,1,bias=False)",
+    "explicit_time_readout_input": false,
+    "future_flow": "mu_f+exp(-lambda_f*tau)*(s_K-mu_f); tau=(actual_query-K)/1000",
+    "future_generator": "existing Generator(16), independent from observer history generator",
+    "local_frontend": "unchanged_B0_raw_patch_local_Mamba_phase_fusion",
+    "no_inactive_parameter_padding": true,
+    "observer": "unchanged current nonshared r16 StateDynamicsFlow",
+    "parameter_difference_pool_minus_observer": -8,
+    "pooled_removes": [
+      "generator_h",
+      "measurement",
+      "gain"
+    ],
+    "pooled_state": "tanh(Linear(40,16)(GELU(Linear(128,40)(concat(masked_mean(h),last_valid(h))))))",
+    "prediction_formula": "anchor+D(flow(s_K,tau))-D(s_K)",
+    "removed_state_module_parameters": 5824,
+    "replacement_state_module_parameters": 5816,
+    "state_dim": 16
+  },
+  "base_commit": "c0ea08b098fbcea6eff38961c591f2ca3a9c0415",
+  "budget": {
+    "automatic_new_seeds_or_grid": false,
+    "automatic_retraining_of_reused_units": false,
+    "core_evaluation_units": 32,
+    "max_new_successful_updates": 96000,
+    "new_training_units": 24,
+    "real_data_debug_optimizer_updates": 0,
+    "reuse_units": 8,
+    "synthetic_optimizer_updates": 0
+  },
+  "contract": {
+    "forbidden_forward_inputs": [
+      "observed_SOH",
+      "SOH100",
+      "chemistry",
+      "temperature",
+      "protocol",
+      "nominal_capacity",
+      "dataset_ID",
+      "future_length"
+    ],
+    "input": "first_100_provided_records_VIQ_and_point_mask_only",
+    "native_transform": "0.8+0.2*encoded",
+    "prediction_scale": "encoded",
+    "queries": {
+      "coordinate": "provided_record",
+      "count": 128,
+      "rule": "round(linspace(101,5000,128))"
+    },
+    "raw_shape": [
+      "B",
+      100,
+      2,
+      150,
+      3
+    ],
+    "scoring": "existing_legal_support_and_query_interpolation",
+    "source_pool": "remaining_nine_sources_per_fold",
+    "split_scaler_masks": "reuse_frozen_originals",
+    "target_folds": [
+      "HUST",
+      "RWTH",
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "target_status": "historically_exposed_development_domains",
+    "upstream_limitation": "inherited static-capacity phase-mask threshold; no claim of fully metadata-free preprocessing"
+  },
+  "date": "2026-11-04",
+  "interaction": "(R_PM16-R_OM16)-(R_PA16-R_OA16)",
+  "interpretation": {
+    "do_not_equate_positive_mean_with_universal_gain": true,
+    "no_novelty_claim_from_test_alone": true,
+    "practical_gain_reference": {
+      "both_seeds_positive": true,
+      "minimum_positive_domains": 3,
+      "native_MAE_gain_min": 0.0005,
+      "relative_MAPE_gain_min": 0.02
+    },
+    "window_risk_flag": "any domain same-cell near/far MAE >5% worsening, report absolute and relative; do not delete domains"
+  },
+  "primary_contrasts": [
+    {
+      "baseline": "PM16",
+      "candidate": "OM16",
+      "name": "observer_increment_M"
+    },
+    {
+      "baseline": "PA16",
+      "candidate": "OA16",
+      "name": "observer_increment_A"
+    }
+  ],
+  "prior_decisions": {
+    "EPO_Carry_QSR": "do_not_reopen",
+    "O_BOTH": "retain",
+    "coordinate_loss": "not_promoted",
+    "hard_sharing": "not_supported"
+  },
+  "purpose": "Test observer state inference and cross-record backbone with a common r16 future flow, decoder, anchor head and original BOTH multi-prefix supervision.",
+  "repository": "fallenplum/PCSA",
+  "secondary_contrasts": [
+    {
+      "baseline": "OA16",
+      "candidate": "OM16",
+      "name": "backbone_under_observer"
+    },
+    {
+      "baseline": "PA16",
+      "candidate": "PM16",
+      "name": "backbone_under_pooling"
+    }
+  ],
+  "statistics": {
+    "bootstrap": "10000 paired battery resamples within fixed target domains; average same-cell seed risks first",
+    "domain_removal": "all_four_descriptive_only",
+    "main_metric": "four_domain_equal_cell_macro_MAPE",
+    "other_intervals": 0.95,
+    "other_intervals_status": "exploratory",
+    "primary_MAPE_interval_level": 0.975,
+    "same_cell_window_intersection": true,
+    "secondary": [
+      "native_MAE",
+      "cell_macro_RMSE",
+      "battery_equal_risks"
+    ],
+    "source_bootstrap": false,
+    "training_seeds_are_independent_batteries": false,
+    "windows": {
+      "far": [
+        501,
+        1000
+      ],
+      "mid": [
+        201,
+        500
+      ],
+      "near": [
+        101,
+        200
+      ],
+      "tail": [
+        1001,
+        5000
+      ]
+    }
+  },
+  "status": "PROPOSED_NOT_EXECUTED_IN_CHAT",
+  "suggested_branch": "codex/common-flow-state-encoder-factorial-v1",
+  "training": {
+    "auxiliary_anchor": "source_y_K_training_only",
+    "auxiliary_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "auxiliary_schedule": "[40,60,80][successful_update_before_step % 3]",
+    "checkpoint_candidates": "all validations from update100 onward",
+    "coordinate_loss_enabled": false,
+    "early_stop": "reset_stale_after_update1500; then 10 consecutive no-improvement validations",
+    "effective_batch": 32,
+    "from_selected_finetuning": false,
+    "future_targets": "same_actual_query_targets_for_main_and_auxiliary",
+    "gradient_clip": 1.0,
+    "learning_rate": 0.0003,
+    "loss": "F100+A100+0.25*(FK+AK)",
+    "max_successful_updates": 4000,
+    "missing_support": "old_masked_losses_with_full_effective_batch_denominators; mask_before_arithmetic",
+    "optimizer": "AdamW",
+    "precision": "FP32",
+    "selection": "source_K100_full_point_weighted_native_MAPE",
+    "target_access": "after_all_24_new_source_selections_sealed",
+    "validation_every_successful_updates": 100,
+    "weight_decay": 0.01
+  },
+  "units": [
+    {
+      "action": "reuse",
+      "arm": "OM16",
+      "condition_backbone": "Mamba2",
+      "fold": "HUST",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "reuse",
+      "arm": "OM16",
+      "condition_backbone": "Mamba2",
+      "fold": "HUST",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "reuse",
+      "arm": "OM16",
+      "condition_backbone": "Mamba2",
+      "fold": "RWTH",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "reuse",
+      "arm": "OM16",
+      "condition_backbone": "Mamba2",
+      "fold": "RWTH",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "reuse",
+      "arm": "OM16",
+      "condition_backbone": "Mamba2",
+      "fold": "ISU_ILCC",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "reuse",
+      "arm": "OM16",
+      "condition_backbone": "Mamba2",
+      "fold": "ISU_ILCC",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "reuse",
+      "arm": "OM16",
+      "condition_backbone": "Mamba2",
+      "fold": "MATR",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "reuse",
+      "arm": "OM16",
+      "condition_backbone": "Mamba2",
+      "fold": "MATR",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PM16",
+      "condition_backbone": "Mamba2",
+      "fold": "HUST",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PM16",
+      "condition_backbone": "Mamba2",
+      "fold": "HUST",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PM16",
+      "condition_backbone": "Mamba2",
+      "fold": "RWTH",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PM16",
+      "condition_backbone": "Mamba2",
+      "fold": "RWTH",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PM16",
+      "condition_backbone": "Mamba2",
+      "fold": "ISU_ILCC",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PM16",
+      "condition_backbone": "Mamba2",
+      "fold": "ISU_ILCC",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PM16",
+      "condition_backbone": "Mamba2",
+      "fold": "MATR",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PM16",
+      "condition_backbone": "Mamba2",
+      "fold": "MATR",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "OA16",
+      "condition_backbone": "Attention",
+      "fold": "HUST",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "OA16",
+      "condition_backbone": "Attention",
+      "fold": "HUST",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "OA16",
+      "condition_backbone": "Attention",
+      "fold": "RWTH",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "OA16",
+      "condition_backbone": "Attention",
+      "fold": "RWTH",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "OA16",
+      "condition_backbone": "Attention",
+      "fold": "ISU_ILCC",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "OA16",
+      "condition_backbone": "Attention",
+      "fold": "ISU_ILCC",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "OA16",
+      "condition_backbone": "Attention",
+      "fold": "MATR",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "OA16",
+      "condition_backbone": "Attention",
+      "fold": "MATR",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "observer"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PA16",
+      "condition_backbone": "Attention",
+      "fold": "HUST",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PA16",
+      "condition_backbone": "Attention",
+      "fold": "HUST",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PA16",
+      "condition_backbone": "Attention",
+      "fold": "RWTH",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PA16",
+      "condition_backbone": "Attention",
+      "fold": "RWTH",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PA16",
+      "condition_backbone": "Attention",
+      "fold": "ISU_ILCC",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PA16",
+      "condition_backbone": "Attention",
+      "fold": "ISU_ILCC",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PA16",
+      "condition_backbone": "Attention",
+      "fold": "MATR",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 3407,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    },
+    {
+      "action": "train_from_original_seed",
+      "arm": "PA16",
+      "condition_backbone": "Attention",
+      "fold": "MATR",
+      "loss": "original_BOTH_multi_prefix",
+      "seed": 2024,
+      "state_dim": 16,
+      "state_estimator": "pooled_projection"
+    }
+  ]
+}
