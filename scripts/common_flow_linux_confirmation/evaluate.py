@@ -291,6 +291,10 @@ def eval_one(unit):
         legacy_receipt = c.read(binding['evaluation_receipt_path'])
         assert legacy_receipt['unit'] == auth['old_unit']
         assert legacy_receipt['selected_checkpoint_sha256'] == auth['selected_checkpoint_sha256']
+        for role in ('source', 'target'):
+            assert legacy_receipt['outputs'][role]['archive_sha256'] == auth[role+'_archive_sha256']
+        checks.compare(source['reference_source_scoring'], legacy_receipt['outputs']['source']['scoring'],
+            name+'/old_source_receipt')
         reference = load_archive(binding['target_archive'])
         check_cohort(reference, pack)
         original_scores, _ = score_archive(reference, checks, name+'/original_target')
@@ -312,7 +316,8 @@ def eval_one(unit):
     source_pack = c.load_data(unit['fold'], 'val', include_aux_anchors=False)
     source_block, source_cells = _output_receipt(source_path, source_pack, checks, name+'/main_source')
     c.write(source_path.with_name('source_cells.json'), source_cells)
-    result = dict(status='COMPLETE', unit=unit, reused_archives=unit['action'] == 'reuse',
+    result = dict(status='COMPLETE', unit=unit, reused_selected_checkpoint=unit['action'] == 'reuse',
+        reused_archives=source['main_prediction_source'] == ORIGINAL_SOURCE,
         lock_sha256=lock_sha, source_selection_seal_sha256=seal_sha, source_replay_seal_sha256=replay_seal_sha,
         source_replay_receipt_sha256=c.sha(c.PUBLIC/'source_replay_receipts'/(name+'.json')),
         selected_checkpoint_sha256=auth['selected_checkpoint_sha256'], selected_checkpoint_available=auth['selected_available'],

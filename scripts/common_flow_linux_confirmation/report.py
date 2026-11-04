@@ -390,7 +390,8 @@ def _write_final(primary, summaries, interaction, historical, limitations, sensi
         '|---|---|---|---|---:|---:|---:|---:|---:|']
     noted = [row for row in warnings if row['metric'] == 'MAE' and row['over5pct_warning']]
     for row in noted:
-        text.append(f"|{row['comparison']}|{row['group']}|{row['fold']}|{row['window']}|{row['cells']}|{row['control']:.9f}|{row['candidate']:.9f}|{row['native_MAE_absolute_increase']:+.9f}|{100*row['relative_degradation']:.2f}%|")
+        relative = f"{100*row['relative_degradation']:.2f}%" if row['relative_degradation'] is not None else 'control=0'
+        text.append(f"|{row['comparison']}|{row['group']}|{row['fold']}|{row['window']}|{row['cells']}|{row['control']:.9f}|{row['candidate']:.9f}|{row['native_MAE_absolute_increase']:+.9f}|{relative}|")
     if not noted:
         text.append('|全部比较|全部组别|—|—|—|—|—|—|未触发>5% MAE警示|')
     text += ['', '窗口限制分别报告，平均正增量及局部负结果同时保留。所有四次删域仅作描述。', '',
