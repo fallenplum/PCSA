@@ -5,6 +5,20 @@
     "https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate"
   ],
   "actual_maximum_workers": 1,
+  "additional_failed_units": [
+    {
+      "checkpoint_sha256": "85335c41928a0f125f5fbd4e6da1a6bda569d11ee9fdaba9fa440ec2addb7333",
+      "checkpoint_update": 100,
+      "durable_commits": 100,
+      "durable_intents": 1,
+      "expected_extra_optimizer_materializations": 1,
+      "original_failure_log_sha256": "1fd076d830dfe940e5c91665ef30b30897f1aa2acd0d3c7dc9f5c35006d6590a",
+      "original_failure_receipt_sha256": "0ec8e2e42dd596ca8f3078e0371b327d76ecdd91b1fc1c06f4309e03417d5d2f",
+      "original_pending_device_step_completion": "UNKNOWN",
+      "retained_private_index_sha256": "9917a86b9bff502f2612c7b1ab22f8aaebb64b3f33b767a353981c36446bc0d6",
+      "unit": "RWTH_OA16_seed3407"
+    }
+  ],
   "affected_original_units": [
     {
       "durable_commits": 35,
@@ -66,6 +80,8 @@
       "verified_intent_commit_hashes": 0
     }
   ],
+  "amended_unix": 1793791631.1096184,
+  "amendment_reason": "single_worker_host_allocation_failure_requires_larger_commit_headroom",
   "before_recovery_memory": {
     "available_physical_bytes": 6403272704,
     "commit_headroom_bytes": 6959697920,
@@ -73,9 +89,15 @@
     "committed_bytes": 67447242752
   },
   "extra_optimizer_materializations_expected": 36,
-  "failed_worker_invocations": 2,
+  "failed_worker_invocations": 3,
   "first_unit_recovery": "restore_original_last_then_materialize_all_36_original_INTENTs",
-  "minimum_commit_headroom_bytes": 3221225472,
+  "latest_before_recovery_memory": {
+    "available_physical_bytes": 4971188224,
+    "commit_headroom_bytes": 2087895040,
+    "commit_limit_bytes": 74406940672,
+    "committed_bytes": 72319045632
+  },
+  "minimum_commit_headroom_bytes": 5368709120,
   "new_trajectories_added": 0,
   "original_24_training_units_retained": true,
   "original_96000_logical_update_cap_retained": true,
@@ -88,10 +110,12 @@
   "original_pipeline_failure_archive": "results/common_flow_state_encoder_factorial_v1/resolved_incidents/INITIAL_PIPELINE_4b0207200997.json",
   "original_pipeline_failure_sha256": "4b020720099724434f7409dfa4dfb6f9b3e4dfcb7e6a15a7f581191bec8145d2",
   "original_registered_maximum_workers": 4,
+  "previous_plan_file": "RUNTIME_RECOVERY_PLAN_V1.json",
+  "previous_plan_sha256": "bbe32e6df0b124ef884a6bc8f52018e32bef66bad621e65faa3641a90e5a4a61",
   "replay_cost_accounting": "materializations_and_interrupted_forwards_reported_separately_from_logical_successful_updates",
   "runtime_power_request": "ES_CONTINUOUS|ES_SYSTEM_REQUIRED;release_in_finally",
   "second_unit_recovery": "original_last_checkpoint_and_RNG;repeat_failed_first_backward",
-  "status": "DOCUMENTED_RESOURCE_ONLY_RECOVERY_BEFORE_FURTHER_UPDATES",
+  "status": "RESOURCE_ONLY_RECOVERY_AMENDED_AFTER_SINGLE_WORKER_COMMIT_FAILURE",
   "supplemental_controller": "scripts/common_flow_state_encoder_factorial/serial_recovery.py",
   "supplemental_controller_sha256": "6dfcff61f99d94bef644a63a6dd087ee7ae84df982cb28bb8be26eec3b15f46a"
 }
