@@ -1,0 +1,281 @@
+{
+  "title": "PCSA 多前缀起点—变化坐标对照 V1",
+  "date": "2026-11-04",
+  "status": "PROPOSED_NOT_EXECUTED",
+  "repository": "fallenplum/PCSA",
+  "base_commit": "2c04247db309dbdf5492b93a47fae98d8fdf2b69",
+  "suggested_branch": "codex/anchor-change-coordinates-v1",
+  "research_claim": "Test removal of the explicit error cross term at the auxiliary anchor/residual output coordinates, not a new backbone, physical identification, or guaranteed generalization.",
+  "fixed_input": {
+    "raw_shape": [
+      "B",
+      100,
+      2,
+      150,
+      3
+    ],
+    "mask_shape": [
+      "B",
+      100,
+      2,
+      150
+    ],
+    "inference_soh": false,
+    "inference_metadata": false,
+    "future_observations": false,
+    "capacity_mask_upstream_limit_preserved": true
+  },
+  "folds": [
+    "HUST",
+    "RWTH",
+    "ISU_ILCC",
+    "MATR"
+  ],
+  "source_pool": "Other nine original datasets for each outer target; original train/val identity unchanged.",
+  "seeds": [
+    3407,
+    2024
+  ],
+  "query": "round(linspace(101,5000,128))",
+  "scoring": "Original query-to-dense interpolation and V1.1 legal scoring support.",
+  "coordinate": "provided records, not independently certified physical cycles",
+  "output_scale": "encoded=(native-0.8)/0.2",
+  "main_objective": "Original K100 future MSE + K100 anchor MSE, unchanged.",
+  "auxiliary": {
+    "cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "rotation": "cutoffs[successful_update_before_step % 3]",
+    "weight": 0.25,
+    "legacy": "sum_M (p-y)^2 / Q + sum_A (a-yK)^2 / A",
+    "candidate": "[sum_(M & A) (((p-a)-(y-yK))^2 + (a-yK)^2) + sum_(M & ~A) (p-y)^2]/Q + sum_A (a-yK)^2/A",
+    "Q": "Original full effective-batch valid future-query count; never replace with paired count.",
+    "A": "Original full effective-batch valid anchor count; divide by max(count,1).",
+    "gradient": "No detach on p or a in p-a; masks cleaned before arithmetic; labels are source-train-only.",
+    "difference_identity": "legacy-candidate = 2*sum_(M & A) e_anchor*e_delta/Q",
+    "curvature_scope": "Exact matched diagonal and zero mixed Hessian in independent (a,d) output coordinates on paired support only; not network-parameter Hessian."
+  },
+  "arms": {
+    "O-COORD": "Unchanged untied r16 observer; new auxiliary coordinate objective.",
+    "P-COORD": "Unchanged pooled Mamba+Flow; identical objective change."
+  },
+  "baselines": {
+    "O-BOTH": "Current branch authenticated alias of O-MULTI, seeds3407/2024, four folds.",
+    "P-BOTH": "P-MULTI at 773fed26fe08a7319b9d33636c7124a481d49753, seeds3407/2024, four folds."
+  },
+  "new_fit_count": 16,
+  "reused_fit_count": 16,
+  "total_core_evaluation_units": 32,
+  "new_fits": [
+    {
+      "name": "HUST_O-COORD_seed3407",
+      "fold": "HUST",
+      "arm": "O-COORD",
+      "seed": 3407,
+      "base_builder": "O-MULTI"
+    },
+    {
+      "name": "HUST_O-COORD_seed2024",
+      "fold": "HUST",
+      "arm": "O-COORD",
+      "seed": 2024,
+      "base_builder": "O-MULTI"
+    },
+    {
+      "name": "RWTH_O-COORD_seed3407",
+      "fold": "RWTH",
+      "arm": "O-COORD",
+      "seed": 3407,
+      "base_builder": "O-MULTI"
+    },
+    {
+      "name": "RWTH_O-COORD_seed2024",
+      "fold": "RWTH",
+      "arm": "O-COORD",
+      "seed": 2024,
+      "base_builder": "O-MULTI"
+    },
+    {
+      "name": "ISU_ILCC_O-COORD_seed3407",
+      "fold": "ISU_ILCC",
+      "arm": "O-COORD",
+      "seed": 3407,
+      "base_builder": "O-MULTI"
+    },
+    {
+      "name": "ISU_ILCC_O-COORD_seed2024",
+      "fold": "ISU_ILCC",
+      "arm": "O-COORD",
+      "seed": 2024,
+      "base_builder": "O-MULTI"
+    },
+    {
+      "name": "MATR_O-COORD_seed3407",
+      "fold": "MATR",
+      "arm": "O-COORD",
+      "seed": 3407,
+      "base_builder": "O-MULTI"
+    },
+    {
+      "name": "MATR_O-COORD_seed2024",
+      "fold": "MATR",
+      "arm": "O-COORD",
+      "seed": 2024,
+      "base_builder": "O-MULTI"
+    },
+    {
+      "name": "HUST_P-COORD_seed3407",
+      "fold": "HUST",
+      "arm": "P-COORD",
+      "seed": 3407,
+      "base_builder": "P-MULTI"
+    },
+    {
+      "name": "HUST_P-COORD_seed2024",
+      "fold": "HUST",
+      "arm": "P-COORD",
+      "seed": 2024,
+      "base_builder": "P-MULTI"
+    },
+    {
+      "name": "RWTH_P-COORD_seed3407",
+      "fold": "RWTH",
+      "arm": "P-COORD",
+      "seed": 3407,
+      "base_builder": "P-MULTI"
+    },
+    {
+      "name": "RWTH_P-COORD_seed2024",
+      "fold": "RWTH",
+      "arm": "P-COORD",
+      "seed": 2024,
+      "base_builder": "P-MULTI"
+    },
+    {
+      "name": "ISU_ILCC_P-COORD_seed3407",
+      "fold": "ISU_ILCC",
+      "arm": "P-COORD",
+      "seed": 3407,
+      "base_builder": "P-MULTI"
+    },
+    {
+      "name": "ISU_ILCC_P-COORD_seed2024",
+      "fold": "ISU_ILCC",
+      "arm": "P-COORD",
+      "seed": 2024,
+      "base_builder": "P-MULTI"
+    },
+    {
+      "name": "MATR_P-COORD_seed3407",
+      "fold": "MATR",
+      "arm": "P-COORD",
+      "seed": 3407,
+      "base_builder": "P-MULTI"
+    },
+    {
+      "name": "MATR_P-COORD_seed2024",
+      "fold": "MATR",
+      "arm": "P-COORD",
+      "seed": 2024,
+      "base_builder": "P-MULTI"
+    }
+  ],
+  "training": {
+    "effective_batch": 32,
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "precision": "FP32",
+    "gradient_clip": 1.0,
+    "max_successful_updates": 4000,
+    "validation_every_successful_updates": 100,
+    "patience_reset_at": 1500,
+    "patience_validations_after_reset": 10,
+    "select_from_update": 100,
+    "selection": "Original K100 source-validation full point-weighted native MAPE"
+  },
+  "max_new_successful_updates": 64000,
+  "budget_policy": "Run all16 after finite implementation acceptance; no performance-based partial seed cancellation; no automatic replacement of unavailable old baselines.",
+  "source_diagnostics": {
+    "optimizer_updates": 0,
+    "cutoffs": [
+      40,
+      60,
+      80,
+      100
+    ],
+    "data": "Original source-validation only; source-train subset for optional gradient summaries, no updates.",
+    "metrics": [
+      "anchor squared error",
+      "residual MSE",
+      "cross term",
+      "absolute future MSE",
+      "mask/query support",
+      "exact cross-term identity"
+    ],
+    "gradient_summary_limit": "One deterministic training microbatch of at most16 cells per fold/seed/network; no optimizer; original and new auxiliary gradients by parameter block. Zero-norm cosine is NA."
+  },
+  "primary_comparisons": [
+    "O-BOTH minus O-COORD",
+    "P-BOTH minus P-COORD"
+  ],
+  "secondary_comparisons": [
+    "O-COORD vs P-COORD",
+    "difference of the two coordinate gains"
+  ],
+  "statistics": {
+    "main": "Same-cell risk averaged over the same two seeds, then target domains equally.",
+    "primary_mape_intervals": "Each97.5% paired within-domain cell bootstrap,10000 resamples; nominal two-comparison95% family only.",
+    "mae_and_interaction": "Exploratory95%; do not extend to all metrics.",
+    "source": "Do not treat191 repeated appearances as191 independent IDs;56 unique IDs."
+  },
+  "safety_reporting": {
+    "same_cell_windows": {
+      "near": [
+        101,
+        200
+      ],
+      "far": [
+        501,
+        1000
+      ]
+    },
+    "flag_relative_degradation": 0.05,
+    "always_report_absolute_change": true,
+    "keep_all_domains": true
+  },
+  "resource_rule": "No new purchases or unapproved concurrency. Save resumable artifacts; do not turn file checks into a full audit project.",
+  "no_claims": [
+    "Novel loss established",
+    "Mamba-specific causality",
+    "Physical latent states identified",
+    "Source gradient conflict proven from target interaction",
+    "Global convexity or guaranteed lower test MAE",
+    "New blind test from reused target cells"
+  ],
+  "prior_art": [
+    {
+      "name": "DBLoss, NeurIPS 2025",
+      "primary": "https://proceedings.neurips.cc/paper_files/paper/2025/hash/2823c4f838727564c108c85d7e6e8507-Abstract-Conference.html",
+      "full_text": "https://arxiv.org/html/2510.23672",
+      "read_parts": "Methods 3.2–3.3; Appendix C.2–C.4",
+      "relation": "EMA trend/seasonal decomposition and component-wise losses; close precedent, not evidence of benefit on these batteries."
+    },
+    {
+      "name": "Patch-wise Structural Loss, ICML 2025",
+      "primary": "https://proceedings.mlr.press/v267/kudrat25a.html",
+      "full_text": "https://arxiv.org/html/2503.00877",
+      "read_parts": "Methods 3.3–3.5",
+      "relation": "Local mean/correlation/dispersion and gradient-based weighting are prior art; do not relabel level/shape separation as new."
+    },
+    {
+      "name": "Gradient Surgery for Multi-Task Learning, NeurIPS 2020",
+      "primary": "https://proceedings.neurips.cc/paper_files/paper/2020/hash/3fe78a8acf5fda99de95303940a2420c-Abstract.html",
+      "full_text": "https://arxiv.org/html/2001.06782",
+      "read_parts": "Sections 2.2–2.4",
+      "relation": "Task-gradient interference is not the same as a statistical loss-factor interaction; no automatic PCGrad addition."
+    }
+  ]
+}
