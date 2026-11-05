@@ -44,8 +44,15 @@ def predict_correspondence(network,pack,unit):
     prefix_stats=[]
     for cutoff in (40,60,80,100):
         f=pack['ct_features'][:,:cutoff];pairs=f[...,6]>0
+        valid=f[...,5]>0
+        previous=np.concatenate((np.zeros_like(valid[:,:1]),valid[:,:-1]),axis=1)
+        fixed=(valid&previous)[...,None]*np.eye(15,dtype=np.float32)
+        correspondence=pack['ct_w'][:,:cutoff]
         prefix_stats.append(dict(cutoff=cutoff,pairs=int(pairs.sum()),valid_patch_rows=int((f[...,5]>0).sum()),
-            correspondence_rows_distribution=distribution(pack['ct_w'][:,:cutoff].sum(-1)),
+            correspondence_rows_distribution=distribution(correspondence.sum(-1)),
+            rows_differing_from_fixed_index=int(np.any(correspondence!=fixed,axis=-1).sum()),
+            supported_rows_without_same_index_previous_patch=int((pairs&~previous).sum()),
+            offdiagonal_weight_mass=float(correspondence.sum()-np.trace(correspondence,axis1=-2,axis2=-1).sum()),
             displacement=distribution(f[...,3][pairs]),entropy=distribution(f[...,4][pairs]),
             fallback_record_phases=int(pack['ct_fallback'][:,:cutoff].sum()),
             observed_record_phases=int((pack['point_mask'][:,:cutoff].any(-1)).sum())))

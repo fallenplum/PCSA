@@ -151,6 +151,9 @@ def generate():
                 displacement_mean=p['displacement']['mean'],displacement_absolute_mean=p['displacement']['mean_absolute'],
                 displacement_p05=p['displacement']['p05'],displacement_p95=p['displacement']['p95'],
                 entropy_mean=p['entropy']['mean'],fallback_record_phases=p['fallback_record_phases'],
+                rows_differing_from_fixed_index=p['rows_differing_from_fixed_index'],
+                supported_rows_without_same_index_previous_patch=p['supported_rows_without_same_index_previous_patch'],
+                offdiagonal_weight_mass=p['offdiagonal_weight_mass'],
                 observed_record_phases=p['observed_record_phases'],fusion_global_ratio_mean=value['usage']['fusion_global_ratio']['mean'],
                 fusion_global_ratio_median=value['usage']['fusion_global_ratio']['p50']))
         fit=c.read(c.PUBLIC/'fits'/(u['name']+'.json'))
