@@ -75,7 +75,7 @@ def authenticate_plan(path,expected,phase):
     source=[unit for unit in units if unit['action']=='new_train']
     require(len(units)==40 and len(source)==24 and len({u['name'] for u in units})==40,'FIXED_24_PLUS_16_REGISTRY')
     require(plan['all_units']==units and plan['source_units']==source,'WORKER_UNIT_REGISTRY_CHANGED')
-    require(all(unit['name']==f"{unit['fold']}_{unit['arm'].replace('-','_')}_seed{unit['seed']}" for unit in source),'FRESH_CONFIRMATION_NAMES_REQUIRED')
+    require(all(unit['name']==f"{unit['fold']}_{unit['arm']}_seed{unit['seed']}" for unit in source),'FRESH_CONFIRMATION_NAMES_REQUIRED')
     phase_guard(phase)
     return plan,lock,source if phase=='source' else units,resource_policy(plan)
 
