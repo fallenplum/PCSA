@@ -55,6 +55,15 @@ def test_full_report_32_unit_16_fit_ledger_and_source_episode_contract(tmp_path,
     monkeypatch.setattr(report,'verify_source_replay_seal',lambda:{})
     for filename in ('SOURCE_SELECTIONS_SEALED.json','SOURCE_REPLAYS_SEALED.json'):c.write(public/filename,{'synthetic':True})
     c.write(reports/'EXPERIMENT_LOCK.json',{'synthetic':True})
+    c.write(reports/'METADATA_REPAIR_RESUME_PREFLIGHT.json',{'failed_original_dispatches':15})
+    c.write(reports/'EXECUTION_METADATA_LOCK_REPAIR.json',{'synthetic':True})
+    monkeypatch.setattr(report,'label_cost_from_saved_steps',lambda *args:{'all_meta_risk_future_label_presentations':0})
+    events=[]
+    for i,u in enumerate(x for x in c.units() if x['action']=='new_train'):
+        if i<15:
+            events.extend([dict(event='START',unit=u['name'],pid=i+1,unix=1.),dict(event='EXIT',unit=u['name'],pid=i+1,unix=2.,receipt_COMPLETE=False)])
+        events.extend([dict(event='START',unit=u['name'],pid=i+101,unix=3.),dict(event='EXIT',unit=u['name'],pid=i+101,unix=4.,receipt_COMPLETE=True)])
+    c.write(private/'WORKER_EVENTS_source.json',events)
     refs={};target_counts=dict(zip(c.FOLDS,(44,48,142,103)));source_indices=[range(52),range(10,56),range(49),range(44)]
     risks=dict(zip(c.ARMS,(10.,9.,6.,7.)))
     for unit in c.units():
@@ -88,6 +97,19 @@ def test_full_report_32_unit_16_fit_ledger_and_source_episode_contract(tmp_path,
     assert (public/'SOURCE_EPISODE_COUNTS.csv').exists() and (public/'META_EFFECT_DIAGNOSTICS.csv').exists()
     assert c.read(public/'EXECUTION_STATUS.json')['physical_virtual_dispatches']==39840
     assert c.read(public/'PRIMARY_COMPARISON.json')['resource_references']['all_references_met']
+
+
+def test_meta_label_cost_includes_A_full_diagnostic_and_excludes_skips(tmp_path,monkeypatch):
+    monkeypatch.setattr(c,'PRIVATE',tmp_path)
+    unit={'name':'synthetic_cost'}
+    c.write(tmp_path/'fits/synthetic_cost/steps/000001.json',dict(query_denominator=10,anchor_denominator=4,auxiliary_anchor_denominator=3,meta={'skipped':False}))
+    c.write(tmp_path/'fits/synthetic_cost/steps/000002.json',dict(query_denominator=20,anchor_denominator=6,auxiliary_anchor_denominator=5,meta={'skipped':True}))
+    fit=dict(attempts=2,successful_updates=2,meta_virtual_steps=1,meta_future_label_presentations=30,meta_anchor_label_presentations=10)
+    result=report.label_cost_from_saved_steps(unit,fit)
+    assert result['all_meta_risk_future_label_presentations']==40
+    assert result['all_meta_risk_anchor_label_presentations']==14
+    assert result['diagnostic_A_full_future_label_presentations']==10
+    assert result['diagnostic_A_full_anchor_label_presentations']==4
 
 
 def test_new_selected_source_replay_uses_only_one_predict_call(tmp_path,monkeypatch):
