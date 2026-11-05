@@ -129,3 +129,41 @@ def test_new_selected_source_replay_shares_one_encoder_traversal(tmp_path,monkey
     assert calls==[unit['name']] and result['status']=='COMPLETE'
     assert result['source_prediction_difference']['maximum_encoded_difference']==0
     assert result['target_arrays_read']==result['new_optimizer_updates']==0
+
+
+def test_source_diagnostic_real_refiner_io_and_all_frozen_readouts(tmp_path,monkeypatch):
+    import torch
+    import contextlib
+    from torch import nn
+    from scripts.predictive_geometry_flow.geometry import PredictiveGeometryRefiner
+    monkeypatch.setattr(c,'PRIVATE',tmp_path/'private');monkeypatch.setattr(c,'PUBLIC',tmp_path/'public')
+    monkeypatch.setattr(diagnostic.fair,'inputs',lambda pack,index,device:dict(raw=torch.as_tensor(pack['raw'][index]),point_mask=torch.as_tensor(pack['point_mask'][index])))
+    monkeypatch.setattr(diagnostic.fair,'_autocast',lambda *args:contextlib.nullcontext())
+    monkeypatch.setattr(torch.cuda,'synchronize',lambda:None)
+    monkeypatch.setattr(torch.cuda,'max_memory_allocated',lambda:0)
+    monkeypatch.setattr(torch.cuda,'max_memory_reserved',lambda:0)
+    class Event:
+        def elapsed_time(self,other):return 0.
+    class Toy(nn.Module):
+        def __init__(self):
+            super().__init__();self.calls=0
+            self.decoder=nn.Sequential(nn.Linear(16,64),nn.GELU(),nn.Linear(64,1,bias=False))
+            self.refiner=PredictiveGeometryRefiner('PG-GEOM')
+            self.register_buffer('query_records',torch.tensor(c.QUERY))
+            with torch.no_grad():self.refiner.proposal[-1].weight.fill_(.01)
+        def forward(self,raw,point_mask,cutoff,return_context):
+            self.calls+=1;n=len(raw)
+            (_,_,_),info=self.refiner(torch.ones(n,128)*.1,torch.ones(n,16)*.2,torch.zeros(n,16),torch.ones(n,16),self.decoder,self.query_records,100,details=True)
+            info['component_timing_events']=[Event(),Event(),Event()]
+            anchor=torch.zeros(n)
+            value=diagnostic.readout(self,info,info['delta'],anchor,self.query_records)
+            return dict(queries=value,anchor=anchor,context=dict(refinement=info))
+    pack=dict(raw=np.zeros((2,1)),point_mask=np.ones((2,1),bool),target_encoded=np.zeros((2,5000)),score_mask=np.ones((2,5000),bool),legacy_score_mask=np.ones((2,5000),bool),loss_mask=np.ones((2,5000),bool),ids=np.array(['synthetic_one','synthetic_two']),domains=np.array(['SYNTHETIC','SYNTHETIC']),anchor_label_encoded=np.zeros(2),anchor_capacity_state=np.ones(2,int),scaler_sha256=np.array('synthetic'),query_records=c.QUERY)
+    network=Toy().eval();unit=next(u for u in c.units() if u['arm']=='PG-GEOM')
+    output,calls=diagnostic.predict_geometry(network,pack,unit)
+    receipt=c.read(c.PUBLIC/'geometry_usage'/(unit['name']+'.json'))
+    assert calls==network.calls==receipt['full_encoder_traversals']==1
+    assert set(receipt['counterfactual_source_risks'])=={'PG-RAW','PG-ISO','PG-GEOM','BASE0'}
+    assert receipt['usage']['actual_correction_norm']['mean']>0
+    assert receipt['maximum_scoring_difference']<1e-10
+    assert output['queries'].shape==(2,128) and output['prediction'].shape==(2,5000)
