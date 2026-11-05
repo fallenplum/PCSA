@@ -1,0 +1,293 @@
+{
+  "schema": "pcsa_source_transfer_meta_v1",
+  "date": "2026-11-06",
+  "status": "proposed_not_trained_on_PCSA",
+  "repository": "fallenplum/PCSA",
+  "base_commit": "88304768420ee0291d14e430c07b13415d549d86",
+  "new_branch": "codex/pm16-source-transfer-meta-v1",
+  "prior_decision": "PG-Flow V1 stopped; all historical positive and negative results preserved",
+  "scientific_status": "MLDG-inspired head-restricted adaptation study; not claimed novel or complete MAGNet replication",
+  "protocol": {
+    "input": "first100 provided records VIQ and inherited point_mask only",
+    "folds": [
+      "HUST",
+      "RWTH",
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "source": "other nine original datasets",
+    "seeds": [
+      3407,
+      2024
+    ],
+    "cutoffs": [
+      40,
+      60,
+      80,
+      100
+    ],
+    "auxiliary_weight": 0.25,
+    "query_grid": "original128 integers101..5000",
+    "output_scale": "encoded",
+    "native_transform": "0.8+0.2*encoded",
+    "metadata_input": false,
+    "source_identity_usage": "training episode partition only",
+    "target_test_time_adaptation": false,
+    "target_exposure": "historically exposed development targets",
+    "upstream_mask_caveat": "inherited static capacity threshold limitation unchanged"
+  },
+  "model": {
+    "builder": "common_flow_state_encoder_factorial::build(PM16)",
+    "total_parameters": 100525,
+    "encoder_parameters": 81572,
+    "head_parameters": 18953,
+    "new_parameters": 0,
+    "head_modules": [
+      "condition_pool",
+      "state_projection",
+      "generator_f",
+      "anchor_head",
+      "decoder"
+    ],
+    "state_dim": 16,
+    "unchanged_future_flow": true,
+    "PG_enabled": false
+  },
+  "meta": {
+    "inner_lr": 0.01,
+    "inner_steps": 1,
+    "replacement_weight": 1.0,
+    "support_loss": "original BOTH components normalized by support-only legal counts",
+    "query_loss": "query-subset numerator, ORIGINAL full-effective-batch per-component denominators",
+    "formula": "Lbase + LB_full(phi-alpha*grad LA_inner;stopgrad(h)) - LB_full(phi;stopgrad(h))",
+    "head_gradient": "conditional exact second-order, create_graph=True",
+    "encoder_gradient": "original base loss only; no meta gradient through detached summaries",
+    "subtract_current_query_head_gradient": true,
+    "alpha_zero_exact_base_identity": true,
+    "inplace_parameter_updates": false,
+    "second_Mamba_forward_for_meta": false,
+    "inner_optimizer_state": null
+  },
+  "partition": {
+    "DOM": "first present source with nonempty complement from rotating sorted source-domain priority; all its current-batch cells are B",
+    "MIX": "uniform random subset of SAME SIZE from SAME original batch; no forced domain overlap",
+    "rng": "SeedSequence([training_seed,20261106,successful_update,fold_index])",
+    "resample_base_batch": false,
+    "skip_rule": "if either partition has no supported future in A or B, both arms use base-only update; preserve and count",
+    "forbid_target_and_source_validation_data": true
+  },
+  "arms": [
+    "PM16-META-DOM",
+    "PM16-META-MIX"
+  ],
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "precision": "FP32",
+    "effective_batch": 32,
+    "microbatch": 8,
+    "combined_outer_gradient_clip": 1.0,
+    "max_successful_updates": 4000,
+    "validation_every": 100,
+    "early_stop": "inherit FAIR reset-through1500 ten subsequent nonimproving validations",
+    "source_selection": "original K100 full native point-weighted MAPE",
+    "dropout_RNG_order": "original main then auxiliary per microbatch",
+    "scheduler": null
+  },
+  "budget": {
+    "mandatory_new_fits": 16,
+    "reused_PM16": 8,
+    "reused_AQ": 8,
+    "total_evaluation_units": 32,
+    "max_real_optimizer_updates": 64000,
+    "max_virtual_inner_steps": 64000,
+    "debug_optimizer_updates": 0,
+    "additional_seed_authorized": false,
+    "parameter_search_authorized": false
+  },
+  "environment": "authenticated Linux/A6000/Python3.11.9/Torch2.9.1+cu128 class; record actual libraries, kernels and device; no cross-platform trajectory continuation",
+  "statistics": {
+    "primary": "R(META-MIX)-R(META-DOM)",
+    "necessary_reference": "R(PM16)-R(META-DOM)",
+    "main": "domain-macro per-cell MAPE",
+    "secondary": [
+      "native MAE",
+      "native RMSE",
+      "cell-equal MAPE",
+      "near_far_same_cells"
+    ],
+    "bootstrap": {
+      "paired_within_domain": true,
+      "samples": 10000,
+      "seed": 20261106,
+      "primary_confidence": 0.95,
+      "scope": "conditional on fixed fitted seeds and exposed domains; not unseen-domain or complete training randomness uncertainty"
+    },
+    "report_all_domains_and_seeds": true
+  },
+  "units": [
+    {
+      "name": "HUST_PM16-META-DOM_seed3407",
+      "arm": "PM16-META-DOM",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "HUST_PM16-META-DOM_seed2024",
+      "arm": "PM16-META-DOM",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "RWTH_PM16-META-DOM_seed3407",
+      "arm": "PM16-META-DOM",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "RWTH_PM16-META-DOM_seed2024",
+      "arm": "PM16-META-DOM",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "ISU_ILCC_PM16-META-DOM_seed3407",
+      "arm": "PM16-META-DOM",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "ISU_ILCC_PM16-META-DOM_seed2024",
+      "arm": "PM16-META-DOM",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "MATR_PM16-META-DOM_seed3407",
+      "arm": "PM16-META-DOM",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "MATR_PM16-META-DOM_seed2024",
+      "arm": "PM16-META-DOM",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "HUST_PM16-META-MIX_seed3407",
+      "arm": "PM16-META-MIX",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "HUST_PM16-META-MIX_seed2024",
+      "arm": "PM16-META-MIX",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "RWTH_PM16-META-MIX_seed3407",
+      "arm": "PM16-META-MIX",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "RWTH_PM16-META-MIX_seed2024",
+      "arm": "PM16-META-MIX",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "ISU_ILCC_PM16-META-MIX_seed3407",
+      "arm": "PM16-META-MIX",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "ISU_ILCC_PM16-META-MIX_seed2024",
+      "arm": "PM16-META-MIX",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "MATR_PM16-META-MIX_seed3407",
+      "arm": "PM16-META-MIX",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "MATR_PM16-META-MIX_seed2024",
+      "arm": "PM16-META-MIX",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_real_updates": 4000,
+      "mandatory": true
+    }
+  ],
+  "references": [
+    {
+      "title": "Learning to Generalize: Meta-Learning for Domain Generalization",
+      "year": 2018,
+      "url": "https://arxiv.org/html/1710.03463"
+    },
+    {
+      "title": "Forecasting battery degradation trajectory under domain shift with domain generalization",
+      "year": 2024,
+      "url": "https://doi.org/10.1016/j.ensm.2024.103725",
+      "code": "https://github.com/Ruifeng-Tan/MAGNet"
+    }
+  ]
+}
