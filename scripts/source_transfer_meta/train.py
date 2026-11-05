@@ -21,7 +21,16 @@ archive_prediction=original.archive_prediction
 def reserve_virtual(root,unit,state):
     """Count interrupted reservations conservatively against the global cap."""
     counter=c.PRIVATE/'VIRTUAL_BUDGET.json'
-    with c.process_lock(c.PRIVATE/'VIRTUAL_BUDGET_LOCK'):
+    # This is a short shared counter critical section, not a fail-fast process singleton.
+    guard=None;deadline=time.monotonic()+30.
+    while guard is None:
+        attempt=c.process_lock(c.PRIVATE/'VIRTUAL_BUDGET_LOCK')
+        try:
+            attempt.__enter__();guard=attempt
+        except BlockingIOError:
+            if time.monotonic()>=deadline:raise RuntimeError('METADATA_BUDGET_LOCK_TIMEOUT')
+            time.sleep(.002)
+    try:
         budget=c.read(counter) if counter.exists() else dict(reserved=0,by_unit={})
         assert budget['reserved']<64000,'GLOBAL_VIRTUAL_BUDGET_EXHAUSTED_NO_RESCUE'
         budget['reserved']+=1
@@ -31,6 +40,7 @@ def reserve_virtual(root,unit,state):
         c.write(path,dict(status='STARTED',physical_dispatch=number,global_reservation=budget['reserved'],
             optimizer_attempt=state['attempt']+1,successful_updates_before=state['update'],
             parameters_written_back=False,actual_optimizer_step=False))
+    finally:guard.__exit__(None,None,None)
     return path,number
 
 

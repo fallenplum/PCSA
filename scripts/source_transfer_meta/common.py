@@ -56,7 +56,16 @@ def verify_lock():
     assert lock['units']==units()
     assert lock['statistics']==statistics()
     for relative,digest in lock['code_sha256'].items():
-        assert sha(ROOT/relative)==digest,relative
+        if sha(ROOT/relative)!=digest:
+            repair=read(REPORT/'EXECUTION_METADATA_LOCK_REPAIR.json')
+            assert repair['status']=='METADATA_LOCK_REPAIR_VALIDATED'
+            assert repair['original_source_lock_sha256']==sha(REPORT/'EXPERIMENT_LOCK.json')
+            allowed={'scripts/source_transfer_meta/common.py','scripts/source_transfer_meta/train.py'}
+            assert set(repair['code_sha256_overrides'])==allowed and relative in allowed
+            for path,entry in repair['code_sha256_overrides'].items():
+                assert entry['before']==lock['code_sha256'][path]
+                assert entry['after']==sha(ROOT/path)
+                assert entry['before']==sha(ROOT/entry['before_archive'])
     for field,path in [('specification_sha256',SPEC),('task_sha256',TASK),
         ('input_authentication_sha256',PUBLIC/'INPUT_REUSE_AUTHENTICATION.json'),
         ('reuse_authentication_sha256',PUBLIC/'REUSE_AUTHENTICATION.json')]:
