@@ -69,7 +69,7 @@ def predict_flow(network,pack,unit):
     directory=c.PRIVATE/'source_flow_diagnostics'/unit['name'];directory.mkdir(parents=True,exist_ok=True)
     receipt_path=c.PUBLIC/'source_flow_timescales'/(unit['name']+'.json')
     assert not receipt_path.exists(),'SOURCE_FLOW_DIAGNOSTIC_CANNOT_ADD_ANOTHER_TRAVERSAL'
-    columns={key:[] for key in ('queries','learned_anchor','rate','mean','state','decay','partial_encoded','native_slope')}
+    columns={key:[] for key in ('queries','learned_anchor','rate','mean','state','decay','partial_encoded','native_slope','future','decoder_gradient')}
     network.eval();calls=0
     for start in range(0,len(pack['raw']),8):
         with torch.no_grad(),fair._autocast(network,'cuda'):
@@ -81,7 +81,7 @@ def predict_flow(network,pack,unit):
             derivative=torch.autograd.grad(decoded.sum(),independent,create_graph=False)[0]
         tau=(network.query_records.to(state.dtype)-100)/1000.
         with torch.no_grad():decay,partial,slope=local_sensitivities(state,rate,mean,tau,derivative)
-        values=dict(queries=output['queries'],learned_anchor=output['anchor'],rate=rate,mean=mean,state=state,decay=decay,partial_encoded=partial,native_slope=slope)
+        values=dict(queries=output['queries'],learned_anchor=output['anchor'],rate=rate,mean=mean,state=state,decay=decay,partial_encoded=partial,native_slope=slope,future=future,decoder_gradient=derivative)
         for key,value in values.items():columns[key].append(value.detach().float().cpu().numpy().astype(np.float64))
         assert all(p.grad is None for p in network.parameters())
         calls+=1
