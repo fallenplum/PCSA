@@ -1,0 +1,674 @@
+{
+  "schema": "pcsa_predictive_geometry_flow_v1",
+  "status": "proposed_untrained_PCSA_candidate",
+  "date": "2026-11-05",
+  "repository": "fallenplum/PCSA",
+  "base_commit": "a60ce95f3e49e1cc385d6e395418f4d02977bd60",
+  "new_branch": "codex/predictive-geometry-flow-v1",
+  "task_file": "CODEX_TASK_PCSA_PREDICTIVE_GEOMETRY_FLOW_V1_20261105.md",
+  "scope_override": {
+    "previous_document": "PCSA_BACKBONE_FLOW_CLOSURE_RESEARCH_DECISION_20261105.md",
+    "supersedes_zero_new_training_boundary_for_this_new_task_only": true,
+    "old_scientific_results_remain_unchanged": true,
+    "literature_or_diagnostic_only_delivery_is_not_completion": true
+  },
+  "question": "Does prediction-geometry-dependent directional refinement of prefix-generated Flow coordinates beat capacity-matched raw refinement and norm-matched isotropic shrinkage?",
+  "protocol": {
+    "input": "one battery, first100 provided records VIQ plus inherited point_mask only",
+    "input_geometry": [
+      100,
+      2,
+      150,
+      3
+    ],
+    "target_folds": [
+      "HUST",
+      "RWTH",
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "seeds": [
+      3407,
+      2024
+    ],
+    "source_pool": "the other nine original datasets in each outer fold",
+    "prefix_cutoffs": [
+      40,
+      60,
+      80,
+      100
+    ],
+    "query_grid": "original128 rounded integer records101..5000; hashes unchanged",
+    "output": "encoded SOH; native=0.8+0.2*encoded only for metric/scoring as specified",
+    "scoring": "inherited fixed-query dense interpolation and legal masks",
+    "metadata_caveat": "upstream static-capacity threshold influence on mask remains disclosed",
+    "target_exposure": "historically exposed development targets, not new blind data"
+  },
+  "model": {
+    "base_builder": "scripts/common_flow_state_encoder_factorial/model.py::build(PM16)",
+    "base_parameter_count": 100525,
+    "condition_width": 16,
+    "state_dim": 16,
+    "summary_width": 128,
+    "correction_layers": [
+      128,
+      32,
+      48
+    ],
+    "activation": "GELU exact",
+    "biases": [
+      true,
+      true
+    ],
+    "new_parameters": 5712,
+    "total_parameters_each_new_arm": 106237,
+    "new_dropout": 0.0,
+    "proposal_initialization_key": "pcsa_pg_flow_proposal_v1",
+    "last_proposal_weight_and_bias": "zero",
+    "coordinate_order": [
+      "pre_tanh_state16",
+      "pre_tanh_mean16",
+      "log_rate16"
+    ],
+    "bounded_proposal": "v=radius*u/sqrt(1+sum(u^2)); per_sample",
+    "radius": 0.25,
+    "beta": 4.0,
+    "metric_epsilon": 1e-06,
+    "probe_count": 16,
+    "probe_index_rule": "round(linspace(0,127,16),float64)",
+    "probe_indices": [
+      0,
+      8,
+      17,
+      25,
+      34,
+      42,
+      51,
+      59,
+      68,
+      76,
+      85,
+      93,
+      102,
+      110,
+      119,
+      127
+    ],
+    "probe_time": "(original_query_record-cutoff)/1000",
+    "probe_mask": "none; no future support or observed target label consulted",
+    "jacobian_row_scale": "0.2/sqrt(16)",
+    "jacobian": "analytic derivative of decoder(z)-decoder(s) at base params, including -decoder(s)",
+    "jacobian_includes_anchor_derivative": false,
+    "reason": "original anchor held fixed with respect to the new correction coordinates; its original trainable path remains",
+    "metric": "Jbar=J/sqrt(sum(J^2)+1e-12)",
+    "geometry_solution": "delta=(I+4*Jbar.T@Jbar)^(-1)@v",
+    "linear_solve": "Woodbury, 16x16 Cholesky; never explicit inverse",
+    "metric_gradient": "stop_gradient; recompute each forward; first-order approximate rule",
+    "new_state": "tanh(raw_state+delta_state)",
+    "new_mean": "tanh(raw_mean+delta_mean)",
+    "new_rate": "base_positive_rate*exp(delta_log_rate)",
+    "anchor": "unchanged original anchor_head(base_state,condition), not recomputed from refined state",
+    "prediction": "anchor+decoder(refined_flow(tau))-decoder(refined_state)",
+    "all_arms_compute_same_metric_for_control": true,
+    "arms": {
+      "PG-RAW": "delta=v",
+      "PG-ISO": "delta=stopgrad(norm(delta_GEOM)/norm(v))*v; zero fallback trace(T)/48",
+      "PG-GEOM": "delta=directional_geometry_solution"
+    },
+    "all_three_common_and_proposal_initializers_equal": true,
+    "zero_correction_matches_base_function": "within preregistered floating tolerance, not claimed bitwise in all environments",
+    "base_model_may_bypass_correction_limitation": true,
+    "no_physical_latent_identification_claim": true
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "scheduler": "none",
+    "precision": "FP32",
+    "effective_batch": 32,
+    "microbatch": 8,
+    "gradient_clip": 1.0,
+    "max_successful_updates": 4000,
+    "validate_every": 100,
+    "early_stopping": "inherit FAIR: reset patience through 1500, ten non-improving validations afterwards",
+    "source_selection": "unchanged full K100 native point-weighted MAPE",
+    "loss": "original point-weighted encoded future MSE + original encoded anchor MSE; add 0.25 times independent short-prefix future+anchor losses",
+    "aux_cutoff_sequence": [
+      40,
+      60,
+      80
+    ],
+    "auxiliary_weight": 0.25,
+    "risk_balancing_enabled": false,
+    "coordinate_loss_enabled": false,
+    "generator_sharing_enabled": false,
+    "model_dropout": "inherit PM16; no correction-network dropout",
+    "environment": "same authenticated Linux / RTX A6000 / Python 3.11.9 / Torch 2.9.1+cu128 / CUDA 12.8 environment class",
+    "no_cross_platform_resume": true,
+    "old_prediction_geometry_weights_frozen": false,
+    "correction_network_zero_last_layer": true,
+    "geometry_matrix_backward": "stop_gradient_each_forward",
+    "extra_training_losses": false,
+    "all_common_modules_trainable": true,
+    "no_test_time_adaptation": true
+  },
+  "budget": {
+    "mandatory_new_fits": 24,
+    "reused_fits": 16,
+    "evaluation_units": 40,
+    "max_new_successful_updates": 96000,
+    "additional_optimizer_updates_for_diagnostics": 0,
+    "debug_optimizer_updates": 0,
+    "third_seed_authorized": false,
+    "automatic_old_model_retraining": false,
+    "minimum_required_completed_new_trajectories": 24
+  },
+  "new_training_units": [
+    {
+      "name": "HUST_PG_RAW_seed3407",
+      "arm": "PG-RAW",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "HUST_PG_RAW_seed2024",
+      "arm": "PG-RAW",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "RWTH_PG_RAW_seed3407",
+      "arm": "PG-RAW",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "RWTH_PG_RAW_seed2024",
+      "arm": "PG-RAW",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "ISU_ILCC_PG_RAW_seed3407",
+      "arm": "PG-RAW",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "ISU_ILCC_PG_RAW_seed2024",
+      "arm": "PG-RAW",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "MATR_PG_RAW_seed3407",
+      "arm": "PG-RAW",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "MATR_PG_RAW_seed2024",
+      "arm": "PG-RAW",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "HUST_PG_ISO_seed3407",
+      "arm": "PG-ISO",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "HUST_PG_ISO_seed2024",
+      "arm": "PG-ISO",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "RWTH_PG_ISO_seed3407",
+      "arm": "PG-ISO",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "RWTH_PG_ISO_seed2024",
+      "arm": "PG-ISO",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "ISU_ILCC_PG_ISO_seed3407",
+      "arm": "PG-ISO",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "ISU_ILCC_PG_ISO_seed2024",
+      "arm": "PG-ISO",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "MATR_PG_ISO_seed3407",
+      "arm": "PG-ISO",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "MATR_PG_ISO_seed2024",
+      "arm": "PG-ISO",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "HUST_PG_GEOM_seed3407",
+      "arm": "PG-GEOM",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "HUST_PG_GEOM_seed2024",
+      "arm": "PG-GEOM",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "RWTH_PG_GEOM_seed3407",
+      "arm": "PG-GEOM",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "RWTH_PG_GEOM_seed2024",
+      "arm": "PG-GEOM",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "ISU_ILCC_PG_GEOM_seed3407",
+      "arm": "PG-GEOM",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "ISU_ILCC_PG_GEOM_seed2024",
+      "arm": "PG-GEOM",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "MATR_PG_GEOM_seed3407",
+      "arm": "PG-GEOM",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    },
+    {
+      "name": "MATR_PG_GEOM_seed2024",
+      "arm": "PG-GEOM",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PM16",
+      "max_successful_updates": 4000,
+      "mandatory": true
+    }
+  ],
+  "reused_units": [
+    {
+      "name": "HUST_M-F_seed3407",
+      "arm": "M-F",
+      "repository_arm": "PM16",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "HUST_M-F_seed2024",
+      "arm": "M-F",
+      "repository_arm": "PM16",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "RWTH_M-F_seed3407",
+      "arm": "M-F",
+      "repository_arm": "PM16",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "RWTH_M-F_seed2024",
+      "arm": "M-F",
+      "repository_arm": "PM16",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "ISU_ILCC_M-F_seed3407",
+      "arm": "M-F",
+      "repository_arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "ISU_ILCC_M-F_seed2024",
+      "arm": "M-F",
+      "repository_arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "MATR_M-F_seed3407",
+      "arm": "M-F",
+      "repository_arm": "PM16",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "MATR_M-F_seed2024",
+      "arm": "M-F",
+      "repository_arm": "PM16",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "HUST_A-Q_seed3407",
+      "arm": "A-Q",
+      "repository_arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "a60ce95f3e49e1cc385d6e395418f4d02977bd60",
+      "results": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "HUST_A-Q_seed2024",
+      "arm": "A-Q",
+      "repository_arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "a60ce95f3e49e1cc385d6e395418f4d02977bd60",
+      "results": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "RWTH_A-Q_seed3407",
+      "arm": "A-Q",
+      "repository_arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "a60ce95f3e49e1cc385d6e395418f4d02977bd60",
+      "results": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "RWTH_A-Q_seed2024",
+      "arm": "A-Q",
+      "repository_arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "a60ce95f3e49e1cc385d6e395418f4d02977bd60",
+      "results": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "ISU_ILCC_A-Q_seed3407",
+      "arm": "A-Q",
+      "repository_arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "a60ce95f3e49e1cc385d6e395418f4d02977bd60",
+      "results": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "ISU_ILCC_A-Q_seed2024",
+      "arm": "A-Q",
+      "repository_arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "a60ce95f3e49e1cc385d6e395418f4d02977bd60",
+      "results": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "MATR_A-Q_seed3407",
+      "arm": "A-Q",
+      "repository_arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "a60ce95f3e49e1cc385d6e395418f4d02977bd60",
+      "results": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "MATR_A-Q_seed2024",
+      "arm": "A-Q",
+      "repository_arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "a60ce95f3e49e1cc385d6e395418f4d02977bd60",
+      "results": "results/backbone_flow_factorial_closure_v1"
+    }
+  ],
+  "statistics": {
+    "primary": "R(PG-ISO)-R(PG-GEOM) in target four-domain macro MAPE",
+    "primary_interval": 0.95,
+    "bootstrap_resamples": 10000,
+    "bootstrap_seed": 20261105,
+    "method": "paired batteries within fixed domains; average fitted-seed risks before resampling",
+    "secondary": [
+      "GEOM_vs_RAW",
+      "GEOM_vs_PM16",
+      "GEOM_vs_A_Q",
+      "native_MAE",
+      "native_RMSE",
+      "per_seed",
+      "per_domain",
+      "battery_equal",
+      "same_battery_near_far",
+      "all_four_leave_one_domain_sensitivities"
+    ],
+    "secondary_interval": 0.95,
+    "secondary_exploratory": true,
+    "no_unknown_domain_or_full_training_randomness_CI_claim": true,
+    "continue_resource_references": {
+      "geometry_should_beat_both_RAW_and_ISO": true,
+      "vs_PM16_relative_MAPE_reduction": 0.02,
+      "vs_PM16_native_MAE_reduction": 0.0005,
+      "both_seed_macro_improvements": true,
+      "at_least_three_domains_nonworsening": true,
+      "domain_horizon_harms_separately_disclosed": true,
+      "these_checks_do_not_cancel_remaining_registered_fits": true
+    }
+  },
+  "diagnostics": {
+    "stage": "after all source selections; one bounded source pass per new selected",
+    "optimizer_updates": 0,
+    "new_selected_units": 24,
+    "report": [
+      "proposal_norm",
+      "correction_norm",
+      "rho",
+      "normalized_J_spectrum",
+      "linearized_output_change_ratio",
+      "finite_nonlinear_change",
+      "Taylor_remainder",
+      "local_same_model_RAW_ISO_GEOM_comparison",
+      "disable_correction_fixed_weight_source_risk"
+    ],
+    "missing_old_checkpoint": "NA or authenticated aggregate reuse; no new baseline training",
+    "fixed_weight_counterfactual_not_a_retrained_ablation": true
+  },
+  "execution": {
+    "continuous_after_finite_acceptance_to_final_report": true,
+    "seal_all24_source_selections_before_target": true,
+    "Linux_only": true,
+    "no_cross_platform_resume": true,
+    "at_most_one_worker_per_physical_GPU": true,
+    "no_accuracy_gate_between_registered_training_units": true,
+    "technical_failures": "recover original trajectory only; retain failures and account costs",
+    "literature_review_does_not_replace_authorized_training": true
+  },
+  "forbidden": [
+    "use future labels or masks to construct metric",
+    "input observed SOH100 or metadata",
+    "change folds/scalers/queries/support",
+    "restore observer/hard-sharing/BAL/COORD/EPO/Carry/QSR",
+    "use trained selected weights as new initialization",
+    "hyperparameter sweeps for beta/radius/probes",
+    "claim local increment shrinkage implies whole-network robustness or accuracy",
+    "claim this is full natural-gradient optimization or exact full-J implicit differentiation",
+    "cancel remaining fits based on first seed outcome",
+    "target-selected model routing/ensembling",
+    "stop after analysis because scope was allegedly missing"
+  ],
+  "references": [
+    {
+      "title": "OptNet: Differentiable Optimization as a Layer in Neural Networks",
+      "url": "https://proceedings.mlr.press/v70/amos17a.html"
+    },
+    {
+      "title": "New Insights and Perspectives on the Natural Gradient Method",
+      "url": "https://www.jmlr.org/papers/v21/17-678.html"
+    },
+    {
+      "kind": "repository_report",
+      "commit": "a60ce95f3e49e1cc385d6e395418f4d02977bd60",
+      "path": "report/backbone_flow_factorial_closure_v1/FINAL_EVIDENCE_REVIEW.md"
+    }
+  ],
+  "local_reference_validation": {
+    "status": "SYNTHETIC_REFERENCE_CHECKS_PASSED",
+    "tests": 17,
+    "checks": {
+      "analytic_jacobian_matches_autograd_all_four_cutoffs": true,
+      "metric_detached": true,
+      "woodbury_matches_direct_solve": true,
+      "parameter_correction_nonexpansive": true,
+      "linearized_output_change_nonexpansive": true,
+      "isotropic_control_has_same_norm_and_original_direction": true,
+      "normalized_metric_condition_bound": true,
+      "zero_jacobian_identity": true,
+      "zero_proposal_finite_gradients": true,
+      "three_arms_identical_parameter_counts_and_initialization": true,
+      "zero_initialized_correction_recovers_base_function": true,
+      "exact_anchor_at_requested_cutoff": true,
+      "end_to_end_first_order_gradients_nonzero_after_nonzero_refinement": true,
+      "radius_positive_rate_and_bounded_states": true,
+      "query_order_and_request_subset_invariance": true,
+      "batch_split_invariance": true,
+      "fp32_forward_backward_finite": true
+    },
+    "local_environment": {
+      "torch": "2.10.0+cpu",
+      "device": "CPU"
+    },
+    "max_analytic_jacobian_error_float64": 3.469446951953614e-18,
+    "max_woodbury_vs_direct_error_float64": 2.7755575615628914e-17,
+    "max_zero_refinement_vs_base_error_float64": 1.1102230246251565e-16,
+    "real_pcsa_data_used": false,
+    "private_checkpoints_used": false,
+    "optimizer_updates": 0,
+    "full_repository_integration_tested": false,
+    "GPU_execution_tested": false
+  }
+}
