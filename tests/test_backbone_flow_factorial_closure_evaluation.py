@@ -109,3 +109,32 @@ def test_full_report_four_arm_metadata_contract(tmp_path,monkeypatch):
     assert c.read(public/'EXECUTION_STATUS.json')['new_successful_updates']==20000
     assert (public/'SOURCE_FLOW_TIMESCALES.csv').exists()
     assert (reports/'FINAL_RESEARCH_ANSWER.md').exists()
+
+
+def test_source_flow_replay_collects_diagnostic_in_one_forward_traversal(tmp_path,monkeypatch):
+    private=tmp_path/'private';public=tmp_path/'public';reports=tmp_path/'reports'
+    for p in (private,public,reports):p.mkdir()
+    monkeypatch.setattr(c,'PRIVATE',private);monkeypatch.setattr(c,'PUBLIC',public);monkeypatch.setattr(c,'REPORT',reports)
+    monkeypatch.setattr(c,'verify_lock',lambda:{})
+    monkeypatch.setattr(c,'verify_source_seal',lambda:{})
+    monkeypatch.setattr(evaluate,'verify_analysis_lock',lambda:{})
+    c.write(reports/'EXPERIMENT_LOCK.json',{'synthetic':True});c.write(public/'SOURCE_SELECTIONS_SEALED.json',{'synthetic':True})
+    unit=next(u for u in c.units() if u['arm']=='PM16')
+    pack=dict(raw=np.zeros((1,1)),target_encoded=np.zeros((1,5000)),score_mask=np.ones((1,5000),bool),legacy_score_mask=np.ones((1,5000),bool),loss_mask=np.ones((1,5000),bool),ids=np.array(['synthetic_one']),domains=np.array(['CALCE']),anchor_label_encoded=np.zeros(1),anchor_capacity_state=np.ones(1,int),scaler_sha256=np.array('synthetic_scaler'),query_records=c.QUERY)
+    output=dict(queries=np.zeros((1,128)),learned_anchor=np.zeros(1),prediction=np.zeros((1,5000)))
+    reference=tmp_path/'reference.npz';evaluate.archive_prediction(reference,output,pack)
+    auth=dict(selected_available=True,selected_checkpoint_sha256='a'*64,source_archive_sha256=c.sha(reference))
+    fit=dict(selected_update=100,validation_archive_sha256=c.sha(reference))
+    monkeypatch.setattr(c,'load_data',lambda *args,**kwargs:pack)
+    monkeypatch.setattr(evaluate,'_identity',lambda u:(dict(source_archive=reference),auth,fit))
+    monkeypatch.setattr(evaluate,'_network',lambda *args:object())
+    monkeypatch.setattr(evaluate,'score_archive',lambda *args:({'full':{}},[]))
+    monkeypatch.setattr(evaluate,'_output_receipt',lambda path,*args:(dict(scoring={'full':{}},archive_sha256=c.sha(path)),[]))
+    calls=[]
+    def once(network,data,selected):
+        calls.append(selected['name']);return output,1
+    monkeypatch.setattr(diagnostic,'predict_flow',once)
+    result=evaluate.source_replay(unit)
+    assert calls==[unit['name']] and result['status']=='COMPLETE'
+    assert result['source_prediction_difference']['maximum_encoded_difference']==0
+    assert result['target_arrays_read']==result['new_optimizer_updates']==0
