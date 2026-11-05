@@ -1,0 +1,362 @@
+{
+  "schema": "pcsa_pm16_flow_vs_shared_query_v1",
+  "date": "2026-11-05",
+  "status": "proposed_not_executed",
+  "repository": "fallenplum/PCSA",
+  "base_commit": "a292a215310ffc80cbf6cd15291741fcc6ea4c28",
+  "new_branch": "codex/pm16-flow-vs-query-v1",
+  "task_file": "CODEX_TASK_PCSA_PM16_FLOW_VS_QUERY_V1_20261105.md",
+  "research_question": "Does explicit diagonal affine latent evolution add predictive value over a near-parameter-matched shared time-query head on the same PM16 prefix encoder and training contract?",
+  "historical_gap": {
+    "file": "results/state_dynamics_shared_flow_v1/FACTORIAL_REPLACEMENT.json",
+    "status": "NO_STARTED_OLD_FACTORIAL_FOUND",
+    "old_factorial_new_fits_added": 0
+  },
+  "protocol": {
+    "input": "first 100 provided records VIQ + point_mask only",
+    "input_geometry": [
+      100,
+      2,
+      150,
+      3
+    ],
+    "target_folds": [
+      "HUST",
+      "RWTH",
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "source_pool": "the other nine original datasets per outer target fold",
+    "cutoffs": [
+      40,
+      60,
+      80,
+      100
+    ],
+    "query_grid": "exact inherited 128 rounded integer records in 101..5000",
+    "coordinate": "provided record index; not certified physical cycle",
+    "output_scale": "encoded SOH; native=0.8+0.2*encoded only in scoring",
+    "dense_scoring": "inherited interpolation of fixed 128 query predictions",
+    "labels_support_scalers_splits": "unchanged authenticated upstream artifacts",
+    "target_status": "historically exposed development targets, not a new blind test",
+    "metadata_caveat": "inherited static-capacity threshold in upstream phase mask remains; no additional metadata values enter network"
+  },
+  "model": {
+    "builder_reference": "scripts/common_flow_state_encoder_factorial/model.py:PooledStateDynamicsFlow",
+    "backbone": "M",
+    "state_dim": 16,
+    "condition_dim": 16,
+    "common_initialization": "restore exact authenticated untrained PM16 tensors; replace only decoder; never initialize from selected weights",
+    "retained_modules": [
+      "frontend",
+      "local",
+      "cycle_projection",
+      "condition_blocks",
+      "condition_norm",
+      "condition_pool",
+      "state_projection",
+      "generator_f",
+      "anchor_head"
+    ],
+    "retained_buffers": "record positions and exact query grid",
+    "flow_reference": {
+      "formula": "mu + exp(-lambda*tau)*(s-mu)",
+      "decoder": [
+        16,
+        64,
+        1
+      ],
+      "activation": "GELU",
+      "first_bias": true,
+      "last_bias": false,
+      "decoder_parameters": 1152,
+      "total_parameters": 100525
+    },
+    "query_control": {
+      "features": [
+        "s[16]",
+        "mu[16]",
+        "log1p(lambda)[16]",
+        "tau[1]",
+        "log1p(tau)[1]"
+      ],
+      "input_dim": 50,
+      "layers": [
+        50,
+        22,
+        1
+      ],
+      "activation": "GELU",
+      "first_bias": true,
+      "last_bias": false,
+      "decoder_parameters": 1144,
+      "expected_total_parameters": 100517,
+      "tau": "(actual_query_record-cutoff)/1000",
+      "prediction": "anchor + query_mlp(features(tau)) - query_mlp(features(0))",
+      "initialization_seed_tag": "pm16_shared_query_50_22_v1",
+      "last_weight_initialization": "Normal(mean=0,std=0.01)",
+      "no_explicit_future_state_propagation": true,
+      "no_detach": true,
+      "parameter_count_is_not_function_class_equivalence": true
+    }
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "scheduler": "none",
+    "precision": "FP32",
+    "effective_batch": 32,
+    "microbatch": 8,
+    "gradient_clip": 1.0,
+    "max_successful_updates": 4000,
+    "validate_every": 100,
+    "early_stopping": "inherit FAIR: reset patience through 1500, ten non-improving validations afterwards",
+    "source_selection": "unchanged K100 full native point-weighted MAPE",
+    "loss": "original point-weighted encoded future MSE + original encoded anchor MSE; add 0.25 times independent short-prefix future+anchor losses",
+    "aux_cutoff_sequence": [
+      40,
+      60,
+      80
+    ],
+    "auxiliary_weight": 0.25,
+    "risk_balancing_enabled": false,
+    "coordinate_loss_enabled": false,
+    "generator_sharing_enabled": false,
+    "model_dropout": "inherit PM16; no additional dropout in query head",
+    "environment": "same authenticated Linux / RTX A6000 / Python 3.11.9 / Torch 2.9.1+cu128 / CUDA 12.8 environment class",
+    "no_cross_platform_resume": true
+  },
+  "new_training_units": [
+    {
+      "name": "HUST_PM16_QUERY_seed3407",
+      "arm": "PM16-QUERY",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "new_train_from_untrained_initializer",
+      "max_successful_updates": 4000,
+      "reference": {
+        "arm": "PM16",
+        "fold": "HUST",
+        "seed": 3407,
+        "action": "reuse_fixed_selected",
+        "ref": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+        "result_directory": "results/common_flow_linux_confirmation_v1"
+      }
+    },
+    {
+      "name": "HUST_PM16_QUERY_seed2024",
+      "arm": "PM16-QUERY",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "new_train_from_untrained_initializer",
+      "max_successful_updates": 4000,
+      "reference": {
+        "arm": "PM16",
+        "fold": "HUST",
+        "seed": 2024,
+        "action": "reuse_fixed_selected",
+        "ref": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+        "result_directory": "results/common_flow_linux_confirmation_v1"
+      }
+    },
+    {
+      "name": "RWTH_PM16_QUERY_seed3407",
+      "arm": "PM16-QUERY",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "new_train_from_untrained_initializer",
+      "max_successful_updates": 4000,
+      "reference": {
+        "arm": "PM16",
+        "fold": "RWTH",
+        "seed": 3407,
+        "action": "reuse_fixed_selected",
+        "ref": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+        "result_directory": "results/common_flow_linux_confirmation_v1"
+      }
+    },
+    {
+      "name": "RWTH_PM16_QUERY_seed2024",
+      "arm": "PM16-QUERY",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "new_train_from_untrained_initializer",
+      "max_successful_updates": 4000,
+      "reference": {
+        "arm": "PM16",
+        "fold": "RWTH",
+        "seed": 2024,
+        "action": "reuse_fixed_selected",
+        "ref": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+        "result_directory": "results/common_flow_linux_confirmation_v1"
+      }
+    },
+    {
+      "name": "ISU_ILCC_PM16_QUERY_seed3407",
+      "arm": "PM16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "new_train_from_untrained_initializer",
+      "max_successful_updates": 4000,
+      "reference": {
+        "arm": "PM16",
+        "fold": "ISU_ILCC",
+        "seed": 3407,
+        "action": "reuse_fixed_selected",
+        "ref": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+        "result_directory": "results/common_flow_linux_confirmation_v1"
+      }
+    },
+    {
+      "name": "ISU_ILCC_PM16_QUERY_seed2024",
+      "arm": "PM16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "new_train_from_untrained_initializer",
+      "max_successful_updates": 4000,
+      "reference": {
+        "arm": "PM16",
+        "fold": "ISU_ILCC",
+        "seed": 2024,
+        "action": "reuse_fixed_selected",
+        "ref": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+        "result_directory": "results/common_flow_linux_confirmation_v1"
+      }
+    },
+    {
+      "name": "MATR_PM16_QUERY_seed3407",
+      "arm": "PM16-QUERY",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "new_train_from_untrained_initializer",
+      "max_successful_updates": 4000,
+      "reference": {
+        "arm": "PM16",
+        "fold": "MATR",
+        "seed": 3407,
+        "action": "reuse_fixed_selected",
+        "ref": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+        "result_directory": "results/common_flow_linux_confirmation_v1"
+      }
+    },
+    {
+      "name": "MATR_PM16_QUERY_seed2024",
+      "arm": "PM16-QUERY",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "new_train_from_untrained_initializer",
+      "max_successful_updates": 4000,
+      "reference": {
+        "arm": "PM16",
+        "fold": "MATR",
+        "seed": 2024,
+        "action": "reuse_fixed_selected",
+        "ref": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+        "result_directory": "results/common_flow_linux_confirmation_v1"
+      }
+    }
+  ],
+  "budget": {
+    "new_fits": 8,
+    "reused_fits": 8,
+    "core_evaluation_units": 16,
+    "max_new_successful_updates": 32000,
+    "no_automatic_extra_seeds_hyperparameter_search_or_retraining": true
+  },
+  "evaluation": {
+    "primary": "four-domain-equal, within-domain battery-macro native MAPE",
+    "secondary": [
+      "native MAE",
+      "native RMSE",
+      "battery-equal metrics",
+      "per-seed",
+      "per-domain",
+      "same-cell near/far windows",
+      "all leave-one-domain-out descriptive sensitivities",
+      "actual compute and parameters"
+    ],
+    "gain_definition": "R(PM16-QUERY)-R(PM16-FLOW), positive favors Flow",
+    "bootstrap": {
+      "method": "paired batteries within fixed target domains; seed risks averaged within battery first",
+      "resamples": 10000,
+      "seed": 20261105,
+      "primary_MAPE_CI": 0.95,
+      "conditional_not_new_domain_or_training_randomness_coverage": true
+    },
+    "comparability_limits": [
+      "different decoder feature maps and hidden widths",
+      "near equal active parameters do not equate expressivity or FLOPs",
+      "different functions require different head initializers",
+      "the comparison is a structured-decoder inductive bias test, not a proof of physical dynamics"
+    ],
+    "practical_reference_not_stop_gate": {
+      "relative_MAPE_gain": 0.02,
+      "absolute_native_MAE_gain": 0.0005,
+      "positive_seeds": 2,
+      "positive_domains": 3
+    },
+    "all_eight_source_choices_sealed_before_new_target_evaluation": true
+  },
+  "forbidden": [
+    "input observed SOH100 or future labels",
+    "input temperature/chemistry/rate/protocol/dataset IDs",
+    "change target folds or labels",
+    "choose head width from target performance",
+    "revive observer/COORD/hard sharing/EPO/Carry/QSR",
+    "target-domain routing or target-selected ensembles",
+    "import FlowBatt with true SOH prefix as VIQ-only baseline",
+    "additional hyperparameter sweeps or high-budget mechanism rescue"
+  ],
+  "artifacts": [
+    "EXPERIMENT_LOCK.json",
+    "INITIALIZATION_COMPARISON.json",
+    "TRAINING_LEDGER.csv",
+    "PRIMARY_RESULTS.csv",
+    "PER_SEED.csv",
+    "PER_DOMAIN.csv",
+    "NEAR_FAR_SAME_CELL.csv",
+    "HEAD_EFFECT.json",
+    "COMPUTE_COST.csv",
+    "FINAL_RESEARCH_ANSWER.md",
+    "COMPLETE.json"
+  ],
+  "source_references": [
+    {
+      "kind": "private repository",
+      "ref": "a292a215310ffc80cbf6cd15291741fcc6ea4c28",
+      "path": "report/pm16_risk_weighting_v1/FINAL_EVIDENCE_REVIEW.md"
+    },
+    {
+      "kind": "private repository",
+      "ref": "a292a215310ffc80cbf6cd15291741fcc6ea4c28",
+      "path": "scripts/state_dynamics_shared_flow/model.py"
+    },
+    {
+      "kind": "private repository",
+      "ref": "a292a215310ffc80cbf6cd15291741fcc6ea4c28",
+      "path": "results/state_dynamics_shared_flow_v1/FACTORIAL_REPLACEMENT.json"
+    },
+    {
+      "kind": "paper",
+      "title": "N-BEATS",
+      "url": "https://arxiv.org/abs/1905.10437"
+    },
+    {
+      "kind": "paper",
+      "title": "In Search of Lost Domain Generalization",
+      "url": "https://arxiv.org/abs/2007.01434"
+    },
+    {
+      "kind": "new related work",
+      "title": "FlowBatt",
+      "url": "https://arxiv.org/abs/2611.03150",
+      "boundary": "different generative-time flow; public inference currently also consumes an observed SOH prefix; not an information-matched LODO comparison"
+    }
+  ]
+}
