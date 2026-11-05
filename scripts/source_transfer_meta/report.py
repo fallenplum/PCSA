@@ -71,6 +71,22 @@ def matched_intervals(table):
     return result
 
 
+def label_cost_from_saved_steps(unit,fit):
+    rows=[c.read(p) for p in (c.PRIVATE/'fits'/unit['name']/'steps').glob('*.json')]
+    assert len(rows)==fit['attempts']==fit['successful_updates']
+    used=[r for r in rows if not r['meta']['skipped']]
+    assert len(used)==fit['meta_virtual_steps']
+    future=4*sum(r['query_denominator'] for r in used)
+    anchors=2*sum(r['anchor_denominator']+r['auxiliary_anchor_denominator'] for r in used)
+    assert future>=fit['meta_future_label_presentations'] and anchors>=fit['meta_anchor_label_presentations']
+    return dict(meta_gradient_risk_future_label_presentations=fit['meta_future_label_presentations'],
+        meta_gradient_risk_anchor_label_presentations=fit['meta_anchor_label_presentations'],
+        diagnostic_A_full_future_label_presentations=future-fit['meta_future_label_presentations'],
+        diagnostic_A_full_anchor_label_presentations=anchors-fit['meta_anchor_label_presentations'],
+        all_meta_risk_future_label_presentations=future,all_meta_risk_anchor_label_presentations=anchors,
+        label_visit_definition='legal_points_in_risk_evaluations;not_hardware_memory_reads')
+
+
 def mechanism_tables():
     episodes=[];diagnostics=[]
     for unit in c.units():
@@ -150,6 +166,14 @@ def generate():
             exclusive_speed_or_equal_FLOPs_claim=False)
         if unit['action']=='new_train':
             row.update({k:fit[k] for k in ('meta_virtual_steps','physical_virtual_dispatches','uncertain_virtual_dispatches','meta_skipped_steps','functional_head_calls','encoder_forward_cuda_ms','base_head_forward_cuda_ms','base_backward_cuda_ms','meta_head_forward_backward_cuda_ms','timing_scope','training_main_forward_microbatches','training_auxiliary_forward_microbatches','main_future_label_presentations','main_anchor_label_presentations','auxiliary_future_label_presentations','auxiliary_anchor_label_presentations','meta_future_label_presentations','meta_anchor_label_presentations')})
+            row.update(label_cost_from_saved_steps(unit,fit))
+            events=c.read(c.PRIVATE/'WORKER_EVENTS_source.json')
+            starts={r['pid']:r for r in events if r['event']=='START' and r['unit']==name}
+            exits=[r for r in events if r['event']=='EXIT' and r['unit']==name]
+            assert set(starts)=={r['pid'] for r in exits}
+            row.update(source_worker_dispatches=len(starts),failed_source_dispatches=sum(not r['receipt_COMPLETE'] for r in exits),
+                source_dispatch_wall_seconds=sum(r['unix']-starts[r['pid']]['unix'] for r in exits),
+                timing_excludes_uncheckpointed_failure_work_from_fit_training_seconds=True)
         cost.append(row)
         for role,block in r['outputs'].items():
             assert c.sha(c.PRIVATE/'evaluations'/name/(role+'.npz'))==block['archive_sha256']
@@ -209,12 +233,15 @@ def generate():
         physical_virtual_dispatches=sum(r['physical_virtual_dispatches'] for r in ledger),
         uncertain_virtual_dispatches=sum(r['uncertain_virtual_dispatches'] for r in ledger),
         skipped_meta_steps=sum(r['skipped_meta_steps'] for r in ledger),failed_training=0,unstarted_training=0,
+        reconstruction_AdamW_materializations=sum(r['recovery_materializations'] for r in ledger if not r['reused']),
+        retained_failed_source_dispatches=c.read(c.REPORT/'METADATA_REPAIR_RESUME_PREFLIGHT.json')['failed_original_dispatches'],
         debug_optimizer_updates=0,diagnostic_optimizer_updates=0,target_used_for_selection=False)
     assert status['new_successful_updates']<=64000 and status['physical_virtual_dispatches']<=64000;c.write(c.PUBLIC/'EXECUTION_STATUS.json',status)
     files=[p for p in c.PUBLIC.glob('*') if p.is_file() and p.name not in ('COMPLETE.json','RUN_STATUS.json')]+[c.REPORT/'FINAL_RESEARCH_ANSWER.md']
     c.write(c.PUBLIC/'COMPLETE.json',dict(**status,source_lock_sha256=c.sha(c.REPORT/'EXPERIMENT_LOCK.json'),
         source_selection_seal_sha256=c.sha(c.PUBLIC/'SOURCE_SELECTIONS_SEALED.json'),
         source_replay_seal_sha256=c.sha(c.PUBLIC/'SOURCE_REPLAYS_SEALED.json'),
+        metadata_execution_repair_sha256=c.sha(c.REPORT/'EXECUTION_METADATA_LOCK_REPAIR.json'),
         outputs=[dict(path=p.relative_to(c.ROOT).as_posix(),sha256=c.sha(p)) for p in files]))
     print('SOURCE_TRANSFER_META_COMPLETE_VERIFIED',flush=True)
     return intervals
@@ -255,7 +282,7 @@ def _write_report(primary,per_seed,intervals,resource,episodes,diagnostics,joint
         '**元机制与成本。** SOURCE_EPISODE_COUNTS包含16×9来源的出现、A/B支持和skip；META_EFFECT_DIAGNOSTICS只记录每100次更新的登记训练batch。记录g_A/g_B内积、cosine、B更新前后风险、虚拟步范数及meta/base头梯度比。不增目标梯度，不为得到正内积重选batch或重新抽分组。',
         '原batch与microbatch中main→aux独立随机顺序保持；虚拟头仅读取detached summaries，编码器只有原base梯度。旧B头梯度没有detach，以full-effective-batch分母实现风险替换；A-inner使用A自身合法支持。头部条件精确二阶梯度不是全网络MLDG，内层不写回参数或Adam状态。',
         'DOM来源互斥，MIX只匹配B数量，真实来源可能重叠或偶然互斥；两种分组的未来监督有任一不支持时，两臂同样base-only，不重抽样。分组来源ID从不进入模型forward。',
-        '真实更新、逻辑虚拟步、物理虚拟保守预约、跳过与不确定预约在EXECUTION_STATUS及TRAINING_LEDGER分别记录。中断未确认预约按消耗上限处理；虚拟不调用optimizer.step不等于零计算。COST区分编码前向、base头前向、联合base反向和meta头前反向，记录重复标签访问、原/额外head调用与内存。共享卡CUDA事件包含host排队间隙，不声称同FLOPs或独占速度。','',
+        '原轨迹成功更新、恢复AdamW状态物化、逻辑虚拟步、物理虚拟保守预约、跳过与不确定预约在EXECUTION_STATUS及TRAINING_LEDGER分别记录。恢复物化重建的是原梯度轨迹，不是新初始化或新采样训练；其物理执行成本另列。中断未确认预约按消耗上限处理；虚拟不调用optimizer.step不等于零计算。COST区分编码前向、base头前向、联合base反向和meta头前反向，补充A_full诊断的标签出现次数，并记录包含失败尝试的worker墙时。fit.training_seconds不包含未落盘失败批次的全部耗时；共享卡CUDA事件包含host排队间隙，不声称同FLOPs或独占速度。','',
         '**资源参考逐项。** 仅供下一轮讨论，未用于取消16次训练，也不是论文录用标准。']
     for key,value in resource['checks'].items():lines.append(f'- {key} = {value}')
     lines+=['',f"DOM对PM16相对MAPE变化的改善量为{100*resource['PM16_relative_MAPE_reduction']:+.4f}%，native MAE改善为{resource['PM16_native_MAE_reduction']:+.9f}。",'',
