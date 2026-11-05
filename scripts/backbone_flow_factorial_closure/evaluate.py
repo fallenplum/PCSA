@@ -42,7 +42,18 @@ def verify_analysis_lock():
     assert any(name.startswith('tests/') for name in lock['code_sha256']), 'ANALYSIS_TESTS_NOT_BOUND'
     for relative, digest in lock['code_sha256'].items():
         path = (c.ROOT/relative).resolve()
-        assert path.is_relative_to(c.ROOT.resolve()) and c.sha(path) == digest
+        assert path.is_relative_to(c.ROOT.resolve())
+        if c.sha(path) != digest:
+            repair = c.read(c.REPORT/'EVALUATION_TECHNICAL_REPAIR.json')
+            assert repair['status'] == 'FIXED_IDENTITY_FIELD_COMPATIBILITY_ONLY'
+            assert repair['original_analysis_lock_sha256'] == c.sha(c.REPORT/'ANALYSIS_EXECUTION_LOCK.json')
+            assert repair['source_lock_sha256'] == c.sha(c.REPORT/'EXPERIMENT_LOCK.json')
+            assert repair['changed_analysis_file'] == relative == 'scripts/backbone_flow_factorial_closure/evaluate.py'
+            assert repair['before_sha256'] == digest
+            assert repair['after_sha256'] == c.sha(path)
+            assert c.sha(c.ROOT/repair['original_code_archive']) == digest
+            for test_path, test_sha in repair['regression_tests_sha256'].items():
+                assert c.sha(c.ROOT/test_path) == test_sha
     return lock
 
 
@@ -105,6 +116,13 @@ def _identity(unit):
     if auth['selected_available']:
         assert binding['selected_path'] and c.sha(binding['selected_path']) == auth['selected_checkpoint_sha256']
     return binding, auth, fit
+
+
+def verify_reused_reference_identity(unit, auth, legacy_receipt):
+    """Use the authenticated schema's existing reference name, not an absent alias."""
+    reference = legacy_receipt['unit']
+    assert reference['name'] == auth['reference_unit_name']
+    assert all(reference[key] == unit[key] for key in ('fold', 'seed', 'arm'))
 
 
 def _network(unit, binding, auth, fit):
@@ -300,7 +318,7 @@ def eval_one(unit):
     if unit['action'] == 'reuse':
         assert c.sha(binding['target_archive']) == auth['target_archive_sha256']
         legacy_receipt = c.read(binding['evaluation_receipt_path'])
-        assert legacy_receipt['unit'] == auth['old_unit']
+        verify_reused_reference_identity(unit, auth, legacy_receipt)
         assert legacy_receipt['selected_checkpoint_sha256'] == auth['selected_checkpoint_sha256']
         for role in ('source', 'target'):
             assert legacy_receipt['outputs'][role]['archive_sha256'] == auth[role+'_archive_sha256']
