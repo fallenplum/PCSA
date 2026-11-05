@@ -1,0 +1,555 @@
+{
+  "schema": "pcsa_backbone_flow_factorial_closure_v1",
+  "status": "proposed_not_executed",
+  "date": "2026-11-05",
+  "repository": "fallenplum/PCSA",
+  "base_commit": "b0ea97380183c8a6b0ca50b7fbdd12317d50bd3e",
+  "new_branch": "codex/backbone-flow-factorial-closure-v1",
+  "task_file": "CODEX_TASK_PCSA_BACKBONE_FLOW_FACTORIAL_CLOSURE_V1_20261105.md",
+  "question": "Does the Flow-over-shared-Query increment depend on the cross-record Mamba versus Attention condition encoder, after filling only the missing PA16-QUERY cell?",
+  "protocol": {
+    "input": "first 100 provided records VIQ + point_mask only",
+    "input_geometry": [
+      100,
+      2,
+      150,
+      3
+    ],
+    "target_folds": [
+      "HUST",
+      "RWTH",
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "source_pool": "the other nine original datasets per outer target fold",
+    "cutoffs": [
+      40,
+      60,
+      80,
+      100
+    ],
+    "query_grid": "exact inherited 128 rounded integer records in 101..5000",
+    "coordinate": "provided record index; not certified physical cycle",
+    "output_scale": "encoded SOH; native=0.8+0.2*encoded only in scoring",
+    "dense_scoring": "inherited interpolation of fixed 128 query predictions",
+    "labels_support_scalers_splits": "unchanged authenticated upstream artifacts",
+    "target_status": "historically exposed development targets, not a new blind test",
+    "metadata_caveat": "inherited static-capacity threshold in upstream phase mask remains; no additional metadata values enter network"
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "scheduler": "none",
+    "precision": "FP32",
+    "effective_batch": 32,
+    "microbatch": 8,
+    "gradient_clip": 1.0,
+    "max_successful_updates": 4000,
+    "validate_every": 100,
+    "early_stopping": "inherit FAIR: reset patience through 1500, ten non-improving validations afterwards",
+    "source_selection": "unchanged K100 full native point-weighted MAPE",
+    "loss": "original point-weighted encoded future MSE + original encoded anchor MSE; add 0.25 times independent short-prefix future+anchor losses",
+    "aux_cutoff_sequence": [
+      40,
+      60,
+      80
+    ],
+    "auxiliary_weight": 0.25,
+    "risk_balancing_enabled": false,
+    "coordinate_loss_enabled": false,
+    "generator_sharing_enabled": false,
+    "model_dropout": "inherit PA16; no new Query dropout",
+    "environment": "same authenticated Linux / RTX A6000 / Python 3.11.9 / Torch 2.9.1+cu128 / CUDA 12.8 environment class",
+    "no_cross_platform_resume": true
+  },
+  "matrix": [
+    {
+      "name": "M-F",
+      "repository_arm": "PM16",
+      "backbone": "M",
+      "head": "Flow",
+      "action": "reuse",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "M-Q",
+      "repository_arm": "PM16-QUERY",
+      "backbone": "M",
+      "head": "Query",
+      "action": "reuse",
+      "commit": "b0ea97380183c8a6b0ca50b7fbdd12317d50bd3e",
+      "results": "results/pm16_flow_vs_query_v1"
+    },
+    {
+      "name": "A-F",
+      "repository_arm": "PA16",
+      "backbone": "A",
+      "head": "Flow",
+      "action": "reuse",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "A-Q",
+      "repository_arm": "PA16-QUERY",
+      "backbone": "A",
+      "head": "Query",
+      "action": "new_train"
+    }
+  ],
+  "new_model": {
+    "reference_builder": "scripts/common_flow_state_encoder_factorial/model.py:build(PA16, seed, require_canonical=True)",
+    "query_class_reference": "scripts/pm16_flow_vs_query/model.py:SharedTimeQuery",
+    "state_dim": 16,
+    "condition_dim": 16,
+    "query_features": [
+      "s[16]",
+      "mu[16]",
+      "log1p(lambda)[16]",
+      "tau",
+      "log1p(tau)"
+    ],
+    "layers": [
+      50,
+      22,
+      1
+    ],
+    "activation": "GELU",
+    "first_bias": true,
+    "last_bias": false,
+    "head_parameters": 1144,
+    "expected_parameter_difference_from_PA16": -8,
+    "head_seed_tag": "pm16_shared_query_50_22_v1",
+    "public_modules": "all PA16 modules except decoder and all common buffers unchanged at initialization",
+    "query_untrained_weights_match_same_seed_M_QUERY": true,
+    "no_trained_weight_initialization": true,
+    "local_Mamba_present_in_all_arms": true
+  },
+  "budget": {
+    "new_fits": 8,
+    "reused_fits": 24,
+    "evaluation_units": 32,
+    "max_new_successful_updates": 32000,
+    "extra_optimization_for_diagnostics": 0,
+    "automatic_retraining_for_missing_reuse": false
+  },
+  "new_training_units": [
+    {
+      "name": "HUST_PA16_QUERY_seed3407",
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PA16",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "HUST_PA16_QUERY_seed2024",
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PA16",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_PA16_QUERY_seed3407",
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PA16",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_PA16_QUERY_seed2024",
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PA16",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_PA16_QUERY_seed3407",
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PA16",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_PA16_QUERY_seed2024",
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PA16",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_PA16_QUERY_seed3407",
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "new_from_authenticated_untrained_PA16",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_PA16_QUERY_seed2024",
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "new_from_authenticated_untrained_PA16",
+      "max_successful_updates": 4000
+    }
+  ],
+  "reused_units": [
+    {
+      "name": "HUST_M-F_seed3407",
+      "repository_arm": "PM16",
+      "matrix_arm": "M-F",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "HUST_M-F_seed2024",
+      "repository_arm": "PM16",
+      "matrix_arm": "M-F",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "RWTH_M-F_seed3407",
+      "repository_arm": "PM16",
+      "matrix_arm": "M-F",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "RWTH_M-F_seed2024",
+      "repository_arm": "PM16",
+      "matrix_arm": "M-F",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "ISU_ILCC_M-F_seed3407",
+      "repository_arm": "PM16",
+      "matrix_arm": "M-F",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "ISU_ILCC_M-F_seed2024",
+      "repository_arm": "PM16",
+      "matrix_arm": "M-F",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "MATR_M-F_seed3407",
+      "repository_arm": "PM16",
+      "matrix_arm": "M-F",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "MATR_M-F_seed2024",
+      "repository_arm": "PM16",
+      "matrix_arm": "M-F",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "HUST_M-Q_seed3407",
+      "repository_arm": "PM16-QUERY",
+      "matrix_arm": "M-Q",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "b0ea97380183c8a6b0ca50b7fbdd12317d50bd3e",
+      "results": "results/pm16_flow_vs_query_v1"
+    },
+    {
+      "name": "HUST_M-Q_seed2024",
+      "repository_arm": "PM16-QUERY",
+      "matrix_arm": "M-Q",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "b0ea97380183c8a6b0ca50b7fbdd12317d50bd3e",
+      "results": "results/pm16_flow_vs_query_v1"
+    },
+    {
+      "name": "RWTH_M-Q_seed3407",
+      "repository_arm": "PM16-QUERY",
+      "matrix_arm": "M-Q",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "b0ea97380183c8a6b0ca50b7fbdd12317d50bd3e",
+      "results": "results/pm16_flow_vs_query_v1"
+    },
+    {
+      "name": "RWTH_M-Q_seed2024",
+      "repository_arm": "PM16-QUERY",
+      "matrix_arm": "M-Q",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "b0ea97380183c8a6b0ca50b7fbdd12317d50bd3e",
+      "results": "results/pm16_flow_vs_query_v1"
+    },
+    {
+      "name": "ISU_ILCC_M-Q_seed3407",
+      "repository_arm": "PM16-QUERY",
+      "matrix_arm": "M-Q",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "b0ea97380183c8a6b0ca50b7fbdd12317d50bd3e",
+      "results": "results/pm16_flow_vs_query_v1"
+    },
+    {
+      "name": "ISU_ILCC_M-Q_seed2024",
+      "repository_arm": "PM16-QUERY",
+      "matrix_arm": "M-Q",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "b0ea97380183c8a6b0ca50b7fbdd12317d50bd3e",
+      "results": "results/pm16_flow_vs_query_v1"
+    },
+    {
+      "name": "MATR_M-Q_seed3407",
+      "repository_arm": "PM16-QUERY",
+      "matrix_arm": "M-Q",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "b0ea97380183c8a6b0ca50b7fbdd12317d50bd3e",
+      "results": "results/pm16_flow_vs_query_v1"
+    },
+    {
+      "name": "MATR_M-Q_seed2024",
+      "repository_arm": "PM16-QUERY",
+      "matrix_arm": "M-Q",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "b0ea97380183c8a6b0ca50b7fbdd12317d50bd3e",
+      "results": "results/pm16_flow_vs_query_v1"
+    },
+    {
+      "name": "HUST_A-F_seed3407",
+      "repository_arm": "PA16",
+      "matrix_arm": "A-F",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "HUST_A-F_seed2024",
+      "repository_arm": "PA16",
+      "matrix_arm": "A-F",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "RWTH_A-F_seed3407",
+      "repository_arm": "PA16",
+      "matrix_arm": "A-F",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "RWTH_A-F_seed2024",
+      "repository_arm": "PA16",
+      "matrix_arm": "A-F",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "ISU_ILCC_A-F_seed3407",
+      "repository_arm": "PA16",
+      "matrix_arm": "A-F",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "ISU_ILCC_A-F_seed2024",
+      "repository_arm": "PA16",
+      "matrix_arm": "A-F",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "MATR_A-F_seed3407",
+      "repository_arm": "PA16",
+      "matrix_arm": "A-F",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "MATR_A-F_seed2024",
+      "repository_arm": "PA16",
+      "matrix_arm": "A-F",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "commit": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "results": "results/common_flow_linux_confirmation_v1"
+    }
+  ],
+  "source_only_diagnostic": {
+    "optimization_updates": 0,
+    "models": [
+      "M-F",
+      "A-F"
+    ],
+    "units": 16,
+    "cutoff": 100,
+    "query_grid": "original128",
+    "split": "source-validation only",
+    "new_forward_scope": "one bounded microbatch traversal per fixed Flow selected; local decoder input derivatives only",
+    "outputs": [
+      "lambda_quantiles",
+      "1000_over_lambda_record_scale",
+      "exp_minus_lambda_tau_distribution",
+      "saturation_fraction_below_0.01",
+      "partial_readout_sensitivity_to_lambda",
+      "native_prediction_derivative_per_record"
+    ],
+    "no_oracle_fitting": true,
+    "no_target_for_design": true,
+    "not_a_physical_parameter_identification": true,
+    "missing_checkpoint": "NA; no replacement training"
+  },
+  "statistics": {
+    "gain_M": "R(M-Q)-R(M-F)",
+    "gain_A": "R(A-Q)-R(A-F)",
+    "interaction": "gain_M-gain_A",
+    "new_primary_MAPE_comparisons": [
+      "gain_A",
+      "interaction"
+    ],
+    "primary_ci_each": 0.975,
+    "bootstrap_seed": 20261105,
+    "bootstrap_resamples": 10000,
+    "method": "paired within fixed target domains; average seeds within battery first; use same draw in all four arms",
+    "historical_gain_M": "report original 95% CI separately, not as new independent evidence",
+    "secondary": [
+      "MAE",
+      "RMSE",
+      "backbone_contrast_with_Flow",
+      "backbone_contrast_with_Query",
+      "each_seed",
+      "each_domain",
+      "battery_equal",
+      "same_cell_near_far",
+      "all_four_leave_domain_out_sensitivities"
+    ],
+    "limits": [
+      "conditional on exposed domains and fitted instances",
+      "no full training-randomness or unknown-domain coverage",
+      "positive interaction alone insufficient",
+      "near-parameter matching not equal function classes or costs"
+    ]
+  },
+  "execution": {
+    "seal_all_new_source_before_target": true,
+    "Linux_only": true,
+    "no_cross_platform_continuation": true,
+    "at_most_one_worker_per_physical_GPU": true,
+    "continuous_through_final_report": true,
+    "no_intermediate_target_peeking": true
+  },
+  "forbidden": [
+    "input observed SOH100 or future labels",
+    "input temperature/chemistry/rate/protocol/dataset IDs",
+    "change target folds or labels",
+    "choose head width from target performance",
+    "revive observer/COORD/hard sharing/EPO/Carry/QSR",
+    "target-domain routing or target-selected ensembles",
+    "import FlowBatt with true SOH prefix as VIQ-only baseline",
+    "additional hyperparameter sweeps or high-budget mechanism rescue",
+    "new decoder types or widths",
+    "retraining existing M-F/M-Q/A-F without new authorization",
+    "reviving state observer to alter matrix",
+    "design changes from target-specific horizon failures"
+  ],
+  "references": [
+    {
+      "kind": "private_commit",
+      "sha": "b0ea97380183c8a6b0ca50b7fbdd12317d50bd3e",
+      "path": "report/pm16_flow_vs_query_v1/FINAL_EVIDENCE_REVIEW.md"
+    },
+    {
+      "kind": "private_commit",
+      "sha": "6e08b59ff1d58267c68c5c781343dd33de604a53",
+      "path": "results/common_flow_linux_confirmation_v1/PRIMARY_RESULTS.csv"
+    },
+    {
+      "kind": "paper",
+      "title": "Neural Flows: Efficient Alternative to Neural ODEs",
+      "url": "https://proceedings.neurips.cc/paper/2021/hash/b21f9f98829dea9a48fd8aaddc1f159d-Abstract.html"
+    },
+    {
+      "kind": "paper",
+      "title": "Transformers are SSMs",
+      "url": "https://proceedings.mlr.press/v235/dao24a.html"
+    },
+    {
+      "kind": "paper",
+      "title": "N-BEATS",
+      "url": "https://arxiv.org/html/1905.10437v4"
+    }
+  ]
+}
