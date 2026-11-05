@@ -36,7 +36,7 @@ def verify_analysis_lock():
     assert lock['status'] == 'FROZEN_BEFORE_NEW_TARGET'
     assert lock['source_selection_seal_sha256'] == c.sha(c.PUBLIC/'SOURCE_SELECTIONS_SEALED.json')
     assert lock['new_experiment_lock_sha256'] == c.sha(c.REPORT/'EXPERIMENT_LOCK.json')
-    required = {'scripts/backbone_flow_factorial_closure/evaluate.py',
+    required = {'scripts/backbone_flow_factorial_closure/diagnostic.py','scripts/backbone_flow_factorial_closure/evaluate.py',
         'scripts/backbone_flow_factorial_closure/report.py'}
     assert required <= set(lock['code_sha256'])
     assert any(name.startswith('tests/') for name in lock['code_sha256']), 'ANALYSIS_TESTS_NOT_BOUND'
@@ -178,7 +178,7 @@ def source_replay(unit):
         c.write(path.with_name('source_cells.json'), linux_cells)
         del replay, output, network
         torch.cuda.empty_cache()
-    if network is None and not unit['arm'].endswith('-QUERY'):
+    if not auth['selected_available'] and not unit['arm'].endswith('-QUERY'):
         from .diagnostic import unavailable
         unavailable(unit,'AUTHENTICATED_SELECTED_CHECKPOINT_UNAVAILABLE')
     passed = difference is not None and difference['maximum_encoded_difference'] <= TOLERANCE
