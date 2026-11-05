@@ -40,20 +40,9 @@ def verify_analysis_lock():
         'scripts/predictive_geometry_flow/report.py'}
     assert required <= set(lock['code_sha256'])
     assert any(name.startswith('tests/') for name in lock['code_sha256']), 'ANALYSIS_TESTS_NOT_BOUND'
-    for relative, digest in lock['code_sha256'].items():
-        path = (c.ROOT/relative).resolve()
-        assert path.is_relative_to(c.ROOT.resolve())
-        if c.sha(path) != digest:
-            repair = c.read(c.REPORT/'EVALUATION_TECHNICAL_REPAIR.json')
-            assert repair['status'] == 'FIXED_IDENTITY_FIELD_COMPATIBILITY_ONLY'
-            assert repair['original_analysis_lock_sha256'] == c.sha(c.REPORT/'ANALYSIS_EXECUTION_LOCK.json')
-            assert repair['source_lock_sha256'] == c.sha(c.REPORT/'EXPERIMENT_LOCK.json')
-            assert repair['changed_analysis_file'] == relative == 'scripts/predictive_geometry_flow/evaluate.py'
-            assert repair['before_sha256'] == digest
-            assert repair['after_sha256'] == c.sha(path)
-            assert c.sha(c.ROOT/repair['original_code_archive']) == digest
-            for test_path, test_sha in repair['regression_tests_sha256'].items():
-                assert c.sha(c.ROOT/test_path) == test_sha
+    for relative,digest in lock['code_sha256'].items():
+        path=(c.ROOT/relative).resolve()
+        assert path.is_relative_to(c.ROOT.resolve()) and c.sha(path)==digest
     return lock
 
 
@@ -184,11 +173,11 @@ def source_replay(unit):
     network = _network(unit, binding, auth, fit)
     difference, linux_block, calls = None, None, 0
     if network is not None:
-        if unit['arm'].endswith('-QUERY'):
+        if unit['action']=='reuse':
             output,calls=predict(network,pack)
         else:
-            from .diagnostic import predict_flow
-            output,calls=predict_flow(network,pack,unit)
+            from .diagnostic import predict_geometry
+            output,calls=predict_geometry(network,pack,unit)
         archive_prediction(path, output, pack)
         replay = load_archive(path)
         difference = prediction_difference(reference, replay)
@@ -196,7 +185,7 @@ def source_replay(unit):
         c.write(path.with_name('source_cells.json'), linux_cells)
         del replay, output, network
         torch.cuda.empty_cache()
-    if not auth['selected_available'] and not unit['arm'].endswith('-QUERY'):
+    if not auth['selected_available'] and unit['action']=='new_train':
         from .diagnostic import unavailable
         unavailable(unit,'AUTHENTICATED_SELECTED_CHECKPOINT_UNAVAILABLE')
     passed = difference is not None and difference['maximum_encoded_difference'] <= TOLERANCE
@@ -233,13 +222,13 @@ def verify_source_replay_seal():
     verify_analysis_lock()
     path = c.PUBLIC/'SOURCE_REPLAYS_SEALED.json'
     if not path.exists():
-        raise RuntimeError('TARGET_BEFORE_ALL_32_SOURCE_REPLAYS_SEALED')
+        raise RuntimeError('TARGET_BEFORE_ALL_40_SOURCE_REPLAYS_SEALED')
     seal = c.read(path)
     registered = {unit['name']: unit for unit in c.units()}
-    assert seal['status'] == 'ALL_32_SOURCE_REPLAYS_SEALED'
+    assert seal['status'] == 'ALL_40_SOURCE_REPLAYS_SEALED'
     assert seal['lock_sha256'] == c.sha(c.REPORT/'EXPERIMENT_LOCK.json')
     assert seal['source_selection_seal_sha256'] == c.sha(c.PUBLIC/'SOURCE_SELECTIONS_SEALED.json')
-    assert set(seal['source_replay_receipt_sha256']) == set(registered) and len(registered) == 32
+    assert set(seal['source_replay_receipt_sha256']) == set(registered) and len(registered) == 40
     for name, digest in seal['source_replay_receipt_sha256'].items():
         receipt_path = c.PUBLIC/'source_replay_receipts'/(name+'.json')
         assert c.sha(receipt_path) == digest
@@ -272,7 +261,7 @@ def seal_source_replays():
         receipt = c.read(receipt_path)
         assert receipt['status'] == 'COMPLETE' and receipt['unit'] == unit
         receipts[unit['name']] = c.sha(receipt_path)
-    c.write(path, dict(status='ALL_32_SOURCE_REPLAYS_SEALED',
+    c.write(path, dict(status='ALL_40_SOURCE_REPLAYS_SEALED',
         lock_sha256=c.sha(c.REPORT/'EXPERIMENT_LOCK.json'),
         source_selection_seal_sha256=c.sha(c.PUBLIC/'SOURCE_SELECTIONS_SEALED.json'),
         source_replay_receipt_sha256=receipts, main_prediction_sources_fixed_by_source_only=True,
