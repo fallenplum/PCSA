@@ -26,7 +26,7 @@ def readout(network,info,delta,anchor,queries):
     rate=info['base_rate']*torch.exp(dl)
     tau=(queries.to(state.dtype)-100)/1000.
     future=flow(state[:,None],tau[None,:,None],(rate[:,None],mean[:,None]))
-    return anchor[:,None]+network.decoder(future).squeeze(-1)-network.decoder(state).squeeze(-1)[:,None]
+    return anchor[:,None]+(network.decoder(future).squeeze(-1)-network.decoder(state).squeeze(-1)[:,None])
 
 
 def finite_checks(jacobian,proposed,actual,base_probe,changed_probe):
@@ -52,7 +52,7 @@ def predict_geometry(network,pack,unit):
     columns={key:[] for key in ('queries','learned_anchor','proposed','geometric','isotropic','delta','rho',
         'raw_state','raw_mean','base_rate','jacobian','normalized_jacobian','singular_values')}
     variants={mode:[] for mode in MODES}
-    metric_ms=[];solve_ms=[];calls=0
+    metric_ms=[];solve_ms=[];calls=0;stored_metric_bytes=0
     network.eval()
     for start in range(0,len(pack['raw']),8):
         with torch.no_grad(),fair._autocast(network,'cuda'):
@@ -65,6 +65,7 @@ def predict_geometry(network,pack,unit):
         torch.cuda.synchronize()
         timing=info['component_timing_events']
         metric_ms.append(timing[0].elapsed_time(timing[1]));solve_ms.append(timing[1].elapsed_time(timing[2]))
+        stored_metric_bytes=max(stored_metric_bytes,sum(info[k].numel()*info[k].element_size() for k in ('jacobian','normalized_jacobian','metric_factor')))
         for mode,value in values.items():variants[mode].append(value.detach().cpu().numpy().astype(np.float64))
         tensors=dict(queries=output['queries'],learned_anchor=output['anchor'],singular_values=singular,
             **{key:info[key] for key in columns if key not in ('queries','learned_anchor','singular_values')})
@@ -110,6 +111,9 @@ def predict_geometry(network,pack,unit):
         independent_scoring_checks=checks.count,maximum_scoring_difference=checks.maximum_absolute_difference,
         component_cost=dict(metric_cuda_event_ms=sum(metric_ms),factor_and_apply_cuda_event_ms=sum(solve_ms),
             microbatches=calls,scope='selected_source_forward_only; shared_GPU_stream_elapsed; no_backward',
+            largest_batch_J_Jbar_factor_storage_bytes=stored_metric_bytes,
+            whole_source_pass_peak_allocated_bytes=torch.cuda.max_memory_allocated(),
+            whole_source_pass_peak_reserved_bytes=torch.cuda.max_memory_reserved(),
             not_exclusive_SM_time=True),probe_scope='all16_fixed_probes_no_future_support_mask',
         ratios_undefined_when_native_linear_proposal_norm_at_most=1e-12,
         same_norm_claim_only_within_instance_same_q_J_v=True,whole_model_robustness_or_physical_identification_claim=False)
