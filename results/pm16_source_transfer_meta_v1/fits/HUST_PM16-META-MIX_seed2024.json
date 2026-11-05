@@ -1,0 +1,2870 @@
+{
+  "DOM_source_overlap_events": 0,
+  "MIX_source_overlap_events": 3958,
+  "amp_skips": 0,
+  "attempts": 4000,
+  "auxiliary_anchor_label_presentations": 124998,
+  "auxiliary_anchor_supervision": true,
+  "auxiliary_anchor_support_loaded": true,
+  "auxiliary_cutoff_counts": {
+    "100": 0,
+    "40": 1334,
+    "60": 1333,
+    "80": 1333
+  },
+  "auxiliary_future_label_presentations": 2249839,
+  "auxiliary_future_supervision": true,
+  "auxiliary_input_presentations": 128000,
+  "base_backward_cuda_ms": 236621.8828754425,
+  "base_head_forward_cuda_ms": 32481.95084387064,
+  "build": {
+    "active_parameters": 100525,
+    "arm": "PM16-META-MIX",
+    "authenticated_pooled_projection_runtime": true,
+    "backbone": "M",
+    "builder_arm": "PM16",
+    "canonical_archive_filename": "M_seed2024.pt",
+    "canonical_archive_sha256": "75e47e0ffcc209674f7a5741addb6face449649ecfe9e436b093d1e2448a8e16",
+    "canonical_initializer_restored": true,
+    "canonical_manifest_sha256": "93d266e920d99d9b1691057c1c98eea529d11f8cf5f2f8726fe9f02e4cdc07c9",
+    "canonical_observer_initial_state_sha256": "a5e195ff5f4fe490c4788dc64bd2d3b396d6860a44187228a6563d7e0ed63c7e",
+    "canonical_source_code_sha256": {
+      "scripts/signal_only_4lodo_epo/model.py": "2fadb546f5622d015447b6a61743ccee2cad09756035955566d6e99389ebac69",
+      "scripts/state_dynamics_shared_flow/model.py": "e0a03b02608cdfee9cbe794efd5a0e4f9ac18f50453ea24376b5df3640f1a926",
+      "src/models/battery_mamba_prefix_future/model.py": "1ac751e937580af39ba610d7283a1832005b3e204d2a997231dc49546633b158"
+    },
+    "canonical_source_environment": {
+      "device": "cpu",
+      "platform": "Linux",
+      "python": "3.11.9",
+      "torch": "2.9.1+cu128"
+    },
+    "encoder_parameters": 81572,
+    "future_forward_implementation": "StateDynamicsFlow.forward",
+    "head_parameters": 18953,
+    "initial_state_sha256": "39a35f4162fe139688345dbf02c7823a4d837d4ad5cb488280e2827fd0fc5084",
+    "initialization_mode": "authenticated_untrained_initializer_restore",
+    "loss_arm": "PM16-META-MIX",
+    "meta_gradient": "conditional_exact_head_second_order;encoder_base_only",
+    "metadata_input": false,
+    "new_parameters": 0,
+    "observed_soh_input": false,
+    "original_common_initialization_keys_preserved": true,
+    "original_constructor_matches_canonical": true,
+    "original_constructor_state_sha256": "a5e195ff5f4fe490c4788dc64bd2d3b396d6860a44187228a6563d7e0ed63c7e",
+    "output_scale": "encoded",
+    "parameters": 100525,
+    "platform_constructor_initial_state_sha256": "08ae649137fe05362473631fcfe54f824df6e6631631c55718b7c794b2561dd9",
+    "platform_constructor_matches_frozen_initialization": false,
+    "pooled_initialization_key": "common_flow_state_encoder_pooled_r16_width40_v1",
+    "pooled_projection_archive_filename": "pooled_projection_seed2024.pt",
+    "pooled_projection_archive_sha256": "3879e8449053f0d19851d5d5ba012d649935104e2ab917a13c69a96e66bd8702",
+    "pooled_projection_initializer_restored": true,
+    "pooled_projection_manifest_sha256": "38a997b62550d980d00f3072d3ef4b6f041d83e9257b9252fa193f0defe651a2",
+    "pooled_projection_state_sha256": "7e45f55398117c89fdf662729eb85bc6765831cf9bf500666bbd2966b7ae2c2d",
+    "runtime_initializer_controller_sha256": "810cf2f5a99750fe7bf599e6e0b4d37322fe63d28da80e09c2829f28e1d143bc",
+    "runtime_initializer_lock_sha256": "063999f29561c43a15a7dba00ac926d8536dab168ac2b8dfc5426037ea875a16",
+    "seed": 2024,
+    "shared": false,
+    "state_dim": 16,
+    "state_estimator": "pooled_projection",
+    "state_estimator_parameter_difference_from_observer": -8,
+    "state_estimator_parameters": 5816,
+    "summary_interface": "original_condition_pool_input_hook;no_extra_encoder_forward"
+  },
+  "cap_reached": true,
+  "configuration": {
+    "amp_backoff_factor": 0.5,
+    "amp_growth_factor": 2.0,
+    "amp_growth_interval": 2000,
+    "amp_initial_scale": 65536.0,
+    "amsgrad": false,
+    "anchor_loss_scale": "encoded",
+    "auxiliary_anchor_enabled": true,
+    "auxiliary_coordinates": "original_future_and_anchor_independent_encoded_MSE",
+    "auxiliary_cutoff_weight": 0.25,
+    "auxiliary_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "auxiliary_future_enabled": true,
+    "batch_size": 32,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "checkpoint_tie_tolerance": 1e-12,
+    "decoder": "original_PM16_flow",
+    "dropout": 0.1,
+    "early_stopping": "reset_at1500;count_nonimproving_validations_from1600;earliest_stop2500",
+    "encoder_gradient": "original_base_only",
+    "encoder_parameters": 81572,
+    "eps": 1e-08,
+    "full_effective_batch_denominators": true,
+    "gradient_clip": 1.0,
+    "grouping_RNG": "SeedSequence([seed,20261106,successful_updates_before_step,fold_index])",
+    "head_gradient": "conditional_exact_second_order",
+    "head_parameters": 18953,
+    "inference": "fixed128_query_interpolation;native_transform_only_in_scoring",
+    "initial_state_eligible_for_selection": false,
+    "inner_lr": 0.01,
+    "inner_steps": 1,
+    "lambda_mem": 0.0,
+    "lambda_recovery": 0.0,
+    "learning_rate": 0.0003,
+    "loss_arm": "PM16-META-MIX",
+    "max_successful_updates": 4000,
+    "microbatch": 8,
+    "minimum_successful_updates": 1500,
+    "optimizer": "AdamW",
+    "partition": "MIX",
+    "patience_validations": 10,
+    "precision": "FP32",
+    "public_anchor_weight": 1.0,
+    "public_future_weight": 1.0,
+    "query_loss_scale": "encoded",
+    "recovery_step_checksum": "noncryptographic_bit_sums_weighted_sums_and17samples;full_checkpoint_SHA256",
+    "recovery_storage": "full_at_validation;bounded_lossless_gradient_INTENT_until_checkpoint;per_attempt_COMMIT_retained",
+    "replacement_weight": 1.0,
+    "risk_balancing_enabled": false,
+    "scheduler": "none",
+    "shuffle_seed_tag": 20261030,
+    "source_selection": "full_K100_native_point_weighted_MAPE",
+    "stochastic_order": "main_then_independent_auxiliary_per_microbatch;original_interleaving",
+    "successful_update_guard": "unscaled_gradients_finite_equals_GradScaler_actual_found_inf_skip_decision",
+    "training_rng_seed_placement": "after_original_model_and_AdamW_GradScaler_constructors;before_initial_snapshot_or_batch",
+    "unchanged_K100_main": true,
+    "validation_every_successful_updates": 100,
+    "weight_decay": 0.01
+  },
+  "cuda_event_scope": "forward_backward_and_clip_interval;includes_host_queue_gaps_and_shared_GPU_contention;not_exclusive_SM_time",
+  "cuda_event_seconds": 645.2055638275142,
+  "encoder_forward_cuda_ms": 147098.90282845497,
+  "functional_head_calls": 24000,
+  "history_sha256": "9acfe8ca14c5473e862683acde50d2dc78e6e9f75aba62f6c4bda2f4adfae1c2",
+  "independent_second_forward": true,
+  "lock_sha256": "e19243c9aefaccc521048b37793381f94d8cc96f4f9ee2ed76d91d90007d4bda",
+  "main_anchor_label_presentations": 125332,
+  "main_future_label_presentations": 2249839,
+  "meta_anchor_label_presentations": 289938,
+  "meta_diagnostics": [
+    {
+      "A_full": 0.09217358380556107,
+      "B_after": 0.003979973495006561,
+      "B_before": 0.004077467136085033,
+      "B_cells": 1,
+      "B_change": -9.749364107847214e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "MICH"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.27251357224940964,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.009800841791598404,
+      "g_A_g_B_cosine": 0.5633616221902163,
+      "g_A_norm": 0.22584907454358782,
+      "g_B_norm": 0.07702962882123314,
+      "heldout_domain": "CALCE",
+      "inner_A": 0.09398970007896423,
+      "meta_anchor_label_presentations": 64,
+      "meta_future_label_presentations": 1134,
+      "meta_head_gradient_norm": 0.03792832508981243,
+      "meta_to_base_gradient_norm": 0.13917958205435615,
+      "original_full_denominators": [
+        559,
+        31,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 540,
+          "B": 19
+        },
+        "MIX": {
+          "A": 551,
+          "B": 8
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 99,
+      "support_own_denominators": [
+        551,
+        30,
+        30
+      ],
+      "update": 100,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.002258490745435878
+    },
+    {
+      "A_full": 0.07273507863283157,
+      "B_after": 0.010328032076358795,
+      "B_before": 0.010365769267082214,
+      "B_cells": 9,
+      "B_change": -3.773719072341919e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "RWTH",
+        "SNL",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.6717456980838289,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.04596238867165736,
+      "g_A_g_B_cosine": 0.6567552790528418,
+      "g_A_norm": 0.8386181752754325,
+      "g_B_norm": 0.08345161542305983,
+      "heldout_domain": "ISU_ILCC",
+      "inner_A": 0.09746846556663513,
+      "meta_anchor_label_presentations": 81,
+      "meta_future_label_presentations": 1230,
+      "meta_head_gradient_norm": 0.07207291067598773,
+      "meta_to_base_gradient_norm": 0.10729195718197745,
+      "original_full_denominators": [
+        494,
+        31,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 305,
+          "B": 189
+        },
+        "MIX": {
+          "A": 373,
+          "B": 121
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 199,
+      "support_own_denominators": [
+        373,
+        22,
+        23
+      ],
+      "update": 200,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.008386181752754325
+    },
+    {
+      "A_full": 0.07441773265600204,
+      "B_after": 0.003785004373639822,
+      "B_before": 0.0033069313503801823,
+      "B_cells": 3,
+      "B_change": 0.00047807302325963974,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "MICH",
+        "Stanford_2",
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.42137809959869643,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.04228706166750926,
+      "g_A_g_B_cosine": -0.8134815908302752,
+      "g_A_norm": 0.5448860940173708,
+      "g_B_norm": 0.09540124785907832,
+      "heldout_domain": "MATR",
+      "inner_A": 0.08157775551080704,
+      "meta_anchor_label_presentations": 70,
+      "meta_future_label_presentations": 1040,
+      "meta_head_gradient_norm": 0.042347108919286676,
+      "meta_to_base_gradient_norm": 0.10049670108535864,
+      "original_full_denominators": [
+        481,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 430,
+          "B": 51
+        },
+        "MIX": {
+          "A": 442,
+          "B": 39
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 299,
+      "support_own_denominators": [
+        442,
+        29,
+        29
+      ],
+      "update": 300,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.005448860940173708
+    },
+    {
+      "A_full": 0.041042428463697433,
+      "B_after": 0.0015144286444410682,
+      "B_before": 0.0015161281917244196,
+      "B_cells": 2,
+      "B_change": -1.6995472833514214e-06,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "MATR",
+        "SNL"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.12297324767896572,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.00020905480525336645,
+      "g_A_g_B_cosine": 0.1209805331308394,
+      "g_A_norm": 0.12702238788441006,
+      "g_B_norm": 0.013603929975017371,
+      "heldout_domain": "MICH",
+      "inner_A": 0.04306332394480705,
+      "meta_anchor_label_presentations": 68,
+      "meta_future_label_presentations": 1158,
+      "meta_head_gradient_norm": 0.005781665247215562,
+      "meta_to_base_gradient_norm": 0.047015634346009895,
+      "original_full_denominators": [
+        557,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 543,
+          "B": 14
+        },
+        "MIX": {
+          "A": 535,
+          "B": 22
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 399,
+      "support_own_denominators": [
+        535,
+        30,
+        30
+      ],
+      "update": 400,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0012702238788441006
+    },
+    {
+      "A_full": 0.03681868314743042,
+      "B_after": 0.0002246660296805203,
+      "B_before": 0.00018744749831967056,
+      "B_cells": 1,
+      "B_change": 3.721853136084974e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.4579837373513266,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.0034591567595852633,
+      "g_A_g_B_cosine": -0.44815881159838283,
+      "g_A_norm": 0.4794785473540154,
+      "g_B_norm": 0.016097896201684708,
+      "heldout_domain": "RWTH",
+      "inner_A": 0.03796575963497162,
+      "meta_anchor_label_presentations": 65,
+      "meta_future_label_presentations": 1104,
+      "meta_head_gradient_norm": 0.006377232185995356,
+      "meta_to_base_gradient_norm": 0.013924582175945869,
+      "original_full_denominators": [
+        536,
+        32,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 520,
+          "B": 16
+        },
+        "MIX": {
+          "A": 520,
+          "B": 16
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 499,
+      "support_own_denominators": [
+        520,
+        31,
+        30
+      ],
+      "update": 500,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.004794785473540154
+    },
+    {
+      "A_full": 0.02932962216436863,
+      "B_after": 0.0035435939207673073,
+      "B_before": 0.0035772572737187147,
+      "B_cells": 4,
+      "B_change": -3.366335295140743e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "SNL"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.1964946108354967,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.003960859096549765,
+      "g_A_g_B_cosine": 0.4300316480214361,
+      "g_A_norm": 0.21650446517833838,
+      "g_B_norm": 0.042542412761257885,
+      "heldout_domain": "SNL",
+      "inner_A": 0.03661326691508293,
+      "meta_anchor_label_presentations": 72,
+      "meta_future_label_presentations": 1256,
+      "meta_head_gradient_norm": 0.008730378849497438,
+      "meta_to_base_gradient_norm": 0.04443062744762207,
+      "original_full_denominators": [
+        518,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 420,
+          "B": 98
+        },
+        "MIX": {
+          "A": 408,
+          "B": 110
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 599,
+      "support_own_denominators": [
+        408,
+        28,
+        28
+      ],
+      "update": 600,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.002165044651783384
+    },
+    {
+      "A_full": 0.02563222125172615,
+      "B_after": 0.009961675852537155,
+      "B_before": 0.010355928912758827,
+      "B_cells": 6,
+      "B_change": -0.00039425306022167206,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "Stanford_2",
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.4443940684743822,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.04132694994692037,
+      "g_A_g_B_cosine": 0.5933667527234108,
+      "g_A_norm": 0.3042349883665845,
+      "g_B_norm": 0.22892909287526397,
+      "heldout_domain": "Stanford_2",
+      "inner_A": 0.029623862355947495,
+      "meta_anchor_label_presentations": 75,
+      "meta_future_label_presentations": 1300,
+      "meta_head_gradient_norm": 0.10529152036323179,
+      "meta_to_base_gradient_norm": 0.2369327761837611,
+      "original_full_denominators": [
+        582,
+        31,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 490,
+          "B": 92
+        },
+        "MIX": {
+          "A": 514,
+          "B": 68
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 699,
+      "support_own_denominators": [
+        514,
+        25,
+        26
+      ],
+      "update": 700,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.003042349883665845
+    },
+    {
+      "A_full": 0.03966372087597847,
+      "B_after": 0.0037907008081674576,
+      "B_before": 0.003615234512835741,
+      "B_cells": 9,
+      "B_change": 0.00017546629533171654,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "MATR",
+        "SNL",
+        "Stanford_2",
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.5209089916357222,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.0028607744016947703,
+      "g_A_g_B_cosine": -0.08047604204767585,
+      "g_A_norm": 0.6815522933310804,
+      "g_B_norm": 0.052157626338396296,
+      "heldout_domain": "Tongji",
+      "inner_A": 0.050700582563877106,
+      "meta_anchor_label_presentations": 82,
+      "meta_future_label_presentations": 1120,
+      "meta_head_gradient_norm": 0.029181819711183363,
+      "meta_to_base_gradient_norm": 0.056020956020645066,
+      "original_full_denominators": [
+        470,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 401,
+          "B": 69
+        },
+        "MIX": {
+          "A": 380,
+          "B": 90
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 799,
+      "support_own_denominators": [
+        380,
+        23,
+        23
+      ],
+      "update": 800,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.006815522933310804
+    },
+    {
+      "A_full": 0.021078024059534073,
+      "B_after": 0.008241802453994751,
+      "B_before": 0.008250066079199314,
+      "B_cells": 9,
+      "B_change": -8.263625204563141e-06,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "SNL",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.268794900149654,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.0013124051988479477,
+      "g_A_g_B_cosine": 0.027730534744936603,
+      "g_A_norm": 0.29340633078032696,
+      "g_B_norm": 0.1613021727342062,
+      "heldout_domain": "ISU_ILCC",
+      "inner_A": 0.0294111929833889,
+      "meta_anchor_label_presentations": 82,
+      "meta_future_label_presentations": 1646,
+      "meta_head_gradient_norm": 0.0797319186121803,
+      "meta_to_base_gradient_norm": 0.2966273488365621,
+      "original_full_denominators": [
+        641,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 342,
+          "B": 299
+        },
+        "MIX": {
+          "A": 459,
+          "B": 182
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 899,
+      "support_own_denominators": [
+        459,
+        23,
+        23
+      ],
+      "update": 900,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0029340633078032696
+    },
+    {
+      "A_full": 0.01700713485479355,
+      "B_after": 0.006073457188904285,
+      "B_before": 0.00609529297798872,
+      "B_cells": 8,
+      "B_change": -2.183578908443451e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "MICH",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.3750051904670236,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.017316278455333744,
+      "g_A_g_B_cosine": 0.6802408421030126,
+      "g_A_norm": 0.46223575845305187,
+      "g_B_norm": 0.055071679072461965,
+      "heldout_domain": "ISU_ILCC",
+      "inner_A": 0.023847166448831558,
+      "meta_anchor_label_presentations": 80,
+      "meta_future_label_presentations": 1602,
+      "meta_head_gradient_norm": 0.054646569430509724,
+      "meta_to_base_gradient_norm": 0.1457221681717366,
+      "original_full_denominators": [
+        617,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 319,
+          "B": 298
+        },
+        "MIX": {
+          "A": 433,
+          "B": 184
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 999,
+      "support_own_denominators": [
+        433,
+        24,
+        24
+      ],
+      "update": 1000,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.004622357584530519
+    },
+    {
+      "A_full": 0.016250263899564743,
+      "B_after": 0.014718417078256607,
+      "B_before": 0.014237839728593826,
+      "B_cells": 11,
+      "B_change": 0.00048057734966278076,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.3109906948791415,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.014860672849259036,
+      "g_A_g_B_cosine": -0.2129214639632131,
+      "g_A_norm": 0.6020485452944979,
+      "g_B_norm": 0.11592777981779026,
+      "heldout_domain": "ISU_ILCC",
+      "inner_A": 0.0320645347237587,
+      "meta_anchor_label_presentations": 84,
+      "meta_future_label_presentations": 2162,
+      "meta_head_gradient_norm": 0.07164507348824917,
+      "meta_to_base_gradient_norm": 0.2303769040938417,
+      "original_full_denominators": [
+        701,
+        31,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 402,
+          "B": 299
+        },
+        "MIX": {
+          "A": 321,
+          "B": 380
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 1099,
+      "support_own_denominators": [
+        321,
+        21,
+        21
+      ],
+      "update": 1100,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.006020485452944979
+    },
+    {
+      "A_full": 0.017931371927261353,
+      "B_after": 0.011282682418823242,
+      "B_before": 0.011403907090425491,
+      "B_cells": 8,
+      "B_change": -0.00012122467160224915,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "SNL",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.23188310052564468,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.013396999083251319,
+      "g_A_g_B_cosine": 0.7956952236080908,
+      "g_A_norm": 0.19673406892919973,
+      "g_B_norm": 0.08558175777528587,
+      "heldout_domain": "MATR",
+      "inner_A": 0.021542824804782867,
+      "meta_anchor_label_presentations": 78,
+      "meta_future_label_presentations": 1420,
+      "meta_head_gradient_norm": 0.03302926551798268,
+      "meta_to_base_gradient_norm": 0.14243929567575309,
+      "original_full_denominators": [
+        614,
+        31,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 495,
+          "B": 119
+        },
+        "MIX": {
+          "A": 518,
+          "B": 96
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 1199,
+      "support_own_denominators": [
+        518,
+        24,
+        24
+      ],
+      "update": 1200,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0019673406892919973
+    },
+    {
+      "A_full": 0.01855882816016674,
+      "B_after": 0.0001318166614510119,
+      "B_before": 0.00013113536988385022,
+      "B_cells": 2,
+      "B_change": 6.812915671616793e-07,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.12797734412716272,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -6.442157674157895e-05,
+      "g_A_g_B_cosine": -0.04854705499819077,
+      "g_A_norm": 0.13404619428647355,
+      "g_B_norm": 0.009899516234833618,
+      "heldout_domain": "MICH",
+      "inner_A": 0.019269609823822975,
+      "meta_anchor_label_presentations": 68,
+      "meta_future_label_presentations": 996,
+      "meta_head_gradient_norm": 0.0022563858606192092,
+      "meta_to_base_gradient_norm": 0.017631135229507388,
+      "original_full_denominators": [
+        484,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 473,
+          "B": 11
+        },
+        "MIX": {
+          "A": 470,
+          "B": 14
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 1299,
+      "support_own_denominators": [
+        470,
+        30,
+        30
+      ],
+      "update": 1300,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0013404619428647355
+    },
+    {
+      "A_full": 0.02504420094192028,
+      "B_after": 0.0015584754291921854,
+      "B_before": 0.0016752654919400811,
+      "B_cells": 4,
+      "B_change": -0.00011679006274789572,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "MATR",
+        "MICH",
+        "SNL"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.4136608264556794,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.014438246728669777,
+      "g_A_g_B_cosine": 0.9119930562710677,
+      "g_A_norm": 0.42476885806206605,
+      "g_B_norm": 0.03727093246915081,
+      "heldout_domain": "RWTH",
+      "inner_A": 0.027863239869475365,
+      "meta_anchor_label_presentations": 68,
+      "meta_future_label_presentations": 958,
+      "meta_head_gradient_norm": 0.02295985393062247,
+      "meta_to_base_gradient_norm": 0.055504056614078354,
+      "original_full_denominators": [
+        440,
+        31,
+        29
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 378,
+          "B": 62
+        },
+        "MIX": {
+          "A": 401,
+          "B": 39
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 1399,
+      "support_own_denominators": [
+        401,
+        27,
+        25
+      ],
+      "update": 1400,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.00424768858062066
+    },
+    {
+      "A_full": 0.019872775301337242,
+      "B_after": 0.00259556551463902,
+      "B_before": 0.002476090332493186,
+      "B_cells": 3,
+      "B_change": 0.00011947518214583397,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.18853421247460406,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.01038902168788129,
+      "g_A_g_B_cosine": -0.6383231882898638,
+      "g_A_norm": 0.2477651017390649,
+      "g_B_norm": 0.06568918847185821,
+      "heldout_domain": "SNL",
+      "inner_A": 0.022091496735811234,
+      "meta_anchor_label_presentations": 68,
+      "meta_future_label_presentations": 1162,
+      "meta_head_gradient_norm": 0.019705093904176553,
+      "meta_to_base_gradient_norm": 0.10451733743991357,
+      "original_full_denominators": [
+        526,
+        32,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 488,
+          "B": 38
+        },
+        "MIX": {
+          "A": 471,
+          "B": 55
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 1499,
+      "support_own_denominators": [
+        471,
+        29,
+        29
+      ],
+      "update": 1500,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0024776510173906492
+    },
+    {
+      "A_full": 0.016062211245298386,
+      "B_after": 0.007592030800879002,
+      "B_before": 0.007598476484417915,
+      "B_cells": 2,
+      "B_change": -6.445683538913727e-06,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.27637067139838645,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.0013853728283010818,
+      "g_A_g_B_cosine": 0.06634627891464259,
+      "g_A_norm": 0.2757153055012035,
+      "g_B_norm": 0.07573370785303749,
+      "heldout_domain": "Stanford_2",
+      "inner_A": 0.017300188541412354,
+      "meta_anchor_label_presentations": 64,
+      "meta_future_label_presentations": 1112,
+      "meta_head_gradient_norm": 0.008323596068949387,
+      "meta_to_base_gradient_norm": 0.030117508586687117,
+      "original_full_denominators": [
+        513,
+        31,
+        30
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 474,
+          "B": 39
+        },
+        "MIX": {
+          "A": 470,
+          "B": 43
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 1599,
+      "support_own_denominators": [
+        470,
+        30,
+        28
+      ],
+      "update": 1600,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.002757153055012035
+    },
+    {
+      "A_full": 0.025415051728487015,
+      "B_after": 0.0041712927632033825,
+      "B_before": 0.004202509298920631,
+      "B_cells": 4,
+      "B_change": -3.121653571724892e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.18602861357913994,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.003627358262313128,
+      "g_A_g_B_cosine": 0.4302103983757783,
+      "g_A_norm": 0.1869280120485232,
+      "g_B_norm": 0.04510608779981503,
+      "heldout_domain": "Tongji",
+      "inner_A": 0.029245655983686447,
+      "meta_anchor_label_presentations": 66,
+      "meta_future_label_presentations": 1476,
+      "meta_head_gradient_norm": 0.011567567223390779,
+      "meta_to_base_gradient_norm": 0.06218165582613304,
+      "original_full_denominators": [
+        652,
+        30,
+        29
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 631,
+          "B": 21
+        },
+        "MIX": {
+          "A": 566,
+          "B": 86
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 1699,
+      "support_own_denominators": [
+        566,
+        26,
+        26
+      ],
+      "update": 1700,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0018692801204852319
+    },
+    {
+      "A_full": 0.020001305267214775,
+      "B_after": 0.00024052587104961276,
+      "B_before": 0.0002539037959650159,
+      "B_cells": 1,
+      "B_change": -1.3377924915403128e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.20671774099269855,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.0013637784043108163,
+      "g_A_g_B_cosine": 0.514962591725611,
+      "g_A_norm": 0.20326877535409835,
+      "g_B_norm": 0.013028591174074525,
+      "heldout_domain": "UL_PUR",
+      "inner_A": 0.02038690447807312,
+      "meta_anchor_label_presentations": 65,
+      "meta_future_label_presentations": 1136,
+      "meta_head_gradient_norm": 0.002798879075571565,
+      "meta_to_base_gradient_norm": 0.013539617171370037,
+      "original_full_denominators": [
+        559,
+        32,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 557,
+          "B": 2
+        },
+        "MIX": {
+          "A": 550,
+          "B": 9
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 1799,
+      "support_own_denominators": [
+        550,
+        31,
+        30
+      ],
+      "update": 1800,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0020326877535409836
+    },
+    {
+      "A_full": 0.01801418699324131,
+      "B_after": 0.00301999575458467,
+      "B_before": 0.0033022144343703985,
+      "B_cells": 5,
+      "B_change": -0.00028221867978572845,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "MICH",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.4013592603886581,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.03053528176548889,
+      "g_A_g_B_cosine": 0.7198980127375441,
+      "g_A_norm": 0.34512433004524495,
+      "g_B_norm": 0.12290098979059655,
+      "heldout_domain": "ISU_ILCC",
+      "inner_A": 0.02030017413198948,
+      "meta_anchor_label_presentations": 73,
+      "meta_future_label_presentations": 1142,
+      "meta_head_gradient_norm": 0.06735249282584681,
+      "meta_to_base_gradient_norm": 0.16781098500287675,
+      "original_full_denominators": [
+        517,
+        32,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 402,
+          "B": 115
+        },
+        "MIX": {
+          "A": 463,
+          "B": 54
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 1899,
+      "support_own_denominators": [
+        463,
+        27,
+        26
+      ],
+      "update": 1900,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0034512433004524495
+    },
+    {
+      "A_full": 0.029667234048247337,
+      "B_after": 0.015114095993340015,
+      "B_before": 0.013955064117908478,
+      "B_cells": 12,
+      "B_change": 0.0011590318754315376,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "SNL",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.1970330899953855,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.09431272879474405,
+      "g_A_g_B_cosine": -0.7457366594603367,
+      "g_A_norm": 0.5068578182618402,
+      "g_B_norm": 0.24951615410917855,
+      "heldout_domain": "ISU_ILCC",
+      "inner_A": 0.05035325884819031,
+      "meta_anchor_label_presentations": 86,
+      "meta_future_label_presentations": 1830,
+      "meta_head_gradient_norm": 0.043427658373025146,
+      "meta_to_base_gradient_norm": 0.2204079445439455,
+      "original_full_denominators": [
+        634,
+        32,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 277,
+          "B": 357
+        },
+        "MIX": {
+          "A": 353,
+          "B": 281
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 1999,
+      "support_own_denominators": [
+        353,
+        20,
+        20
+      ],
+      "update": 2000,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.005068578182618402
+    },
+    {
+      "A_full": 0.01634577475488186,
+      "B_after": 0.0018003936856985092,
+      "B_before": 0.00184722023550421,
+      "B_cells": 7,
+      "B_change": -4.682654980570078e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "MATR",
+        "MICH",
+        "RWTH",
+        "Stanford_2",
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.38489674627553955,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.014237172741210228,
+      "g_A_g_B_cosine": 0.8277504908132887,
+      "g_A_norm": 0.43338288284786486,
+      "g_B_norm": 0.03968739131491623,
+      "heldout_domain": "MATR",
+      "inner_A": 0.01992679573595524,
+      "meta_anchor_label_presentations": 76,
+      "meta_future_label_presentations": 1334,
+      "meta_head_gradient_norm": 0.039793082716508,
+      "meta_to_base_gradient_norm": 0.10338638375503689,
+      "original_full_denominators": [
+        571,
+        31,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 422,
+          "B": 149
+        },
+        "MIX": {
+          "A": 475,
+          "B": 96
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 2099,
+      "support_own_denominators": [
+        475,
+        24,
+        24
+      ],
+      "update": 2100,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.004333828828478649
+    },
+    {
+      "A_full": 0.017682597041130066,
+      "B_after": 1.547523424960673e-05,
+      "B_before": 1.8505861589801498e-05,
+      "B_cells": 1,
+      "B_change": -3.030627340194769e-06,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "RWTH"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.16755263558642355,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.0003551896151762725,
+      "g_A_g_B_cosine": 0.6332541316405711,
+      "g_A_norm": 0.16896202322601317,
+      "g_B_norm": 0.0033196563373543387,
+      "heldout_domain": "MICH",
+      "inner_A": 0.01810542680323124,
+      "meta_anchor_label_presentations": 66,
+      "meta_future_label_presentations": 1298,
+      "meta_head_gradient_norm": 0.0015028386421256873,
+      "meta_to_base_gradient_norm": 0.008969352447759761,
+      "original_full_denominators": [
+        635,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 630,
+          "B": 5
+        },
+        "MIX": {
+          "A": 621,
+          "B": 14
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 2199,
+      "support_own_denominators": [
+        621,
+        31,
+        31
+      ],
+      "update": 2200,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0016896202322601317
+    },
+    {
+      "A_full": 0.02598005346953869,
+      "B_after": 0.0015718108043074608,
+      "B_before": 0.0015821888810023665,
+      "B_cells": 3,
+      "B_change": -1.0378076694905758e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.11967728208040751,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.0010520319673080342,
+      "g_A_g_B_cosine": 0.32472028169110595,
+      "g_A_norm": 0.11799606408973225,
+      "g_B_norm": 0.02745693151360221,
+      "heldout_domain": "RWTH",
+      "inner_A": 0.028353560715913773,
+      "meta_anchor_label_presentations": 69,
+      "meta_future_label_presentations": 1044,
+      "meta_head_gradient_norm": 0.007514242305164599,
+      "meta_to_base_gradient_norm": 0.06278754141588885,
+      "original_full_denominators": [
+        483,
+        31,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 437,
+          "B": 46
+        },
+        "MIX": {
+          "A": 444,
+          "B": 39
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 2299,
+      "support_own_denominators": [
+        444,
+        28,
+        29
+      ],
+      "update": 2300,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0011799606408973225
+    },
+    {
+      "A_full": 0.018260952085256577,
+      "B_after": 0.0017506210133433342,
+      "B_before": 0.0017088843742385507,
+      "B_cells": 2,
+      "B_change": 4.1736639104783535e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.11060902584102673,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.004096374825393775,
+      "g_A_g_B_cosine": -0.5004451383430287,
+      "g_A_norm": 0.13480277102288235,
+      "g_B_norm": 0.06072176604682686,
+      "heldout_domain": "SNL",
+      "inner_A": 0.01928275264799595,
+      "meta_anchor_label_presentations": 67,
+      "meta_future_label_presentations": 946,
+      "meta_head_gradient_norm": 0.025380554218390312,
+      "meta_to_base_gradient_norm": 0.22946187280293578,
+      "original_full_denominators": [
+        450,
+        31,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 379,
+          "B": 71
+        },
+        "MIX": {
+          "A": 427,
+          "B": 23
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 2399,
+      "support_own_denominators": [
+        427,
+        29,
+        30
+      ],
+      "update": 2400,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0013480277102288236
+    },
+    {
+      "A_full": 0.015061508864164352,
+      "B_after": 0.002052428899332881,
+      "B_before": 0.0021575919818133116,
+      "B_cells": 4,
+      "B_change": -0.0001051630824804306,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MICH",
+        "SNL"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.2330290644127807,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.010881280861773356,
+      "g_A_g_B_cosine": 0.6966010753006977,
+      "g_A_norm": 0.19316024890926506,
+      "g_B_norm": 0.08086826458297575,
+      "heldout_domain": "Stanford_2",
+      "inner_A": 0.017091449350118637,
+      "meta_anchor_label_presentations": 72,
+      "meta_future_label_presentations": 1150,
+      "meta_head_gradient_norm": 0.028691036580978733,
+      "meta_to_base_gradient_norm": 0.12312213780404788,
+      "original_full_denominators": [
+        515,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 442,
+          "B": 73
+        },
+        "MIX": {
+          "A": 455,
+          "B": 60
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 2499,
+      "support_own_denominators": [
+        455,
+        28,
+        28
+      ],
+      "update": 2500,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0019316024890926506
+    },
+    {
+      "A_full": 0.018871275708079338,
+      "B_after": 0.0028307493776082993,
+      "B_before": 0.0028304061852395535,
+      "B_cells": 4,
+      "B_change": 3.4319236874580383e-07,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "Stanford_2",
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.1214913376138324,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 2.6902903273396453e-05,
+      "g_A_g_B_cosine": 0.006308855734189692,
+      "g_A_norm": 0.1400550324614235,
+      "g_B_norm": 0.030447373531299428,
+      "heldout_domain": "Tongji",
+      "inner_A": 0.022485965862870216,
+      "meta_anchor_label_presentations": 67,
+      "meta_future_label_presentations": 1478,
+      "meta_head_gradient_norm": 0.005091642399469635,
+      "meta_to_base_gradient_norm": 0.04190950975989522,
+      "original_full_denominators": [
+        634,
+        30,
+        30
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 600,
+          "B": 34
+        },
+        "MIX": {
+          "A": 529,
+          "B": 105
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 2599,
+      "support_own_denominators": [
+        529,
+        26,
+        27
+      ],
+      "update": 2600,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.001400550324614235
+    },
+    {
+      "A_full": 0.013365931808948517,
+      "B_after": 0.002478489186614752,
+      "B_before": 0.0024070395156741142,
+      "B_cells": 6,
+      "B_change": 7.144967094063759e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "SNL",
+        "Stanford_2",
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.1428369059095696,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.005809853457441031,
+      "g_A_g_B_cosine": -0.7999306758921901,
+      "g_A_norm": 0.1996863769440585,
+      "g_B_norm": 0.03637176608906645,
+      "heldout_domain": "ISU_ILCC",
+      "inner_A": 0.01571003533899784,
+      "meta_anchor_label_presentations": 75,
+      "meta_future_label_presentations": 1014,
+      "meta_head_gradient_norm": 0.011542546618206253,
+      "meta_to_base_gradient_norm": 0.08080927365868501,
+      "original_full_denominators": [
+        443,
+        32,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 384,
+          "B": 59
+        },
+        "MIX": {
+          "A": 379,
+          "B": 64
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 2699,
+      "support_own_denominators": [
+        379,
+        26,
+        25
+      ],
+      "update": 2700,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.001996863769440585
+    },
+    {
+      "A_full": 0.015323245897889137,
+      "B_after": 0.00039377016946673393,
+      "B_before": 0.0003886400372721255,
+      "B_cells": 1,
+      "B_change": 5.13013219460845e-06,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.11829124007488326,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.000502159458015646,
+      "g_A_g_B_cosine": -0.16601394269017905,
+      "g_A_norm": 0.12171255649605447,
+      "g_B_norm": 0.02485202023110995,
+      "heldout_domain": "CALCE",
+      "inner_A": 0.015613183379173279,
+      "meta_anchor_label_presentations": 65,
+      "meta_future_label_presentations": 1128,
+      "meta_head_gradient_norm": 0.009944427469738322,
+      "meta_to_base_gradient_norm": 0.08406731946882193,
+      "original_full_denominators": [
+        556,
+        32,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 546,
+          "B": 10
+        },
+        "MIX": {
+          "A": 548,
+          "B": 8
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 2799,
+      "support_own_denominators": [
+        548,
+        31,
+        30
+      ],
+      "update": 2800,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0012171255649605448
+    },
+    {
+      "A_full": 0.012784592807292938,
+      "B_after": 0.009522510692477226,
+      "B_before": 0.009481893852353096,
+      "B_cells": 13,
+      "B_change": 4.061684012413025e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "SNL",
+        "Stanford_2",
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.13073824261112327,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.002901604170935169,
+      "g_A_g_B_cosine": -0.18046856825991267,
+      "g_A_norm": 0.19688518195690696,
+      "g_B_norm": 0.0816626676189295,
+      "heldout_domain": "ISU_ILCC",
+      "inner_A": 0.02136596292257309,
+      "meta_anchor_label_presentations": 87,
+      "meta_future_label_presentations": 1626,
+      "meta_head_gradient_norm": 0.00918724205348748,
+      "meta_to_base_gradient_norm": 0.07027203265087965,
+      "original_full_denominators": [
+        580,
+        30,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 261,
+          "B": 319
+        },
+        "MIX": {
+          "A": 347,
+          "B": 233
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 2899,
+      "support_own_denominators": [
+        347,
+        18,
+        19
+      ],
+      "update": 2900,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0019688518195690695
+    },
+    {
+      "A_full": 0.01313423179090023,
+      "B_after": 0.009142257273197174,
+      "B_before": 0.009292090311646461,
+      "B_cells": 6,
+      "B_change": -0.00014983303844928741,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MICH",
+        "RWTH",
+        "SNL"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.2607071653564593,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.015262460213985118,
+      "g_A_g_B_cosine": 0.6574794957836456,
+      "g_A_norm": 0.11493062947089298,
+      "g_B_norm": 0.20197915273846326,
+      "heldout_domain": "MATR",
+      "inner_A": 0.019203243777155876,
+      "meta_anchor_label_presentations": 74,
+      "meta_future_label_presentations": 1572,
+      "meta_head_gradient_norm": 0.06343534634633857,
+      "meta_to_base_gradient_norm": 0.24332030253025375,
+      "original_full_denominators": [
+        591,
+        30,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 477,
+          "B": 114
+        },
+        "MIX": {
+          "A": 396,
+          "B": 195
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 2999,
+      "support_own_denominators": [
+        396,
+        24,
+        26
+      ],
+      "update": 3000,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.00114930629470893
+    },
+    {
+      "A_full": 0.024716190993785858,
+      "B_after": 0.0002908886526711285,
+      "B_before": 0.00018947606440633535,
+      "B_cells": 2,
+      "B_change": 0.00010141258826479316,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "MATR",
+        "MICH"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.4994662086015545,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.007167608938299334,
+      "g_A_g_B_cosine": -0.8299486835751764,
+      "g_A_norm": 0.5358676187494089,
+      "g_B_norm": 0.016116307588691408,
+      "heldout_domain": "MICH",
+      "inner_A": 0.02586703561246395,
+      "meta_anchor_label_presentations": 66,
+      "meta_future_label_presentations": 1080,
+      "meta_head_gradient_norm": 0.004987696928618509,
+      "meta_to_base_gradient_norm": 0.00998605479754769,
+      "original_full_denominators": [
+        522,
+        31,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 508,
+          "B": 14
+        },
+        "MIX": {
+          "A": 504,
+          "B": 18
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 3099,
+      "support_own_denominators": [
+        504,
+        29,
+        29
+      ],
+      "update": 3100,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.005358676187494089
+    },
+    {
+      "A_full": 0.012925362214446068,
+      "B_after": 0.0017461137613281608,
+      "B_before": 0.0015466096810996532,
+      "B_cells": 5,
+      "B_change": 0.00019950408022850752,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "MATR",
+        "RWTH",
+        "Stanford_2",
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.15154556948482747,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.01812310872892906,
+      "g_A_g_B_cosine": -0.9295761096041093,
+      "g_A_norm": 0.2561112370273744,
+      "g_B_norm": 0.07612356318333494,
+      "heldout_domain": "RWTH",
+      "inner_A": 0.01489621214568615,
+      "meta_anchor_label_presentations": 74,
+      "meta_future_label_presentations": 1178,
+      "meta_head_gradient_norm": 0.02513649753233089,
+      "meta_to_base_gradient_norm": 0.16586758436938348,
+      "original_full_denominators": [
+        522,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 445,
+          "B": 77
+        },
+        "MIX": {
+          "A": 455,
+          "B": 67
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 3199,
+      "support_own_denominators": [
+        455,
+        27,
+        27
+      ],
+      "update": 3200,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0025611123702737443
+    },
+    {
+      "A_full": 0.022766422480344772,
+      "B_after": 0.0015289015136659145,
+      "B_before": 0.0015616826713085175,
+      "B_cells": 4,
+      "B_change": -3.278115764260292e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.20300457768661612,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.0034936885067530054,
+      "g_A_g_B_cosine": 0.24520984776985846,
+      "g_A_norm": 0.20547202348519295,
+      "g_B_norm": 0.06934155484107239,
+      "heldout_domain": "SNL",
+      "inner_A": 0.026500672101974487,
+      "meta_anchor_label_presentations": 72,
+      "meta_future_label_presentations": 1214,
+      "meta_head_gradient_norm": 0.0315332163802768,
+      "meta_to_base_gradient_norm": 0.15533253850539033,
+      "original_full_denominators": [
+        528,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 440,
+          "B": 88
+        },
+        "MIX": {
+          "A": 449,
+          "B": 79
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 3299,
+      "support_own_denominators": [
+        449,
+        28,
+        28
+      ],
+      "update": 3300,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0020547202348519295
+    },
+    {
+      "A_full": 0.012040717527270317,
+      "B_after": 0.004133542999625206,
+      "B_before": 0.004260051064193249,
+      "B_cells": 6,
+      "B_change": -0.00012650806456804276,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "MATR",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.22798515836266545,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.013082936902738571,
+      "g_A_g_B_cosine": 0.6771171406599513,
+      "g_A_norm": 0.14241739871716247,
+      "g_B_norm": 0.135668302187345,
+      "heldout_domain": "Stanford_2",
+      "inner_A": 0.015075670555233955,
+      "meta_anchor_label_presentations": 75,
+      "meta_future_label_presentations": 1024,
+      "meta_head_gradient_norm": 0.061363293327228036,
+      "meta_to_base_gradient_norm": 0.2691547720383399,
+      "original_full_denominators": [
+        425,
+        31,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 320,
+          "B": 105
+        },
+        "MIX": {
+          "A": 338,
+          "B": 87
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 3399,
+      "support_own_denominators": [
+        338,
+        25,
+        26
+      ],
+      "update": 3400,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0014241739871716248
+    },
+    {
+      "A_full": 0.017212223261594772,
+      "B_after": 0.0006413281080313027,
+      "B_before": 0.0006510994280688465,
+      "B_cells": 4,
+      "B_change": -9.771320037543774e-06,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.18677587348885583,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.0010210271935748238,
+      "g_A_g_B_cosine": 0.2643780601623589,
+      "g_A_norm": 0.1979945320351222,
+      "g_B_norm": 0.019505572459557523,
+      "heldout_domain": "Tongji",
+      "inner_A": 0.01907438598573208,
+      "meta_anchor_label_presentations": 71,
+      "meta_future_label_presentations": 1016,
+      "meta_head_gradient_norm": 0.007506760920405929,
+      "meta_to_base_gradient_norm": 0.04019127727893521,
+      "original_full_denominators": [
+        468,
+        32,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 439,
+          "B": 29
+        },
+        "MIX": {
+          "A": 428,
+          "B": 40
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 3499,
+      "support_own_denominators": [
+        428,
+        28,
+        27
+      ],
+      "update": 3500,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.001979945320351222
+    },
+    {
+      "A_full": 0.015201928094029427,
+      "B_after": 4.614593490259722e-05,
+      "B_before": 4.651684866985306e-05,
+      "B_cells": 1,
+      "B_change": -3.709137672558427e-07,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.16262574489117182,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 3.732605936363031e-05,
+      "g_A_g_B_cosine": 0.05766595412589683,
+      "g_A_norm": 0.16473277139505388,
+      "g_B_norm": 0.003929277084182362,
+      "heldout_domain": "CALCE",
+      "inner_A": 0.01540252473205328,
+      "meta_anchor_label_presentations": 65,
+      "meta_future_label_presentations": 1224,
+      "meta_head_gradient_norm": 0.0012756929887166942,
+      "meta_to_base_gradient_norm": 0.007844348319943932,
+      "original_full_denominators": [
+        607,
+        32,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 595,
+          "B": 12
+        },
+        "MIX": {
+          "A": 602,
+          "B": 5
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 3599,
+      "support_own_denominators": [
+        602,
+        31,
+        30
+      ],
+      "update": 3600,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0016473277139505387
+    },
+    {
+      "A_full": 0.02085421234369278,
+      "B_after": 0.004302837885916233,
+      "B_before": 0.004271971993148327,
+      "B_cells": 8,
+      "B_change": 3.086589276790619e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "Stanford_2",
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.3769265092830961,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.012153057399190644,
+      "g_A_g_B_cosine": 0.5572227886838281,
+      "g_A_norm": 0.4989085634421418,
+      "g_B_norm": 0.04371552730440983,
+      "heldout_domain": "ISU_ILCC",
+      "inner_A": 0.029292995110154152,
+      "meta_anchor_label_presentations": 77,
+      "meta_future_label_presentations": 1428,
+      "meta_head_gradient_norm": 0.04916123936940023,
+      "meta_to_base_gradient_norm": 0.1304265902202091,
+      "original_full_denominators": [
+        551,
+        31,
+        30
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 343,
+          "B": 208
+        },
+        "MIX": {
+          "A": 388,
+          "B": 163
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 3699,
+      "support_own_denominators": [
+        388,
+        23,
+        22
+      ],
+      "update": 3700,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.004989085634421418
+    },
+    {
+      "A_full": 0.014763541519641876,
+      "B_after": 0.001841845689341426,
+      "B_before": 0.002100390149280429,
+      "B_cells": 9,
+      "B_change": -0.000258544459939003,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "MICH",
+        "RWTH",
+        "SNL",
+        "Tongji"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 60,
+      "base_head_gradient_norm": 0.3617450476054566,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.028692376183178415,
+      "g_A_g_B_cosine": 0.8784789723748655,
+      "g_A_norm": 0.3423445982757271,
+      "g_B_norm": 0.09540511645672249,
+      "heldout_domain": "ISU_ILCC",
+      "inner_A": 0.01809474267065525,
+      "meta_anchor_label_presentations": 81,
+      "meta_future_label_presentations": 1542,
+      "meta_head_gradient_norm": 0.04861210749144337,
+      "meta_to_base_gradient_norm": 0.13438223360133733,
+      "original_full_denominators": [
+        659,
+        32,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 298,
+          "B": 361
+        },
+        "MIX": {
+          "A": 547,
+          "B": 112
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 3799,
+      "support_own_denominators": [
+        547,
+        23,
+        22
+      ],
+      "update": 3800,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.003423445982757271
+    },
+    {
+      "A_full": 0.01267791073769331,
+      "B_after": 0.008621030487120152,
+      "B_before": 0.008992765098810196,
+      "B_cells": 10,
+      "B_change": -0.0003717346116900444,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "MATR",
+        "MICH",
+        "RWTH",
+        "SNL"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 80,
+      "base_head_gradient_norm": 0.35337079085537026,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": 0.04032804860809924,
+      "g_A_g_B_cosine": 0.7818576767250112,
+      "g_A_norm": 0.2562261970115297,
+      "g_B_norm": 0.20130565380758325,
+      "heldout_domain": "MATR",
+      "inner_A": 0.019274316728115082,
+      "meta_anchor_label_presentations": 84,
+      "meta_future_label_presentations": 1570,
+      "meta_head_gradient_norm": 0.10177484848864257,
+      "meta_to_base_gradient_norm": 0.28801149139204774,
+      "original_full_denominators": [
+        579,
+        32,
+        32
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 394,
+          "B": 185
+        },
+        "MIX": {
+          "A": 373,
+          "B": 206
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 3899,
+      "support_own_denominators": [
+        373,
+        22,
+        22
+      ],
+      "update": 3900,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.0025622619701152973
+    },
+    {
+      "A_full": 0.01414934080094099,
+      "B_after": 0.0013827296206727624,
+      "B_before": 0.0012850974453613162,
+      "B_cells": 2,
+      "B_change": 9.763217531144619e-05,
+      "DOM_source_overlap": [],
+      "MIX_source_overlap": [
+        "ISU_ILCC",
+        "Stanford_2"
+      ],
+      "alpha": 0.01,
+      "auxiliary_cutoff": 40,
+      "base_head_gradient_norm": 0.21063273127538434,
+      "batch_size": 32,
+      "extra_encoder_forward_calls": 0,
+      "functional_head_calls": 6,
+      "g_A_dot_g_B": -0.008844765276002581,
+      "g_A_g_B_cosine": -0.8608203988820082,
+      "g_A_norm": 0.25751558792256196,
+      "g_B_norm": 0.03989975594216899,
+      "heldout_domain": "MICH",
+      "inner_A": 0.014844986610114574,
+      "meta_anchor_label_presentations": 66,
+      "meta_future_label_presentations": 1264,
+      "meta_head_gradient_norm": 0.01148486309262389,
+      "meta_to_base_gradient_norm": 0.054525538472026035,
+      "original_full_denominators": [
+        609,
+        31,
+        31
+      ],
+      "partition_supports": {
+        "DOM": {
+          "A": 598,
+          "B": 11
+        },
+        "MIX": {
+          "A": 586,
+          "B": 23
+        }
+      },
+      "skipped": false,
+      "successful_updates_before_step": 3999,
+      "support_own_denominators": [
+        586,
+        29,
+        29
+      ],
+      "update": 4000,
+      "virtual_inner_steps": 1,
+      "virtual_step_norm": 0.00257515587922562
+    }
+  ],
+  "meta_future_label_presentations": 5218912,
+  "meta_head_forward_backward_cuda_ms": 152784.86338996887,
+  "meta_skipped_steps": 0,
+  "meta_virtual_steps": 4000,
+  "parameter_difference_from_same_backbone_observer": -8,
+  "patience_reached": false,
+  "peak_gpu_allocated_bytes": 294724608,
+  "peak_gpu_reserved_bytes": 348127232,
+  "per_cutoff_supervision": {
+    "100": {
+      "anchor_label_visits": 0,
+      "attempts": 0,
+      "future_label_visits": 0,
+      "samples": 0
+    },
+    "40": {
+      "anchor_label_visits": 41710,
+      "attempts": 1334,
+      "future_label_visits": 752712,
+      "samples": 42688
+    },
+    "60": {
+      "anchor_label_visits": 41683,
+      "attempts": 1333,
+      "future_label_visits": 746778,
+      "samples": 42656
+    },
+    "80": {
+      "anchor_label_visits": 41605,
+      "attempts": 1333,
+      "future_label_visits": 750349,
+      "samples": 42656
+    }
+  },
+  "physical_virtual_dispatches": 4000,
+  "recovery": {
+    "materialized": 55,
+    "original_pending": 0,
+    "physical_pending_step_state": "NOT_APPLICABLE"
+  },
+  "resume_checkpoint_sha256": "34c740ab8125806b6172cc8f15b1b499c5abac96ea1030e2e9a25fa26eada5d0",
+  "sample_presentations": 128000,
+  "scaler_sha256": "c5679c5335a65b9e28f7faae12c86dd528a1001e8b3a7cd5b147dcae17cd5a6b",
+  "seconds_this_invocation": 725.6027996190824,
+  "selected_checkpoint_sha256": "8db5afd4bebb9372bc491b2b31585403e0b3fda8c97e85810879dca7bec676f7",
+  "selected_update": 3400,
+  "source_domains": [
+    "CALCE",
+    "ISU_ILCC",
+    "MATR",
+    "MICH",
+    "RWTH",
+    "SNL",
+    "Stanford_2",
+    "Tongji",
+    "UL_PUR"
+  ],
+  "source_episode_counts": {
+    "CALCE": {
+      "A_batch_events": 1044,
+      "A_cells": 1162,
+      "A_future_support": 15805,
+      "B_batch_events": 165,
+      "B_cells": 172,
+      "B_future_support": 2332,
+      "skipped_B_events": 0
+    },
+    "ISU_ILCC": {
+      "A_batch_events": 4000,
+      "A_cells": 28658,
+      "A_future_support": 715392,
+      "B_batch_events": 2702,
+      "B_cells": 5478,
+      "B_future_support": 140241,
+      "skipped_B_events": 0
+    },
+    "MATR": {
+      "A_batch_events": 3984,
+      "A_cells": 20895,
+      "A_future_support": 395611,
+      "B_batch_events": 2343,
+      "B_cells": 3907,
+      "B_future_support": 73279,
+      "skipped_B_events": 0
+    },
+    "MICH": {
+      "A_batch_events": 3225,
+      "A_cells": 6131,
+      "A_future_support": 39273,
+      "B_batch_events": 933,
+      "B_cells": 1070,
+      "B_future_support": 6864,
+      "skipped_B_events": 0
+    },
+    "RWTH": {
+      "A_batch_events": 3690,
+      "A_cells": 9693,
+      "A_future_support": 145444,
+      "B_batch_events": 1411,
+      "B_cells": 1778,
+      "B_future_support": 26624,
+      "skipped_B_events": 0
+    },
+    "SNL": {
+      "A_batch_events": 3280,
+      "A_cells": 6549,
+      "A_future_support": 134421,
+      "B_batch_events": 1003,
+      "B_cells": 1186,
+      "B_future_support": 25363,
+      "skipped_B_events": 0
+    },
+    "Stanford_2": {
+      "A_batch_events": 3983,
+      "A_cells": 20350,
+      "A_future_support": 338908,
+      "B_batch_events": 2350,
+      "B_cells": 3910,
+      "B_future_support": 64723,
+      "skipped_B_events": 0
+    },
+    "Tongji": {
+      "A_batch_events": 3895,
+      "A_cells": 13863,
+      "A_future_support": 103749,
+      "B_batch_events": 1856,
+      "B_cells": 2665,
+      "B_future_support": 19943,
+      "skipped_B_events": 0
+    },
+    "UL_PUR": {
+      "A_batch_events": 450,
+      "A_cells": 463,
+      "A_future_support": 1619,
+      "B_batch_events": 70,
+      "B_cells": 70,
+      "B_future_support": 248,
+      "skipped_B_events": 0
+    }
+  },
+  "source_validation": {
+    "far1000": {
+      "MAE": 0.02097524781808175,
+      "MAPE": 2.4461880791011277,
+      "RMSE": 0.02416881941570228,
+      "cells": 33,
+      "centered_MSE": 0.0003242564012841195,
+      "level_MSE": 0.0005531429321790032,
+      "point_MAPE": 2.21910574055683,
+      "points": 7712,
+      "signed_bias": 0.0025365580309950697,
+      "source_count": 5,
+      "sources": {
+        "ISU_ILCC": {
+          "MAE": 0.016415003593872702,
+          "MAPE": 1.9133525864110996,
+          "RMSE": 0.018291468417798402,
+          "cells": 12,
+          "centered_MSE": 0.00010117205412028543,
+          "level_MSE": 0.00033198032307261294,
+          "points": 3309,
+          "signed_bias": 0.0033467252978781545
+        },
+        "MATR": {
+          "MAE": 0.029017843123694976,
+          "MAPE": 3.3862817292966674,
+          "RMSE": 0.035435898029277324,
+          "cells": 5,
+          "centered_MSE": 0.0005884724031974284,
+          "level_MSE": 0.0007345645297734046,
+          "points": 1173,
+          "signed_bias": 0.016173631333726044
+        },
+        "RWTH": {
+          "MAE": 0.00747769936827994,
+          "MAPE": 0.9160057792955876,
+          "RMSE": 0.008455223075949692,
+          "cells": 5,
+          "centered_MSE": 1.8189669468761445e-05,
+          "level_MSE": 5.7511001816647234e-05,
+          "points": 825,
+          "signed_bias": 0.0008768460252925169
+        },
+        "SNL": {
+          "MAE": 0.015172951527937649,
+          "MAPE": 1.7929173983829485,
+          "RMSE": 0.0169860799335945,
+          "cells": 2,
+          "centered_MSE": 7.389161623439137e-05,
+          "level_MSE": 0.00022015714881076033,
+          "points": 347,
+          "signed_bias": -0.014836316205422783
+        },
+        "Stanford_2": {
+          "MAE": 0.036792741476623494,
+          "MAPE": 4.222382902119337,
+          "RMSE": 0.0416754276218915,
+          "cells": 9,
+          "centered_MSE": 0.0008395562633997309,
+          "level_MSE": 0.001421501657421591,
+          "points": 2058,
+          "signed_bias": 0.007121903703501418
+        }
+      }
+    },
+    "far800": {
+      "MAE": 0.020967592883339797,
+      "MAPE": 2.431169066064267,
+      "RMSE": 0.023789020455076016,
+      "cells": 33,
+      "centered_MSE": 0.000257178117068295,
+      "level_MSE": 0.0006073788511239573,
+      "point_MAPE": 2.2226943254383356,
+      "points": 6392,
+      "signed_bias": 0.000818439930485149,
+      "source_count": 5,
+      "sources": {
+        "ISU_ILCC": {
+          "MAE": 0.016423793659424927,
+          "MAPE": 1.9044845529453471,
+          "RMSE": 0.018312206550284246,
+          "cells": 12,
+          "centered_MSE": 9.828378556190038e-05,
+          "level_MSE": 0.00034164801390741597,
+          "points": 2377,
+          "signed_bias": 0.0029557829095307226
+        },
+        "MATR": {
+          "MAE": 0.0270932750647545,
+          "MAPE": 3.135471540273645,
+          "RMSE": 0.03212788058171161,
+          "cells": 5,
+          "centered_MSE": 0.0003781304171038936,
+          "level_MSE": 0.000796450920587581,
+          "points": 1062,
+          "signed_bias": 0.012186139784781152
+        },
+        "RWTH": {
+          "MAE": 0.00747769936827994,
+          "MAPE": 0.9160057792955876,
+          "RMSE": 0.008455223075949692,
+          "cells": 5,
+          "centered_MSE": 1.8189669468761445e-05,
+          "level_MSE": 5.7511001816647234e-05,
+          "points": 825,
+          "signed_bias": 0.0008768460252925169
+        },
+        "SNL": {
+          "MAE": 0.016069136361281076,
+          "MAPE": 1.891520126301017,
+          "RMSE": 0.017613261472841285,
+          "cells": 2,
+          "centered_MSE": 5.978300975157245e-05,
+          "level_MSE": 0.00025930676087398854,
+          "points": 306,
+          "signed_bias": -0.016041397154331206
+        },
+        "Stanford_2": {
+          "MAE": 0.03777405996295855,
+          "MAPE": 4.30836333150574,
+          "RMSE": 0.04243653059459324,
+          "cells": 9,
+          "centered_MSE": 0.000731503703455347,
+          "level_MSE": 0.0015819775584341542,
+          "points": 1822,
+          "signed_bias": 0.004114828087152559
+        }
+      }
+    },
+    "full": {
+      "MAE": 0.015411289573125557,
+      "MAPE": 1.7417419042433449,
+      "RMSE": 0.019732243776587156,
+      "cells": 52,
+      "centered_MSE": 0.0003221132188706599,
+      "level_MSE": 0.0002045024274240442,
+      "point_MAPE": 1.7570024469463954,
+      "points": 31496,
+      "signed_bias": 0.0004235716735641544,
+      "source_count": 7,
+      "sources": {
+        "ISU_ILCC": {
+          "MAE": 0.01720090712447217,
+          "MAPE": 1.9145998145913137,
+          "RMSE": 0.021799639792212642,
+          "cells": 14,
+          "centered_MSE": 0.00041318725848743575,
+          "level_MSE": 0.00022583322480632993,
+          "points": 14291,
+          "signed_bias": 0.00011272939002524922
+        },
+        "MATR": {
+          "MAE": 0.018948540234322332,
+          "MAPE": 2.1484054035846305,
+          "RMSE": 0.02684195846266512,
+          "cells": 10,
+          "centered_MSE": 0.00048169640365070985,
+          "level_MSE": 0.00042791752044466224,
+          "points": 4780,
+          "signed_bias": 0.008647482596368553
+        },
+        "MICH": {
+          "MAE": 0.016485918928212568,
+          "MAPE": 1.8387024066766464,
+          "RMSE": 0.020668863073140906,
+          "cells": 3,
+          "centered_MSE": 0.0003620404986909088,
+          "level_MSE": 7.234621245888046e-05,
+          "points": 708,
+          "signed_bias": -0.005060958527445889
+        },
+        "RWTH": {
+          "MAE": 0.009312951410088963,
+          "MAPE": 1.0812373173841787,
+          "RMSE": 0.010633179665828541,
+          "cells": 5,
+          "centered_MSE": 5.795404416425145e-05,
+          "level_MSE": 7.6832419795904e-05,
+          "points": 2825,
+          "signed_bias": -0.006905478172193853
+        },
+        "SNL": {
+          "MAE": 0.02083118825314087,
+          "MAPE": 2.4347823820061585,
+          "RMSE": 0.024530875301908315,
+          "cells": 3,
+          "centered_MSE": 0.0003257021214206697,
+          "level_MSE": 0.0003840475551135049,
+          "points": 1227,
+          "signed_bias": 0.012016899514421892
+        },
+        "Stanford_2": {
+          "MAE": 0.019783850832643928,
+          "MAPE": 2.1430767255112513,
+          "RMSE": 0.02751636096475215,
+          "cells": 10,
+          "centered_MSE": 0.0005793579570543151,
+          "level_MSE": 0.00023406539802311898,
+          "points": 6027,
+          "signed_bias": -0.004221000404472505
+        },
+        "Tongji": {
+          "MAE": 0.005315670228998067,
+          "MAPE": 0.6313892799492337,
+          "RMSE": 0.0061348291756024,
+          "cells": 7,
+          "centered_MSE": 3.4854248626328044e-05,
+          "level_MSE": 1.047466132590918e-05,
+          "points": 1638,
+          "signed_bias": -0.0016246726817543654
+        }
+      }
+    },
+    "mid": {
+      "MAE": 0.014795325282163709,
+      "MAPE": 1.6610826812577142,
+      "RMSE": 0.017920901917739294,
+      "cells": 50,
+      "centered_MSE": 0.00022810967524556662,
+      "level_MSE": 0.0002838403780314377,
+      "point_MAPE": 1.6385742853815775,
+      "points": 12540,
+      "signed_bias": -0.00048222059149298,
+      "source_count": 7,
+      "sources": {
+        "ISU_ILCC": {
+          "MAE": 0.019997704453867865,
+          "MAPE": 2.181657394074694,
+          "RMSE": 0.023370815110366237,
+          "cells": 14,
+          "centered_MSE": 0.0002980383159816336,
+          "level_MSE": 0.000561206884398145,
+          "points": 3516,
+          "signed_bias": -0.0021830320994523445
+        },
+        "MATR": {
+          "MAE": 0.019732614347225123,
+          "MAPE": 2.249018462395843,
+          "RMSE": 0.024500039995271172,
+          "cells": 10,
+          "centered_MSE": 0.00032570103600868466,
+          "level_MSE": 0.0007646069655992767,
+          "points": 2607,
+          "signed_bias": 0.009271427260875823
+        },
+        "MICH": {
+          "MAE": 0.01911503187506738,
+          "MAPE": 2.199358616099484,
+          "RMSE": 0.024266699931560318,
+          "cells": 3,
+          "centered_MSE": 0.0005427873993934345,
+          "level_MSE": 5.369597123565121e-05,
+          "points": 408,
+          "signed_bias": 0.001953843725958
+        },
+        "RWTH": {
+          "MAE": 0.010732383251190187,
+          "MAPE": 1.2386790571923219,
+          "RMSE": 0.011716520247316797,
+          "cells": 5,
+          "centered_MSE": 2.8755461662903786e-05,
+          "level_MSE": 0.00015165336949766344,
+          "points": 1500,
+          "signed_bias": -0.010218501965204876
+        },
+        "SNL": {
+          "MAE": 0.010263609091440837,
+          "MAPE": 1.1684046810733815,
+          "RMSE": 0.012593858848962493,
+          "cells": 2,
+          "centered_MSE": 0.00011119163323696357,
+          "level_MSE": 4.945182615486207e-05,
+          "points": 600,
+          "signed_bias": 0.002189244230588277
+        },
+        "Stanford_2": {
+          "MAE": 0.01772056631143799,
+          "MAPE": 1.8559046657308893,
+          "RMSE": 0.02215725414958726,
+          "cells": 10,
+          "centered_MSE": 0.00026346740278712964,
+          "level_MSE": 0.0003691336308896107,
+          "points": 2969,
+          "signed_bias": -0.00731229424580027
+        },
+        "Tongji": {
+          "MAE": 0.006005367644916572,
+          "MAPE": 0.7345558922373864,
+          "RMSE": 0.006841125141110778,
+          "cells": 6,
+          "centered_MSE": 2.6826477648216512e-05,
+          "level_MSE": 3.713399844485457e-05,
+          "points": 940,
+          "signed_bias": 0.002923768952584531
+        }
+      }
+    },
+    "near": {
+      "MAE": 0.011292935053640846,
+      "MAPE": 1.2239267010244694,
+      "RMSE": 0.01220481222550696,
+      "cells": 52,
+      "centered_MSE": 3.904525678246923e-05,
+      "level_MSE": 0.0002067079283804652,
+      "point_MAPE": 1.0028994122277985,
+      "points": 5030,
+      "signed_bias": -0.00012305112435673612,
+      "source_count": 7,
+      "sources": {
+        "ISU_ILCC": {
+          "MAE": 0.01088151867976726,
+          "MAPE": 1.1078539794805,
+          "RMSE": 0.012449093471815014,
+          "cells": 14,
+          "centered_MSE": 6.492083776649868e-05,
+          "level_MSE": 0.00011422439494434101,
+          "points": 1252,
+          "signed_bias": -0.005854759134798606
+        },
+        "MATR": {
+          "MAE": 0.00918588536977768,
+          "MAPE": 0.9738088418747397,
+          "RMSE": 0.009635631162285035,
+          "cells": 10,
+          "centered_MSE": 1.6426494600634068e-05,
+          "level_MSE": 0.00020685856697109207,
+          "points": 1000,
+          "signed_bias": 0.004875512659549713
+        },
+        "MICH": {
+          "MAE": 0.01233173966407776,
+          "MAPE": 1.2987592440681575,
+          "RMSE": 0.013075746980722175,
+          "cells": 3,
+          "centered_MSE": 2.2352895116672992e-05,
+          "level_MSE": 0.00020519038118028756,
+          "points": 300,
+          "signed_bias": -0.012229115168253582
+        },
+        "RWTH": {
+          "MAE": 0.00841317117214203,
+          "MAPE": 0.9284328848983199,
+          "RMSE": 0.009289074438428758,
+          "cells": 5,
+          "centered_MSE": 2.092997241850988e-05,
+          "level_MSE": 8.258525349097305e-05,
+          "points": 500,
+          "signed_bias": -0.007320966124534607
+        },
+        "SNL": {
+          "MAE": 0.026996077100435893,
+          "MAPE": 3.0517042327936337,
+          "RMSE": 0.028909859882775956,
+          "cells": 3,
+          "centered_MSE": 0.0001368019681908418,
+          "level_MSE": 0.0007526208138426419,
+          "points": 280,
+          "signed_bias": 0.026996077100435893
+        },
+        "Stanford_2": {
+          "MAE": 0.00532953643798828,
+          "MAPE": 0.5270051182292068,
+          "RMSE": 0.005824082684414688,
+          "cells": 10,
+          "centered_MSE": 6.01342161879991e-06,
+          "level_MSE": 3.631009556794474e-05,
+          "points": 1000,
+          "signed_bias": -0.0020967731475830076
+        },
+        "Tongji": {
+          "MAE": 0.005912616951297028,
+          "MAPE": 0.6799226058267285,
+          "RMSE": 0.0062501969581071,
+          "cells": 7,
+          "centered_MSE": 5.871207765327333e-06,
+          "level_MSE": 4.916599266597618e-05,
+          "points": 698,
+          "signed_bias": -0.005231334055312955
+        }
+      }
+    },
+    "tail": {
+      "MAE": 0.018928599432576146,
+      "MAPE": 2.230837112874472,
+      "RMSE": 0.02289618039491825,
+      "cells": 5,
+      "centered_MSE": 0.00027809148639759083,
+      "level_MSE": 0.00026145262306094514,
+      "point_MAPE": 2.032909561580075,
+      "points": 6214,
+      "signed_bias": 0.005974880832463468,
+      "source_count": 1,
+      "sources": {
+        "ISU_ILCC": {
+          "MAE": 0.018928599432576146,
+          "MAPE": 2.230837112874472,
+          "RMSE": 0.02289618039491825,
+          "cells": 5,
+          "centered_MSE": 0.00027809148639759083,
+          "level_MSE": 0.00026145262306094514,
+          "points": 6214,
+          "signed_bias": 0.005974880832463468
+        }
+      }
+    }
+  },
+  "status": "COMPLETE",
+  "successful_sample_presentations": 128000,
+  "successful_updates": 4000,
+  "timing_scope": "shared_stream_events;encoder_infer_before_condition_pool;base_head_forward;combined_encoder_head_base_backward;meta_head_only_forward_backward",
+  "training_auxiliary_forward_microbatches": 16000,
+  "training_main_forward_microbatches": 16000,
+  "training_seconds": 665.2982050841674,
+  "uncertain_virtual_dispatches": 0,
+  "unit": {
+    "action": "new_train",
+    "arm": "PM16-META-MIX",
+    "fold": "HUST",
+    "legacy_arm": null,
+    "name": "HUST_PM16-META-MIX_seed2024",
+    "seed": 2024
+  },
+  "validation_archive_sha256": "1b9b50c77160460d5cdfcfff4431502ee5337c8624777d66f8bbc0dba7e44425",
+  "validation_count": 40,
+  "validation_seconds": 7.979305729735643
+}

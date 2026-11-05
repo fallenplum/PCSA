@@ -260,7 +260,7 @@ def _write_report(primary,per_seed,intervals,resource,episodes,diagnostics,joint
         f"1. DOM对同计算路径MIX的宏MAPE差（MIX−DOM）为{main['estimate']:+.6f} pp，95%条件区间[{main['lower']:+.6f}, {main['upper']:+.6f}]。"+('区间正向，支持此固定比较的来源划分增量。' if main['lower']>0 else '区间负向，不利于DOM。' if main['upper']<0 else '区间跨零，没有确立DOM优势，也不作等价性结论。'),
         f"2. DOM对PM16的宏MAPE差为{practical['estimate']:+.6f} pp，native MAE差为{intervals['DOM_VS_PM16']['MAE']['estimate']:+.9f}。"+('均值优于PM16。' if practical['estimate']>0 else '均值未超过PM16。'),
         '3. source、两个seed、四域和同电池近远端的方向全部保留如下，不以一项总标签替代风险。',
-        '4. DOM与MIX的唯一分组差异是是否按真实source来源留出。MIX也包含同样的虚拟二阶头部元目标，不能把它称为单纯增加真实SGD步的控制；真实AdamW预算没有增加。若DOM没有独立超过MIX，不能将共同收益归为显式跨来源作用。',
+        '4. DOM与MIX检验的是按来源决定B成员的作用。MIX不按来源选成员，但继承DOM的B大小和两分组联合skip，不能称为完全不使用source身份的控制。它也包含同样的虚拟二阶头部元目标，不能称为单纯增加真实SGD步；真实训练预算没有增加。若DOM没有独立超过MIX，不能将共同收益归为来源互斥分组作用，也不能单独识别普通头部重复训练的贡献。',
         '5. 本轮是MLDG启发的受控训练方法验证，没有新增Mamba网络结构，也没有据此确认论文级原创性。后续具体机制必须由主比较、PM16实用差值及风险范围共同支撑；不自动启动后继训练。','',
         '|比较（控制−候选）|MAPE差 pp|95%条件区间|native MAE差|native RMSE差|',
         '|---|---:|---|---:|---:|']
