@@ -1,0 +1,497 @@
+{
+  "schema": "PCSA_MODE_QUERY_GRADIENT_ROUTING_V1",
+  "status": "PROPOSED_IMPLEMENTATION_AND_8_NEW_CONTROL_FITS_NOT_EXECUTED_HERE",
+  "date": "2026-11-06",
+  "repository": "fallenplum/PCSA",
+  "base_commit": "ab429cba040798780f6c3da6faf14eaa8fb86a53",
+  "new_branch": "codex/mode-query-gradient-routing-v1",
+  "question": "Separate sample-dependent forward rate conditioning from its added backward path through the history state reader; no assumption of gradient conflict or guaranteed gain.",
+  "primary_contrast": "R(MQ-FLOW)-R(MQ-SG), positive favors stopping only the reader-rate edge",
+  "key_secondary_contrasts": [
+    "R(MQ-STATIC)-R(MQ-SG)",
+    "R(PM16)-R(MQ-SG)"
+  ],
+  "information": {
+    "raw_shape": [
+      "B",
+      100,
+      2,
+      150,
+      3
+    ],
+    "channels": [
+      "V",
+      "I",
+      "Q"
+    ],
+    "point_mask_shape": [
+      "B",
+      100,
+      2,
+      150
+    ],
+    "inference_cutoff": 100,
+    "aux_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "forbidden_forward_inputs": [
+      "observed_soh",
+      "true_soh100",
+      "temperature",
+      "chemistry",
+      "protocol",
+      "dataset_id",
+      "future_viq",
+      "future_soh",
+      "future_support",
+      "teacher_code",
+      "true_lifetime"
+    ],
+    "record_units": "provided records, not authenticated physical cycle timing",
+    "supervision": "unchanged source-only legal encoded future and anchor labels",
+    "historical_mask_limitation": "preserve disclosure of upstream static capacity threshold; shared processing does not remove its limitation"
+  },
+  "protocol": {
+    "folds": [
+      "HUST",
+      "RWTH",
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "source": "all nine other original sources per fold",
+    "seeds": [
+      3407,
+      2024
+    ],
+    "data_splits_scalers_masks": "exact fixed authenticated artifacts; no redraw",
+    "query": "round(linspace(101,5000,128))",
+    "tau": "(query_record-cutoff)/1000",
+    "target_support": "original legal mask and dense interpolated evaluation",
+    "macro_metric": "average per-cell seed risks, equal cells within each fixed domain, equal four domains",
+    "exposure": "historically exposed development targets; not new blind test"
+  },
+  "architecture": {
+    "retained_modules": [
+      "frontend",
+      "local",
+      "cycle_projection",
+      "condition_blocks",
+      "condition_norm",
+      "condition_pool",
+      "generator_f",
+      "anchor_head",
+      "decoder",
+      "record_position",
+      "query_records"
+    ],
+    "removed_module": "state_projection",
+    "removed_parameters": 5816,
+    "history_width": 64,
+    "summary_width": 128,
+    "condition_width": 16,
+    "state_dimension": 16,
+    "key": {
+      "in": 64,
+      "out": 32,
+      "bias": false
+    },
+    "value": {
+      "in": 64,
+      "out": 32,
+      "bias": false
+    },
+    "learned_query_shape": [
+      16,
+      32
+    ],
+    "mode_readout_weight_shape": [
+      16,
+      32
+    ],
+    "mode_readout_bias_shape": [
+      16
+    ],
+    "reader_parameters": 5136,
+    "base_parameters": 100525,
+    "new_model_parameters": 99845,
+    "query_static": "e_j",
+    "query_flow": "same original e_j+phi(log(lambda_j))-phi(log(lambda_init_j)); detach lambda only in reader graph",
+    "rate_features": {
+      "sin_dimensions": 16,
+      "cos_dimensions": 16,
+      "frequency": "omega_l=2**(-l/4), l=0..15",
+      "amplitude": 1.0,
+      "learnable_parameters": 0
+    },
+    "lambda_init": "softplus(authenticated_untrained_generator_f.net[-1].bias[:16])+1e-4; rate rows of final weight must be zero",
+    "attention": "masked softmax(q @ key^T / sqrt(32)) over valid prefix records",
+    "state": "tanh(sum_d(mode_readout[j,d] * weighted_value[j,d]) + bias[j])",
+    "all_missing_state": "zero; never remove battery or expose hidden observations",
+    "lambda_gradients": "only state-reader rate input is detached; actual future Flow rate remains trainable",
+    "query_no_future_horizon_input": true,
+    "no_rate_sorting": true,
+    "no_temporal_recency_prior": true,
+    "no_extra_dropout_or_ffn": true,
+    "anchor": "same original anchor_head([new_state,condition]); function kept but numerical values not fixed",
+    "future_flow": "same mu+exp(-lambda*tau)*(state-mu); original state-only decoder difference",
+    "state_reader_not_residual_branch": true,
+    "normal_query_is_trainable_and_input_attention_remains_sample_dependent": true,
+    "new_arm": "MQ-SG",
+    "scientific_change": "state,details = state_reader(H,valid,reader_rate.detach()); return original theta to the future Flow",
+    "network_parameters": 99845,
+    "new_parameters": 0,
+    "same_forward_function_at_identical_weights": true,
+    "actual_future_rate_detached": false,
+    "history_and_condition_detached": false,
+    "source_anchor_gradients_via_rate_reader": "blocked only on this edge; other shared parameter paths remain",
+    "true_gradient_of_unchanged_full_composite_objective": false,
+    "deployment_function_changed": false
+  },
+  "initialization": {
+    "common": "reuse exact archived untrained MQ-FLOW parameters/buffers for each original seed; no selected fine-tuning",
+    "tag": "reuse archived pcsa_mode_query_flow_v1_reader; no new random reader tag",
+    "isolated_cpu_rng": true,
+    "key_value": "Xavier uniform",
+    "mode_query": "Normal(0,1)",
+    "mode_readout": "Normal(0,1/sqrt(32))",
+    "bias": 0,
+    "pair_parameter_and_buffer_identity": true,
+    "initial_pair_forward_identity": true,
+    "initial_gradient_identity_required": false,
+    "initial_output_equals_pm16_required": false,
+    "no_dead_parameter_padding": true,
+    "identity": "all MQ-SG tensors must equal MQ-FLOW tensors, including reader, reference rates and frequencies"
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "scheduler": "none",
+    "effective_batch": 32,
+    "microbatch": 8,
+    "precision": "FP32",
+    "gradient_clip": 1.0,
+    "max_successful_updates": 4000,
+    "validate_every": 100,
+    "minimum_updates": 1500,
+    "patience_validations": 10,
+    "early_stopping": "inherit FAIR reset through1500; ten nonimproving validation calls from1600; earliest2500",
+    "selection": "unchanged K100 full native point-weighted MAPE; initial state ineligible",
+    "loss": "encoded future+encoded anchor at100, plus0.25*(same losses at auxiliary cutoff)",
+    "loss_denominator": "original full effective batch legal point/anchor count, not per-microbatch or source balancing",
+    "aux_cutoff_cycle": [
+      40,
+      60,
+      80
+    ],
+    "auxiliary_weight": 0.25,
+    "model_regularization": "inherited backbone dropout only; no added losses or teacher",
+    "environment": "same Linux/RTX A6000/Python3.11.9/Torch2.9.1+cu128 environment class; record per-job versions",
+    "no_cross_platform_resume": true,
+    "max_workers_per_physical_gpu": 1,
+    "source_then_target": "complete all8 source selections, then bounded source diagnostics, then new target scoring; reuse old sealed arrays"
+  },
+  "budget": {
+    "new_training_units": 8,
+    "max_successful_updates_per_unit": 4000,
+    "max_new_successful_updates": 32000,
+    "new_teacher_fits": 0,
+    "new_seeds": 0,
+    "reused_primary_controls": 24,
+    "reused_AQ_reference": 8,
+    "maximum_evaluation_units": 40,
+    "new_architectural_search": false,
+    "hyperparameter_search": false
+  },
+  "new_units": [
+    {
+      "arm": "MQ-SG",
+      "fold": "HUST",
+      "seed": 3407,
+      "name": "HUST_MQ_SG_seed3407"
+    },
+    {
+      "arm": "MQ-SG",
+      "fold": "HUST",
+      "seed": 2024,
+      "name": "HUST_MQ_SG_seed2024"
+    },
+    {
+      "arm": "MQ-SG",
+      "fold": "RWTH",
+      "seed": 3407,
+      "name": "RWTH_MQ_SG_seed3407"
+    },
+    {
+      "arm": "MQ-SG",
+      "fold": "RWTH",
+      "seed": 2024,
+      "name": "RWTH_MQ_SG_seed2024"
+    },
+    {
+      "arm": "MQ-SG",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "name": "ISU_ILCC_MQ_SG_seed3407"
+    },
+    {
+      "arm": "MQ-SG",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "name": "ISU_ILCC_MQ_SG_seed2024"
+    },
+    {
+      "arm": "MQ-SG",
+      "fold": "MATR",
+      "seed": 3407,
+      "name": "MATR_MQ_SG_seed3407"
+    },
+    {
+      "arm": "MQ-SG",
+      "fold": "MATR",
+      "seed": 2024,
+      "name": "MATR_MQ_SG_seed2024"
+    }
+  ],
+  "reuse": [
+    {
+      "arm": "PM16",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "MATR",
+      "seed": 2024
+    },
+    {
+      "arm": "MQ-STATIC",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "MQ-STATIC",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "MQ-STATIC",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "MQ-STATIC",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "MQ-STATIC",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "MQ-STATIC",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "MQ-STATIC",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "MQ-STATIC",
+      "fold": "MATR",
+      "seed": 2024
+    },
+    {
+      "arm": "MQ-FLOW",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "MQ-FLOW",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "MQ-FLOW",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "MQ-FLOW",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "MQ-FLOW",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "MQ-FLOW",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "MQ-FLOW",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "MQ-FLOW",
+      "fold": "MATR",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 2024
+    }
+  ],
+  "diagnostics": {
+    "training": "record actual successful updates, losses, selected updates and rate/reader parameter norms; no extra random forwards",
+    "source_only_paired_rate_gradient": {
+      "models": "8 frozen MQ-FLOW and 8 new MQ-SG selected models",
+      "K": 100,
+      "cells": "first min(8,N) by stable hash of source-val provided ID; fixed per fold and same cells for same fold",
+      "encoder_calls_max": 16,
+      "extra_optimizer_updates": 0,
+      "independent_leaves": "lambda_F and lambda_R share values but are independent diagnostic leaves; freeze H,c,mu and network weights for VJP purposes",
+      "scalar_losses": [
+        "original masked encoded future MSE",
+        "original encoded anchor MSE",
+        "their sum"
+      ],
+      "outputs": [
+        "g_F norm",
+        "g_R norm",
+        "g_F dot g_R",
+        "cosine with zero-norm NA",
+        "full versus stopped gradient identity residual"
+      ],
+      "interpretation": "these are local coordinate partial gradients, not all shared model parameter gradients; potential reader gradient of SG if computed must be labeled counterfactual"
+    },
+    "source_query_usage": "reuse prior fixed QUERY_REF/QUERY_ROLL1 definitions for new selected during their standard source replay; no new target interventions",
+    "all_source_repetitions": "context appearances are not independent batteries"
+  },
+  "statistics": {
+    "primary_metric": "average per-cell seed risks, equal cells within each fixed domain, equal four domains",
+    "paired_bootstrap_replicates": 10000,
+    "bootstrap_seed": 20261106,
+    "primary_CI": 0.95,
+    "conditioned_on": "fixed exposed four domains, fitted instances and selected checkpoints; not new-domain or full training randomness coverage",
+    "all_seeds_reported": true,
+    "all_domains_reported": true,
+    "same_cell_near_far_support": "reuse original 288-cell intersected support, separate from 337-cell main cohort",
+    "secondary_metrics": [
+      "native MAE",
+      "native RMSE",
+      "cell-equal sensitivity",
+      "each seed",
+      "each domain",
+      "all four leave-one-domain descriptive sensitivities"
+    ]
+  },
+  "stop_rule": "Finish all8 registered new fits unless genuine numerical/data-integrity failure; no score-triggered early cancellation across units. End this specific control after report; no fourth seed or new query encodings.",
+  "interpretation": {
+    "sg_wins_flow_only": "backward routing matters for this configuration; not sufficient practical gain",
+    "sg_wins_static_and_pm16": "supports investigating forward conditioning with restricted feedback, not a physical or universally causal claim",
+    "no_practical_gain": "do not promote or automatically alter encoding, width, rates, input or losses",
+    "small_or_inconsistent": "report uncertainty; not equivalence and not a mandate for more seeds"
+  },
+  "literature": [
+    {
+      "title": "Are Self-Attentions Effective for Time Series Forecasting?",
+      "venue": "NeurIPS 2024",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2024/hash/cf66f995883298c4db2f0dcba28fb211-Abstract-Conference.html",
+      "boundary": "querying history is prior art; not evidence the current battery rate coupling is beneficial"
+    },
+    {
+      "title": "Exploring Simple Siamese Representation Learning",
+      "venue": "CVPR 2021",
+      "url": "https://openaccess.thecvf.com/content/CVPR2021/html/Chen_Exploring_Simple_Siamese_Representation_Learning_CVPR_2021_paper.html",
+      "boundary": "stop-gradient is established; visual self-supervision findings do not guarantee battery prediction gain"
+    }
+  ],
+  "artifact_status": {
+    "private_data_used_here": false,
+    "private_checkpoints_used_here": false,
+    "new_training_started_here": false,
+    "repository_modified_here": false,
+    "tests": "12 synthetic CPU/FP64 tests passed; actual repository/GPU integration remains to be done"
+  }
+}
