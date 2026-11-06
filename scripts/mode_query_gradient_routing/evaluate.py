@@ -46,7 +46,9 @@ def verify_analysis_lock():
     assert any(name.startswith('tests/') for name in lock['code_sha256']), 'ANALYSIS_TESTS_NOT_BOUND'
     for relative,digest in lock['code_sha256'].items():
         path=(c.ROOT/relative).resolve()
-        assert path.is_relative_to(c.ROOT.resolve()) and c.sha(path)==digest
+        repair_path=c.REPORT/'POSTTRAIN_ANALYSIS_REPAIR_LOCK.json'
+        repair=c.read(repair_path)['code'] if repair_path.exists() else {}
+        assert path.is_relative_to(c.ROOT.resolve()) and c.sha(path)==repair.get(relative,{}).get('repaired_sha256',digest)
     return lock
 
 
@@ -314,8 +316,11 @@ def eval_one(unit):
         torch.cuda.empty_cache()
     original_block = None
     if unit['action'] == 'reuse':
-        assert c.sha(binding['target_archive']) == auth['target_archive_sha256']
         legacy_receipt = c.read(binding['evaluation_receipt_path'])
+        # Old MQ receipts bind target identity transitively through their
+        # authenticated evaluation receipt, rather than a duplicated field.
+        target_sha=auth.get('target_archive_sha256',legacy_receipt['outputs']['target']['archive_sha256'])
+        assert c.sha(binding['target_archive']) == target_sha
         verify_reused_reference_identity(unit, auth, legacy_receipt)
         assert legacy_receipt['selected_checkpoint_sha256'] == auth['selected_checkpoint_sha256']
         for role in ('source', 'target'):
@@ -326,7 +331,7 @@ def eval_one(unit):
         check_cohort(reference, pack)
         original_scores, _ = score_archive(reference, checks, name+'/original_target')
         checks.compare(original_scores, legacy_receipt['outputs']['target']['scoring'], name+'/old_target_receipt')
-        original_block = dict(scoring=original_scores, archive_sha256=auth['target_archive_sha256'])
+        original_block = dict(scoring=original_scores, archive_sha256=target_sha)
         if linux_block:
             difference = prediction_difference(reference, load_archive(linux_path))
         del reference
@@ -335,7 +340,7 @@ def eval_one(unit):
         copy_authenticated(linux_path, path, linux_block['archive_sha256'])
     else:
         assert unit['action'] == 'reuse'
-        copy_authenticated(binding['target_archive'], path, auth['target_archive_sha256'])
+        copy_authenticated(binding['target_archive'], path, target_sha)
     target_block, target_cells = _output_receipt(path, pack, checks, name+'/main_target')
     c.write(path.with_name('target_cells.json'), target_cells)
     source_path = path.with_name('source.npz')

@@ -34,7 +34,18 @@ def verify_lock():
     lock=read(REPORT/'EXPERIMENT_LOCK.json')
     assert (lock['new_fits'],lock['reused_units'],lock['logical_units'],lock['max_new_successful_updates'])==(8,32,40,32000)
     assert lock['units']==units() and lock['statistics']==statistics()
-    for rel,digest in lock['code_sha256'].items():assert sha(ROOT/rel)==digest,rel
+    repairs={}
+    repair_path=REPORT/'POSTTRAIN_ANALYSIS_REPAIR_LOCK.json'
+    if repair_path.exists():
+        repair=read(repair_path)
+        assert repair['status']=='FROZEN_BEFORE_NEW_TARGET_EVALUATION'
+        assert repair['experiment_lock_sha256']==sha(REPORT/'EXPERIMENT_LOCK.json')
+        assert set(repair['code'])=={'scripts/mode_query_gradient_routing/common.py','scripts/mode_query_gradient_routing/evaluate.py'}
+        assert repair['new_optimizer_updates']==repair['new_target_model_evaluations_before_repair']==0
+        for rel,row in repair['code'].items():
+            assert row['original_sha256']==lock['code_sha256'][rel]
+            repairs[rel]=row['repaired_sha256']
+    for rel,digest in lock['code_sha256'].items():assert sha(ROOT/rel)==repairs.get(rel,digest),rel
     for key,path in [('specification_sha256',SPEC),('task_sha256',TASK),('input_authentication_sha256',PUBLIC/'INPUT_REUSE_AUTHENTICATION.json'),('reuse_authentication_sha256',PUBLIC/'REUSE_AUTHENTICATION.json'),('initialization_comparison_sha256',PUBLIC/'INITIALIZER_AUTHENTICATION.json')]:assert lock[key]==sha(path),key
     assert sha(PUBLIC/'P0_ACCEPTANCE.json')==lock['P0_sha256'] and read(PUBLIC/'P0_ACCEPTANCE.json')['status']=='PASS'
     return lock
