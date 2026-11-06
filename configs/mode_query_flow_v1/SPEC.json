@@ -1,0 +1,598 @@
+{
+  "schema": "PCSA_MODE_QUERY_FLOW_V1",
+  "status": "AUTHORIZE_IMPLEMENTATION_AND_ALL_16_NEW_FITS",
+  "date": "2026-11-06",
+  "repository": "fallenplum/PCSA",
+  "base_commit": "ce58641af359def22391ecc5fe7fab74853ded0d",
+  "new_branch": "codex/mode-query-flow-v1",
+  "research_question": "Does the same sample-specific Flow rate help a learned mode query read history to construct the corresponding initial state?",
+  "primary_contrast": "R(MQ-STATIC)-R(MQ-FLOW), positive favors rate-conditioned reading",
+  "secondary_practical_contrast": "R(PM16)-R(MQ-FLOW)",
+  "information": {
+    "raw_shape": [
+      "B",
+      100,
+      2,
+      150,
+      3
+    ],
+    "channels": [
+      "V",
+      "I",
+      "Q"
+    ],
+    "point_mask_shape": [
+      "B",
+      100,
+      2,
+      150
+    ],
+    "inference_cutoff": 100,
+    "aux_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "forbidden_forward_inputs": [
+      "observed_soh",
+      "true_soh100",
+      "temperature",
+      "chemistry",
+      "protocol",
+      "dataset_id",
+      "future_viq",
+      "future_soh",
+      "future_support",
+      "teacher_code",
+      "true_lifetime"
+    ],
+    "record_units": "provided records, not authenticated physical cycle timing",
+    "supervision": "unchanged source-only legal encoded future and anchor labels",
+    "historical_mask_limitation": "preserve disclosure of upstream static capacity threshold; shared processing does not remove its limitation"
+  },
+  "protocol": {
+    "folds": [
+      "HUST",
+      "RWTH",
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "source": "all nine other original sources per fold",
+    "seeds": [
+      3407,
+      2024
+    ],
+    "data_splits_scalers_masks": "exact fixed authenticated artifacts; no redraw",
+    "query": "round(linspace(101,5000,128))",
+    "tau": "(query_record-cutoff)/1000",
+    "target_support": "original legal mask and dense interpolated evaluation",
+    "macro_metric": "average per-cell seed risks, equal cells within each fixed domain, equal four domains",
+    "exposure": "historically exposed development targets; not new blind test"
+  },
+  "architecture": {
+    "retained_modules": [
+      "frontend",
+      "local",
+      "cycle_projection",
+      "condition_blocks",
+      "condition_norm",
+      "condition_pool",
+      "generator_f",
+      "anchor_head",
+      "decoder",
+      "record_position",
+      "query_records"
+    ],
+    "removed_module": "state_projection",
+    "removed_parameters": 5816,
+    "history_width": 64,
+    "summary_width": 128,
+    "condition_width": 16,
+    "state_dimension": 16,
+    "key": {
+      "in": 64,
+      "out": 32,
+      "bias": false
+    },
+    "value": {
+      "in": 64,
+      "out": 32,
+      "bias": false
+    },
+    "learned_query_shape": [
+      16,
+      32
+    ],
+    "mode_readout_weight_shape": [
+      16,
+      32
+    ],
+    "mode_readout_bias_shape": [
+      16
+    ],
+    "reader_parameters": 5136,
+    "base_parameters": 100525,
+    "new_model_parameters": 99845,
+    "query_static": "e_j",
+    "query_flow": "e_j+phi(log(lambda_j))-phi(log(lambda_init_j))",
+    "rate_features": {
+      "sin_dimensions": 16,
+      "cos_dimensions": 16,
+      "frequency": "omega_l=2**(-l/4), l=0..15",
+      "amplitude": 1.0,
+      "learnable_parameters": 0
+    },
+    "lambda_init": "softplus(authenticated_untrained_generator_f.net[-1].bias[:16])+1e-4; rate rows of final weight must be zero",
+    "attention": "masked softmax(q @ key^T / sqrt(32)) over valid prefix records",
+    "state": "tanh(sum_d(mode_readout[j,d] * weighted_value[j,d]) + bias[j])",
+    "all_missing_state": "zero; never remove battery or expose hidden observations",
+    "lambda_gradients": "not detached; direct Flow route plus query-dependent state route in MQ-FLOW",
+    "query_no_future_horizon_input": true,
+    "no_rate_sorting": true,
+    "no_temporal_recency_prior": true,
+    "no_extra_dropout_or_ffn": true,
+    "anchor": "same original anchor_head([new_state,condition]); function kept but numerical values not fixed",
+    "future_flow": "same mu+exp(-lambda*tau)*(state-mu); original state-only decoder difference",
+    "state_reader_not_residual_branch": true,
+    "normal_query_is_trainable_and_input_attention_remains_sample_dependent": true
+  },
+  "initialization": {
+    "common": "restore authentic untrained PM16, not selected checkpoints",
+    "tag": "pcsa_mode_query_flow_v1_reader",
+    "isolated_cpu_rng": true,
+    "key_value": "Xavier uniform",
+    "mode_query": "Normal(0,1)",
+    "mode_readout": "Normal(0,1/sqrt(32))",
+    "bias": 0,
+    "pair_parameter_and_buffer_identity": true,
+    "initial_pair_forward_identity": true,
+    "initial_gradient_identity_required": false,
+    "initial_output_equals_pm16_required": false,
+    "no_dead_parameter_padding": true
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "scheduler": "none",
+    "effective_batch": 32,
+    "microbatch": 8,
+    "precision": "FP32",
+    "gradient_clip": 1.0,
+    "max_successful_updates": 4000,
+    "validate_every": 100,
+    "minimum_updates": 1500,
+    "patience_validations": 10,
+    "early_stopping": "inherit FAIR reset through1500; ten nonimproving validation calls from1600; earliest2500",
+    "selection": "unchanged K100 full native point-weighted MAPE; initial state ineligible",
+    "loss": "encoded future+encoded anchor at100, plus0.25*(same losses at auxiliary cutoff)",
+    "loss_denominator": "original full effective batch legal point/anchor count, not per-microbatch or source balancing",
+    "aux_cutoff_cycle": [
+      40,
+      60,
+      80
+    ],
+    "auxiliary_weight": 0.25,
+    "model_regularization": "inherited backbone dropout only; no added losses or teacher",
+    "environment": "same Linux/RTX A6000/Python3.11.9/Torch2.9.1+cu128 environment class; record per-job versions",
+    "no_cross_platform_resume": true,
+    "max_workers_per_physical_gpu": 1,
+    "source_then_target": "all16 selected frozen and restored; source diagnostics frozen before unified new target evaluation"
+  },
+  "new_training_units": [
+    {
+      "name": "HUST_MQ_STATIC_seed3407",
+      "arm": "MQ-STATIC",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "HUST_MQ_STATIC_seed2024",
+      "arm": "MQ-STATIC",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_MQ_STATIC_seed3407",
+      "arm": "MQ-STATIC",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_MQ_STATIC_seed2024",
+      "arm": "MQ-STATIC",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_MQ_STATIC_seed3407",
+      "arm": "MQ-STATIC",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_MQ_STATIC_seed2024",
+      "arm": "MQ-STATIC",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_MQ_STATIC_seed3407",
+      "arm": "MQ-STATIC",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_MQ_STATIC_seed2024",
+      "arm": "MQ-STATIC",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "HUST_MQ_FLOW_seed3407",
+      "arm": "MQ-FLOW",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "HUST_MQ_FLOW_seed2024",
+      "arm": "MQ-FLOW",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_MQ_FLOW_seed3407",
+      "arm": "MQ-FLOW",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_MQ_FLOW_seed2024",
+      "arm": "MQ-FLOW",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_MQ_FLOW_seed3407",
+      "arm": "MQ-FLOW",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_MQ_FLOW_seed2024",
+      "arm": "MQ-FLOW",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_MQ_FLOW_seed3407",
+      "arm": "MQ-FLOW",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_MQ_FLOW_seed2024",
+      "arm": "MQ-FLOW",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "new_train_from_authenticated_untrained",
+      "max_successful_updates": 4000
+    }
+  ],
+  "fixed_reuse_units": [
+    {
+      "name": "HUST_PM16_seed3407",
+      "arm": "PM16",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "HUST_PM16_seed2024",
+      "arm": "PM16",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "RWTH_PM16_seed3407",
+      "arm": "PM16",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "RWTH_PM16_seed2024",
+      "arm": "PM16",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "ISU_ILCC_PM16_seed3407",
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "ISU_ILCC_PM16_seed2024",
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "MATR_PM16_seed3407",
+      "arm": "PM16",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "MATR_PM16_seed2024",
+      "arm": "PM16",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/common_flow_linux_confirmation_v1"
+    },
+    {
+      "name": "HUST_PA16_QUERY_seed3407",
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "HUST_PA16_QUERY_seed2024",
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "RWTH_PA16_QUERY_seed3407",
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "RWTH_PA16_QUERY_seed2024",
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "ISU_ILCC_PA16_QUERY_seed3407",
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "ISU_ILCC_PA16_QUERY_seed2024",
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "MATR_PA16_QUERY_seed3407",
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 3407,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/backbone_flow_factorial_closure_v1"
+    },
+    {
+      "name": "MATR_PA16_QUERY_seed2024",
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 2024,
+      "action": "reuse_fixed_selected",
+      "result_directory": "results/backbone_flow_factorial_closure_v1"
+    }
+  ],
+  "budget": {
+    "new_neural_fits": 16,
+    "max_new_successful_optimizer_updates": 64000,
+    "reused_fits": 16,
+    "main_comparison_units": 24,
+    "total_evaluation_units": 32,
+    "teacher_fits": 0,
+    "extra_debug_optimizer_updates": 0,
+    "additional_seeds": 0,
+    "additional_hyperparameter_runs": 0,
+    "no_metric_based_midrun_cancellation": true
+  },
+  "diagnostics": {
+    "data": "source-validation only",
+    "optimization_updates": 0,
+    "cutoffs": [
+      40,
+      60,
+      80,
+      100
+    ],
+    "queries_and_attention": [
+      "rate_distribution_by_mode",
+      "log_rate_relative_to_initial",
+      "delta_query_to_learned_query_norm_ratio",
+      "attention_entropy",
+      "effective_context_size",
+      "cross_mode_attention_similarity",
+      "state_saturation",
+      "first2_and_every100_gradient_groups"
+    ],
+    "frozen_interventions": [
+      {
+        "name": "QUERY_REF",
+        "modify": "only reader rate to lambda_init",
+        "hold": "H,c,true Flow lambda and mu",
+        "recompute": "state and original anchor from state"
+      },
+      {
+        "name": "QUERY_ROLL1",
+        "modify": "only reader rate cyclic shift1 in mode axis",
+        "hold": "H,c,true Flow lambda and mu",
+        "recompute": "state and original anchor from state"
+      }
+    ],
+    "limitations": "no physical causal claim, no attention-only explanation, interventions not retrained STATIC control; no target-selective thresholds"
+  },
+  "evaluation": {
+    "primary_metric": "four-domain macro MAPE percent",
+    "primary_effect": "MQ-STATIC minus MQ-FLOW",
+    "primary_ci": "95% fixed-domain paired-cell bootstrap",
+    "bootstrap_draws": 10000,
+    "bootstrap_seed": 20261106,
+    "bootstrap_shared_draws": true,
+    "average_seed_risks_before_resampling": true,
+    "report": [
+      "per_seed",
+      "per_domain",
+      "native_MAE",
+      "native_RMSE",
+      "battery_equal",
+      "near101_200",
+      "far501_1000_same_cells",
+      "all_registered_windows",
+      "all4_leave_one_domain_sensitivities",
+      "level_MSE",
+      "centered_MSE",
+      "cost"
+    ],
+    "secondary_intervals": "exploratory; no global multiplicity assurance",
+    "limits": "fixed selected instances; two seeds are not new cells; no new-domain guarantee; no removal of previous research exposure"
+  },
+  "acceptance": {
+    "fp32_reload_atol": 2e-06,
+    "fp32_reload_rtol": 1e-05,
+    "full_private_gpu_acceptance_not_yet_run": true,
+    "reference_cpu_synthetic_tests_passed": 25,
+    "reference_test_has_no_optimizer": true,
+    "reference_adapter_uses_toy_frontend": true,
+    "after_finite_p0": "continue all16 fits and reports, not stop at design/caches"
+  },
+  "forbidden_expansions": [
+    "seed42 confirmation",
+    "teacher/FSD/EVID",
+    "observer/hard_shared",
+    "PG",
+    "CT alignment",
+    "EPO",
+    "QSR",
+    "SSM carry",
+    "META",
+    "BAL",
+    "COORD",
+    "new cutoff loss",
+    "new attention width or encoding amplitude search",
+    "target domain routing"
+  ],
+  "output_directory": "results/mode_query_flow_v1",
+  "report_directory": "report/mode_query_flow_v1",
+  "artifacts": [
+    "MODEL_SPEC.md",
+    "LITERATURE_AND_BOUNDARY.md",
+    "EXPERIMENT_LOCK.json",
+    "INITIALIZER_AUTHENTICATION.json",
+    "P0_ACCEPTANCE.json",
+    "TRAINING_LEDGER.csv",
+    "COMPUTE_COST.csv",
+    "SOURCE_SELECTIONS_COMPLETE.json",
+    "PRIMARY_RESULTS.csv",
+    "PER_SEED.csv",
+    "PER_DOMAIN.csv",
+    "DOMAIN_WINDOW_RISKS.csv",
+    "NEAR_FAR_SAME_CELL.csv",
+    "LEAVE_ONE_DOMAIN_SENSITIVITY.csv",
+    "QUERY_ACTIVATION.csv",
+    "QUERY_INTERVENTIONS.csv",
+    "QUERY_GRADIENT_PATHS.json",
+    "INDEPENDENT_REPLAY.json",
+    "FINAL_RESEARCH_ANSWER.md",
+    "FINAL_EVIDENCE_REVIEW.md",
+    "COMPLETE.json"
+  ],
+  "source_references": [
+    {
+      "kind": "repository",
+      "ref": "ce58641af359def22391ecc5fe7fab74853ded0d",
+      "path": "scripts/common_flow_state_encoder_factorial/model.py"
+    },
+    {
+      "kind": "repository",
+      "ref": "ce58641af359def22391ecc5fe7fab74853ded0d",
+      "path": "scripts/state_dynamics_shared_flow/model.py"
+    },
+    {
+      "kind": "repository",
+      "ref": "ce58641af359def22391ecc5fe7fab74853ded0d",
+      "path": "scripts/common_flow_state_encoder_factorial/losses.py"
+    },
+    {
+      "kind": "paper",
+      "title": "Are Self-Attentions Effective for Time Series Forecasting?",
+      "url": "https://arxiv.org/html/2405.16877v3",
+      "boundary": "learned horizon queries already exist; mode-rate querying not claimed as first"
+    },
+    {
+      "kind": "paper",
+      "title": "HiPPO: Recurrent Memory with Optimal Polynomial Projections",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2020/hash/102f0bb6efb3a6128a3c750dd16729be-Abstract.html",
+      "boundary": "does not prove forecast sufficiency of this reader"
+    }
+  ]
+}
