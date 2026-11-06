@@ -89,12 +89,22 @@ def generate():
             source_selected_point_MAPE=fit['source_validation']['full']['point_MAPE']))
         row=dict(common,parameters=fit['build']['parameters'],successful_updates=fit['successful_updates'],
             selected_update=fit['selected_update'],attempts=fit['attempts'],amp_skips=fit['amp_skips'],
+            sample_presentations=fit['sample_presentations'],
+            successful_sample_presentations=fit['successful_sample_presentations'],
+            auxiliary_input_presentations=fit['auxiliary_input_presentations'],
+            mean_main_batteries_per_successful_update=fit['successful_sample_presentations']/fit['successful_updates'],
             recovery_materializations=fit['recovery']['materialized'],training_seconds=fit['training_seconds'],
             validation_seconds=fit['validation_seconds'],shared_training_seconds_per_update=fit['training_seconds']/fit['successful_updates'],
             cuda_event_seconds=fit.get('cuda_event_seconds'),cuda_event_scope=fit.get('cuda_event_scope'),
             peak_gpu_allocated_bytes=fit.get('peak_gpu_allocated_bytes'),peak_gpu_reserved_bytes=fit.get('peak_gpu_reserved_bytes'),
             exclusive_speed_or_equal_FLOPs_claim=False)
         if u['action']=='new_train':
+            main_slots=100*fit['sample_presentations']
+            aux_slots=sum(int(k)*v['samples'] for k,v in fit['per_cutoff_supervision'].items())
+            row.update(main_prefix_record_slots=main_slots,auxiliary_prefix_record_slots=aux_slots,
+                mean_effective_prefix_record_slots_per_successful_update=(main_slots+aux_slots)/fit['successful_updates'],
+                padded_frontend_record_slots=100*(fit['sample_presentations']+fit['auxiliary_input_presentations']),
+                data_volume_definition='provided-record slots;legal points vary with inherited mask;main/aux share transferred input tensors')
             row.update({k:fit[k] for k in ('training_main_forward_microbatches','training_auxiliary_forward_microbatches',
                 'main_future_label_presentations','main_anchor_label_presentations','auxiliary_future_label_presentations','auxiliary_anchor_label_presentations')})
             events=c.read(c.PRIVATE/'WORKER_EVENTS_source.json');starts={x['pid']:x for x in events if x['event']=='START' and x['unit']==name};exits=[x for x in events if x['event']=='EXIT' and x['unit']==name]
