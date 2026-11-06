@@ -220,6 +220,11 @@ def write_report(primary,per_seed,intervals,contrasts,joint,diagnostics,ledger,p
         comparison='investment_reference_not_acceptance_or_cancellation_standard',fixed_at_preregistration=True)
     check['reference_all_satisfied']=(check['relative_PM16_MAPE_improvement']>=.02 and check['native_MAE_improvement']>=.0005 and
         all(v>0 for v in seeds.values()) and check['PM16_domains_positive']>=3)
+    check['SUB_over_CAP_MAPE_gain']=intervals['SUB_VS_CAP']['MAPE']['estimate']
+    check['SUB_over_CAP_MAE_gain']=intervals['SUB_VS_CAP']['MAE']['estimate']
+    check['SUB_over_ISO_MAE_gain']=intervals['SUB_VS_ISO']['MAE']['estimate']
+    check['mechanism_candidate_evidence_sufficient']=(check['reference_all_satisfied'] and check['SUB_over_CAP_MAPE_gain']>0
+        and check['SUB_over_CAP_MAE_gain']>0 and check['SUB_over_ISO_MAE_gain']>0)
     c.write(c.PUBLIC/'PREREGISTERED_INVESTMENT_REFERENCE.json',check)
     lines=['**8次统计教师拟合、24次新增学生训练、16个selected复用和40个评价单元已完成。**','',
         '主要比较是R(FSD-ISO)−R(FSD-SUB)，正值支持方向性信息监督。先对同一电池两种子风险取均值，再域内电池等权、四域等权；不进行预测集成。','',
@@ -251,7 +256,7 @@ def write_report(primary,per_seed,intervals,contrasts,joint,diagnostics,ledger,p
     lines+=['','上述均值是源验证context描述；同电池可能在不同LODO源context出现，不视作额外独立电池。','',
         '**代码进入预测路径。** 融合范数与真实首两步/每100步梯度保存在FUSION_USAGE和BRIDGE_GRADIENT_DIAGNOSTICS。零初始化时CAP上游主任务梯度为0是预期；ISO/SUB首步可由蒸馏得到代码梯度。非零融合与冻结fusion-zero敏感性需要一起看。固定selected关闭融合不是重新训练CAP，也不能用它证明物理因果。',
         '**剩余代价。** 保留337块电池主队列、288块同电池近远交集、所有六窗口、每域每种子、水平/去均值残余分量、逐电池比例、四次描述性删域；DOMAIN_WINDOW_RISKS单列同电池近远超过5%的代价，不改变主队列或路由。',
-        '**研究决定。** '+('预登记投入参考满足，当前配置可作为进一步研究候选，仍需审查来源与时距代价及近邻方法。' if check['reference_all_satisfied'] else '预登记投入参考未全部满足，当前配置不直接替换PM16或自动扩展训练。真实正负效应保留，不能把未过幅度门槛的正向变化归零。'),
+        '**研究决定。** '+('投入参考及同容量机制控制均提供正向证据，当前配置可作为进一步研究候选，仍需审查来源与时距代价及近邻方法。' if check['mechanism_candidate_evidence_sufficient'] else '投入参考或同容量机制证据未全部满足，当前配置不直接替换PM16或自动扩展训练。真实正负效应保留，不能把未过幅度门槛的正向变化归零。'),
         f"SUB对ISO主均值{main['MAPE']['estimate']:+.6f} pp，SUB对CAP {cap['MAPE']['estimate']:+.6f} pp，SUB对PM16 {pm['MAPE']['estimate']:+.6f} pp；两个种子的主增益分别{seeds[3407]:+.6f}和{seeds[2024]:+.6f} pp。",'',
         '**解释边界。** 三臂精确同容量与初值，均为105941参数；对PM16多5416参数，不能把SUB对PM16差值全部归于蒸馏。ISO/SUB trace相同不等于梯度范数或轨迹相同。教师只是重组既有128 query标签，无新数据、无未来VIQ、无teacher forcing；C不覆盖字典估计、不随机缺失或跨域偏移。8维代码不是8种退化机理；provided records不冒称物理循环，mask继续继承静态容量阈值的加工限制。',
         '已有蒸馏、特权信息和masked线性因子模型均有近邻，不能写首次、物理状态辨识或Mamba不可替代。固定权重敏感性、统计教师重建和训练对照分别解释。','',
