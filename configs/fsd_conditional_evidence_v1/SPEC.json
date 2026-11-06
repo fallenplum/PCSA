@@ -1,0 +1,437 @@
+{
+  "schema": "pcsa_fsd_conditional_evidence_v1",
+  "date": "2026-11-06",
+  "repository": "fallenplum/PCSA",
+  "base_commit": "60c11f09ca1c6746a01a9d772e43ef510b4e5fdc",
+  "new_branch": "codex/fsd-conditional-evidence-v1",
+  "authorization": {
+    "planning_only": false,
+    "execute_until": "all_eight_fits_and_final_report",
+    "old_meta_mix_recheck": false,
+    "revive_CT_PG_META_BAL_COORD": false,
+    "performance_based_midrun_cancellation": false
+  },
+  "budget": {
+    "new_student_fits": 8,
+    "max_updates_per_fit": 4000,
+    "max_successful_updates": 32000,
+    "teacher_refits": 0,
+    "new_EM_iterations": 0,
+    "reuse_teacher_count": 4,
+    "reuse_predictor_units": 40,
+    "max_predictor_evaluation_units": 48,
+    "hyperparameter_search": false,
+    "additional_seed": false
+  },
+  "folds": [
+    "HUST",
+    "RWTH",
+    "ISU_ILCC",
+    "MATR"
+  ],
+  "seeds": [
+    3407,
+    2024
+  ],
+  "data_contract": {
+    "inference_inputs": [
+      "raw_VIQ",
+      "point_mask",
+      "query_records",
+      "cutoff"
+    ],
+    "deployment_cutoff": 100,
+    "aux_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "raw_shape": [
+      "B",
+      100,
+      2,
+      150,
+      3
+    ],
+    "query_count": 128,
+    "query_range": [
+      101,
+      5000
+    ],
+    "future_VIQ": false,
+    "teacher_products_only_in_loss": true,
+    "forbidden_forward": [
+      "SOH",
+      "SOH100",
+      "future_label_mask",
+      "future_length",
+      "teacher_code",
+      "teacher_information",
+      "chemistry",
+      "temperature",
+      "protocol",
+      "dataset_id"
+    ],
+    "source_pool": "original_other_nine_sources_per_fold",
+    "coordinate": "provided_records",
+    "original_masks_scaler_splits_unchanged": true
+  },
+  "network": {
+    "build_from": "previous_FSD-SUB_authenticated_untrained_initialization",
+    "graph_unchanged": true,
+    "parameter_count": 105941,
+    "bridge_parameter_count": 5416,
+    "code_dim": 8,
+    "flow_state_dim": 16,
+    "code_mlp": [
+      128,
+      32,
+      8
+    ],
+    "fusion": [
+      8,
+      128
+    ],
+    "initial_fusion": "zeros",
+    "no_teacher_in_state_dict": true,
+    "new_trainable_parameters_over_previous_FSD": 0
+  },
+  "new_objective": {
+    "arm": "FSD-EVID",
+    "teacher_products": "reuse_exact_frozen_mu_C",
+    "formula": "(u.T @ C @ u - 2*u.T @ mu)/8",
+    "gamma": 0.01,
+    "aux_weight": 0.25,
+    "denominator": "actual_full_effective_batch_size",
+    "teacher_detached": true,
+    "omits_label_only_constant": true,
+    "negative_values_allowed": true,
+    "clamp_negative_loss": false,
+    "pseudo_inverse_or_eigen_threshold": false,
+    "original_BOTH_unchanged": true,
+    "conditional_covariance": "working I8; not calibrated; not learned"
+  },
+  "control_objective": {
+    "arm": "FSD-SUB",
+    "formula": "(u-mu).T @ C @ (u-mu)/8",
+    "same_code_coordinate_hessian": "2*C/8",
+    "same_full_network_hessian_claim": false
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "precision": "FP32",
+    "batch_size": 32,
+    "microbatch_size": 8,
+    "gradient_clip": 1.0,
+    "max_successful_updates": 4000,
+    "validate_every": 100,
+    "minimum_updates": 1500,
+    "patience": 10,
+    "early_stopping": "inherit_reset_at1500_count_from1600",
+    "source_selection": "full_K100_native_point_weighted_MAPE",
+    "scheduler": null,
+    "environment_class": "Linux/RTX A6000/Torch2.9.1+cu128",
+    "one_worker_per_card": true,
+    "all_source_sealed_before_target": true,
+    "no_selected_weight_finetuning": true
+  },
+  "statistics": {
+    "primary": "R(FSD-SUB)-R(FSD-EVID)",
+    "metric": "four_domain_battery_macro_full_MAPE",
+    "secondary": [
+      "CAP-EVID",
+      "PM16-EVID",
+      "ISO-EVID",
+      "AQ-EVID",
+      "native_MAE",
+      "native_RMSE"
+    ],
+    "bootstrap_n": 10000,
+    "bootstrap_seed": 20261106,
+    "primary_ci": 0.95,
+    "unit": "paired_battery_within_fixed_domain_after_mean_seed_risks",
+    "conditional_on_fitted_instances_and_exposed_domains": true,
+    "retain_main_and_common_window_queues": true,
+    "do_not_treat_191_source_occurrences_as_independent": true
+  },
+  "diagnostics": [
+    "source_d_equals_I_minus_C_times_mu",
+    "conditional_gaussian_value_gradient_identity",
+    "support_stratified_code_evidence_score",
+    "fusion_usage_source_only",
+    "constant_and_zero_code_controls",
+    "near_far_all_domains_and_seeds"
+  ],
+  "exception_policy": {
+    "numerically_identical_linear_signal_all_source": "NOT_DISTINCT_OBJECTIVE; no manufactured change",
+    "missing_authentication_or_nonfinite": "report technical blocker; do not substitute or search",
+    "weak_results": "finish_all_eight_then_report"
+  },
+  "new_student_units": [
+    {
+      "name": "HUST_FSD-EVID_seed3407",
+      "arm": "FSD-EVID",
+      "fold": "HUST",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "HUST_FSD-EVID_seed2024",
+      "arm": "FSD-EVID",
+      "fold": "HUST",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_FSD-EVID_seed3407",
+      "arm": "FSD-EVID",
+      "fold": "RWTH",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_FSD-EVID_seed2024",
+      "arm": "FSD-EVID",
+      "fold": "RWTH",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_FSD-EVID_seed3407",
+      "arm": "FSD-EVID",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_FSD-EVID_seed2024",
+      "arm": "FSD-EVID",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_FSD-EVID_seed3407",
+      "arm": "FSD-EVID",
+      "fold": "MATR",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_FSD-EVID_seed2024",
+      "arm": "FSD-EVID",
+      "fold": "MATR",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    }
+  ],
+  "reuse_units": [
+    {
+      "arm": "PM16",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "MATR",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-CAP",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-CAP",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-CAP",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-CAP",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-CAP",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-CAP",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-CAP",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-CAP",
+      "fold": "MATR",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-ISO",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-ISO",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-ISO",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-ISO",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-ISO",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-ISO",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-ISO",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-ISO",
+      "fold": "MATR",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-SUB",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-SUB",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-SUB",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-SUB",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-SUB",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-SUB",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "FSD-SUB",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "FSD-SUB",
+      "fold": "MATR",
+      "seed": 2024
+    }
+  ]
+}
