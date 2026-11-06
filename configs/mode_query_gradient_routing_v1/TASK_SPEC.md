@@ -35,9 +35,9 @@ FLOW相对STATIC的MAPE增益为-0.006694 pp，95%条件区间[-0.060418,+0.0550
 ## 2. 文献与新颖性边界
 
 1. CATS，NeurIPS 2024，*Are Self-Attentions Effective for Time Series Forecasting?*：已经研究未来相关查询读取历史。官方入口：
-   http<workspace-path>ngs.neurips.cc/paper_files/paper/2024/hash/cf66f995883298c4db2f0dcba28fb211-Abstract-Conference.html
+   https://proceedings.neurips.cc/paper_files/paper/2024/hash/cf66f995883298c4db2f0dcba28fb211-Abstract-Conference.html
 2. SimSiam，CVPR 2021，*Exploring Simple Siamese Representation Learning*：stop-gradient已经是成熟训练设计。官方入口：
-   http<workspace-path>naccess.thecvf.com/content/CVPR2021/html/Chen_Exploring_Simple_Siamese_Representation_Learning_CVPR_2021_paper.html
+   https://openaccess.thecvf.com/content/CVPR2021/html/Chen_Exploring_Simple_Siamese_Representation_Learning_CVPR_2021_paper.html
 
 文献支持把计算值与梯度通路分开研究，不提供本任务涨点保证。不能移植视觉表示学习中防塌缩的结论，声称本模型必然塌缩或detach一定有效。这个控制本身不是论文级创新。
 
@@ -88,7 +88,9 @@ return state, anchor, theta, context
 
 \[
 \frac{\partial\hat y}{\partial\lambda}
-=\underbrace{-J_D(z)\,\mathrm{diag}\{\tau e^{-\lambda\tau}\odot(s-\mu)\}}_{g_<workspace-path>\underbrace{[J_a+J_D(z)E-J_D(s)]J_S}_{g_<workspace-path>\]
+=\underbrace{-J_D(z)\,\mathrm{diag}\{\tau e^{-\lambda\tau}\odot(s-\mu)\}}_{g_F:\text{直接未来传播路径}}
++\underbrace{[J_a+J_D(z)E-J_D(s)]J_S}_{g_R:\text{速率—读取—初态/起点路径}}.
+\]
 
 在tau=0，直接未来项为零，间接项化为J_a J_S。所以原模型中的起点监督能够经query更新速率。这个路径**不是bug，也不必然有害**，只是与“未来速率只承担未来时间尺度”的直觉不同。
 
