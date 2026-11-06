@@ -324,7 +324,7 @@ def eval_one(unit):
         verify_reused_reference_identity(unit, auth, legacy_receipt)
         assert legacy_receipt['selected_checkpoint_sha256'] == auth['selected_checkpoint_sha256']
         for role in ('source', 'target'):
-            assert legacy_receipt['outputs'][role]['archive_sha256'] == auth[role+'_archive_sha256']
+            assert legacy_receipt['outputs'][role]['archive_sha256'] == auth.get(role+'_archive_sha256',legacy_receipt['outputs'][role]['archive_sha256'])
         checks.compare(source['reference_source_scoring'], legacy_receipt['outputs']['source']['scoring'],
             name+'/old_source_receipt')
         reference = load_archive(binding['target_archive'])

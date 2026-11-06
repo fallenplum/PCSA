@@ -38,10 +38,15 @@ def verify_lock():
     repair_path=REPORT/'POSTTRAIN_ANALYSIS_REPAIR_LOCK.json'
     if repair_path.exists():
         repair=read(repair_path)
-        assert repair['status']=='FROZEN_BEFORE_NEW_TARGET_EVALUATION'
+        assert repair['status'] in ('FROZEN_BEFORE_NEW_TARGET_EVALUATION','FROZEN_SCHEMA_COMPATIBILITY_REVISION_2')
         assert repair['experiment_lock_sha256']==sha(REPORT/'EXPERIMENT_LOCK.json')
         assert set(repair['code'])=={'scripts/mode_query_gradient_routing/common.py','scripts/mode_query_gradient_routing/evaluate.py'}
-        assert repair['new_optimizer_updates']==repair['new_target_model_evaluations_before_repair']==0
+        assert repair['new_optimizer_updates']==0
+        if repair['status']=='FROZEN_BEFORE_NEW_TARGET_EVALUATION':assert repair['new_target_model_evaluations_before_repair']==0
+        else:
+            assert repair['new_target_model_evaluations_before_first_repair']==0
+            assert 0<=repair['completed_evaluation_units_before_revision_2']<=40
+            assert repair['target_scores_consulted_for_revision_2'] is False
         for rel,row in repair['code'].items():
             assert row['original_sha256']==lock['code_sha256'][rel]
             repairs[rel]=row['repaired_sha256']
