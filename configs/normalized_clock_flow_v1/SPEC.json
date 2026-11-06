@@ -1,0 +1,584 @@
+{
+  "schema": "PCSA_NORMALIZED_CLOCK_FLOW_V1",
+  "date": "2026-11-07",
+  "status": "PROPOSED_24_NEW_FITS_REFERENCE_CPU_TESTED_NOT_TRAINED_HERE",
+  "repository": "fallenplum/PCSA",
+  "base_commit": "28e7fc8ab8280394260d0fb93e26deb2d5756d99",
+  "new_branch": "codex/normalized-clock-flow-v1",
+  "question": "Does a prefix-conditioned, origin-rate-normalized non-affine clock improve future trajectory generation over a capacity-matched time-constant rate correction, a global clock, and the original PM16?",
+  "not_assumed": [
+    "constant latent rates are the proven failure cause",
+    "original nonlinear decoder cannot express a knee",
+    "all cells have knees",
+    "latent clock equals physical age",
+    "a time warp is itself original"
+  ],
+  "primary_contrast": "R(NC-RATE)-R(NC-COND), positive favors the nonlinear conditional clock",
+  "key_secondary_contrasts": [
+    "R(NC-GLOBAL)-R(NC-COND)",
+    "R(PM16)-R(NC-COND)",
+    "R(PA16-QUERY)-R(NC-COND)"
+  ],
+  "information": {
+    "raw_shape": [
+      "B",
+      100,
+      2,
+      150,
+      3
+    ],
+    "channels": [
+      "V",
+      "I",
+      "Q"
+    ],
+    "point_mask_shape": [
+      "B",
+      100,
+      2,
+      150
+    ],
+    "inference_cutoff": 100,
+    "aux_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "forbidden_forward_inputs": [
+      "observed_soh",
+      "true_soh100",
+      "temperature",
+      "chemistry",
+      "protocol",
+      "dataset_id",
+      "future_viq",
+      "future_soh",
+      "future_support",
+      "teacher_code",
+      "true_lifetime"
+    ],
+    "record_units": "provided records, not authenticated physical cycle timing",
+    "supervision": "unchanged source-only legal encoded future and anchor labels",
+    "historical_mask_limitation": "preserve disclosure of upstream static capacity threshold; shared processing does not remove its limitation"
+  },
+  "protocol": {
+    "folds": [
+      "HUST",
+      "RWTH",
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "source": "all nine other original sources per fold",
+    "seeds": [
+      3407,
+      2024
+    ],
+    "data_splits_scalers_masks": "exact fixed authenticated artifacts; no redraw",
+    "query": "round(linspace(101,5000,128))",
+    "tau": "(query_record-cutoff)/1000",
+    "target_support": "original legal mask and dense interpolated evaluation",
+    "macro_metric": "average per-cell seed risks, equal cells within each fixed domain, equal four domains",
+    "exposure": "historically exposed development targets; not new blind test"
+  },
+  "architecture": {
+    "base": "original pooled PM16, not MQ or an observer",
+    "base_parameters": 100525,
+    "preserve": [
+      "frontend",
+      "local",
+      "cycle_projection",
+      "condition_blocks",
+      "condition_norm",
+      "condition_pool",
+      "state_projection",
+      "generator_f",
+      "anchor_head",
+      "decoder"
+    ],
+    "condition_dimension": 16,
+    "state_dimension": 16,
+    "history_width": 64,
+    "summary_width": 128,
+    "controller": {
+      "conditional_layers": [
+        16,
+        16,
+        3
+      ],
+      "activation": "GELU",
+      "bias": true,
+      "parameters": 323,
+      "last_weight": 0,
+      "last_bias": 0,
+      "additional_dropout": false
+    },
+    "global_controller": {
+      "parameters": 3,
+      "raw_initial": [
+        0,
+        0,
+        0
+      ],
+      "dead_padding": false
+    },
+    "parameters": {
+      "NC-RATE": 100848,
+      "NC-GLOBAL": 100528,
+      "NC-COND": 100848
+    },
+    "gamma": "3.75*(sigmoid(r0+logit(.2))-sigmoid(logit(.2)))",
+    "onset": "0.05+4.85*sigmoid(r1+logit((1.0-.05)/4.85))",
+    "width": "0.05+1.95*sigmoid(r2+logit((.25-.05)/1.95))",
+    "gamma_range": [
+      -0.75,
+      3.0
+    ],
+    "onset_range_tau": [
+      0.05,
+      4.9
+    ],
+    "width_range_tau": [
+      0.05,
+      2.0
+    ],
+    "initial_clock": {
+      "gamma": 0.0,
+      "onset_tau": 1.0,
+      "width_tau": 0.25,
+      "T": "identity"
+    },
+    "clock": {
+      "p0": "sigmoid(-onset/width)",
+      "integral": "width*(softplus((tau-onset)/width)-softplus(-onset/width))",
+      "T": "tau+gamma*(integral-p0*tau)/(1+gamma*p0)",
+      "speed": "(1+gamma*sigmoid((tau-onset)/width))/(1+gamma*p0)",
+      "origin": "T(0)=0; speed(0)=1",
+      "speed_bounds": [
+        0.25,
+        4.0
+      ],
+      "no_future_support_or_lifetime_normalization": true,
+      "shared_across_state_modes": true,
+      "nonautonomous": "two-time transitions use T(t2)-T(t1) at the original prefix origin; never restart T at t2-t1",
+      "no_across_cutoff_parameter_equality": true
+    },
+    "rate_control": {
+      "basis": "fixed 16x3 [1,x,(3*x^2-1)/2], x maps authenticated initial log rates onto [-1,1]",
+      "correction": "lambda_eff=lambda*exp((log(4)/3)*P@tanh(raw))",
+      "multiplier_bounds": [
+        0.25,
+        4.0
+      ],
+      "time_dependent": false,
+      "all_three_coordinates_active": true
+    },
+    "future": "mu+exp(-lambda_eff*T)*(state-mu), implemented with original exp/expm1 arithmetic",
+    "output": "original anchor + decoder(future)-decoder(state); exact anchor assignment at query==cutoff",
+    "anchor_path": "unchanged function; no clock parameters fed to anchor; shared upstream weights can change with training",
+    "losses_added": false,
+    "all_paths_differentiable": true,
+    "new_module_stop_gradient": false,
+    "output_SOH_monotonicity_enforced": false,
+    "solver_used": false,
+    "initialization_degeneracy": "at gamma=0, onset and width have zero first-step clock gradients; log and verify activation after gamma changes"
+  },
+  "initialization": {
+    "base": "restore authenticated UNTRAINED PM16 tensor archive per seed, never a trained selected checkpoint",
+    "controller_seed_key": "pcsa_normalized_clock_flow_v1_controller",
+    "isolated_cpu_rng": true,
+    "conditional_and_rate_new_tensors": "same initialization and parameter identity",
+    "common_tensor_identity": "all retained PM16 weights and buffers match archived initialization",
+    "initial_predictions": "all three new arms match original PM16 within inherited FP32 tolerance",
+    "gradient_identity_required": false,
+    "new_reference_basis": "computed once from restored initial rates, frozen buffer"
+  },
+  "budget": {
+    "new_training_units": 24,
+    "max_successful_updates_per_unit": 4000,
+    "max_new_successful_updates": 96000,
+    "new_teacher_fits": 0,
+    "new_EM_iterations": 0,
+    "virtual_inner_updates": 0,
+    "new_seeds": 0,
+    "hyperparameter_search": false,
+    "reused_models": 16,
+    "maximum_evaluation_units": 40,
+    "debug_optimizer_updates": 0,
+    "diagnostic_optimizer_updates": 0
+  },
+  "new_units": [
+    {
+      "arm": "NC-RATE",
+      "fold": "HUST",
+      "seed": 3407,
+      "name": "HUST_NC_RATE_seed3407"
+    },
+    {
+      "arm": "NC-RATE",
+      "fold": "HUST",
+      "seed": 2024,
+      "name": "HUST_NC_RATE_seed2024"
+    },
+    {
+      "arm": "NC-RATE",
+      "fold": "RWTH",
+      "seed": 3407,
+      "name": "RWTH_NC_RATE_seed3407"
+    },
+    {
+      "arm": "NC-RATE",
+      "fold": "RWTH",
+      "seed": 2024,
+      "name": "RWTH_NC_RATE_seed2024"
+    },
+    {
+      "arm": "NC-RATE",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "name": "ISU_ILCC_NC_RATE_seed3407"
+    },
+    {
+      "arm": "NC-RATE",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "name": "ISU_ILCC_NC_RATE_seed2024"
+    },
+    {
+      "arm": "NC-RATE",
+      "fold": "MATR",
+      "seed": 3407,
+      "name": "MATR_NC_RATE_seed3407"
+    },
+    {
+      "arm": "NC-RATE",
+      "fold": "MATR",
+      "seed": 2024,
+      "name": "MATR_NC_RATE_seed2024"
+    },
+    {
+      "arm": "NC-GLOBAL",
+      "fold": "HUST",
+      "seed": 3407,
+      "name": "HUST_NC_GLOBAL_seed3407"
+    },
+    {
+      "arm": "NC-GLOBAL",
+      "fold": "HUST",
+      "seed": 2024,
+      "name": "HUST_NC_GLOBAL_seed2024"
+    },
+    {
+      "arm": "NC-GLOBAL",
+      "fold": "RWTH",
+      "seed": 3407,
+      "name": "RWTH_NC_GLOBAL_seed3407"
+    },
+    {
+      "arm": "NC-GLOBAL",
+      "fold": "RWTH",
+      "seed": 2024,
+      "name": "RWTH_NC_GLOBAL_seed2024"
+    },
+    {
+      "arm": "NC-GLOBAL",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "name": "ISU_ILCC_NC_GLOBAL_seed3407"
+    },
+    {
+      "arm": "NC-GLOBAL",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "name": "ISU_ILCC_NC_GLOBAL_seed2024"
+    },
+    {
+      "arm": "NC-GLOBAL",
+      "fold": "MATR",
+      "seed": 3407,
+      "name": "MATR_NC_GLOBAL_seed3407"
+    },
+    {
+      "arm": "NC-GLOBAL",
+      "fold": "MATR",
+      "seed": 2024,
+      "name": "MATR_NC_GLOBAL_seed2024"
+    },
+    {
+      "arm": "NC-COND",
+      "fold": "HUST",
+      "seed": 3407,
+      "name": "HUST_NC_COND_seed3407"
+    },
+    {
+      "arm": "NC-COND",
+      "fold": "HUST",
+      "seed": 2024,
+      "name": "HUST_NC_COND_seed2024"
+    },
+    {
+      "arm": "NC-COND",
+      "fold": "RWTH",
+      "seed": 3407,
+      "name": "RWTH_NC_COND_seed3407"
+    },
+    {
+      "arm": "NC-COND",
+      "fold": "RWTH",
+      "seed": 2024,
+      "name": "RWTH_NC_COND_seed2024"
+    },
+    {
+      "arm": "NC-COND",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "name": "ISU_ILCC_NC_COND_seed3407"
+    },
+    {
+      "arm": "NC-COND",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "name": "ISU_ILCC_NC_COND_seed2024"
+    },
+    {
+      "arm": "NC-COND",
+      "fold": "MATR",
+      "seed": 3407,
+      "name": "MATR_NC_COND_seed3407"
+    },
+    {
+      "arm": "NC-COND",
+      "fold": "MATR",
+      "seed": 2024,
+      "name": "MATR_NC_COND_seed2024"
+    }
+  ],
+  "reuse": [
+    {
+      "arm": "PM16",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "MATR",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 2024
+    }
+  ],
+  "source_preflight": {
+    "no_new_fit": true,
+    "scope": "existing source labels and masks only; one bounded pass; no teacher or curve fitting",
+    "summary": "For each supported fixed window101-200,201-500,501-1000,1001-5000 compute per-cell least-squares label slope and counts; require at least5 distinct supported records per window, otherwise NA. Report slope changes without defining physical knees or asserting PM16 incapacity.",
+    "additional_neural_forwards": 0,
+    "structural_oracle": false,
+    "gate": "only numerical/data-integrity failure blocks formal training; no score-based rejection or target-dependent redesign"
+  },
+  "diagnostics": {
+    "record_training": "first two and every100 actual updates: gamma/onset/width, gradient norms of controller output rows and upstream modules, selected update, losses",
+    "source_after_selected": "one source K100 replay per new selected, reuse encoder state for all diagnostic readouts",
+    "fixed_grid": "original128 query coordinates, independent of battery future support; report all-grid and observed-support summaries separately",
+    "activation": [
+      "gamma/onset/width distributions",
+      "T/tau and speed at fixed probes",
+      "fraction of supported positions seeing nonaffine clock",
+      "controller and base gradient magnitudes"
+    ],
+    "nonaffinity": "For diagnostics only, fit k=sum(tau*T)/sum(tau^2) on fixed known128 grid; report norm(T-k*tau)/max(norm(T),1e-12). No labels or true lifespan in k.",
+    "frozen_readouts": [
+      "original conditional clock",
+      "identity clock T=tau with all learned rates unchanged",
+      "fixed-grid affine surrogate T=k*tau with same state/rates"
+    ],
+    "no_new_target_interventions": true,
+    "not_causal_or_retrained_ablation": true,
+    "two_time_property_test": true,
+    "no_saturation_diagnosis_assumed": true
+  },
+  "statistics": {
+    "primary_metric": "average per-cell seed risks, equal cells within each fixed domain, equal four domains",
+    "paired_bootstrap_replicates": 10000,
+    "bootstrap_seed": 20261107,
+    "primary_CI": 0.95,
+    "conditioned_on": "fixed exposed four domains, fitted instances and selected checkpoints; not new-domain or full training randomness coverage",
+    "all_seeds_reported": true,
+    "all_domains_reported": true,
+    "same_cell_near_far_support": "reuse original 288-cell intersected support, separate from 337-cell main cohort",
+    "secondary_metrics": [
+      "native MAE",
+      "native RMSE",
+      "cell-equal sensitivity",
+      "each seed",
+      "each domain",
+      "all four leave-one-domain descriptive sensitivities"
+    ]
+  },
+  "completion": "Complete all24 registered fits after finite acceptance; one source selection barrier then source diagnostics then one unified target scoring phase. No early group cancellation based on model score.",
+  "decision": {
+    "primary_mechanism": "conditional nonlinear clock versus matched constant rate correction",
+    "individualization": "conditional versus global; acknowledge unequal parameter count",
+    "practical": "conditional versus original PM16 and competitive A-Q",
+    "candidate_useful": "benefit must be visible in actual SOH metrics, not solely clock activity, fitted shape, or auxiliary diagnostics",
+    "no_perfection_requirement": "do not require every cell/time point wins; report magnitude and concentrated regressions without hiding positive evidence",
+    "no_posthoc_search": "no beta, bounds, onset, width, modes, seed42, fourth arm, datasets, or evaluation-weight search; no ensemble or dataset-based routing"
+  },
+  "literature": [
+    {
+      "title": "Neural Flows: Efficient Alternative to Neural ODEs",
+      "venue": "NeurIPS2021",
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2021/hash/b21f9f98829dea9a48fd8aaddc1f159d-Abstract.html",
+      "reading": "method and AppendixA.6 in arXiv HTML",
+      "boundary": "direct solution maps and distinction between autonomous and nonautonomous flows are existing theory"
+    },
+    {
+      "title": "Coupling a capacity fade model with machine learning for early prediction of the battery capacity trajectory",
+      "venue": "Applied Energy389(2025)125703",
+      "doi": "10.1016/j.apenergy.2025.125703",
+      "url": "https://wzy.ece.iastate.edu/CV/c230.pdf",
+      "reading": "method3.4 and4.4 text; web screenshot failed due file-size limit",
+      "boundary": "power-law plus sigmoid capacity models and end-to-end parameter prediction are prior art; Ah-throughput/early features and protocol differ; no transfer of reported error percentages"
+    },
+    {
+      "title": "StretchTime: Adaptive Time Series Forecasting via Symplectic Attention",
+      "venue": "ICML2026 PMLR306",
+      "url": "https://proceedings.mlr.press/v306/kim26bk.html",
+      "reading": "official abstract and metadata only; full PDF not retrieved",
+      "boundary": "input-dependent temporal warp inside attention is prior art; cannot claim first learned clock or apply its proofs to this model"
+    },
+    {
+      "title": "Review—Knees in Lithium-Ion Battery Aging Trajectories",
+      "venue": "Journal of The Electrochemical Society2022",
+      "url": "https://arxiv.org/abs/2201.02891",
+      "reading": "author abstract / institution record",
+      "boundary": "multiple mechanisms and trajectories produce knees, not evidence all our samples have a knee or our scalar latent clock is physical"
+    }
+  ],
+  "artifact_status": {
+    "private_data_used_here": false,
+    "private_checkpoints_used_here": false,
+    "repository_modified_here": false,
+    "GPU_tests_here": false,
+    "real_training_here": false,
+    "reference_tests": "23 CPU synthetic tests passed; no optimizer updates; repository integration still required"
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "scheduler": "none",
+    "effective_batch": 32,
+    "microbatch": 8,
+    "precision": "FP32",
+    "gradient_clip": 1.0,
+    "max_successful_updates": 4000,
+    "validate_every": 100,
+    "minimum_updates": 1500,
+    "patience_validations": 10,
+    "early_stopping": "inherit FAIR reset through1500; ten nonimproving validation calls from1600; earliest2500",
+    "selection": "unchanged K100 full native point-weighted MAPE; initial state ineligible",
+    "loss": "encoded future+encoded anchor at100, plus0.25*(same losses at auxiliary cutoff)",
+    "loss_denominator": "original full effective batch legal point/anchor count, not per-microbatch or source balancing",
+    "aux_cutoff_cycle": [
+      40,
+      60,
+      80
+    ],
+    "auxiliary_weight": 0.25,
+    "model_regularization": "inherited backbone dropout only; no added losses or teacher",
+    "environment": "same Linux/RTX A6000/Python3.11.9/Torch2.9.1+cu128 environment class; record per-job versions",
+    "no_cross_platform_resume": true,
+    "max_workers_per_physical_gpu": 1,
+    "source_then_target": "finish all24 source selections, then bounded source diagnostics, then unified target scoring; reuse old sealed arrays",
+    "new_module": "no extra dropout, no extra loss, original point-weighted BOTH",
+    "no_teacher": true
+  },
+  "acceptance": [
+    "correct original PM16 builder, not inherited MQ reader",
+    "new module parameter count and common initialization hash",
+    "initial three-arm prediction identity with PM16",
+    "cutoff masking including NaN after cutoff",
+    "query reorder/subset/batch consistency",
+    "exact output anchor at query=cutoff",
+    "normalized clock derivative and positivity",
+    "conditional rate finite gradients and expected initial onset/width zero gradient",
+    "original future/anchor loss denominators unchanged",
+    "no target future masks or labels in forward",
+    "no teacher or routing metadata in state_dict/forward",
+    "two-time clock increments and ODE derivative match",
+    "FP32 extreme-bound finite checks",
+    "artifact paths and runtime payload valid before any formal dispatch"
+  ]
+}
