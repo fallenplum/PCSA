@@ -29,17 +29,19 @@ def validation_teacher(fold):
         masked_post=teacher.posterior(y,visible)
         eig,trace,rank,anis=information_summary(post)
         meig,mtrace,mrank,manis=information_summary(masked_post)
-        c.save_npz(path,ids=ids,domains=domains,**post,masked_information=masked_post['information'],
+        c.save_npz(path,ids=ids,domains=domains,**post,original_query_support=mask.sum(1),masked_information=masked_post['information'],
             masked_code=masked_post['code'],visible=visible,hidden=hidden)
         value=dict(status='COMPLETE',fold=fold,source_selection_seal_sha256=c.sha(c.PUBLIC/'SOURCE_SELECTIONS_SEALED.json'),
             archive_sha256=c.sha(path),teacher_sha256=c.sha(tpath),new_statistical_fits=0,new_optimizer_updates=0,
             completion=completion(teacher,y,visible,hidden),C_eigenvalues=distribution(eig),C_trace=distribution(trace),
             C_effective_rank=distribution(rank),C_anisotropy=distribution(anis),masked_C_anisotropy=distribution(manis),
+            original_legal_query_support=distribution(mask.sum(1)),teacher_eligible_query_support=distribution(post['support']),
+            original_legal_labels_on_teacher_ineligible_queries=int((mask&~teacher.eligible[None]).sum()),
             C_trace_reduction_after_masking=distribution(trace-mtrace),
             posterior_covariance_reduction_PSD_min_eigenvalue=float(np.linalg.eigvalsh(post['information']-masked_post['information']).min()))
         assert value['posterior_covariance_reduction_PSD_min_eigenvalue']>=-1e-9
         c.write(receipt,value)
-        return dict(ids=ids,domains=domains,**post),value
+        return dict(ids=ids,domains=domains,original_query_support=mask.sum(1),**post),value
 
 def errors(pred,code,info):
     e=pred-code;r=e.shape[-1];trace=np.trace(info,axis1=-2,axis2=-1)
@@ -99,6 +101,8 @@ def predict_fsd(network,pack,unit):
         if not ix.any():continue
         err=errors(code_arrays['100'],post['code'],info)
         strata.append(dict(observed_queries_low=low,observed_queries_high=high,cells=int(ix.sum()),
+            support_definition='teacher_eligible_legal_future_queries;original_scoring_support_unchanged',
+            original_legal_query_support_mean=float(post['original_query_support'][ix].mean()),
             C_trace_mean=float(trace[ix].mean()),C_anisotropy_mean=float(anis[ix].mean()),
             **{name+'_student_error':float(value[ix].mean()) for name,value in err.items()},
             **{name+'_prior_zero_error':float(value[ix].mean()) for name,value in prior.items()}))
