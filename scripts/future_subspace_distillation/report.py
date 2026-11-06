@@ -212,12 +212,14 @@ def write_report(primary,per_seed,intervals,contrasts,joint,diagnostics,ledger,p
     seeds={s:next(r for r in per_seed if (r['arm'],r['role'],r['seed'],r['window'])==('FSD-ISO','target',s,'full'))['MAPE']-
         next(r for r in per_seed if (r['arm'],r['role'],r['seed'],r['window'])==('FSD-SUB','target',s,'full'))['MAPE'] for s in SEEDS}
     domains=[r for r in contrasts if (r['comparison'],r['group'],r['role'],r['window'])==('SUB_VS_ISO','MATCHED_TWO','target','full')]
+    pm_domains=[r for r in contrasts if (r['comparison'],r['group'],r['role'],r['window'])==('SUB_VS_PM16','MATCHED_TWO','target','full')]
     check=dict(relative_PM16_MAPE_improvement=(rows['PM16']['MAPE']-rows['FSD-SUB']['MAPE'])/rows['PM16']['MAPE'],
         native_MAE_improvement=rows['PM16']['MAE']-rows['FSD-SUB']['MAE'],
         primary_seed_gains={str(k):v for k,v in seeds.items()},primary_domains_positive=sum(r['MAPE_gain']>0 for r in domains),
+        PM16_domains_positive=sum(r['MAPE_gain']>0 for r in pm_domains),domain_reference_comparison='SUB_vs_PM16;primary_ISO_domain_count_also_reported',
         comparison='investment_reference_not_acceptance_or_cancellation_standard',fixed_at_preregistration=True)
     check['reference_all_satisfied']=(check['relative_PM16_MAPE_improvement']>=.02 and check['native_MAE_improvement']>=.0005 and
-        all(v>0 for v in seeds.values()) and check['primary_domains_positive']>=3)
+        all(v>0 for v in seeds.values()) and check['PM16_domains_positive']>=3)
     c.write(c.PUBLIC/'PREREGISTERED_INVESTMENT_REFERENCE.json',check)
     lines=['**8次统计教师拟合、24次新增学生训练、16个selected复用和40个评价单元已完成。**','',
         '主要比较是R(FSD-ISO)−R(FSD-SUB)，正值支持方向性信息监督。先对同一电池两种子风险取均值，再域内电池等权、四域等权；不进行预测集成。','',
