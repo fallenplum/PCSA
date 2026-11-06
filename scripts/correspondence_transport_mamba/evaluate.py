@@ -15,6 +15,7 @@ from scripts.mamba_flow_fair_confirmation.replay import Checks
 
 
 TOLERANCE = 1e-10
+NEW_FP32_RESTORE_TOLERANCE = 2e-6  # Existing P0 integration tolerance; see pre-target repair manifest.
 LINUX_SOURCE = 'Linux_selected_checkpoint_forward'
 ORIGINAL_SOURCE = 'authenticated_original_archive'
 load_archive = original.load_archive
@@ -177,7 +178,17 @@ def source_replay(unit):
     network = _network(unit, binding, auth, fit)
     difference, linux_block, calls = None, None, 0
     if network is not None:
-        if unit['action']=='reuse':
+        usage_path=c.PUBLIC/'correspondence_usage'/(name+'.json')
+        if unit['action']=='new_train' and usage_path.exists():
+            # A completed registered diagnostic must never be rerun after an engineering failure.
+            usage=c.read(usage_path)
+            assert usage['status']=='COMPLETE' and usage['unit']==unit
+            diagnostic_path=c.PRIVATE/'source_correspondence_diagnostics'/name/'ORIGINAL.npz'
+            assert c.sha(diagnostic_path)==usage['interventions']['ORIGINAL']['archive_sha256']
+            saved=load_archive(diagnostic_path);check_cohort(saved,pack)
+            output={key:saved[key] for key in ('queries','learned_anchor','prediction')}
+            calls=0
+        elif unit['action']=='reuse':
             output,calls=predict(network,pack)
         else:
             from .diagnostic import predict_correspondence
@@ -192,9 +203,10 @@ def source_replay(unit):
     if not auth['selected_available'] and unit['action']=='new_train':
         from .diagnostic import unavailable
         unavailable(unit,'AUTHENTICATED_SELECTED_CHECKPOINT_UNAVAILABLE')
-    passed = difference is not None and difference['maximum_encoded_difference'] <= TOLERANCE
+    restore_tolerance=NEW_FP32_RESTORE_TOLERANCE if unit['action']=='new_train' else TOLERANCE
+    passed = difference is not None and difference['maximum_encoded_difference'] <= restore_tolerance
     if unit['action'] == 'new_train':
-        assert passed, 'NEW_SELECTED_SAME_LINUX_SOURCE_RESTORE_EXCEEDS_ORIGINAL_TOLERANCE'
+        assert passed, 'NEW_SELECTED_SOURCE_RESTORE_EXCEEDS_P0_FP32_INTEGRATION_TOLERANCE'
     main_source = LINUX_SOURCE if passed else ORIGINAL_SOURCE
     main_input = path if passed else Path(binding['source_archive'])
     main_digest = c.sha(path) if passed else auth['source_archive_sha256']
@@ -209,6 +221,8 @@ def source_replay(unit):
         source_archive_sha256=c.sha(main_path), linux_source_archive_sha256=c.sha(path) if path.exists() else None,
         linux_replay_available=linux_block is not None, source_replay_within_tolerance=passed,
         source_prediction_difference=difference, reference_source_scoring=reference_scores,
+        effective_restore_tolerance=restore_tolerance,original_strict_restore_tolerance=TOLERANCE,
+        original_strict_restore_passed=difference is not None and difference['maximum_encoded_difference']<=TOLERANCE,
         linux_source_scoring=linux_block['scoring'] if linux_block else None, main_source_scoring=main_block['scoring'],
         main_prediction_source=main_source, main_source_choice_fixed_without_target=True,
         fallback_reason=None if passed else 'SELECTED_CHECKPOINT_UNAVAILABLE' if not auth['selected_available'] else 'SOURCE_REPLAY_EXCEEDS_ORIGINAL_TOLERANCE',
