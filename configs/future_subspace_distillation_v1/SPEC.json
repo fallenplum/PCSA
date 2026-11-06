@@ -1,0 +1,578 @@
+{
+  "schema": "pcsa_future_subspace_distillation_v1",
+  "date": "2026-11-06",
+  "repository": "fallenplum/PCSA",
+  "base_commit": "da1f2c562e1fe63c34553ed738442789eef56194",
+  "new_branch": "codex/future-subspace-distillation-v1",
+  "task_authorization": {
+    "execute_until": "final_training_and_evaluation_report",
+    "planning_only": false,
+    "old_meta_mix_seed_recheck_authorized": false,
+    "revive_CT_PG_META_BAL_COORD": false,
+    "teacher": "source-train-only masked linear Gaussian model",
+    "student_training_performance_gates": false
+  },
+  "budget": {
+    "teacher_fits": 8,
+    "teacher_fits_per_fold": 2,
+    "em_passes_per_fit": 100,
+    "maximum_em_passes": 800,
+    "teacher_neural_optimizer_updates": 0,
+    "new_student_fits": 24,
+    "max_updates_per_student": 4000,
+    "max_successful_student_updates": 96000,
+    "reuse_predictor_units": 16,
+    "max_predictor_evaluation_units": 40,
+    "extra_seeds": false,
+    "hyperparameter_search": false
+  },
+  "folds": [
+    "HUST",
+    "RWTH",
+    "ISU_ILCC",
+    "MATR"
+  ],
+  "seeds": [
+    3407,
+    2024
+  ],
+  "data_contract": {
+    "inference_inputs": [
+      "raw_VIQ",
+      "point_mask",
+      "requested_query_records",
+      "cutoff"
+    ],
+    "prefix_cutoffs": [
+      40,
+      60,
+      80,
+      100
+    ],
+    "deployment_cutoff": 100,
+    "raw_shape": [
+      "B",
+      100,
+      2,
+      150,
+      3
+    ],
+    "query_count": 128,
+    "query_range": [
+      101,
+      5000
+    ],
+    "coordinate": "provided_records_not_certified_physical_cycles",
+    "forward_forbidden": [
+      "observed_SOH",
+      "observed_SOH100",
+      "temperature",
+      "chemistry",
+      "protocol",
+      "dataset_id",
+      "true_future_length",
+      "future_label_mask",
+      "teacher_code",
+      "teacher_covariance"
+    ],
+    "teacher_fit_role": "outer-fold-source-train-only",
+    "teacher_labels": "existing_encoded_future_128_queries_with_original_loss_mask",
+    "use_dense_labels_for_teacher": false,
+    "fill_missing_targets": false,
+    "cross_fold_teacher_sharing": false,
+    "future_VIQ_access": false,
+    "existing_preprocessing_caveats_preserved": true
+  },
+  "teacher": {
+    "rank": 8,
+    "type": "masked_PPCA_like_fixed_observed_coordinate_mean",
+    "parameters": [
+      "mean_curve_128",
+      "basis_128x8",
+      "noise_variance"
+    ],
+    "latent_prior": "N(0,I8)",
+    "mean_update": "masked_source_fit_query_mean_frozen_within_EM",
+    "noise_floor_encoded_squared": 0.0001,
+    "linear_solve_ridge": 1e-08,
+    "seed": 20261106,
+    "iterations": 100,
+    "early_stop": false,
+    "choose_by_target": false,
+    "init_basis": "normal * 0.1 * sqrt(max(source_observed_residual_variance, noise_floor)/8)",
+    "init_noise": "max(0.5*source_observed_residual_variance,noise_floor)",
+    "empty_query_columns": "mean0_basis0_ineligible_not_pseudolabel",
+    "canonical_gauge": "SVD descending; max-abs loading sign positive; recompute posteriors",
+    "pilot": {
+      "hidden_fraction": 0.2,
+      "minimum_legal_queries": 5,
+      "keep_boundary_observations": true,
+      "minimum_visible_points": 2,
+      "hash_tag": "future_teacher_pilot_v1",
+      "fit_uses_only_visible": true,
+      "comparators": [
+        "training_mean",
+        "within_support_linear_interpolation"
+      ],
+      "purpose": "completion_diagnostic_not_forecasting",
+      "hyperparameter_selection": false
+    },
+    "final": "refit_from_scratch_on_all_original_source_train_legal_query_labels",
+    "posterior_mean": "Sigma @ B_O.T @ (y_O - mean_O) / noise_variance",
+    "posterior_covariance": "Sigma = inv(I + B_O.T @ B_O / noise_variance)",
+    "information": "C = I - Sigma",
+    "no_observation": {
+      "posterior_mean": 0,
+      "posterior_covariance": "I8",
+      "information": 0
+    },
+    "products_frozen_before_student_training": true,
+    "teacher_confidence_is_calibrated": false,
+    "teacher_rank_has_physical_meaning": false
+  },
+  "student": {
+    "base": "authenticated_untrained_PM16_r16",
+    "global_summary_width": 128,
+    "future_code_dim": 8,
+    "code_mlp": [
+      128,
+      32,
+      8
+    ],
+    "code_activation": "GELU",
+    "fusion": {
+      "shape": [
+        8,
+        128
+      ],
+      "bias": false,
+      "initialization": "zeros",
+      "rule": "summary + fusion(predicted_code)"
+    },
+    "initialization_seed_tag": "pcsa_fsd_future_code_bridge_v1",
+    "extra_dropout": 0,
+    "predicted_code_is_unbounded": true,
+    "flow_state_dim": 16,
+    "flow_and_anchor": "unchanged; consume enhanced summary",
+    "teacher_forcing": false,
+    "teacher_in_exported_state_dict": false,
+    "new_parameters": 5416,
+    "expected_total_parameters": 105941,
+    "new_arms_identical_architecture": true
+  },
+  "arms": {
+    "FSD-CAP": {
+      "base_loss": "original_BOTH",
+      "distillation": "none",
+      "purpose": "active_capacity_control"
+    },
+    "FSD-ISO": {
+      "base_loss": "original_BOTH",
+      "distillation": "trace(C)/r * ||z_student-z_teacher||^2 / r",
+      "purpose": "same_per_cell_trace_isotropic_distillation_control"
+    },
+    "FSD-SUB": {
+      "base_loss": "original_BOTH",
+      "distillation": "(z_student-z_teacher).T @ C @ (z_student-z_teacher) / r",
+      "purpose": "observationally_supported_directional_distillation"
+    }
+  },
+  "loss": {
+    "future_and_anchor_scale": "encoded",
+    "base": "L_F100+L_A100+0.25*(L_FK+L_AK)",
+    "kd_gamma": 0.01,
+    "kd": "gamma*(batch_mean_ell100+0.25*batch_mean_ellK)",
+    "kd_denominator": "actual_full_effective_batch_size_including_zero_teacher_rows",
+    "teacher_targets_detached": true,
+    "base_mask_and_denominators_unchanged": true,
+    "training_source_identity_in_loss": false,
+    "per_model_adaptive_weighting": false
+  },
+  "training": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.01,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "precision": "FP32",
+    "batch_size": 32,
+    "microbatch_size": 8,
+    "gradient_clip": 1.0,
+    "max_successful_updates": 4000,
+    "validate_every": 100,
+    "warm_min_updates": 1500,
+    "patience_checks": 10,
+    "early_stopping": "inherit FAIR reset_at1500; count nonimproving validations from1600",
+    "source_selection": "K100 full native point-weighted MAPE",
+    "scheduler": null,
+    "environment_class": "Linux / RTX A6000 / Torch2.9.1+cu128",
+    "one_training_worker_per_card": true,
+    "all_source_sealed_before_target": true
+  },
+  "exception_policy": {
+    "no_legal_teacher_labels_or_zero_basis": "run CAP; do not create fictitious ISO/SUB results",
+    "all_source_information_matrices_isotropic_to_relative_frobenius_1e-6": "run CAP and ISO; SUB NOT_INDEPENDENT_CONTRAST; no tuning to manufacture differences",
+    "weak_teacher_completion": "report weak teacher; no automatic architecture/rank change",
+    "performance_based_cancellation": false
+  },
+  "statistics": {
+    "primary": "R(FSD-ISO)-R(FSD-SUB)",
+    "primary_metric": "dataset_macro_battery_macro_full_MAPE",
+    "secondary": [
+      "SUB_vs_CAP",
+      "SUB_vs_PM16",
+      "ISO_vs_CAP",
+      "SUB_vs_AQ",
+      "native_MAE",
+      "native_RMSE"
+    ],
+    "seed_aggregation": "mean_same_cell_seed_risks_not_prediction_ensemble",
+    "bootstrap_replicates": 10000,
+    "bootstrap_seed": 20261106,
+    "primary_ci": 0.95,
+    "bootstrap": "paired_batteries_within_fixed_domains; same resamples all arms",
+    "conditional_on_fitted_seeds_and_exposed_domains": true,
+    "source_context_occurrences_not_independent_cells": true,
+    "report_domains_and_seeds_separately": true,
+    "keep_original_337_battery_main_and_288_intersection_support": true
+  },
+  "diagnostics": [
+    "teacher_completion_before_student",
+    "teacher_information_eigenvalues_and_trace",
+    "C_vs_mean_eigenvalue_I_anisotropy",
+    "student_code_prediction_on_source_validation_after_selection",
+    "fusion_norm_and_gradients",
+    "frozen_fusion_zero_source_intervention",
+    "teacher_file_removed_prediction_invariance",
+    "all_near_far_tradeoffs",
+    "mask_support_confounder_caveat"
+  ],
+  "reuse_units": [
+    {
+      "arm": "PM16",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "PM16",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "PM16",
+      "fold": "MATR",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "HUST",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "RWTH",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "ISU_ILCC",
+      "seed": 2024
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 3407
+    },
+    {
+      "arm": "PA16-QUERY",
+      "fold": "MATR",
+      "seed": 2024
+    }
+  ],
+  "new_student_units": [
+    {
+      "name": "HUST_FSD-CAP_seed3407",
+      "arm": "FSD-CAP",
+      "fold": "HUST",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "HUST_FSD-CAP_seed2024",
+      "arm": "FSD-CAP",
+      "fold": "HUST",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_FSD-CAP_seed3407",
+      "arm": "FSD-CAP",
+      "fold": "RWTH",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_FSD-CAP_seed2024",
+      "arm": "FSD-CAP",
+      "fold": "RWTH",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_FSD-CAP_seed3407",
+      "arm": "FSD-CAP",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_FSD-CAP_seed2024",
+      "arm": "FSD-CAP",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_FSD-CAP_seed3407",
+      "arm": "FSD-CAP",
+      "fold": "MATR",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_FSD-CAP_seed2024",
+      "arm": "FSD-CAP",
+      "fold": "MATR",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "HUST_FSD-ISO_seed3407",
+      "arm": "FSD-ISO",
+      "fold": "HUST",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "HUST_FSD-ISO_seed2024",
+      "arm": "FSD-ISO",
+      "fold": "HUST",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_FSD-ISO_seed3407",
+      "arm": "FSD-ISO",
+      "fold": "RWTH",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_FSD-ISO_seed2024",
+      "arm": "FSD-ISO",
+      "fold": "RWTH",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_FSD-ISO_seed3407",
+      "arm": "FSD-ISO",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_FSD-ISO_seed2024",
+      "arm": "FSD-ISO",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_FSD-ISO_seed3407",
+      "arm": "FSD-ISO",
+      "fold": "MATR",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_FSD-ISO_seed2024",
+      "arm": "FSD-ISO",
+      "fold": "MATR",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "HUST_FSD-SUB_seed3407",
+      "arm": "FSD-SUB",
+      "fold": "HUST",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "HUST_FSD-SUB_seed2024",
+      "arm": "FSD-SUB",
+      "fold": "HUST",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_FSD-SUB_seed3407",
+      "arm": "FSD-SUB",
+      "fold": "RWTH",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "RWTH_FSD-SUB_seed2024",
+      "arm": "FSD-SUB",
+      "fold": "RWTH",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_FSD-SUB_seed3407",
+      "arm": "FSD-SUB",
+      "fold": "ISU_ILCC",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "ISU_ILCC_FSD-SUB_seed2024",
+      "arm": "FSD-SUB",
+      "fold": "ISU_ILCC",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_FSD-SUB_seed3407",
+      "arm": "FSD-SUB",
+      "fold": "MATR",
+      "seed": 3407,
+      "max_successful_updates": 4000
+    },
+    {
+      "name": "MATR_FSD-SUB_seed2024",
+      "arm": "FSD-SUB",
+      "fold": "MATR",
+      "seed": 2024,
+      "max_successful_updates": 4000
+    }
+  ],
+  "teacher_units": [
+    {
+      "name": "HUST_teacher_pilot_visible80",
+      "fold": "HUST",
+      "phase": "pilot_visible80",
+      "rank": 8,
+      "seed": 20261106,
+      "em_iterations": 100
+    },
+    {
+      "name": "HUST_teacher_final_all_source_train",
+      "fold": "HUST",
+      "phase": "final_all_source_train",
+      "rank": 8,
+      "seed": 20261106,
+      "em_iterations": 100
+    },
+    {
+      "name": "RWTH_teacher_pilot_visible80",
+      "fold": "RWTH",
+      "phase": "pilot_visible80",
+      "rank": 8,
+      "seed": 20261106,
+      "em_iterations": 100
+    },
+    {
+      "name": "RWTH_teacher_final_all_source_train",
+      "fold": "RWTH",
+      "phase": "final_all_source_train",
+      "rank": 8,
+      "seed": 20261106,
+      "em_iterations": 100
+    },
+    {
+      "name": "ISU_ILCC_teacher_pilot_visible80",
+      "fold": "ISU_ILCC",
+      "phase": "pilot_visible80",
+      "rank": 8,
+      "seed": 20261106,
+      "em_iterations": 100
+    },
+    {
+      "name": "ISU_ILCC_teacher_final_all_source_train",
+      "fold": "ISU_ILCC",
+      "phase": "final_all_source_train",
+      "rank": 8,
+      "seed": 20261106,
+      "em_iterations": 100
+    },
+    {
+      "name": "MATR_teacher_pilot_visible80",
+      "fold": "MATR",
+      "phase": "pilot_visible80",
+      "rank": 8,
+      "seed": 20261106,
+      "em_iterations": 100
+    },
+    {
+      "name": "MATR_teacher_final_all_source_train",
+      "fold": "MATR",
+      "phase": "final_all_source_train",
+      "rank": 8,
+      "seed": 20261106,
+      "em_iterations": 100
+    }
+  ],
+  "reference_status": {
+    "CPU_synthetic_tests_passed": 15,
+    "repository_integration_tested": false,
+    "GPU_integration_tested": false,
+    "formal_training_performed": false,
+    "real_PCSA_data_used": false
+  }
+}
