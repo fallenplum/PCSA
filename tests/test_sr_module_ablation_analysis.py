@@ -61,6 +61,18 @@ def test_independent_formulas_reject_modified_dense_prediction():
         independent.score_arrays(archive)
 
 
+@pytest.mark.parametrize('invalid', [np.nan, np.inf, -np.inf])
+def test_independent_formulas_reject_nonfinite_confirmed_target_before_threshold(invalid):
+    archive = synthetic_archive()
+    assert archive['score_mask'][0, 150]
+    archive['target_encoded'][0, 150] = invalid
+    with pytest.raises(AssertionError, match='NONFINITE_CONFIRMED_TARGET'):
+        independent.score_arrays(archive)
+    with pytest.raises((AssertionError, RuntimeError)):
+        metrics.score(archive['prediction'], archive['target_encoded'], archive['score_mask'],
+                      archive['domains'], archive['ids'])
+
+
 def test_paired_resampling_matches_independent_risk_difference_formula(monkeypatch):
     monkeypatch.setattr(c, 'verify_source_seal', lambda: None)
     units, cache = risk_tables()

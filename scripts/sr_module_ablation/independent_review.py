@@ -25,10 +25,15 @@ def score_arrays(archive):
     query_records = archive['query_records']
     dense = np.stack([np.interp(np.arange(1, 5001), query_records, row) for row in query])
     np.testing.assert_array_equal(dense, archive['prediction'])
+    assert archive['score_mask'].dtype == bool
+    original_mask = archive['score_mask']
+    assert dense.shape == archive['target_encoded'].shape == original_mask.shape
+    assert np.isfinite(dense).all()
+    assert np.isfinite(archive['target_encoded'][original_mask]).all(), 'NONFINITE_CONFIRMED_TARGET'
     prediction = (np.float32(.8)+np.float32(.2)*dense.astype(np.float32)).astype(np.float64)
     target = (np.float32(.8)+np.float32(.2)*archive['target_encoded'].astype(np.float32)).astype(np.float64)
-    assert archive['score_mask'].dtype == bool
-    legal = archive['score_mask'] & (target > .01)
+    assert np.isfinite(prediction).all() and np.isfinite(target[original_mask]).all()
+    legal = original_mask & (target > .01)
     legal[:, :100] = False
     assert np.isfinite(prediction).all() and np.isfinite(target[legal]).all()
     scores, cells = {}, []
