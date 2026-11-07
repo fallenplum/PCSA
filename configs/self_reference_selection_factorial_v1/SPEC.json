@@ -1,0 +1,714 @@
+{
+  "architecture": {
+    "FUSE_extra_parameters": 8256,
+    "FUSE_initialization": "all_weights_and_bias_zero",
+    "FUSE_layer": [
+      128,
+      64
+    ],
+    "FUSE_parameters": 108781,
+    "FUSE_path_lengths": "original_R",
+    "SR_and_NORM_parameters": 100525,
+    "all_parameters_train": true,
+    "content_gate_residual": "R",
+    "history_and_r16_Flow": "original_PM16_unchanged_architecture",
+    "local_head_width": 16,
+    "local_heads": 4,
+    "local_selection_dimensions": {
+      "B": 4,
+      "C": 4,
+      "content": 64,
+      "delta": 4,
+      "gate": 64
+    },
+    "local_state": 4,
+    "local_tokens_per_phase": 15,
+    "shared_frontend_and_local_LayerNorm": true,
+    "single_depthwise_conv": true
+  },
+  "base_commit": "4f71b123de5d90fb3037078aa823adae1d8110a7",
+  "branch": "codex/self-reference-selection-factorial-v1",
+  "diagnostics": {
+    "kernel_near_zero_threshold": 1e-12,
+    "kernel_relative_epsilon": 1e-12,
+    "records": [
+      1,
+      5,
+      10,
+      20,
+      40,
+      60,
+      80,
+      100
+    ],
+    "scalar_normalization": "never_refit_under_diagnostic_transform",
+    "scaled_inputs_accuracy_labels_assigned": false,
+    "scales": [
+      0.5,
+      1.0,
+      2.0
+    ],
+    "source_preflight_maximum_cells": 8,
+    "source_preflight_only": true,
+    "subset_hash_tag": "pcsa_sr_selection_source_subset_v1",
+    "subset_maximum": 32,
+    "subset_order": "sha256_tag_slash_batteryID",
+    "target_interventions": 0
+  },
+  "execution": {
+    "actual_formal_environment": "Linux_Python3.11.9_Torch2.9.1cu128_RTX_A6000",
+    "maximum_workers": 8,
+    "order": "nine_rounds;within_each_round_eight_fold_seed_pairs;arm_rotated_by_pair_index",
+    "workers_per_gpu": 1
+  },
+  "max_new_successful_updates": 288000,
+  "new_fits": 72,
+  "numerical_views": {
+    "original_R": "authenticated_original_source_train_scaler_and_exact_arrays",
+    "output_dtype": "FP32",
+    "reference_current_capacity": "physical_I_Q_divided_by_qref_then_new_source_train_scaler",
+    "reference_fit_population": "only_reference_valid_source_train_cells;all100_legal_points",
+    "reference_voltage": "original_R_V",
+    "stable_statistics": "STABLE_WITHIN_CELL_M2_PARALLEL_COMBINE_V1"
+  },
+  "primary_candidate": "SR-111",
+  "reference": {
+    "aggregation": "median_FP64",
+    "fallback": "N_equals_R",
+    "minimum_points": 10,
+    "minimum_records": 3,
+    "phase_priority": [
+      0,
+      1
+    ],
+    "quantile_method": "linear",
+    "quantiles": [
+      0.05,
+      0.95
+    ],
+    "records": [
+      1,
+      20
+    ],
+    "same_scale_all_records_phases_and_cutoffs": true,
+    "span_threshold_Ah": 1e-08
+  },
+  "reused_units": 8,
+  "stage": "self_reference_selection_factorial_v1",
+  "statistics": {
+    "bootstrap_replicates": 10000,
+    "bootstrap_seed": 20261107,
+    "confidence_scope": "fixed_exposed_domains_and_fitted_instances;not_training_randomness",
+    "domain_weight": "equal_four",
+    "factor_analysis": "preregistered_exploratory",
+    "factors": [
+      "delta",
+      "B",
+      "C"
+    ],
+    "primary_comparisons": [
+      "PM16_minus_SR111",
+      "NORM_minus_SR111",
+      "FUSE_minus_SR111"
+    ],
+    "primary_coverage": [
+      0.95,
+      0.9833333333333333
+    ],
+    "triple_interaction": "R000-R100-R010-R001+R110+R101+R011-R111",
+    "unit": "paired_battery_within_fixed_domain_after_seed_risk_average"
+  },
+  "training": {
+    "auxiliary_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "auxiliary_weight": 0.25,
+    "batch_order_tag": 20261030,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "clip": 1.0,
+    "denominators": "whole_effective_batch_legal_support",
+    "earliest_stop": 2500,
+    "effective_batch": 32,
+    "eps": 1e-08,
+    "learning_rate": 0.0003,
+    "loss": "original_encoded_BOTH",
+    "max_updates": 4000,
+    "microbatch": 8,
+    "minimum_updates_before_patience": 1500,
+    "optimizer": "AdamW",
+    "patience": 10,
+    "precision": "FP32",
+    "selection": "K100_source_full_native_point_MAPE",
+    "tie_tolerance": 1e-12,
+    "update0_eligible": false,
+    "validation_every": 100,
+    "weight_decay": 0.01
+  },
+  "units": [
+    {
+      "action": "new_train",
+      "arm": "SR-100",
+      "fold": "HUST",
+      "name": "HUST_SR_100_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-010",
+      "fold": "HUST",
+      "name": "HUST_SR_010_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-001",
+      "fold": "RWTH",
+      "name": "RWTH_SR_001_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-110",
+      "fold": "RWTH",
+      "name": "RWTH_SR_110_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-101",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_101_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-011",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_011_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "MATR_SR_111_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "NORM",
+      "fold": "MATR",
+      "name": "MATR_NORM_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-010",
+      "fold": "HUST",
+      "name": "HUST_SR_010_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-001",
+      "fold": "HUST",
+      "name": "HUST_SR_001_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-110",
+      "fold": "RWTH",
+      "name": "RWTH_SR_110_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-101",
+      "fold": "RWTH",
+      "name": "RWTH_SR_101_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-011",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_011_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_111_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "NORM",
+      "fold": "MATR",
+      "name": "MATR_NORM_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FUSE",
+      "fold": "MATR",
+      "name": "MATR_FUSE_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-001",
+      "fold": "HUST",
+      "name": "HUST_SR_001_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-110",
+      "fold": "HUST",
+      "name": "HUST_SR_110_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-101",
+      "fold": "RWTH",
+      "name": "RWTH_SR_101_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-011",
+      "fold": "RWTH",
+      "name": "RWTH_SR_011_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_111_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "NORM",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_NORM_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "FUSE",
+      "fold": "MATR",
+      "name": "MATR_FUSE_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-100",
+      "fold": "MATR",
+      "name": "MATR_SR_100_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-110",
+      "fold": "HUST",
+      "name": "HUST_SR_110_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-101",
+      "fold": "HUST",
+      "name": "HUST_SR_101_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-011",
+      "fold": "RWTH",
+      "name": "RWTH_SR_011_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "RWTH_SR_111_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "NORM",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_NORM_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FUSE",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_FUSE_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-100",
+      "fold": "MATR",
+      "name": "MATR_SR_100_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-010",
+      "fold": "MATR",
+      "name": "MATR_SR_010_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-101",
+      "fold": "HUST",
+      "name": "HUST_SR_101_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-011",
+      "fold": "HUST",
+      "name": "HUST_SR_011_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "RWTH_SR_111_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "NORM",
+      "fold": "RWTH",
+      "name": "RWTH_NORM_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "FUSE",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_FUSE_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-100",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_100_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-010",
+      "fold": "MATR",
+      "name": "MATR_SR_010_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-001",
+      "fold": "MATR",
+      "name": "MATR_SR_001_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-011",
+      "fold": "HUST",
+      "name": "HUST_SR_011_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "HUST_SR_111_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "NORM",
+      "fold": "RWTH",
+      "name": "RWTH_NORM_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FUSE",
+      "fold": "RWTH",
+      "name": "RWTH_FUSE_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-100",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_100_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-010",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_010_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-001",
+      "fold": "MATR",
+      "name": "MATR_SR_001_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-110",
+      "fold": "MATR",
+      "name": "MATR_SR_110_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "HUST_SR_111_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "NORM",
+      "fold": "HUST",
+      "name": "HUST_NORM_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "FUSE",
+      "fold": "RWTH",
+      "name": "RWTH_FUSE_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-100",
+      "fold": "RWTH",
+      "name": "RWTH_SR_100_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-010",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_010_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-001",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_001_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-110",
+      "fold": "MATR",
+      "name": "MATR_SR_110_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-101",
+      "fold": "MATR",
+      "name": "MATR_SR_101_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "NORM",
+      "fold": "HUST",
+      "name": "HUST_NORM_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FUSE",
+      "fold": "HUST",
+      "name": "HUST_FUSE_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-100",
+      "fold": "RWTH",
+      "name": "RWTH_SR_100_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-010",
+      "fold": "RWTH",
+      "name": "RWTH_SR_010_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-001",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_001_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-110",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_110_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-101",
+      "fold": "MATR",
+      "name": "MATR_SR_101_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-011",
+      "fold": "MATR",
+      "name": "MATR_SR_011_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "FUSE",
+      "fold": "HUST",
+      "name": "HUST_FUSE_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-100",
+      "fold": "HUST",
+      "name": "HUST_SR_100_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-010",
+      "fold": "RWTH",
+      "name": "RWTH_SR_010_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-001",
+      "fold": "RWTH",
+      "name": "RWTH_SR_001_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-110",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_110_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-101",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_SR_101_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-011",
+      "fold": "MATR",
+      "name": "MATR_SR_011_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "MATR_SR_111_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "HUST",
+      "name": "HUST_PM16_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "HUST",
+      "name": "HUST_PM16_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "RWTH",
+      "name": "RWTH_PM16_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "RWTH",
+      "name": "RWTH_PM16_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_PM16_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_PM16_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "MATR",
+      "name": "MATR_PM16_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "MATR",
+      "name": "MATR_PM16_seed2024",
+      "seed": 2024
+    }
+  ]
+}
