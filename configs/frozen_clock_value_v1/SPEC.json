@@ -1,0 +1,427 @@
+{
+  "architecture": {
+    "activation": "GELU",
+    "base_training_mode": "eval",
+    "clock_function_source": "scripts/normalized_clock_flow/clock.py",
+    "controller_final_weight_bias_zero": true,
+    "controller_layers": [
+      16,
+      16,
+      3
+    ],
+    "controller_parameters": 323,
+    "decoder_input_gradients_enabled": true,
+    "frozen_base_parameters": 100525,
+    "gamma_bounds": [
+      -0.75,
+      3.0
+    ],
+    "initialization_tag": "pcsa_normalized_clock_flow_v1_controller",
+    "mode_basis": "authenticated_untrained_PM16",
+    "total_parameters": 100848,
+    "transition_bounds": [
+      0.05,
+      4.9
+    ],
+    "width_bounds": [
+      0.05,
+      2.0
+    ]
+  },
+  "base_commit": "03fc37db2e92f2bbdbfdcc1cf0b20c9350fb1adb",
+  "branch": "codex/frozen-clock-value-v1",
+  "date": "2026-11-07",
+  "evaluation_units": 24,
+  "execution": {
+    "formal_environment": "Linux/Python3.11.9/Torch2.9.1+cu128/RTX_A6000",
+    "max_concurrent_fits": 8,
+    "own_workers_per_gpu": 1,
+    "source_cache_fp32": true,
+    "source_cache_microbatch": 8,
+    "user_authorized_local_fallback": true
+  },
+  "input_contract": {
+    "channels": [
+      "V",
+      "I",
+      "Q"
+    ],
+    "deployment_input_shape": [
+      100,
+      2,
+      150,
+      3
+    ],
+    "historical_target_exposure": true,
+    "prefix_cutoffs": [
+      40,
+      60,
+      80,
+      100
+    ],
+    "query_records": [
+      101,
+      140,
+      178,
+      217,
+      255,
+      294,
+      332,
+      371,
+      410,
+      448,
+      487,
+      525,
+      564,
+      602,
+      641,
+      680,
+      718,
+      757,
+      795,
+      834,
+      872,
+      911,
+      950,
+      988,
+      1027,
+      1065,
+      1104,
+      1143,
+      1181,
+      1220,
+      1258,
+      1297,
+      1335,
+      1374,
+      1413,
+      1451,
+      1490,
+      1528,
+      1567,
+      1605,
+      1644,
+      1683,
+      1721,
+      1760,
+      1798,
+      1837,
+      1875,
+      1914,
+      1953,
+      1991,
+      2030,
+      2068,
+      2107,
+      2145,
+      2184,
+      2223,
+      2261,
+      2300,
+      2338,
+      2377,
+      2415,
+      2454,
+      2493,
+      2531,
+      2570,
+      2608,
+      2647,
+      2686,
+      2724,
+      2763,
+      2801,
+      2840,
+      2878,
+      2917,
+      2956,
+      2994,
+      3033,
+      3071,
+      3110,
+      3148,
+      3187,
+      3226,
+      3264,
+      3303,
+      3341,
+      3380,
+      3418,
+      3457,
+      3496,
+      3534,
+      3573,
+      3611,
+      3650,
+      3688,
+      3727,
+      3766,
+      3804,
+      3843,
+      3881,
+      3920,
+      3958,
+      3997,
+      4036,
+      4074,
+      4113,
+      4151,
+      4190,
+      4229,
+      4267,
+      4306,
+      4344,
+      4383,
+      4421,
+      4460,
+      4499,
+      4537,
+      4576,
+      4614,
+      4653,
+      4691,
+      4730,
+      4769,
+      4807,
+      4846,
+      4884,
+      4923,
+      4961,
+      5000
+    ],
+    "source_domains_per_fold": 9,
+    "time_scale": 1000,
+    "upstream_static_capacity_phase_mask_limitation": true
+  },
+  "max_new_successful_updates": 64000,
+  "new_fits": 16,
+  "reused_units": 8,
+  "source_diagnostics": {
+    "affine_fit_uses": "same_fixed_128_query_clock_values",
+    "affine_fit_uses_labels": false,
+    "clock_modes": [
+      "ORIGINAL",
+      "IDENTITY",
+      "AFFINE"
+    ],
+    "extra_training": 0,
+    "rate_modes": [
+      "ORIGINAL"
+    ],
+    "target_interventions": 0
+  },
+  "stage": "frozen_clock_value_v1",
+  "statistics": {
+    "battery_seed_risk_average_first": true,
+    "bootstrap_replicates": 10000,
+    "bootstrap_seed": 20261107,
+    "bootstrap_unit": "paired_battery_within_fixed_domain",
+    "coverage": 0.95,
+    "equal_domain_average": true,
+    "practical": "PM16_minus_FNC-CLOCK_MAPE",
+    "primary": "FNC-RATE_minus_FNC-CLOCK_MAPE",
+    "training_randomness_coverage": false,
+    "unknown_domain_coverage": false
+  },
+  "training": {
+    "auxiliary_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "auxiliary_weight": 0.25,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "early_stopping_reset_after": 1500,
+    "effective_batch": 32,
+    "effective_batch_denominators": true,
+    "epsilon": 1e-08,
+    "gradient_clip": 1.0,
+    "learning_rate": 0.0003,
+    "loss": "original_BOTH_encoded_future_MSE_plus_anchor_MSE",
+    "max_successful_updates": 4000,
+    "microbatch": 8,
+    "minimum_early_stop": 2500,
+    "optimizer": "AdamW",
+    "patience": 10,
+    "precision": "FP32",
+    "scheduler": null,
+    "selected_update_zero_allowed": true,
+    "selection_metric": "source_validation_full_native_point_MAPE",
+    "tie_tolerance": 1e-12,
+    "validate_every": 100,
+    "weight_decay": 0.01
+  },
+  "units": [
+    {
+      "action": "new_train",
+      "arm": "FNC-RATE",
+      "fold": "HUST",
+      "name": "HUST_FNC_RATE_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-RATE",
+      "fold": "HUST",
+      "name": "HUST_FNC_RATE_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-RATE",
+      "fold": "RWTH",
+      "name": "RWTH_FNC_RATE_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-RATE",
+      "fold": "RWTH",
+      "name": "RWTH_FNC_RATE_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-RATE",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_FNC_RATE_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-RATE",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_FNC_RATE_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-RATE",
+      "fold": "MATR",
+      "name": "MATR_FNC_RATE_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-RATE",
+      "fold": "MATR",
+      "name": "MATR_FNC_RATE_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-CLOCK",
+      "fold": "HUST",
+      "name": "HUST_FNC_CLOCK_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-CLOCK",
+      "fold": "HUST",
+      "name": "HUST_FNC_CLOCK_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-CLOCK",
+      "fold": "RWTH",
+      "name": "RWTH_FNC_CLOCK_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-CLOCK",
+      "fold": "RWTH",
+      "name": "RWTH_FNC_CLOCK_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-CLOCK",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_FNC_CLOCK_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-CLOCK",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_FNC_CLOCK_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-CLOCK",
+      "fold": "MATR",
+      "name": "MATR_FNC_CLOCK_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "FNC-CLOCK",
+      "fold": "MATR",
+      "name": "MATR_FNC_CLOCK_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "HUST",
+      "name": "HUST_PM16_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "HUST",
+      "name": "HUST_PM16_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "RWTH",
+      "name": "RWTH_PM16_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "RWTH",
+      "name": "RWTH_PM16_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_PM16_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC_PM16_seed2024",
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "MATR",
+      "name": "MATR_PM16_seed3407",
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "PM16",
+      "fold": "MATR",
+      "name": "MATR_PM16_seed2024",
+      "seed": 2024
+    }
+  ]
+}
