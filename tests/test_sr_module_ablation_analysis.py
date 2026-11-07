@@ -147,15 +147,23 @@ def test_exact_two_registered_comparisons():
     assert report.WINDOWS == tuple(independent.WINDOWS)
 
 
-def test_publication_metadata_recovery_is_kept_separate_from_formal_failures(monkeypatch, tmp_path):
-    monkeypatch.setattr(c, 'PUBLIC', tmp_path)
-    record = dict(status='RESUMED_AFTER_PUBLICATION_SCHEMA_REVIEW',
-        event='synthetic_aggregate_metadata_guard_interruption',
-        existing_source_seal_preserved=True, formal_training_repeated=False,
-        scientific_code_or_lock_changed=False, real_private_arrays_published=False)
-    path = tmp_path/'PUBLICATION_SCHEMA_RECOVERY.json'
-    c.write(path, record)
-    actual = report.engineering_records()
-    assert actual['publication_schema_recovery']['record'] == record
-    assert actual['publication_schema_recovery']['receipt_sha256'] == c.sha(path)
-    assert actual['unresolved_formal_failure_records'] == 0
+def test_publication_metadata_recovery_is_kept_separate_from_formal_failures(monkeypatch):
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    directory = c.PRIVATE/'synthetic_tests'
+    assert directory.resolve().is_relative_to(c.ROOT.resolve())
+    directory.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix='publication_metadata_', dir=directory) as temporary:
+        workspace = Path(temporary)
+        assert workspace.resolve().is_relative_to(directory.resolve())
+        monkeypatch.setattr(c, 'PUBLIC', workspace)
+        record = dict(status='RESUMED_AFTER_PUBLICATION_SCHEMA_REVIEW',
+            event='synthetic_aggregate_metadata_guard_interruption',
+            existing_source_seal_preserved=True, formal_training_repeated=False,
+            scientific_code_or_lock_changed=False, real_private_arrays_published=False)
+        path = workspace/'PUBLICATION_SCHEMA_RECOVERY.json'
+        c.write(path, record)
+        actual = report.engineering_records()
+        assert actual['publication_schema_recovery']['record'] == record
+        assert actual['publication_schema_recovery']['receipt_sha256'] == c.sha(path)
+        assert actual['unresolved_formal_failure_records'] == 0
