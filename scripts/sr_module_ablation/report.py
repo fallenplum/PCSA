@@ -212,7 +212,10 @@ def engineering_records():
     publication_path = c.PUBLIC/'PUBLICATION_SCHEMA_RECOVERY.json'
     publication = (dict(receipt=publication_path.name, receipt_sha256=c.sha(publication_path),
                         record=c.read(publication_path)) if publication_path.exists() else None)
+    cache_path = c.PUBLIC/'CANONICAL_SOURCE_CACHE_RECOVERY.json'
+    cache = dict(receipt_sha256=c.sha(cache_path), receipt=c.read(cache_path)) if cache_path.exists() else None
     return dict(P0_attempts=p0, CPU_P0_attempts=cpu, final_P0_receipts=accepted, execution_records=rows,
+        canonical_source_cache_recovery=cache,
         publication_schema_recovery=publication,
         P0_attempts_are_not_formal_training_units=True,
         record_counts_are_not_unique_failed_training_counts=True,
@@ -385,6 +388,8 @@ def write_final(aggregate, contrasts, joint, deletion, intervals, ledger, costs,
         '首个GPU工程检查通过后的代码身份封锁失败属于训练前工程事件，正式训练在有效执行锁建立后进行。执行者补记两次CPU P0均通过、每次44次固定source小样本forward及0优化更新，计数依据执行者报告、验收代码和最终CPU回执。首CPU及首GPU完整P0回执后来被覆盖，首GPU检查通过与封锁失败由attempt-history及私有append日志保留。补记与现存机器回执分别归档。共享服务器墙钟和CUDA事件计时受排队及其他作业争用影响，任务墙钟求和也包含并行重叠。',
         *(['统一评价回传与推送期间，通用隐私字段检查将聚合inference_cost中的target键与恢复误差中的prediction标量拦截为待审元数据，导致本地controller中断。修复范围限于未锁定的发布审查，增加严格scalar-metric schema与有限恢复差值类型检查后，从既有source封存及evaluation断点接续。服务器评价在此期间继续执行，该事件单列为回传与发布中断。科学代码和执行锁保持原身份，正式训练重跑0次。事件及审查恢复摘要保存在PUBLICATION_SCHEMA_RECOVERY.json，并由ENGINEERING_EVENTS.json绑定SHA。']
           if incidents.get('publication_schema_recovery') else []),
+        ('最终本地工件核对发现Windows与Linux的NPZ creator-system元数据不同，导致容器SHA不同。8份实际Linux source视图已完整回传，并逐成员比较未压缩NPY内容SHA，全部一致。原Windows容器保留私有备份，缓存封装差异与模型输入数组、预测或指标变化分别记录。CANONICAL_SOURCE_CACHE_RECOVERY.json及其ENGINEERING_EVENTS绑定保留完整核验。'
+         if incidents['canonical_source_cache_recovery'] else '本地source视图容器的跨平台身份核验另行记录。'),
         'COMPUTE_AND_LABEL_COST.csv单列参数、训练/验证时间、显存峰值、标签访问与前向microbatch计数。重复标签访问数属于训练呈现成本，不能换算为独立标签数量。',
         '', '## 优势、风险与置信度', '',
         '优势是复用认证控制、完整保留两种子与四域，并通过source封存后统一评价约束本轮执行。独立数组复算及selected source恢复结果为执行身份与指标一致性提供直接证据，置信度以独立复核状态为准。',
