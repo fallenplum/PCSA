@@ -6,6 +6,7 @@ import os
 import subprocess
 from copy import deepcopy
 import re
+import math
 from . import common as c
 from scripts.common_flow_state_encoder_factorial import publication as original
 
@@ -28,7 +29,23 @@ def review_json(value, path):
         assert value['unit'] in c.units() and value['status'] == 'COMPLETE'
         assert value['target_used_for_selection'] is False and value['new_optimizer_updates'] == 0
         assert set(value['outputs']) == {'source', 'target'}
+        domains = {'HUST', 'RWTH', 'ISU_ILCC', 'MATR', 'CALCE', 'MICH',
+                   'SNL', 'Stanford_2', 'Tongji', 'UL_PUR'}
+        for block in value['outputs'].values():
+            assert set(block) == {'scoring', 'cells', 'archive_sha256',
+                                  'independent_checks', 'maximum_scoring_difference'}
+            original.digest(block['archive_sha256'])
+            for row in block['scoring'].values():
+                original.scalar_metrics(row, True, domains)
         checked['outputs']['heldout_domain_aggregates'] = checked['outputs'].pop('target')
+        assert set(value['inference_cost']) == {'source', 'target'}
+        checked['inference_cost']['heldout_domain_cost'] = checked['inference_cost'].pop('target')
+        replay = value['source_selected_replay_maximum_encoded_differences']
+        assert set(replay) == {'queries', 'learned_anchor', 'prediction'}
+        assert all(type(item) in (int, float) and math.isfinite(item) and item >= 0
+                   for item in replay.values())
+        checked['source_selected_replay_maximum_encoded_differences'] = {
+            'maximum_' + field + '_encoded_difference': item for field, item in replay.items()}
     original.private_guard(checked)
 
 
