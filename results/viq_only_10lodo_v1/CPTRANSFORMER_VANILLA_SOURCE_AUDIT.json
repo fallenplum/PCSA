@@ -1,0 +1,169 @@
+{
+  "status": "SOURCE_AND_INTERFACE_AUDIT_COMPLETE_TRAINING_NOT_STARTED",
+  "audit_date": "2026-11-08",
+  "official_sources": [
+    {
+      "repository": "Ruifeng-Tan/BatteryLife",
+      "commit": "3b17bb53202e10711deae0448c91f84144bb3dd9",
+      "relative_file": "models/CPTransformer.py",
+      "url": "https://raw.githubusercontent.com/Ruifeng-Tan/BatteryLife/3b17bb53202e10711deae0448c91f84144bb3dd9/models/CPTransformer.py",
+      "sha256": "3b9b0b7bb40e5cbc7baae983f97732d1d3d5576d4b823504d8e58d46f4bc580c",
+      "bytes": 3847,
+      "source_name": "BatteryLife_CPTransformer"
+    },
+    {
+      "repository": "Ruifeng-Tan/BatteryMFormer",
+      "commit": "febe174032ad4861fa057b9af23f5bcee8a8fb77",
+      "relative_file": "models/CPTransformer.py",
+      "url": "https://raw.githubusercontent.com/Ruifeng-Tan/BatteryMFormer/febe174032ad4861fa057b9af23f5bcee8a8fb77/models/CPTransformer.py",
+      "sha256": "bea3543252bd06188e4f7cf9bdd6a10c1fbde1f84215473bc4457c2204efeff9",
+      "bytes": 8168,
+      "local_legacy_sha256": "4816613056824a17ecd300442c1d5fcef390758f83e57fa8701be07c15e7870d",
+      "local_legacy_AST_equal": true,
+      "source_name": "BatteryMFormer_CPTransformer"
+    },
+    {
+      "repository": "state-spaces/mamba",
+      "commit": "e9594ce1c732d97440f0332fdc43170a2294dbfa",
+      "relative_file": "mamba_ssm/modules/mamba2.py",
+      "url": "https://raw.githubusercontent.com/state-spaces/mamba/e9594ce1c732d97440f0332fdc43170a2294dbfa/mamba_ssm/modules/mamba2.py",
+      "sha256": "605e4439ff0baec8d8acaf4a191d9f0570eea9900065a065909124c472b08707",
+      "bytes": 17479,
+      "source_name": "official_Mamba2"
+    }
+  ],
+  "extra_sources": [
+    {
+      "repository": "Ruifeng-Tan/BatteryLife",
+      "commit": "3b17bb53202e10711deae0448c91f84144bb3dd9",
+      "relative_file": "assets/Selected_hyperparameters.md",
+      "url": "https://raw.githubusercontent.com/Ruifeng-Tan/BatteryLife/3b17bb53202e10711deae0448c91f84144bb3dd9/assets/Selected_hyperparameters.md",
+      "sha256": "18c030276d7b951739b9741e4b12c64d111f73f05417fe856b864ec294d33d9f",
+      "bytes": 4131
+    },
+    {
+      "repository": "Ruifeng-Tan/BatteryLife",
+      "commit": "3b17bb53202e10711deae0448c91f84144bb3dd9",
+      "relative_file": "run_main.py",
+      "url": "https://raw.githubusercontent.com/Ruifeng-Tan/BatteryLife/3b17bb53202e10711deae0448c91f84144bb3dd9/run_main.py",
+      "sha256": "a90a5e39bd3ed26b7dad20b42f2ffaa0d18b78a9cbb76788dfbc3a36357ea216",
+      "bytes": 22722
+    }
+  ],
+  "CPTransformer": {
+    "original_BatteryLife_task": "battery_life_scalar_regression",
+    "BatteryMFormer_official_task_variant": "SOH_trajectory_current_voltage_or_SOH_only",
+    "local_legacy_matches_official_BatteryMFormer_AST": true,
+    "curve_input_shape": [
+      "B",
+      100,
+      3,
+      300
+    ],
+    "original_point_geometry": [
+      100,
+      2,
+      150,
+      3
+    ],
+    "required_input_sanitization": "torch.where(point_mask,VIQ,0)_before_arithmetic;record_key_mask;finite_all_missing_fallback",
+    "disabled_deployment_inputs": [
+      "observed_SOH_history",
+      "true_SOH100",
+      "aging_condition_metadata",
+      "future_labels_or_support"
+    ],
+    "recommended_task_adapter": {
+      "status": "RECOMMENDED_NOT_EXPERIMENT_LOCKED",
+      "variant": "official_curve_backbone_with_registered_direct_output_coordinates",
+      "seq_len": 1,
+      "early_cycle_threshold": 100,
+      "charge_discharge_length": 300,
+      "output_nodes_if_common_BOTH": 132,
+      "anchor_coordinates": [
+        40,
+        60,
+        80,
+        100
+      ],
+      "future_query_count": 128,
+      "SOH_only_modules_removed": true,
+      "full_5000_head_old_primary_only_inactive_rows": 4871,
+      "old_inactive_head_parameter_count_at_width128": 62353671
+    },
+    "original_BatteryLife_Liion_selected_hyperparameters": {
+      "d_model": 256,
+      "d_ff": 64,
+      "e_layers": 1,
+      "d_layers": 12,
+      "dropout": 0.0,
+      "learning_rate": 5e-05,
+      "batch_size_per_process": 128,
+      "processes": 2,
+      "source_scope": "BatteryLife_v4_original_lifetime_task;not_prevalidated_for_this_trajectory_protocol",
+      "head_count_not_in_selected_table": true
+    },
+    "recommendation_scope": "freeze_one_pinned_official_variant_and_task_output_adapter;do_not_mix_version_names_or_reuse_old_input_plus_SOH_weights"
+  },
+  "Vanilla_Mamba2_Flow": {
+    "recommended_identity": "PM16_R_ONLY_MATCHED_BACKBONE_FLOW",
+    "parameters": 100525,
+    "all_selection_parameters_from_R": true,
+    "content_gate_residual_from_R": true,
+    "local_patch_and_cross_record_and_flow_shared_with_SR111": true,
+    "untrained_initialization_shared_with_SR111": true,
+    "geometry": {
+      "PM16_parameters": 100525,
+      "local_parameters": 13620,
+      "cross_record_layers": 2,
+      "cross_record_stack_parameters": 56432,
+      "model_width": 64,
+      "summary_width": 128,
+      "Flow_state_dim": 16,
+      "local_d_state": 4,
+      "local_expand": 1,
+      "local_headdim": 16,
+      "local_nheads": 4,
+      "history_d_state": 16,
+      "history_expand": 2,
+      "history_headdim": 16,
+      "history_nheads": 8,
+      "common_head_parameters": {
+        "condition_pool": 9296,
+        "state_projection": 5816,
+        "generator_f": 1600,
+        "anchor_head": 1089,
+        "decoder": 1152
+      },
+      "observed_SOH_input": false,
+      "metadata_input": false,
+      "official_fused_kernel": false,
+      "same_d64_official_default_geometry_restricted_equation_parameter_count": 43142,
+      "current_local_mixer_parameter_count": 13492,
+      "current_history_mixer_parameter_count": 28088,
+      "new_model_forward_calls": 0,
+      "optimizer_updates": 0
+    },
+    "official_default_comparison": {
+      "d_model": 64,
+      "d_state": 128,
+      "expand": 2,
+      "headdim": 64,
+      "restricted_reference_parameter_count_per_mixer": 43142
+    },
+    "code_backend": "pure_PyTorch_dense_causal_SSD_O_sequence_length_squared",
+    "masked_recurrence": "invalid_token_dt0_and_state_identity;sanitize_values_before_math",
+    "claims_allowed": [
+      "matched_test_of_local_self_referenced_selection_routing",
+      "shared_Flow_and_information_budget_comparison"
+    ],
+    "claims_requiring_other_evidence": [
+      "official_fused_Mamba2_speedup",
+      "all_Mamba2_default_hyperparameter_family_represented",
+      "true_physical_degradation_state_identified"
+    ]
+  },
+  "new_neural_training": 0,
+  "real_data_model_forwards": 0,
+  "target_arrays_read": 0
+}

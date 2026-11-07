@@ -1,0 +1,65 @@
+{
+  "repository": "Ruifeng-Tan/BatteryLife",
+  "commit": "3b17bb53202e10711deae0448c91f84144bb3dd9",
+  "license": "MIT",
+  "adaptation": "Unchanged selected class bodies, relocated with isolated module imports. VIQ mask and output adapters are external.",
+  "files": [
+    {
+      "source": "utils/masking.py",
+      "sha256": "b1cd54c8b85920abaaa133767397090aa89159567aba3fb5523cc4646ffcd285",
+      "classes": {
+        "TriangularCausalMask": "7d3607e15938d19be2cc0cd170d3505825c06f52121ace4ce90571330a70940e"
+      }
+    },
+    {
+      "source": "layers/Embed.py",
+      "sha256": "93f4ffc9c3cc610a9e27ec994f593aa3282da9afae261a74ade8e531764ffc48",
+      "classes": {
+        "PositionalEmbedding": "af409a3f9f725bc83bf7454441356f94d15dceb8538b6691551f7c68e1427df8"
+      }
+    },
+    {
+      "source": "layers/SelfAttention_Family.py",
+      "sha256": "e7676f4946f1be74086730085eaa1a38f77d387dd7976ef66de04335113a4e0d",
+      "classes": {
+        "FullAttention": "3c91817b6b66662d2e7a333efc21a157065ed708493f50c0f70b957e39bcdb6b",
+        "AttentionLayer": "502328199ff303dc588bc4d15e2097fca9aa791e3bbb4a05c1195df4b13413c0"
+      }
+    },
+    {
+      "source": "layers/Transformer_EncDec.py",
+      "sha256": "983b596c8135acd2918fe4a858e8a916ab031b73672988681519afc2ecea56ea",
+      "classes": {
+        "EncoderLayer": "b316938376e30885476ae45a752208b7e856d337703a03c8ce83dba04aa4cae1",
+        "Encoder": "06903672f375eab4fdccd62098126caf2a6e3c1a9fed24df8b2b610ac162be3b"
+      }
+    },
+    {
+      "source": "models/CPTransformer.py",
+      "sha256": "3b9b0b7bb40e5cbc7baae983f97732d1d3d5576d4b823504d8e58d46f4bc580c",
+      "classes": {
+        "MLPBlock": "4210744c77efb50b649fd70954ceb4d82059f42d94deae8d41ede1db81b0211a",
+        "Model": "be4d614ab4ba338f54837847bf7cd3c6e62f831f270312694aed7bc03f285c53"
+      }
+    }
+  ],
+  "vendored_core_sha256": "8456774049404bc76286432e22e8d8decb9eaddb9f1c96247ac5a07eb2573696",
+  "configuration_sources": [
+    {
+      "source": "assets/Selected_hyperparameters.md",
+      "sha256": "18c030276d7b951739b9741e4b12c64d111f73f05417fe856b864ec294d33d9f",
+      "use": "Li-ion selected architecture, learning rate5e-5, per-process batch128 and explicit two-GPU global256 definition"
+    },
+    {
+      "source": "train_eval_scripts/CPTransformer.sh",
+      "sha256": "15f78c8ef273af0f35c6cf28208900d2e237c91126bff3fc0ce6ab5f09769be2",
+      "use": "100epochs, patience5, heads4, constant learning-rate setting"
+    },
+    {
+      "source": "run_main.py",
+      "sha256": "a90a5e39bd3ed26b7dad20b42f2ffaa0d18b78a9cbb76788dfbc3a36357ea216",
+      "use": "Adam constructor without weight decay, least_epochs5 parser default"
+    }
+  ],
+  "configuration_combination_disclosure": "Strong Li-ion selected-table architecture combined with pinned public-shell training cap. Official sources differ in architecture; this combination is fixed before training, without a new hyperparameter search."
+}

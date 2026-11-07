@@ -1,0 +1,1410 @@
+{
+  "cohort": {
+    "batteries": 576,
+    "cohort_or_splits_redrawn": false,
+    "domains": {
+      "CALCE": 5,
+      "HUST": 44,
+      "ISU_ILCC": 142,
+      "MATR": 103,
+      "MICH": 30,
+      "RWTH": 48,
+      "SNL": 32,
+      "Stanford_2": 101,
+      "Tongji": 69,
+      "UL_PUR": 2
+    },
+    "fold_order": [
+      "CALCE",
+      "HUST",
+      "ISU_ILCC",
+      "MATR",
+      "MICH",
+      "RWTH",
+      "SNL",
+      "Stanford_2",
+      "Tongji",
+      "UL_PUR"
+    ],
+    "optimization_seeds": [
+      3407,
+      2024
+    ],
+    "original_ordered_splits_sha256": {
+      "CALCE": "8bf570e8a3a928913d8fa2c111694391b2637e68a03bdca6e1cdbb83f12274f9",
+      "HUST": "34a21b759c927f786484b3fb96aeda7d987759e2402657b8601832e56ab838c6",
+      "ISU_ILCC": "6f4493ab125507730101ccd23d70c28e3ab97f93a05446106441af1b47e59640",
+      "MATR": "603a654838cf6bd1f071e9853a9c7187b2a7913bcb69c34520d15574e82b8089",
+      "MICH": "d024c0e83600857dbb106f78d0a89100af07561c27f94f24dde48b7ae94a9d36",
+      "RWTH": "ab0a2aae6ff4d05b27f81587fa80d913714d5d9838e3932849b40be679b9731e",
+      "SNL": "f51330f1fa0a6be4236ecb0aea3ca852e94ff39543a386429526ffba10f859b4",
+      "Stanford_2": "6e8ed8a4375858d4eb0924c8a0315c9a7a2daeb8c27892302b9f4dac30f35f9c",
+      "Tongji": "72a0486f4db674c654225690f741eee237b13c181fa3cb2fb2ed25efb07ade85",
+      "UL_PUR": "c95ddf571977633c1d50193e81e6f5cda0643362906c4513a1c43c342c3afd8c"
+    },
+    "source_domains_per_fold": 9
+  },
+  "configurations": {
+    "BatteryMFormer-VIQ": {
+      "anchor_loss_scale": "native_soh",
+      "auxiliary_cutoffs": [],
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "checkpoint_tie_tolerance": 1e-12,
+      "effective_batch": 256,
+      "eps": 1e-08,
+      "full_effective_batch_denominators": true,
+      "gradient_clip": null,
+      "initial_state_eligible_for_selection": false,
+      "learning_rate": 0.00015,
+      "least_epochs": 0,
+      "main_cutoff": 100,
+      "microbatch": 128,
+      "native_auxiliary_objectives": [
+        {
+          "name": "future_query_recovery",
+          "scale": "native_soh",
+          "support": "same_128_legal_source_query_mask",
+          "weight": 100.0
+        },
+        {
+          "name": "memory_alignment",
+          "support": "source_samples_with_at_least_one_legal_future_query",
+          "weight": 10.0
+        }
+      ],
+      "official_model_config": {
+        "activation": "gelu",
+        "alignment_weight": 10.0,
+        "charge_discharge_length": 300,
+        "cnn_channels": 16,
+        "d_ff": 128,
+        "d_ffs": 128,
+        "d_layers": 4,
+        "d_llm": 1024,
+        "d_model": 128,
+        "dropout": 0.2,
+        "e_layers": 2,
+        "e_layers2": 2,
+        "early_cycle_threshold": 100,
+        "enc_in": 2,
+        "factor": 1,
+        "global_batch_size": 256,
+        "k_dim": 512,
+        "kernel_size": 10,
+        "learning_rate": 0.00015,
+        "life_weight": 0.0,
+        "n_heads": 8,
+        "num_query": 8,
+        "num_segments": 50,
+        "num_slots": 64,
+        "optimizer": "AdamW",
+        "patience": 30,
+        "pred_len": 128,
+        "recovery_weight": 100.0,
+        "scheduler": "constant",
+        "seq_len": 1,
+        "stride": 10,
+        "temperature": 1.0,
+        "top_k": 2,
+        "train_epochs": 300,
+        "warmup_epochs": 5,
+        "weight_decay": 0.0
+      },
+      "optimizer": "AdamW",
+      "patience": 30,
+      "precision": "FP16",
+      "public_anchor_weight": 1.0,
+      "public_future_weight": 1.0,
+      "query_loss_scale": "native_soh",
+      "scheduler": "constant",
+      "source_selection": "full_K100_native_point_weighted_MAPE",
+      "train_epochs": 300,
+      "warmup_applied": false,
+      "warmup_epochs_declared_by_official_config": 5,
+      "weight_decay": 0.0
+    },
+    "CPTransformer-VIQ": {
+      "anchor_loss_scale": "native_soh",
+      "auxiliary_cutoffs": [],
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "checkpoint_tie_tolerance": 1e-12,
+      "effective_batch": 256,
+      "eps": 1e-08,
+      "full_effective_batch_denominators": true,
+      "gradient_clip": null,
+      "initial_state_eligible_for_selection": false,
+      "learning_rate": 5e-05,
+      "least_epochs": 5,
+      "main_cutoff": 100,
+      "microbatch": 128,
+      "native_auxiliary_objectives": [],
+      "official_model_config": {
+        "activation": "gelu",
+        "auxiliary_prefixes": [],
+        "budget_origin": "preregistered_combination_of_pinned_official_sources",
+        "charge_discharge_length": 300,
+        "d_ff": 64,
+        "d_layers": 12,
+        "d_model": 256,
+        "dropout": 0.0,
+        "e_layers": 1,
+        "early_cycle_threshold": 100,
+        "factor": 3,
+        "global_batch_size": 256,
+        "learning_rate": 5e-05,
+        "least_epochs": 5,
+        "n_heads": 4,
+        "official_shell_epochs": 100,
+        "official_shell_patience": 5,
+        "optimizer": "Adam",
+        "output_num": 129,
+        "output_space": "native_soh",
+        "patience": 5,
+        "scheduler": "constant",
+        "selected_table_per_process_batch_size": 128,
+        "selected_table_processes": 2,
+        "train_epochs": 100,
+        "weight_decay": 0.0
+      },
+      "optimizer": "Adam",
+      "patience": 5,
+      "precision": "FP32",
+      "public_anchor_weight": 1.0,
+      "public_future_weight": 1.0,
+      "query_loss_scale": "native_soh",
+      "scheduler": "constant",
+      "source_selection": "full_K100_native_point_weighted_MAPE",
+      "train_epochs": 100,
+      "warmup_applied": false,
+      "warmup_epochs_declared_by_official_config": 0,
+      "weight_decay": 0.0
+    },
+    "IC2ML-VIQ": {
+      "anchor_loss_scale": "native_soh",
+      "auxiliary_cutoffs": [],
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "checkpoint_tie_tolerance": 1e-12,
+      "effective_batch": 128,
+      "eps": 1e-08,
+      "full_effective_batch_denominators": true,
+      "gradient_clip": null,
+      "initial_state_eligible_for_selection": false,
+      "learning_rate": 0.0001,
+      "least_epochs": 0,
+      "main_cutoff": 100,
+      "microbatch": 128,
+      "native_auxiliary_objectives": [
+        {
+          "name": "historical_soh",
+          "scale": "native_soh",
+          "support": "prefix_capacity_state1_and_observed_input_record",
+          "weight": 1.0
+        },
+        {
+          "name": "official_provided_record_remaining_life",
+          "scale": "float32((official_life-100)/100)",
+          "source_train_only": true,
+          "support": "fixed_428_coordinate_certified_official_scalar_with_confirmed_capacity_ratio_le_0p8",
+          "weight": 0.5
+        }
+      ],
+      "official_model_config": {
+        "context": 100,
+        "global_batch_size": 128,
+        "hidden_dim": 256,
+        "history_weight": 1.0,
+        "horizon": 128,
+        "learning_rate": 0.0001,
+        "optimizer": "Adam",
+        "patience": 100,
+        "rul_target_unit_record_offsets": 100.0,
+        "rul_weight": 0.5,
+        "scheduler": "none_as_executed_by_official_training_loop",
+        "train_epochs": 2000
+      },
+      "optimizer": "Adam",
+      "patience": 100,
+      "precision": "FP32",
+      "public_anchor_weight": 1.0,
+      "public_future_weight": 1.0,
+      "query_loss_scale": "native_soh",
+      "scheduler": "none",
+      "source_selection": "full_K100_native_point_weighted_MAPE",
+      "train_epochs": 2000,
+      "warmup_applied": false,
+      "warmup_epochs_declared_by_official_config": 0,
+      "weight_decay": 0.0
+    },
+    "SR-111": {
+      "all_original_parameters_trainable": true,
+      "amp_backoff_factor": 0.5,
+      "amp_growth_factor": 2.0,
+      "amp_growth_interval": 2000,
+      "amp_initial_scale": 65536.0,
+      "amsgrad": false,
+      "anchor_loss_scale": "encoded",
+      "auxiliary_anchor_enabled": true,
+      "auxiliary_coordinates": "original_future_and_anchor_independent_encoded_MSE",
+      "auxiliary_cutoff_weight": 0.25,
+      "auxiliary_cutoffs": [
+        40,
+        60,
+        80
+      ],
+      "auxiliary_future_enabled": true,
+      "batch_size": 32,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "checkpoint_tie_tolerance": 1e-12,
+      "dropout": 0.1,
+      "early_stopping": "reset_at1500;count_nonimproving_validations_from1600;earliest_stop2500",
+      "effective_batch": 32,
+      "eps": 1e-08,
+      "full_effective_batch_denominators": true,
+      "gradient_clip": 1.0,
+      "inference": "fixed128_query_interpolation;native_transform_only_in_scoring",
+      "initial_state_eligible_for_selection": false,
+      "initialization": "authenticated_original_untrained_Linux_PM16_public_parameters",
+      "lambda_mem": 0.0,
+      "lambda_recovery": 0.0,
+      "learning_rate": 0.0003,
+      "loss_arm": "SR-111",
+      "main_cutoff": 100,
+      "max_successful_updates": 4000,
+      "microbatch": 8,
+      "minimum_successful_updates": 1500,
+      "native_auxiliary_objectives": [],
+      "optimizer": "AdamW",
+      "patience_validations": 10,
+      "precision": "FP32",
+      "public_anchor_weight": 1.0,
+      "public_future_weight": 1.0,
+      "query_loss_scale": "encoded",
+      "recovery_step_checksum": "noncryptographic_bit_sums_weighted_sums_and17samples;full_checkpoint_SHA256",
+      "recovery_storage": "full_at_validation;bounded_lossless_gradient_INTENT_until_checkpoint;per_attempt_COMMIT_retained",
+      "scheduler": "none",
+      "shuffle_seed_tag": 20261030,
+      "source_selection": "full_K100_native_point_weighted_MAPE",
+      "stochastic_order": "main_then_independent_auxiliary_per_microbatch;original_interleaving",
+      "stopping_budget_unit": "successful_optimizer_updates",
+      "successful_update_guard": "unscaled_gradients_finite_equals_GradScaler_actual_found_inf_skip_decision",
+      "train_epochs": null,
+      "training_rng_seed_placement": "after_original_model_and_AdamW_GradScaler_constructors;before_initial_snapshot_or_batch",
+      "unchanged_K100_main": true,
+      "validation_every_successful_updates": 100,
+      "weight_decay": 0.01
+    },
+    "Vanilla-Mamba2-Flow": {
+      "all_original_parameters_trainable": true,
+      "amp_backoff_factor": 0.5,
+      "amp_growth_factor": 2.0,
+      "amp_growth_interval": 2000,
+      "amp_initial_scale": 65536.0,
+      "amsgrad": false,
+      "anchor_loss_scale": "encoded",
+      "auxiliary_anchor_enabled": true,
+      "auxiliary_coordinates": "original_future_and_anchor_independent_encoded_MSE",
+      "auxiliary_cutoff_weight": 0.25,
+      "auxiliary_cutoffs": [
+        40,
+        60,
+        80
+      ],
+      "auxiliary_future_enabled": true,
+      "batch_size": 32,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "checkpoint_tie_tolerance": 1e-12,
+      "dropout": 0.1,
+      "early_stopping": "reset_at1500;count_nonimproving_validations_from1600;earliest_stop2500",
+      "effective_batch": 32,
+      "eps": 1e-08,
+      "full_effective_batch_denominators": true,
+      "gradient_clip": 1.0,
+      "inference": "fixed128_query_interpolation;native_transform_only_in_scoring",
+      "initial_state_eligible_for_selection": false,
+      "initialization": "authenticated_original_untrained_Linux_PM16_public_parameters",
+      "lambda_mem": 0.0,
+      "lambda_recovery": 0.0,
+      "learning_rate": 0.0003,
+      "loss_arm": "BOTH",
+      "main_cutoff": 100,
+      "max_successful_updates": 4000,
+      "microbatch": 8,
+      "minimum_successful_updates": 1500,
+      "native_auxiliary_objectives": [],
+      "optimizer": "AdamW",
+      "patience_validations": 10,
+      "precision": "FP32",
+      "public_anchor_weight": 1.0,
+      "public_future_weight": 1.0,
+      "query_loss_scale": "encoded",
+      "recovery_step_checksum": "noncryptographic_bit_sums_weighted_sums_and17samples;full_checkpoint_SHA256",
+      "recovery_storage": "full_at_validation;bounded_lossless_gradient_INTENT_until_checkpoint;per_attempt_COMMIT_retained",
+      "scheduler": "none",
+      "shuffle_seed_tag": 20261030,
+      "source_selection": "full_K100_native_point_weighted_MAPE",
+      "stochastic_order": "main_then_independent_auxiliary_per_microbatch;original_interleaving",
+      "stopping_budget_unit": "successful_optimizer_updates",
+      "successful_update_guard": "unscaled_gradients_finite_equals_GradScaler_actual_found_inf_skip_decision",
+      "train_epochs": null,
+      "training_rng_seed_placement": "after_original_model_and_AdamW_GradScaler_constructors;before_initial_snapshot_or_batch",
+      "unchanged_K100_main": true,
+      "validation_every_successful_updates": 100,
+      "weight_decay": 0.01
+    }
+  },
+  "disclosure": {
+    "architecture_native_budgets_and_source_auxiliaries_differ": true,
+    "fixed_sixteen_flow_results_require_checkpoint_and_data_identity_authentication": true,
+    "official_models": "VIQ-only_trajectory_adaptations_of_pinned_author_architectures",
+    "old_SOH_or_different_curve_protocol_results_excluded_from_main_table": true,
+    "public_artifacts_exclude_private_battery_data_weights_predictions_credentials_and_absolute_paths": true,
+    "same_deployment_information_and_main_label_support": true
+  },
+  "inputs": {
+    "allowed": [
+      "first100_physical_VIQ_after_frozen_source_scaling",
+      "point_mask"
+    ],
+    "ground_truth_SOH_or_anchor_supplied_as_input": false,
+    "legacy_processed_SOH_and_V1_1_support_unchanged": true,
+    "metadata_or_future_length_supplied_as_input": false,
+    "provided_records_not_certified_physical_cycles": true,
+    "raw_view": "existing_source_train_channel_affine_scaler",
+    "reference_view": "own_early20_Q_span_then_valid_source_train_reference_scaler;fallback_N_equals_R",
+    "upstream_static_capacity_threshold_phase_mask_disclosure_retained": true
+  },
+  "predictions": {
+    "all_query_rows_preserved_including_without_source_supervision": true,
+    "anchor_record": 100,
+    "dense_score_records": 5000,
+    "encoder_predicted_anchor": true,
+    "fixed_query_count": 128,
+    "output_clipping": false,
+    "query_records": [
+      101,
+      140,
+      178,
+      217,
+      255,
+      294,
+      332,
+      371,
+      410,
+      448,
+      487,
+      525,
+      564,
+      602,
+      641,
+      680,
+      718,
+      757,
+      795,
+      834,
+      872,
+      911,
+      950,
+      988,
+      1027,
+      1065,
+      1104,
+      1143,
+      1181,
+      1220,
+      1258,
+      1297,
+      1335,
+      1374,
+      1413,
+      1451,
+      1490,
+      1528,
+      1567,
+      1605,
+      1644,
+      1683,
+      1721,
+      1760,
+      1798,
+      1837,
+      1875,
+      1914,
+      1953,
+      1991,
+      2030,
+      2068,
+      2107,
+      2145,
+      2184,
+      2223,
+      2261,
+      2300,
+      2338,
+      2377,
+      2415,
+      2454,
+      2493,
+      2531,
+      2570,
+      2608,
+      2647,
+      2686,
+      2724,
+      2763,
+      2801,
+      2840,
+      2878,
+      2917,
+      2956,
+      2994,
+      3033,
+      3071,
+      3110,
+      3148,
+      3187,
+      3226,
+      3264,
+      3303,
+      3341,
+      3380,
+      3418,
+      3457,
+      3496,
+      3534,
+      3573,
+      3611,
+      3650,
+      3688,
+      3727,
+      3766,
+      3804,
+      3843,
+      3881,
+      3920,
+      3958,
+      3997,
+      4036,
+      4074,
+      4113,
+      4151,
+      4190,
+      4229,
+      4267,
+      4306,
+      4344,
+      4383,
+      4421,
+      4460,
+      4499,
+      4537,
+      4576,
+      4614,
+      4653,
+      4691,
+      4730,
+      4769,
+      4807,
+      4846,
+      4884,
+      4923,
+      4961,
+      5000
+    ]
+  },
+  "stage": "viq_only_10lodo_v1",
+  "statistics": {
+    "additional_metrics": [
+      "native_MAE",
+      "native_RMSE",
+      "battery_equal_MAPE",
+      "native_point_weighted_MAPE"
+    ],
+    "all_domains_historically_exposed": true,
+    "battery_bootstrap": {
+      "pairing": "same_battery_two_fitted_seed_risk_mean",
+      "random_seed": 20261107,
+      "replicates": 10000,
+      "strata": "fixed_ten_domains"
+    },
+    "breakdowns": [
+      "domain",
+      "seed",
+      "original_six_horizon_windows",
+      "same_battery_near_far",
+      "source_train_supervised_vs_unsupervised_horizons"
+    ],
+    "fitted_seed_aggregation": "mean_same_battery_risk_across_3407_2024_before_domain_means",
+    "independent_blind_source_claim": false,
+    "intervals_exclude_complete_training_randomness_and_historical_research_search": true,
+    "primary": "ten_domain_equal_weight_battery_MAPE",
+    "primary_comparisons": [
+      {
+        "candidate": "SR-111",
+        "reference": "Vanilla-Mamba2-Flow"
+      },
+      {
+        "candidate": "SR-111",
+        "reference": "BatteryMFormer-VIQ"
+      },
+      {
+        "candidate": "SR-111",
+        "reference": "IC2ML-VIQ"
+      },
+      {
+        "candidate": "SR-111",
+        "reference": "CPTransformer-VIQ"
+      }
+    ],
+    "small_domain_caution": {
+      "CALCE": 5,
+      "UL_PUR": 2
+    },
+    "source_supervision_manifest": "results/viq_only_10lodo_v1/SOURCE_QUERY_ANCHOR_SUPPORT.json",
+    "source_supervision_partition": "fold_source_train_legal_128_query_mask;not_from_heldout_support"
+  },
+  "status": "FIXED_PRETRAINING_PROTOCOL",
+  "training": {
+    "additional_seeds_or_hyperparameter_search": false,
+    "main_units": 100,
+    "max_new_flow_successful_updates": 96000,
+    "native_epoch_caps": {
+      "BatteryMFormer-VIQ": 300,
+      "CPTransformer-VIQ": 100,
+      "IC2ML-VIQ": 2000
+    },
+    "native_prefix": 100,
+    "new_fits": 84,
+    "new_flow_fits": 24,
+    "new_native_fits": 60,
+    "reused_flow_only": [
+      "HUST",
+      "RWTH",
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "reused_units": 16,
+    "source_auxiliary_roles": "train_only",
+    "source_inputs_scaler_statistics_only": true,
+    "source_selection": "K100_native_point_weighted_MAPE",
+    "target_use_gate": "ALL_84_NEW_AND_16_REUSED_SOURCE_SELECTIONS_SEALED",
+    "update0_checkpoint_candidate": false
+  },
+  "units": [
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "CALCE",
+      "name": "SR_111__outer_CALCE__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "CALCE",
+      "name": "Vanilla_Mamba2_Flow__outer_CALCE__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "CALCE",
+      "name": "BatteryMFormer_VIQ__outer_CALCE__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "CALCE",
+      "name": "IC2ML_VIQ__outer_CALCE__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "CALCE",
+      "name": "CPTransformer_VIQ__outer_CALCE__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "SR_111__outer_HUST__seed_3407",
+      "reuse": true,
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "HUST",
+      "name": "Vanilla_Mamba2_Flow__outer_HUST__seed_3407",
+      "reuse": true,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "HUST",
+      "name": "BatteryMFormer_VIQ__outer_HUST__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "HUST",
+      "name": "IC2ML_VIQ__outer_HUST__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "HUST",
+      "name": "CPTransformer_VIQ__outer_HUST__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "SR_111__outer_ISU_ILCC__seed_3407",
+      "reuse": true,
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "ISU_ILCC",
+      "name": "Vanilla_Mamba2_Flow__outer_ISU_ILCC__seed_3407",
+      "reuse": true,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "BatteryMFormer_VIQ__outer_ISU_ILCC__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "IC2ML_VIQ__outer_ISU_ILCC__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "CPTransformer_VIQ__outer_ISU_ILCC__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "SR_111__outer_MATR__seed_3407",
+      "reuse": true,
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MATR",
+      "name": "Vanilla_Mamba2_Flow__outer_MATR__seed_3407",
+      "reuse": true,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "MATR",
+      "name": "BatteryMFormer_VIQ__outer_MATR__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "MATR",
+      "name": "IC2ML_VIQ__outer_MATR__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "MATR",
+      "name": "CPTransformer_VIQ__outer_MATR__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MICH",
+      "name": "SR_111__outer_MICH__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MICH",
+      "name": "Vanilla_Mamba2_Flow__outer_MICH__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "MICH",
+      "name": "BatteryMFormer_VIQ__outer_MICH__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "MICH",
+      "name": "IC2ML_VIQ__outer_MICH__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "MICH",
+      "name": "CPTransformer_VIQ__outer_MICH__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "SR_111__outer_RWTH__seed_3407",
+      "reuse": true,
+      "seed": 3407
+    },
+    {
+      "action": "reuse",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "RWTH",
+      "name": "Vanilla_Mamba2_Flow__outer_RWTH__seed_3407",
+      "reuse": true,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "RWTH",
+      "name": "BatteryMFormer_VIQ__outer_RWTH__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "RWTH",
+      "name": "IC2ML_VIQ__outer_RWTH__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "RWTH",
+      "name": "CPTransformer_VIQ__outer_RWTH__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "SNL",
+      "name": "SR_111__outer_SNL__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "SNL",
+      "name": "Vanilla_Mamba2_Flow__outer_SNL__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "SNL",
+      "name": "BatteryMFormer_VIQ__outer_SNL__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "SNL",
+      "name": "IC2ML_VIQ__outer_SNL__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "SNL",
+      "name": "CPTransformer_VIQ__outer_SNL__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Stanford_2",
+      "name": "SR_111__outer_Stanford_2__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Stanford_2",
+      "name": "Vanilla_Mamba2_Flow__outer_Stanford_2__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "Stanford_2",
+      "name": "BatteryMFormer_VIQ__outer_Stanford_2__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "Stanford_2",
+      "name": "IC2ML_VIQ__outer_Stanford_2__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "Stanford_2",
+      "name": "CPTransformer_VIQ__outer_Stanford_2__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Tongji",
+      "name": "SR_111__outer_Tongji__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Tongji",
+      "name": "Vanilla_Mamba2_Flow__outer_Tongji__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "Tongji",
+      "name": "BatteryMFormer_VIQ__outer_Tongji__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "Tongji",
+      "name": "IC2ML_VIQ__outer_Tongji__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "Tongji",
+      "name": "CPTransformer_VIQ__outer_Tongji__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "UL_PUR",
+      "name": "SR_111__outer_UL_PUR__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "UL_PUR",
+      "name": "Vanilla_Mamba2_Flow__outer_UL_PUR__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "UL_PUR",
+      "name": "BatteryMFormer_VIQ__outer_UL_PUR__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "UL_PUR",
+      "name": "IC2ML_VIQ__outer_UL_PUR__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "UL_PUR",
+      "name": "CPTransformer_VIQ__outer_UL_PUR__seed_3407",
+      "reuse": false,
+      "seed": 3407
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "CALCE",
+      "name": "SR_111__outer_CALCE__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "CALCE",
+      "name": "Vanilla_Mamba2_Flow__outer_CALCE__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "CALCE",
+      "name": "BatteryMFormer_VIQ__outer_CALCE__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "CALCE",
+      "name": "IC2ML_VIQ__outer_CALCE__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "CALCE",
+      "name": "CPTransformer_VIQ__outer_CALCE__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "SR_111__outer_HUST__seed_2024",
+      "reuse": true,
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "HUST",
+      "name": "Vanilla_Mamba2_Flow__outer_HUST__seed_2024",
+      "reuse": true,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "HUST",
+      "name": "BatteryMFormer_VIQ__outer_HUST__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "HUST",
+      "name": "IC2ML_VIQ__outer_HUST__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "HUST",
+      "name": "CPTransformer_VIQ__outer_HUST__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "SR_111__outer_ISU_ILCC__seed_2024",
+      "reuse": true,
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "ISU_ILCC",
+      "name": "Vanilla_Mamba2_Flow__outer_ISU_ILCC__seed_2024",
+      "reuse": true,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "BatteryMFormer_VIQ__outer_ISU_ILCC__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "IC2ML_VIQ__outer_ISU_ILCC__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "CPTransformer_VIQ__outer_ISU_ILCC__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "SR_111__outer_MATR__seed_2024",
+      "reuse": true,
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MATR",
+      "name": "Vanilla_Mamba2_Flow__outer_MATR__seed_2024",
+      "reuse": true,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "MATR",
+      "name": "BatteryMFormer_VIQ__outer_MATR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "MATR",
+      "name": "IC2ML_VIQ__outer_MATR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "MATR",
+      "name": "CPTransformer_VIQ__outer_MATR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MICH",
+      "name": "SR_111__outer_MICH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MICH",
+      "name": "Vanilla_Mamba2_Flow__outer_MICH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "MICH",
+      "name": "BatteryMFormer_VIQ__outer_MICH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "MICH",
+      "name": "IC2ML_VIQ__outer_MICH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "MICH",
+      "name": "CPTransformer_VIQ__outer_MICH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "SR_111__outer_RWTH__seed_2024",
+      "reuse": true,
+      "seed": 2024
+    },
+    {
+      "action": "reuse",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "RWTH",
+      "name": "Vanilla_Mamba2_Flow__outer_RWTH__seed_2024",
+      "reuse": true,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "RWTH",
+      "name": "BatteryMFormer_VIQ__outer_RWTH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "RWTH",
+      "name": "IC2ML_VIQ__outer_RWTH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "RWTH",
+      "name": "CPTransformer_VIQ__outer_RWTH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "SNL",
+      "name": "SR_111__outer_SNL__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "SNL",
+      "name": "Vanilla_Mamba2_Flow__outer_SNL__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "SNL",
+      "name": "BatteryMFormer_VIQ__outer_SNL__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "SNL",
+      "name": "IC2ML_VIQ__outer_SNL__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "SNL",
+      "name": "CPTransformer_VIQ__outer_SNL__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Stanford_2",
+      "name": "SR_111__outer_Stanford_2__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Stanford_2",
+      "name": "Vanilla_Mamba2_Flow__outer_Stanford_2__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "Stanford_2",
+      "name": "BatteryMFormer_VIQ__outer_Stanford_2__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "Stanford_2",
+      "name": "IC2ML_VIQ__outer_Stanford_2__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "Stanford_2",
+      "name": "CPTransformer_VIQ__outer_Stanford_2__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Tongji",
+      "name": "SR_111__outer_Tongji__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Tongji",
+      "name": "Vanilla_Mamba2_Flow__outer_Tongji__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "Tongji",
+      "name": "BatteryMFormer_VIQ__outer_Tongji__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "Tongji",
+      "name": "IC2ML_VIQ__outer_Tongji__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "Tongji",
+      "name": "CPTransformer_VIQ__outer_Tongji__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "UL_PUR",
+      "name": "SR_111__outer_UL_PUR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "UL_PUR",
+      "name": "Vanilla_Mamba2_Flow__outer_UL_PUR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "BatteryMFormer-VIQ",
+      "fold": "UL_PUR",
+      "name": "BatteryMFormer_VIQ__outer_UL_PUR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "IC2ML-VIQ",
+      "fold": "UL_PUR",
+      "name": "IC2ML_VIQ__outer_UL_PUR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPTransformer-VIQ",
+      "fold": "UL_PUR",
+      "name": "CPTransformer_VIQ__outer_UL_PUR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    }
+  ],
+  "version": "1.0"
+}

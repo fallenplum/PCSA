@@ -1,0 +1,101 @@
+{
+  "stage": "viq_only_10lodo_v1",
+  "model": "CPTransformer",
+  "status": "SYNTHETIC_ACCEPTANCE_PASSED_NOT_TRAINED",
+  "config": {
+    "d_model": 256,
+    "d_ff": 64,
+    "e_layers": 1,
+    "d_layers": 12,
+    "n_heads": 4,
+    "dropout": 0.0,
+    "activation": "gelu",
+    "factor": 3,
+    "charge_discharge_length": 300,
+    "early_cycle_threshold": 100,
+    "output_num": 129,
+    "optimizer": "Adam",
+    "learning_rate": 5e-05,
+    "weight_decay": 0.0,
+    "train_epochs": 100,
+    "patience": 5,
+    "least_epochs": 5,
+    "global_batch_size": 256,
+    "selected_table_per_process_batch_size": 128,
+    "selected_table_processes": 2,
+    "scheduler": "constant",
+    "auxiliary_prefixes": [],
+    "budget_origin": "preregistered_combination_of_pinned_official_sources",
+    "output_space": "native_soh",
+    "official_shell_epochs": 100,
+    "official_shell_patience": 5
+  },
+  "total_parameters": 7134145,
+  "trainable_parameters": 7134145,
+  "modules": [
+    {
+      "module": "intra_flatten",
+      "parameters": 0
+    },
+    {
+      "module": "intra_embed",
+      "parameters": 230656
+    },
+    {
+      "module": "intra_MLP",
+      "parameters": 33600
+    },
+    {
+      "module": "pe",
+      "parameters": 0
+    },
+    {
+      "module": "inter_TransformerEncoder",
+      "parameters": 3567360
+    },
+    {
+      "module": "dropout",
+      "parameters": 0
+    },
+    {
+      "module": "inter_flatten",
+      "parameters": 0
+    },
+    {
+      "module": "projection",
+      "parameters": 3302529
+    }
+  ],
+  "formal_training_jobs": 0,
+  "optimizer_updates": 0,
+  "real_array_reads": 0,
+  "tests": {
+    "passed": 7,
+    "failed": 0,
+    "duration_seconds": 7.24,
+    "command": "python -m pytest tests/test_viq10lodo_cp_transformer.py -q"
+  },
+  "source_commit": "3b17bb53202e10711deae0448c91f84144bb3dd9",
+  "source_fidelity": "All eight selected official class ASTs equal their pinned original class ASTs",
+  "head_output_mapping": {
+    "0": "native_soh_anchor_at_record100",
+    "1..128": "native_soh_future_values_at_round_linspace101_to5000"
+  },
+  "input": [
+    "standardized_VIQ_B_100_2_150_3",
+    "point_mask_B_100_2_150"
+  ],
+  "missing_policy": "Zero masked VIQ before arithmetic, derive record key support; entire missing prefixes use one zero-content constant key",
+  "original_head_status": "Original scalar output replaced through official output_num configuration with129 supervised outputs",
+  "budget_disclosure": "Preregistered combination of pinned official selected Li-ion architecture and per-process128 times2 batch, with official public-shell100epochs/patience5 stopping budget. No250/50 extension is used.",
+  "seed_initialization_3407_sha256": "71cade4916c7388fd7f145c655f9fd704e9d23f01b6f545179c97b929a4a832d",
+  "output_dtype": "float32",
+  "output_space": "native_soh",
+  "native_readout_check": "Constant0.9 direct head passes through as0.9, with no encoded-label affine transform",
+  "main_only_gradient_check": "All129 direct head rows and all trainable parameters have finite nonzero gradients from native query-and-anchor MSE; unused history and lifetime label tensors have no gradient",
+  "budget_source_evidence": {
+    "table": "assets/Selected_hyperparameters.md, note explicitly defines two GPUs and per-process batch values",
+    "public_script": "train_eval_scripts/CPTransformer.sh, train_epochs100 and patience5",
+    "paper": "https://arxiv.org/html/2502.18807v3 AppendixB.1 lacks global/per-process distinction"
+  }
+}
