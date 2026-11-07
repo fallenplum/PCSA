@@ -205,7 +205,11 @@ def engineering_records():
                 exception_type=value.get('exception_type')))
     p0_path = c.PUBLIC/'P0_ATTEMPT_HISTORY.json'
     p0 = c.read(p0_path) if p0_path.exists() else []
-    return dict(P0_attempts=p0, execution_records=rows,
+    accepted = {path.stem: dict(receipt_sha256=c.sha(path), receipt=c.read(path))
+                for path in (c.PUBLIC/'P0_ACCEPTANCE_CPU.json', c.PUBLIC/'P0_ACCEPTANCE.json') if path.exists()}
+    cpu_history = c.PUBLIC/'CPU_P0_ATTEMPT_HISTORY.json'
+    cpu = c.read(cpu_history) if cpu_history.exists() else []
+    return dict(P0_attempts=p0, CPU_P0_attempts=cpu, final_P0_receipts=accepted, execution_records=rows,
         P0_attempts_are_not_formal_training_units=True,
         record_counts_are_not_unique_failed_training_counts=True,
         unresolved_formal_failure_records=len(list((c.PUBLIC/'failures').glob('*.json'))))
