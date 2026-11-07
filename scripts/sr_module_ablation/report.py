@@ -359,6 +359,15 @@ def write_final(aggregate, contrasts, joint, deletion, intervals, ledger, costs,
         direction = ('校正条件区间整体为正' if interval['lower'] > 0 else
                      '校正条件区间整体为负' if interval['upper'] < 0 else '校正条件区间跨零')
         lines.append(f"{control}减SR-111的{direction}。")
+        if comparison == 'INDIVIDUAL_REFERENCE':
+            statement = ('该控制下保留个体分母的风险优势获得条件支持。' if interval['lower'] > 0 else
+                         '该控制下固定人群参考的风险更低，个体分母的优势未保留。' if interval['upper'] < 0 else
+                         '个体分母相对固定人群参考的优势尚不确定，跨零区间不能作为等价证据。')
+        else:
+            statement = ('完整跨记录栈的条件预测价值获得支持，参数量和训练随机性差异仍参与解释。' if interval['lower'] > 0 else
+                         '删除完整跨记录栈的控制风险更低，本轮不足以支持保留该完整栈的收益主张。' if interval['upper'] < 0 else
+                         '保留完整跨记录栈的收益尚不确定，局部序列混合仍存在于两组中。')
+        lines.append(statement)
     lines.extend(['',
         'GlobalRef使用reference有效source-train电池q_i的电池等权FP64中位数，固定原SR-111参考scaler与validity/fallback。该对照检验在固定数值坐标中保留个体分母的价值，同时改变选择输入的分布与优化条件。冻结scaler仍含训练人群的自参考统计，个体参考的增益不能直接解释为真实物理状态识别。',
         'NoCross移除两层完整跨记录condition_blocks，参数从100,525降至44,093，保留64维记录token、record_position、condition_norm、masked mean与last-valid形成的128维summary以及全部原Flow。局部Mamba及跨patch状态混合仍存在。删除跨记录栈也改变dropout随机数消耗，因此比较包含容量、栈功能与训练噪声的共同差异。单独将差值归因于递推的解释超出本轮设计。',
