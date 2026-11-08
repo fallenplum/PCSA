@@ -1,0 +1,1465 @@
+{
+  "artifact_sha256": {
+    "configs/viq_only_10lodo_flow_seed_extension_v1/SPEC.json": "4ef175043bda90e24e5a60e801ac12eee70ae87a666a3ebffcaab52a944ef0f6",
+    "configs/viq_only_10lodo_flow_seed_extension_v1/TASK_SPEC.md": "4e0a37057581a4fc286533c186099fa0f638696b3fcae033f1b11390dadd0cd1",
+    "results/viq_only_10lodo_flow_seed_extension_v1/DATA_CONTRACT_REUSE.json": "dfa74bc8e278531143560a88da7fb36c8b1334a32a8155cec973d24ace43b9db",
+    "results/viq_only_10lodo_flow_seed_extension_v1/FLOW_INITIALIZER_AUTHENTICATION.json": "73359f2e41aec247428312581c91ed5bdee640855c013aa3d4f265f164b172e6",
+    "results/viq_only_10lodo_flow_seed_extension_v1/P0_ACCEPTANCE.json": "d7b501ca5ed53263cf3846740e9e603de0e84cc08dc23a9223a62288a45c35b4"
+  },
+  "code_sha256": {
+    "scripts/viq10lodo_seed_extension/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scripts/viq10lodo_seed_extension/_cp_official_core.py": "8456774049404bc76286432e22e8d8decb9eaddb9f1c96247ac5a07eb2573696",
+    "scripts/viq10lodo_seed_extension/bmf_ic2ml.py": "42ceb85612615664d094969405c27dd05d141810f81b2651f3ea09dfb2ac89c4",
+    "scripts/viq10lodo_seed_extension/common.py": "a36d7a41e257bf011a316f9d8c41fb5a20cea8c7c6bb0cb8be0a4d4e72e6276b",
+    "scripts/viq10lodo_seed_extension/controller.py": "a82ceae153bdee6cef6fe06d395ec30e937afaf0df4d30def861c5e8694d7865",
+    "scripts/viq10lodo_seed_extension/cp_transformer.py": "8baceaa91e27b4cdcf06abbf040a1978b52dcb98ae294f9668aece7e232c40f9",
+    "scripts/viq10lodo_seed_extension/data.py": "68ca646f4e2f22aeafbfa3237bdaeb82f480c82655110fcd4406329d7ac9f908",
+    "scripts/viq10lodo_seed_extension/evaluate.py": "b8fdb473fefa5f857f9a24ad74331d19b54bdff11dbc5dd855e72f74d5bf0f7c",
+    "scripts/viq10lodo_seed_extension/initialize.py": "d41113e33e868b52949296ed7c901f6c609edf2e0998731320fab0e8e93abe13",
+    "scripts/viq10lodo_seed_extension/io.py": "fdab1285f527951a692bec1550b4acbed86583acd043698d203114005ee3ded9",
+    "scripts/viq10lodo_seed_extension/model.py": "f21ac5186aa52558d50f446ca71a0d779cf5e7f5e220d659ef4d4e85838ae253",
+    "scripts/viq10lodo_seed_extension/protocol.py": "9d322810260a4d507fad2b48f9752cebf7ab9a3d9a1b2d809c913b035d5bfdb2",
+    "scripts/viq10lodo_seed_extension/report.py": "69465b08ad6fb075cafb8bc18121a72c8a54f0d3a9784500533b0c4efadaa05c",
+    "scripts/viq10lodo_seed_extension/run_unit.py": "1293c18d001c5ce123f79396d45481a04f75f9c85831a9ccfa208455ac7a2e92",
+    "scripts/viq10lodo_seed_extension/train_flow.py": "75bdae36ba13a890c386d846ee7d4b061be4bbcaef5cb53f716cad7f62b3e5a4"
+  },
+  "configurations": {
+    "SR-111": {
+      "all_original_parameters_trainable": true,
+      "amp_backoff_factor": 0.5,
+      "amp_growth_factor": 2.0,
+      "amp_growth_interval": 2000,
+      "amp_initial_scale": 65536.0,
+      "amsgrad": false,
+      "anchor_loss_scale": "encoded",
+      "auxiliary_anchor_enabled": true,
+      "auxiliary_coordinates": "original_future_and_anchor_independent_encoded_MSE",
+      "auxiliary_cutoff_weight": 0.25,
+      "auxiliary_cutoffs": [
+        40,
+        60,
+        80
+      ],
+      "auxiliary_future_enabled": true,
+      "batch_size": 32,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "checkpoint_tie_tolerance": 1e-12,
+      "dropout": 0.1,
+      "early_stopping": "reset_at1500;count_nonimproving_validations_from1600;earliest_stop2500",
+      "effective_batch": 32,
+      "eps": 1e-08,
+      "full_effective_batch_denominators": true,
+      "gradient_clip": 1.0,
+      "inference": "fixed128_query_interpolation;native_transform_only_in_scoring",
+      "initial_state_eligible_for_selection": false,
+      "initialization": "authenticated_original_untrained_Linux_PM16_public_parameters",
+      "lambda_mem": 0.0,
+      "lambda_recovery": 0.0,
+      "learning_rate": 0.0003,
+      "loss_arm": "SR-111",
+      "main_cutoff": 100,
+      "max_successful_updates": 4000,
+      "microbatch": 8,
+      "minimum_successful_updates": 1500,
+      "native_auxiliary_objectives": [],
+      "optimizer": "AdamW",
+      "patience_validations": 10,
+      "precision": "FP32",
+      "public_anchor_weight": 1.0,
+      "public_future_weight": 1.0,
+      "query_loss_scale": "encoded",
+      "recovery_step_checksum": "noncryptographic_bit_sums_weighted_sums_and17samples;full_checkpoint_SHA256",
+      "recovery_storage": "full_at_validation;bounded_lossless_gradient_INTENT_until_checkpoint;per_attempt_COMMIT_retained",
+      "scheduler": "none",
+      "shuffle_seed_tag": 20261030,
+      "source_selection": "full_K100_native_point_weighted_MAPE",
+      "stochastic_order": "main_then_independent_auxiliary_per_microbatch;original_interleaving",
+      "stopping_budget_unit": "successful_optimizer_updates",
+      "successful_update_guard": "unscaled_gradients_finite_equals_GradScaler_actual_found_inf_skip_decision",
+      "train_epochs": null,
+      "training_rng_seed_placement": "after_original_model_and_AdamW_GradScaler_constructors;before_initial_snapshot_or_batch",
+      "unchanged_K100_main": true,
+      "validation_every_successful_updates": 100,
+      "weight_decay": 0.01
+    },
+    "Vanilla-Mamba2-Flow": {
+      "all_original_parameters_trainable": true,
+      "amp_backoff_factor": 0.5,
+      "amp_growth_factor": 2.0,
+      "amp_growth_interval": 2000,
+      "amp_initial_scale": 65536.0,
+      "amsgrad": false,
+      "anchor_loss_scale": "encoded",
+      "auxiliary_anchor_enabled": true,
+      "auxiliary_coordinates": "original_future_and_anchor_independent_encoded_MSE",
+      "auxiliary_cutoff_weight": 0.25,
+      "auxiliary_cutoffs": [
+        40,
+        60,
+        80
+      ],
+      "auxiliary_future_enabled": true,
+      "batch_size": 32,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "checkpoint_tie_tolerance": 1e-12,
+      "dropout": 0.1,
+      "early_stopping": "reset_at1500;count_nonimproving_validations_from1600;earliest_stop2500",
+      "effective_batch": 32,
+      "eps": 1e-08,
+      "full_effective_batch_denominators": true,
+      "gradient_clip": 1.0,
+      "inference": "fixed128_query_interpolation;native_transform_only_in_scoring",
+      "initial_state_eligible_for_selection": false,
+      "initialization": "authenticated_original_untrained_Linux_PM16_public_parameters",
+      "lambda_mem": 0.0,
+      "lambda_recovery": 0.0,
+      "learning_rate": 0.0003,
+      "loss_arm": "BOTH",
+      "main_cutoff": 100,
+      "max_successful_updates": 4000,
+      "microbatch": 8,
+      "minimum_successful_updates": 1500,
+      "native_auxiliary_objectives": [],
+      "optimizer": "AdamW",
+      "patience_validations": 10,
+      "precision": "FP32",
+      "public_anchor_weight": 1.0,
+      "public_future_weight": 1.0,
+      "query_loss_scale": "encoded",
+      "recovery_step_checksum": "noncryptographic_bit_sums_weighted_sums_and17samples;full_checkpoint_SHA256",
+      "recovery_storage": "full_at_validation;bounded_lossless_gradient_INTENT_until_checkpoint;per_attempt_COMMIT_retained",
+      "scheduler": "none",
+      "shuffle_seed_tag": 20261030,
+      "source_selection": "full_K100_native_point_weighted_MAPE",
+      "stochastic_order": "main_then_independent_auxiliary_per_microbatch;original_interleaving",
+      "stopping_budget_unit": "successful_optimizer_updates",
+      "successful_update_guard": "unscaled_gradients_finite_equals_GradScaler_actual_found_inf_skip_decision",
+      "train_epochs": null,
+      "training_rng_seed_placement": "after_original_model_and_AdamW_GradScaler_constructors;before_initial_snapshot_or_batch",
+      "unchanged_K100_main": true,
+      "validation_every_successful_updates": 100,
+      "weight_decay": 0.01
+    }
+  },
+  "main_units": 160,
+  "max_new_flow_successful_updates": 640000,
+  "new_fits": 160,
+  "new_seed_list": [
+    42,
+    111,
+    555,
+    777,
+    1234,
+    2025,
+    2026,
+    31415
+  ],
+  "old_execution_lock_sha256": "253745ea71c09be0ca5bd51b531070fa846f5964ed11add24f0274f203eece0f",
+  "old_seed_list": [
+    3407,
+    2024
+  ],
+  "old_source_selection_seal_sha256": "12ae0748fce36e0b874599cb2d70731ff2d59cd4ec2c8945d9c79720ddb6eb55",
+  "reused_units": 0,
+  "stage": "viq_only_10lodo_flow_seed_extension_v1",
+  "status": "SOURCE_ONLY_EXECUTION_LOCKED",
+  "target_gate": "ALL_160_NEW_SOURCE_SELECTIONS_SEALED",
+  "training_budget": {
+    "effective_batch": 32,
+    "gradient_clip": 1.0,
+    "learning_rate": 0.0003,
+    "max_successful_updates_per_unit": 4000,
+    "microbatch": 8,
+    "optimizer": "AdamW",
+    "precision": "FP32",
+    "weight_decay": 0.01
+  },
+  "units": [
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "CALCE",
+      "name": "SR_111__outer_CALCE__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "CALCE",
+      "name": "Vanilla_Mamba2_Flow__outer_CALCE__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "SR_111__outer_HUST__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "HUST",
+      "name": "Vanilla_Mamba2_Flow__outer_HUST__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "SR_111__outer_ISU_ILCC__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "ISU_ILCC",
+      "name": "Vanilla_Mamba2_Flow__outer_ISU_ILCC__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "SR_111__outer_MATR__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MATR",
+      "name": "Vanilla_Mamba2_Flow__outer_MATR__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MICH",
+      "name": "SR_111__outer_MICH__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MICH",
+      "name": "Vanilla_Mamba2_Flow__outer_MICH__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "SR_111__outer_RWTH__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "RWTH",
+      "name": "Vanilla_Mamba2_Flow__outer_RWTH__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "SNL",
+      "name": "SR_111__outer_SNL__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "SNL",
+      "name": "Vanilla_Mamba2_Flow__outer_SNL__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Stanford_2",
+      "name": "SR_111__outer_Stanford_2__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Stanford_2",
+      "name": "Vanilla_Mamba2_Flow__outer_Stanford_2__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Tongji",
+      "name": "SR_111__outer_Tongji__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Tongji",
+      "name": "Vanilla_Mamba2_Flow__outer_Tongji__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "UL_PUR",
+      "name": "SR_111__outer_UL_PUR__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "UL_PUR",
+      "name": "Vanilla_Mamba2_Flow__outer_UL_PUR__seed_42",
+      "reuse": false,
+      "seed": 42
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "CALCE",
+      "name": "SR_111__outer_CALCE__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "CALCE",
+      "name": "Vanilla_Mamba2_Flow__outer_CALCE__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "SR_111__outer_HUST__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "HUST",
+      "name": "Vanilla_Mamba2_Flow__outer_HUST__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "SR_111__outer_ISU_ILCC__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "ISU_ILCC",
+      "name": "Vanilla_Mamba2_Flow__outer_ISU_ILCC__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "SR_111__outer_MATR__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MATR",
+      "name": "Vanilla_Mamba2_Flow__outer_MATR__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MICH",
+      "name": "SR_111__outer_MICH__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MICH",
+      "name": "Vanilla_Mamba2_Flow__outer_MICH__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "SR_111__outer_RWTH__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "RWTH",
+      "name": "Vanilla_Mamba2_Flow__outer_RWTH__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "SNL",
+      "name": "SR_111__outer_SNL__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "SNL",
+      "name": "Vanilla_Mamba2_Flow__outer_SNL__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Stanford_2",
+      "name": "SR_111__outer_Stanford_2__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Stanford_2",
+      "name": "Vanilla_Mamba2_Flow__outer_Stanford_2__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Tongji",
+      "name": "SR_111__outer_Tongji__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Tongji",
+      "name": "Vanilla_Mamba2_Flow__outer_Tongji__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "UL_PUR",
+      "name": "SR_111__outer_UL_PUR__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "UL_PUR",
+      "name": "Vanilla_Mamba2_Flow__outer_UL_PUR__seed_111",
+      "reuse": false,
+      "seed": 111
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "CALCE",
+      "name": "SR_111__outer_CALCE__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "CALCE",
+      "name": "Vanilla_Mamba2_Flow__outer_CALCE__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "SR_111__outer_HUST__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "HUST",
+      "name": "Vanilla_Mamba2_Flow__outer_HUST__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "SR_111__outer_ISU_ILCC__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "ISU_ILCC",
+      "name": "Vanilla_Mamba2_Flow__outer_ISU_ILCC__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "SR_111__outer_MATR__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MATR",
+      "name": "Vanilla_Mamba2_Flow__outer_MATR__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MICH",
+      "name": "SR_111__outer_MICH__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MICH",
+      "name": "Vanilla_Mamba2_Flow__outer_MICH__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "SR_111__outer_RWTH__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "RWTH",
+      "name": "Vanilla_Mamba2_Flow__outer_RWTH__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "SNL",
+      "name": "SR_111__outer_SNL__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "SNL",
+      "name": "Vanilla_Mamba2_Flow__outer_SNL__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Stanford_2",
+      "name": "SR_111__outer_Stanford_2__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Stanford_2",
+      "name": "Vanilla_Mamba2_Flow__outer_Stanford_2__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Tongji",
+      "name": "SR_111__outer_Tongji__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Tongji",
+      "name": "Vanilla_Mamba2_Flow__outer_Tongji__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "UL_PUR",
+      "name": "SR_111__outer_UL_PUR__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "UL_PUR",
+      "name": "Vanilla_Mamba2_Flow__outer_UL_PUR__seed_555",
+      "reuse": false,
+      "seed": 555
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "CALCE",
+      "name": "SR_111__outer_CALCE__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "CALCE",
+      "name": "Vanilla_Mamba2_Flow__outer_CALCE__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "SR_111__outer_HUST__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "HUST",
+      "name": "Vanilla_Mamba2_Flow__outer_HUST__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "SR_111__outer_ISU_ILCC__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "ISU_ILCC",
+      "name": "Vanilla_Mamba2_Flow__outer_ISU_ILCC__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "SR_111__outer_MATR__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MATR",
+      "name": "Vanilla_Mamba2_Flow__outer_MATR__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MICH",
+      "name": "SR_111__outer_MICH__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MICH",
+      "name": "Vanilla_Mamba2_Flow__outer_MICH__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "SR_111__outer_RWTH__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "RWTH",
+      "name": "Vanilla_Mamba2_Flow__outer_RWTH__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "SNL",
+      "name": "SR_111__outer_SNL__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "SNL",
+      "name": "Vanilla_Mamba2_Flow__outer_SNL__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Stanford_2",
+      "name": "SR_111__outer_Stanford_2__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Stanford_2",
+      "name": "Vanilla_Mamba2_Flow__outer_Stanford_2__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Tongji",
+      "name": "SR_111__outer_Tongji__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Tongji",
+      "name": "Vanilla_Mamba2_Flow__outer_Tongji__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "UL_PUR",
+      "name": "SR_111__outer_UL_PUR__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "UL_PUR",
+      "name": "Vanilla_Mamba2_Flow__outer_UL_PUR__seed_777",
+      "reuse": false,
+      "seed": 777
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "CALCE",
+      "name": "SR_111__outer_CALCE__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "CALCE",
+      "name": "Vanilla_Mamba2_Flow__outer_CALCE__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "SR_111__outer_HUST__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "HUST",
+      "name": "Vanilla_Mamba2_Flow__outer_HUST__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "SR_111__outer_ISU_ILCC__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "ISU_ILCC",
+      "name": "Vanilla_Mamba2_Flow__outer_ISU_ILCC__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "SR_111__outer_MATR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MATR",
+      "name": "Vanilla_Mamba2_Flow__outer_MATR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MICH",
+      "name": "SR_111__outer_MICH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MICH",
+      "name": "Vanilla_Mamba2_Flow__outer_MICH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "SR_111__outer_RWTH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "RWTH",
+      "name": "Vanilla_Mamba2_Flow__outer_RWTH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "SNL",
+      "name": "SR_111__outer_SNL__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "SNL",
+      "name": "Vanilla_Mamba2_Flow__outer_SNL__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Stanford_2",
+      "name": "SR_111__outer_Stanford_2__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Stanford_2",
+      "name": "Vanilla_Mamba2_Flow__outer_Stanford_2__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Tongji",
+      "name": "SR_111__outer_Tongji__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Tongji",
+      "name": "Vanilla_Mamba2_Flow__outer_Tongji__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "UL_PUR",
+      "name": "SR_111__outer_UL_PUR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "UL_PUR",
+      "name": "Vanilla_Mamba2_Flow__outer_UL_PUR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "CALCE",
+      "name": "SR_111__outer_CALCE__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "CALCE",
+      "name": "Vanilla_Mamba2_Flow__outer_CALCE__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "SR_111__outer_HUST__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "HUST",
+      "name": "Vanilla_Mamba2_Flow__outer_HUST__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "SR_111__outer_ISU_ILCC__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "ISU_ILCC",
+      "name": "Vanilla_Mamba2_Flow__outer_ISU_ILCC__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "SR_111__outer_MATR__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MATR",
+      "name": "Vanilla_Mamba2_Flow__outer_MATR__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MICH",
+      "name": "SR_111__outer_MICH__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MICH",
+      "name": "Vanilla_Mamba2_Flow__outer_MICH__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "SR_111__outer_RWTH__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "RWTH",
+      "name": "Vanilla_Mamba2_Flow__outer_RWTH__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "SNL",
+      "name": "SR_111__outer_SNL__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "SNL",
+      "name": "Vanilla_Mamba2_Flow__outer_SNL__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Stanford_2",
+      "name": "SR_111__outer_Stanford_2__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Stanford_2",
+      "name": "Vanilla_Mamba2_Flow__outer_Stanford_2__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Tongji",
+      "name": "SR_111__outer_Tongji__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Tongji",
+      "name": "Vanilla_Mamba2_Flow__outer_Tongji__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "UL_PUR",
+      "name": "SR_111__outer_UL_PUR__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "UL_PUR",
+      "name": "Vanilla_Mamba2_Flow__outer_UL_PUR__seed_2025",
+      "reuse": false,
+      "seed": 2025
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "CALCE",
+      "name": "SR_111__outer_CALCE__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "CALCE",
+      "name": "Vanilla_Mamba2_Flow__outer_CALCE__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "SR_111__outer_HUST__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "HUST",
+      "name": "Vanilla_Mamba2_Flow__outer_HUST__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "SR_111__outer_ISU_ILCC__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "ISU_ILCC",
+      "name": "Vanilla_Mamba2_Flow__outer_ISU_ILCC__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "SR_111__outer_MATR__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MATR",
+      "name": "Vanilla_Mamba2_Flow__outer_MATR__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MICH",
+      "name": "SR_111__outer_MICH__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MICH",
+      "name": "Vanilla_Mamba2_Flow__outer_MICH__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "SR_111__outer_RWTH__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "RWTH",
+      "name": "Vanilla_Mamba2_Flow__outer_RWTH__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "SNL",
+      "name": "SR_111__outer_SNL__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "SNL",
+      "name": "Vanilla_Mamba2_Flow__outer_SNL__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Stanford_2",
+      "name": "SR_111__outer_Stanford_2__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Stanford_2",
+      "name": "Vanilla_Mamba2_Flow__outer_Stanford_2__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Tongji",
+      "name": "SR_111__outer_Tongji__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Tongji",
+      "name": "Vanilla_Mamba2_Flow__outer_Tongji__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "UL_PUR",
+      "name": "SR_111__outer_UL_PUR__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "UL_PUR",
+      "name": "Vanilla_Mamba2_Flow__outer_UL_PUR__seed_2026",
+      "reuse": false,
+      "seed": 2026
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "CALCE",
+      "name": "SR_111__outer_CALCE__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "CALCE",
+      "name": "Vanilla_Mamba2_Flow__outer_CALCE__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "HUST",
+      "name": "SR_111__outer_HUST__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "HUST",
+      "name": "Vanilla_Mamba2_Flow__outer_HUST__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "ISU_ILCC",
+      "name": "SR_111__outer_ISU_ILCC__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "ISU_ILCC",
+      "name": "Vanilla_Mamba2_Flow__outer_ISU_ILCC__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MATR",
+      "name": "SR_111__outer_MATR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MATR",
+      "name": "Vanilla_Mamba2_Flow__outer_MATR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "MICH",
+      "name": "SR_111__outer_MICH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "MICH",
+      "name": "Vanilla_Mamba2_Flow__outer_MICH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "RWTH",
+      "name": "SR_111__outer_RWTH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "RWTH",
+      "name": "Vanilla_Mamba2_Flow__outer_RWTH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "SNL",
+      "name": "SR_111__outer_SNL__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "SNL",
+      "name": "Vanilla_Mamba2_Flow__outer_SNL__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Stanford_2",
+      "name": "SR_111__outer_Stanford_2__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Stanford_2",
+      "name": "Vanilla_Mamba2_Flow__outer_Stanford_2__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "Tongji",
+      "name": "SR_111__outer_Tongji__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "Tongji",
+      "name": "Vanilla_Mamba2_Flow__outer_Tongji__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "SR-111",
+      "fold": "UL_PUR",
+      "name": "SR_111__outer_UL_PUR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "Vanilla-Mamba2-Flow",
+      "fold": "UL_PUR",
+      "name": "Vanilla_Mamba2_Flow__outer_UL_PUR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    }
+  ]
+}
