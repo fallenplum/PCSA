@@ -268,6 +268,16 @@ TimeMixer++采用d_model64、d_ff256、3层、top3、2级下采样和6个卷积�
 
 执行身份和数组复算的置信度依据完整回执与数值一致性评为高。对未知来源泛化和物理退化状态机制的推断受当前数据与评价设计限制。
 
+## 旧原生基线候选身份与source决策审计
+
+旧 BatteryMFormer 的训练实现曾把累计成功更新仍为 0 的 epoch 作为临时选模候选。该候选身份实现偏差保留登记。
+
+全部 60 个旧原生单元的 source 历史与完成 receipt 已核对。共有 20 个单元出现 update0 历史行，累计 20 条 epoch 记录曾标记为临时 selected。最终 60 个所选 checkpoint 的成功更新均为正。按排除 update0 候选的规则重放后，60/60 的最终选模与早停决策完全一致。
+
+审计仅使用既有 source 历史与 receipt，审计优化器更新为 0，目标数组访问为 0。候选身份偏差及 source 决策重放等价结论共同保留。
+
+审计文件为 OLD_NATIVE_UPDATE0_SOURCE_HISTORY_AUDIT.json，其 SHA256 为 `7478409a3416458b6303f390b9a00ddcc6d457f0a42a54d47b2ff0a547a7626a`。完整汇总与各单元检查保存在该公开审计工件中。
+
 ## 工程执行附录
 
 [工程执行与修复成本附录](EXECUTION_REPAIR_APPENDIX.md)
