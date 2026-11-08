@@ -1,0 +1,1 @@
+# SR-111 与 Vanilla Mamba2-Flow 八新增种子扩展\n\n在原VIQ-only十域LODO合同上新增固定种子42、111、555、777、1234、2025、2026、31415。原数据、划分、scaler、Flow配置、BOTH损失、source选模和query保持一致。旧实验锁与旧结果只读，新增160个source训练和160个target评价单元。\n
