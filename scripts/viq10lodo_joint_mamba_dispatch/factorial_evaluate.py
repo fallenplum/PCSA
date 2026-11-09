@@ -45,7 +45,7 @@ def eval_one(unit):
     network = network.cuda().eval()
     blocks, costs, replay = {}, {}, {}
     for role, data_role in (('source', 'val'), ('target', 'test')):
-        pack = c.load_data(unit['fold'], data_role, arm=unit['arm'], include_aux_anchors=False)
+        pack = c.load_data(unit['fold'], data_role, include_aux_anchors=False)
         output = predict(network, pack)
         costs[role] = dict(network.last_inference_cost)
         destination = c.PRIVATE / 'evaluations' / unit['name'] / (role + '.npz')
