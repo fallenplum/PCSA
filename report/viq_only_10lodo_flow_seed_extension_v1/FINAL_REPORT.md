@@ -10,3 +10,7 @@
 逐电池十种子平均后，SR-111相对Vanilla的改善数为383，变差数为193。
 
 完整逐域与时距结果写入FINAL_SUMMARY.json。
+## 逐种子结果补充
+
+
+逐种子对照表见同目录PER_SEED_REPORT.md。20条模型×种子汇总见PER_SEED_METRICS.json，1200条模型×种子×目标域×窗口记录见PER_SEED_DOMAIN_WINDOW_METRICS.json。200份预测数组独立复算均通过，原十种子均值一致。
