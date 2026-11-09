@@ -13,7 +13,8 @@ def main():
     lookup={(r['variant'],r['fold'],r['seed'],r['window'],r['battery_id']):r for r in rows}
     checks=0;maximum=0.0;both_true_maximum=0.0;eligible=0;total=0
     for path in sorted((PRIVATE/'arrays').glob('*.npz')):
-        with np.load(path) as pack:
+        with np.load(path) as archive:
+            pack = {name: archive[name] for name in archive.files}
             fold=path.stem;total+=len(pack['ids']);eligible+=int(pack['anchor_valid'].sum())
             for i,name in enumerate(pack['ids'].astype(str)):
                 if not pack['anchor_valid'][i]:continue
