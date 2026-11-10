@@ -255,6 +255,11 @@ def publish(source, output):
         if target_gate:
             target_gate = all(seal["units"][name]["receipt_sha256"] == digest(
                 (results / "fits" / (name + ".json")).read_bytes()) for name in expected)
+        if target_gate:
+            replay_paths = {name: results / "source_replay_receipts" / (name + ".json") for name in expected}
+            target_gate = all(path.is_file() and load(path).get("status") == "COMPLETE_SOURCE_ONLY"
+                              and seal["units"][name].get("source_replay_receipt_sha256") == digest(path.read_bytes())
+                              for name, path in replay_paths.items())
         if not target_gate:
             delivery.issues.append({"code": "SOURCE_SEAL_IDENTITY_UNCONFIRMED"})
     if results is not None:
@@ -273,6 +278,22 @@ def publish(source, output):
                                         "stage/results/evaluation_receipts/" + path.name, digest(path.read_bytes()))
     # Audit products are explicitly chosen. PRIVATE manifests and array members
     # are excluded even when available in the same local directory.
+    final_files = ("OVERALL_METRICS.csv", "DOMAIN_SEED_WINDOW_METRICS.csv", "WINDOW_METRICS.csv",
+                   "SEED_SUMMARY.csv", "SEED_PAIRED_COMPARISONS.csv", "SR111_PAIRED_COMPARISONS.csv",
+                   "DOMAIN_PAIRED_COMPARISONS.csv", "SAME_CELL_NEAR_FAR.csv",
+                   "DOMAIN_SEED_WINDOW_PAIRED_COMPARISONS.csv", "COMPARISON_SUMMARY.json",
+                   "STATISTICAL_PROTOCOL.json", "ARRAY_REPLAY_AUTHENTICATION.json", "FINAL_REPORT_ZH.md")
+    if target_gate and len(evaluation_records) == 210:
+        final_root = results / "final_aggregates"
+        for filename in final_files:
+            path = final_root / filename
+            if not path.is_file():
+                continue
+            relative = "final/" + filename
+            if path.suffix == ".json":
+                delivery.write_json(relative, load(path), "stage/results/final_aggregates/" + filename, digest(path.read_bytes()))
+            else:
+                delivery.original_source(path, relative, "stage/results/final_aggregates/" + filename, True)
     audit_summary = None
     audit_candidates = [source / "audit" / "REUSE_AUTHENTICATION.json", TASK_ROOT / "audit" / "REUSE_AUTHENTICATION.json"]
     audit_path = next((p for p in audit_candidates if p.is_file()), None)
