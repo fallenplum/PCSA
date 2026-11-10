@@ -1,0 +1,647 @@
+"""Gated independent aggregation for the repaired 10LODO experiment.
+
+All 210 baseline target receipts and their sealed source chain must pass before
+any target NPZ is opened. The SR manifest command reads existing JSON metadata
+only and carries the target digest from its certified evaluation receipt.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import defaultdict
+import csv
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+
+STAGE = "viq_only_10lodo_baseline_validity_repair_v1"
+ARMS = ("S-Mamba-VIQ", "SambaMixer-VIQ", "iTransformer-VIQ", "CPMLP-VIQ",
+        "PatchTST-VIQ", "TimeMixerPP-VIQ", "RUL-Mamba-VIQ")
+MODELS = ("SR-111",) + ARMS
+HISTORICAL = frozenset(("iTransformer-VIQ", "CPMLP-VIQ", "PatchTST-VIQ", "TimeMixerPP-VIQ"))
+FOLDS = ("CALCE", "HUST", "ISU_ILCC", "MATR", "MICH", "RWTH", "SNL", "Stanford_2", "Tongji", "UL_PUR")
+SEEDS = (31415, 2024, 1234)
+WINDOWS = {"full": (101, 5000), "near": (101, 200), "mid": (201, 500),
+           "far800": (501, 800), "far1000": (501, 1000), "tail": (1001, 5000)}
+METRICS = ("MAPE", "MAE", "RMSE")
+QUERY = np.linspace(101, 5000, 128).round().astype(np.int64)
+TIE_TOLERANCE = 1e-12
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def file_sha(path):
+    value = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda: stream.read(4 * 1024 * 1024), b""):
+            value.update(block)
+    return value.hexdigest()
+
+
+def save_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
+def unit_name(model, fold, seed):
+    return model.replace("-", "_") + "__outer_" + fold + "__seed_" + str(seed)
+
+
+def unit_metadata(model, fold, seed):
+    return {"name": unit_name(model, fold, seed), "arm": model, "fold": fold, "seed": seed}
+
+
+def verify_baseline_gate(project):
+    """Metadata-only gate. No array path is resolved or read by this function."""
+    public = project / "results" / STAGE
+    names = {unit_name(a, f, s) for a in ARMS for f in FOLDS for s in SEEDS}
+    fit_paths = {name: public / "fits" / (name + ".json") for name in names}
+    evaluation_paths = {name: public / "evaluation_receipts" / (name + ".json") for name in names}
+    missing_fits = sum(not path.is_file() for path in fit_paths.values())
+    missing_evaluations = sum(not path.is_file() for path in evaluation_paths.values())
+    seal_path = public / "ALL_SOURCE_SELECTIONS_SEALED.json"
+    require(not missing_fits and not missing_evaluations and seal_path.is_file(),
+            "FINAL_GATE_INCOMPLETE_210_BASELINES_REQUIRED_fits_missing_" + str(missing_fits)
+            + "_target_receipts_missing_" + str(missing_evaluations))
+    seal = read_json(seal_path)
+    require(seal.get("status") == "ALL_210_SOURCE_SELECTED" and seal.get("target_scored") is False
+            and set(seal.get("units", {})) == names, "SOURCE_SEAL_METADATA_IDENTITY")
+    seal_sha = file_sha(seal_path)
+    records, counts = {}, defaultdict(int)
+    for model in ARMS:
+        arm_lock_path = project / "report" / STAGE / "arm_locks" / (model + ".json")
+        arm_lock = read_json(arm_lock_path)
+        arm_sha = file_sha(arm_lock_path)
+        require(arm_lock.get("status") == "SOURCE_TRAIN_LOCK" and arm_lock.get("arm") == model, "ARM_LOCK_IDENTITY")
+        for fold in FOLDS:
+            for seed in SEEDS:
+                unit = unit_metadata(model, fold, seed)
+                name = unit["name"]
+                fit = read_json(fit_paths[name])
+                evaluation = read_json(evaluation_paths[name])
+                for key in ("name", "arm", "fold", "seed"):
+                    require(fit["unit"].get(key) == unit[key] and evaluation["unit"].get(key) == unit[key], "UNIT_COORDINATES_CHANGED")
+                reused = model in HISTORICAL and seed == 2024
+                require(fit.get("status") == ("AUTHENTICATED_REUSE" if reused else "COMPLETE"), "FIT_EXECUTION_KIND_CHANGED")
+                require(fit.get("target_scored") is False and fit["selected_update"] > 0
+                        and fit["lock_sha256"] == arm_sha and fit["configuration"] == arm_lock["configuration"], "FIT_LOCK_OR_SELECTION_CHANGED")
+                require(seal["units"][name]["receipt_sha256"] == file_sha(fit_paths[name]), "SEALED_FIT_CHANGED")
+                replay_path = public / "source_replay_receipts" / (name + ".json")
+                replay = read_json(replay_path)
+                require(replay.get("status") == "COMPLETE_SOURCE_ONLY" and replay.get("target_scored") is False
+                        and replay.get("target_used_for_selection") is False
+                        and replay.get("fit_receipt_sha256") == file_sha(fit_paths[name]), "SOURCE_REPLAY_NOT_CERTIFIED")
+                require(seal["units"][name].get("source_replay_receipt_sha256") == file_sha(replay_path), "SEALED_SOURCE_REPLAY_CHANGED")
+                require(replay.get("lock_sha256") == arm_sha
+                        and replay.get("selected_checkpoint_sha256") == fit["selected_checkpoint_sha256"]
+                        and replay.get("new_optimizer_updates") == 0
+                        and replay.get("independent_checks", 0) > 0
+                        and replay["outputs"]["source"]["archive_sha256"] == seal["units"][name]["source_archive_sha256"],
+                        "SOURCE_REPLAY_SELECTED_OR_ARCHIVE_IDENTITY_CHANGED")
+                require(evaluation.get("status") == "COMPLETE" and evaluation.get("target_scored") is True
+                        and evaluation.get("target_used_for_selection") is False
+                        and evaluation.get("new_optimizer_updates") == 0
+                        and set(evaluation.get("outputs", {})) == {"source", "target"}
+                        and evaluation.get("independent_checks", 0) > 0, "TARGET_EVALUATION_NOT_CERTIFIED")
+                require(evaluation["source_selection_seal_sha256"] == seal_sha
+                        and evaluation["fit_receipt_sha256"] == file_sha(fit_paths[name])
+                        and evaluation["selected_checkpoint_sha256"] == fit["selected_checkpoint_sha256"]
+                        and evaluation["lock_sha256"] == arm_sha, "TARGET_RECEIPT_CHAIN_CHANGED")
+                require(evaluation["evaluator_sha256"] == replay["evaluator_sha256"]
+                        and evaluation["outputs"]["source"]["archive_sha256"] == replay["outputs"]["source"]["archive_sha256"],
+                        "SOURCE_TARGET_EVALUATOR_OR_SOURCE_ARRAY_CHANGED")
+                require(math.isfinite(evaluation["maximum_scoring_difference"]), "EVALUATION_INDEPENDENT_CHECK_NONFINITE")
+                if not reused:
+                    require(evaluation.get("maximum_restored_all_prediction_encoded_difference", math.inf) <= 1e-10,
+                            "NEW_SELECTED_SOURCE_RESTORE_NOT_CERTIFIED")
+                counts["reuse" if reused else "new"] += 1
+                records[name] = {"unit": unit, "fit": fit, "evaluation": evaluation,
+                                 "evaluation_sha256": file_sha(evaluation_paths[name])}
+    require(dict(counts) == {"new": 170, "reuse": 40} or dict(counts) == {"reuse": 40, "new": 170}, "REGISTERED_170_40_IDENTITY")
+    return records, {"status": "PASS", "source_seal_sha256": seal_sha,
+                     "completed_new": counts["new"], "authenticated_reuse": counts["reuse"],
+                     "complete_target_evaluations": len(records), "arrays_opened_by_gate": 0}
+
+
+def make_sr_manifest(project, output):
+    """Bind exactly 30 certified SR receipts without hashing or opening target NPZ."""
+    entries = []
+    for fold in FOLDS:
+        for seed in SEEDS:
+            stage = "viq_only_10lodo_v1" if seed == 2024 else "viq_only_10lodo_flow_seed_extension_v1"
+            name = unit_name("SR-111", fold, seed)
+            relative = Path("results") / stage / "evaluation_receipts" / (name + ".json")
+            receipt = read_json(project / relative)
+            require(receipt.get("status") == "COMPLETE" and receipt["unit"]["arm"] == "SR-111"
+                    and receipt["unit"]["fold"] == fold and receipt["unit"]["seed"] == seed
+                    and receipt.get("target_used_for_selection") is False
+                    and receipt.get("new_optimizer_updates") == 0
+                    and receipt.get("independent_checks", 0) > 0, "SR_REFERENCE_RECEIPT_NOT_CERTIFIED")
+            entries.append({"model": "SR-111", "fold": fold, "seed": seed, "name": name,
+                "evaluation_receipt": relative.as_posix(), "evaluation_receipt_sha256": file_sha(project / relative),
+                "target_archive": (Path(".cache") / stage / "evaluations" / name / "target.npz").as_posix(),
+                "target_archive_sha256": receipt["outputs"]["target"]["archive_sha256"],
+                "source_seal": (Path("results") / stage / "SOURCE_SELECTIONS_SEALED.json").as_posix(),
+                "source_seal_sha256": receipt["source_selection_seal_sha256"],
+                "selected_checkpoint_sha256": receipt["selected_checkpoint_sha256"]})
+    result = {"status": "SR111_30_RECEIPTS_BOUND_METADATA_ONLY", "entries": entries,
+              "seeds": list(SEEDS), "folds": list(FOLDS), "target_npz_opened": 0,
+              "target_npz_hashed_this_command": 0,
+              "seed_selection": "three_seeds_historically_selected_from_ten_seed_results"}
+    save_json(output, result)
+    return result
+
+
+def load_reference_records(project, manifest_path):
+    manifest = read_json(manifest_path)
+    require(manifest.get("status") == "SR111_30_RECEIPTS_BOUND_METADATA_ONLY", "SR_MANIFEST_NOT_EXPLICITLY_BOUND")
+    require(set(manifest["seeds"]) == set(SEEDS) and set(manifest["folds"]) == set(FOLDS), "SR_MANIFEST_TASKS_CHANGED")
+    wanted = {unit_name("SR-111", f, s) for f in FOLDS for s in SEEDS}
+    require(len(manifest["entries"]) == 30 and {x["name"] for x in manifest["entries"]} == wanted, "EXACT_30_SR_REFERENCES_REQUIRED")
+    records = {}
+    for entry in manifest["entries"]:
+        path = project / entry["evaluation_receipt"]
+        require(file_sha(path) == entry["evaluation_receipt_sha256"], "SR_RECEIPT_SHA_CHANGED")
+        receipt = read_json(path)
+        require(receipt["status"] == "COMPLETE" and receipt["unit"]["arm"] == "SR-111"
+                and receipt["unit"]["fold"] == entry["fold"] and receipt["unit"]["seed"] == entry["seed"]
+                and receipt.get("target_used_for_selection") is False and receipt.get("new_optimizer_updates") == 0
+                and receipt.get("independent_checks", 0) > 0, "SR_CERTIFIED_TASK_IDENTITY_CHANGED")
+        require(file_sha(project / entry["source_seal"]) == entry["source_seal_sha256"]
+                == receipt["source_selection_seal_sha256"], "SR_SOURCE_SEAL_CHANGED")
+        require(receipt["selected_checkpoint_sha256"] == entry["selected_checkpoint_sha256"]
+                and receipt["outputs"]["target"]["archive_sha256"] == entry["target_archive_sha256"], "SR_SELECTED_OR_TARGET_BINDING_CHANGED")
+        records[entry["name"]] = {"unit": unit_metadata("SR-111", entry["fold"], entry["seed"]),
+                                  "evaluation": receipt, "evaluation_sha256": entry["evaluation_receipt_sha256"],
+                                  "archive": project / entry["target_archive"]}
+    return records
+
+
+def archive_path(project, record, overrides, reuse_bindings):
+    name = record["unit"]["name"]
+    if name in overrides:
+        item = overrides[name]
+        return Path(item["archive_path"] if isinstance(item, dict) else item)
+    if "archive" in record:
+        return record["archive"]
+    if record["fit"]["status"] == "AUTHENTICATED_REUSE":
+        require(name in reuse_bindings, "AUTHENTICATED_REUSE_ARRAY_BINDING_REQUIRED")
+        return Path(reuse_bindings[name]["target_archive_path"])
+    return project / ".cache" / STAGE / "evaluations" / name / "target.npz"
+
+
+def native_score(archive, fold):
+    prediction = np.asarray(archive["prediction"], np.float64)
+    encoded = np.asarray(archive["target_encoded"], np.float64)
+    mask = np.asarray(archive["score_mask"])
+    ids = np.asarray(archive["ids"]).astype(str)
+    domains = np.asarray(archive["domains"]).astype(str)
+    require(prediction.shape == encoded.shape == mask.shape and prediction.ndim == 2
+            and prediction.shape[1] == 5000 and mask.dtype == np.bool_, "TARGET_SCORE_GEOMETRY")
+    require(len(ids) == len(set(ids)) == len(prediction) and set(domains) == {fold}, "TARGET_ID_OR_DOMAIN_GEOMETRY")
+    require(np.isfinite(prediction).all() and np.isfinite(encoded[mask]).all(), "NONFINITE_SUPPORTED_TARGET_VALUES")
+    np.testing.assert_array_equal(np.asarray(archive["query_records"]), QUERY)
+    query = np.asarray(archive["queries"], np.float64)
+    require(query.shape == (len(ids), 128) and np.isfinite(query).all(), "TARGET_QUERY_GEOMETRY")
+    dense = np.stack([np.interp(np.arange(1, 5001), QUERY, row) for row in query])
+    np.testing.assert_array_equal(prediction, dense)
+    # This FP32 decode is the frozen metrics.score definition. All subsequent
+    # accumulation is FP64, including native MAE and native RMSE.
+    p = (np.float32(.8) + np.float32(.2) * prediction.astype(np.float32)).astype(np.float64)
+    y = (np.float32(.8) + np.float32(.2) * encoded.astype(np.float32)).astype(np.float64)
+    mask = mask & (np.arange(5000)[None] >= 100) & (y > .01)
+    require(mask.any(1).all(), "EVERY_FROZEN_BATTERY_NEEDS_FULL_FUTURE_SUPPORT")
+    order = np.argsort(ids)
+    signature = hashlib.sha256()
+    signature.update(json.dumps(ids[order].tolist(), ensure_ascii=True).encode())
+    signature.update(np.ascontiguousarray(mask[order]).tobytes())
+    for index in order:
+        signature.update(np.ascontiguousarray(y[index, mask[index]]).tobytes())
+    signature.update(str(np.asarray(archive["scaler_sha256"]).item()).encode())
+    cells, aggregates = [], {}
+    for window, (left, right) in WINDOWS.items():
+        rows = []
+        for index, identity in enumerate(ids):
+            valid = mask[index].copy()
+            valid[:left - 1] = False
+            valid[right:] = False
+            if not valid.any():
+                continue
+            error = p[index, valid] - y[index, valid]
+            row = {"id": identity, "domain": fold, "window": window, "points": int(valid.sum()),
+                   "MAPE": float(100 * np.mean(np.abs(error) / y[index, valid])),
+                   "MAE": float(np.abs(error).mean()), "RMSE": float(np.sqrt(np.square(error).mean()))}
+            rows.append(row)
+        total = sum(row["points"] for row in rows)
+        aggregates[window] = {"cells": len(rows), "points": total,
+            **{metric: float(np.mean([row[metric] for row in rows])) if rows else None for metric in METRICS},
+            "point_MAPE": sum(row["MAPE"] * row["points"] for row in rows) / total if total else None}
+        cells.extend(rows)
+    return cells, aggregates, signature.hexdigest()
+
+
+def average_seed_cells(cell_records):
+    groups = defaultdict(list)
+    for row in cell_records:
+        groups[(row["model"], row["domain"], row["id"], row["window"])].append(row)
+    result = []
+    for (model, domain, identity, window), rows in groups.items():
+        require(len(rows) == len(SEEDS) and {row["seed"] for row in rows} == set(SEEDS)
+                and len({row["points"] for row in rows}) == 1, "SEED_PAIRED_SUPPORT_CHANGED")
+        result.append({"model": model, "domain": domain, "id": identity, "window": window,
+                       "points": rows[0]["points"],
+                       **{metric: float(np.mean([row[metric] for row in rows])) for metric in METRICS}})
+    return result
+
+
+def aggregate_windows(seed_averaged):
+    output = []
+    for model in MODELS:
+        for window in WINDOWS:
+            rows = [row for row in seed_averaged if row["model"] == model and row["window"] == window]
+            domains = sorted({row["domain"] for row in rows})
+            points = sum(row["points"] for row in rows)
+            for weighting in ("domain_equal", "battery_equal", "point_pooled"):
+                entry = {"model": model, "window": window, "weighting": weighting,
+                         "domains": len(domains), "batteries": len(rows), "points": points,
+                         "missing_domains": "|".join(x for x in FOLDS if x not in domains)}
+                for metric in METRICS:
+                    if not rows:
+                        value = None
+                    elif weighting == "domain_equal":
+                        value = np.mean([np.mean([row[metric] for row in rows if row["domain"] == d]) for d in domains])
+                    elif weighting == "battery_equal":
+                        value = np.mean([row[metric] for row in rows])
+                    elif metric == "RMSE":
+                        # Seed averaging RMSE then squaring is not pooled MSE.
+                        # Exact pooled RMSE is computed from the seed-level table.
+                        value = None
+                    else:
+                        value = sum(row[metric] * row["points"] for row in rows) / points
+                    entry[metric] = float(value) if value is not None else None
+                output.append(entry)
+    return output
+
+
+def paired_comparisons(seed_averaged):
+    lookup = {(r["model"], r["domain"], r["id"], r["window"]): r for r in seed_averaged}
+    reference = [r for r in seed_averaged if r["model"] == "SR-111"]
+    output, domain_output = [], []
+    for baseline in ARMS:
+        for window in WINDOWS:
+            rows = [r for r in reference if r["window"] == window]
+            pairs = [(r, lookup[(baseline, r["domain"], r["id"], window)]) for r in rows]
+            for metric in METRICS:
+                domains = sorted({a["domain"] for a, _ in pairs})
+                changes = [b[metric] - a[metric] for a, b in pairs]
+                gain = np.mean([np.mean([b[metric] - a[metric] for a, b in pairs if a["domain"] == d]) for d in domains]) if domains else None
+                output.append({"baseline": baseline, "window": window, "metric": metric,
+                    "positive_favors": "SR-111", "domain_equal_gain": float(gain) if gain is not None else None,
+                    "battery_equal_gain": float(np.mean(changes)) if changes else None,
+                    "batteries": len(pairs), "domains": len(domains),
+                    "improved": sum(x > TIE_TOLERANCE for x in changes),
+                    "worsened": sum(x < -TIE_TOLERANCE for x in changes),
+                    "tied": sum(abs(x) <= TIE_TOLERANCE for x in changes),
+                    "improved_fraction": sum(x > TIE_TOLERANCE for x in changes) / len(changes) if changes else None})
+                for domain in domains:
+                    changes_d = [b[metric] - a[metric] for a, b in pairs if a["domain"] == domain]
+                    domain_output.append({"baseline": baseline, "domain": domain, "window": window,
+                        "metric": metric, "gain": float(np.mean(changes_d)), "batteries": len(changes_d),
+                        "improved_fraction": sum(x > TIE_TOLERANCE for x in changes_d) / len(changes_d)})
+    return output, domain_output
+
+
+def near_far_comparisons(seed_averaged):
+    lookup = {(r["model"], r["domain"], r["id"], r["window"]): r for r in seed_averaged}
+    rows = []
+    for baseline in ARMS:
+        for domain in FOLDS + ("ALL_BATTERIES",):
+            ids = [(r["domain"], r["id"]) for r in seed_averaged
+                   if r["model"] == "SR-111" and r["window"] == "near"
+                   and (domain == "ALL_BATTERIES" or r["domain"] == domain)
+                   and ("SR-111", r["domain"], r["id"], "tail") in lookup]
+            for metric in METRICS:
+                near, far = [], []
+                for d, identity in ids:
+                    near.append(lookup[(baseline, d, identity, "near")][metric] - lookup[("SR-111", d, identity, "near")][metric])
+                    far.append(lookup[(baseline, d, identity, "tail")][metric] - lookup[("SR-111", d, identity, "tail")][metric])
+                rows.append({"baseline": baseline, "domain": domain, "metric": metric,
+                    "near_window": "101-200", "far_window": "1001-5000", "paired_batteries": len(ids),
+                    "near_gain_same_cells": float(np.mean(near)) if near else None,
+                    "far_gain_same_cells": float(np.mean(far)) if far else None,
+                    "both_improved": sum(a > TIE_TOLERANCE and b > TIE_TOLERANCE for a, b in zip(near, far)),
+                    "near_improved_far_worsened": sum(a > TIE_TOLERANCE and b < -TIE_TOLERANCE for a, b in zip(near, far)),
+                    "near_worsened_far_improved": sum(a < -TIE_TOLERANCE and b > TIE_TOLERANCE for a, b in zip(near, far)),
+                    "both_worsened": sum(a < -TIE_TOLERANCE and b < -TIE_TOLERANCE for a, b in zip(near, far))})
+                rows[-1]["near_or_far_tied"] = sum(abs(a) <= TIE_TOLERANCE or abs(b) <= TIE_TOLERANCE
+                                                   for a, b in zip(near, far))
+    return rows
+
+
+def domain_seed_window_pairs(cell_records):
+    lookup = {(r["model"], r["seed"], r["domain"], r["id"], r["window"]): r for r in cell_records}
+    groups = defaultdict(list)
+    for row in cell_records:
+        if row["model"] == "SR-111":
+            groups[(row["seed"], row["domain"], row["window"])].append(row)
+    result = []
+    for baseline in ARMS:
+        for (seed, domain, window), reference in sorted(groups.items()):
+            for metric in METRICS:
+                changes = [lookup[(baseline, seed, domain, row["id"], window)][metric] - row[metric]
+                           for row in reference]
+                result.append({"baseline": baseline, "seed": seed, "domain": domain,
+                    "window": window, "metric": metric, "batteries": len(changes),
+                    "points": sum(row["points"] for row in reference),
+                    "gain": float(np.mean(changes)),
+                    "improved_fraction": sum(x > TIE_TOLERANCE for x in changes) / len(changes),
+                    "worsened_fraction": sum(x < -TIE_TOLERANCE for x in changes) / len(changes)})
+    return result
+
+
+def write_csv(path, rows):
+    require(bool(rows), "NONEMPTY_AGGREGATE_TABLE_REQUIRED")
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def build(project, sr_manifest, output, array_bindings=None):
+    baseline, gate = verify_baseline_gate(project)
+    # This is the only path to target data. A missing source or target receipt
+    # returns above, before reading reference manifests or resolving any arrays.
+    reference = load_reference_records(project, sr_manifest)
+    records = {**baseline, **reference}
+    overrides = read_json(array_bindings) if array_bindings else {}
+    if "units" in overrides:
+        overrides = overrides["units"]
+    reuse_path = project / ".cache" / STAGE / "REUSE_BINDINGS.json"
+    reuse_bindings = read_json(reuse_path) if reuse_path.is_file() else {}
+    cohort_signatures, per_cell, per_unit, replay = {}, [], [], []
+    for name in sorted(records):
+        record = records[name]
+        unit = record["unit"]
+        path = archive_path(project, record, overrides, reuse_bindings)
+        wanted_sha = record["evaluation"]["outputs"]["target"]["archive_sha256"]
+        require(file_sha(path) == wanted_sha, "CERTIFIED_TARGET_ARCHIVE_SHA_CHANGED_" + name)
+        with np.load(path, allow_pickle=False) as values:
+            fields = ("prediction", "queries", "target_encoded", "score_mask", "ids", "domains", "query_records", "scaler_sha256")
+            archive = {key: values[key] for key in fields}
+        cells, scores, signature = native_score(archive, unit["fold"])
+        if unit["fold"] in cohort_signatures:
+            require(signature == cohort_signatures[unit["fold"]], "CROSS_MODEL_LABEL_SUPPORT_OR_SCALER_MISMATCH_" + unit["fold"])
+        cohort_signatures[unit["fold"]] = signature
+        maximum_difference = 0.0
+        certified = record["evaluation"]["outputs"]["target"]["scoring"]
+        for window, block in scores.items():
+            require(block["cells"] == certified[window]["cells"] and block["points"] == certified[window]["points"], "CERTIFIED_METRIC_SUPPORT_CHANGED")
+            for metric in METRICS + ("point_MAPE",):
+                actual, expected = block[metric], certified[window][metric]
+                require((actual is None) == (expected is None), "CERTIFIED_METRIC_MISSINGNESS_CHANGED")
+                if actual is not None:
+                    difference = abs(actual - expected)
+                    maximum_difference = max(maximum_difference, difference)
+                    require(difference <= 1e-8 + 1e-10 * abs(expected), "CERTIFIED_NATIVE_METRIC_REPLAY_FAILED")
+            per_unit.append({"model": unit["arm"], "domain": unit["fold"], "seed": unit["seed"], "window": window, **block})
+        per_cell.extend({"model": unit["arm"], "seed": unit["seed"], **row} for row in cells)
+        replay.append({"unit": name, "target_archive_sha256": wanted_sha,
+                       "evaluation_receipt_sha256": record["evaluation_sha256"],
+                       "maximum_native_metric_replay_difference": maximum_difference,
+                       "target_cells": scores["full"]["cells"]})
+    for model in MODELS:
+        for seed in SEEDS:
+            count = sum(r["window"] == "full" and r["model"] == model and r["seed"] == seed for r in per_cell)
+            require(count == 576, "FROZEN_576_TARGET_COHORT_REQUIRED")
+    averaged = average_seed_cells(per_cell)
+    windows = aggregate_windows(averaged)
+    for row in windows:
+        if row["weighting"] == "point_pooled":
+            raw = [r for r in per_cell if r["model"] == row["model"] and r["window"] == row["window"]]
+            total = sum(r["points"] for r in raw)
+            row["RMSE"] = float(np.sqrt(sum(r["RMSE"] ** 2 * r["points"] for r in raw) / total)) if total else None
+    comparisons, domain_comparisons = paired_comparisons(averaged)
+    near_far = near_far_comparisons(averaged)
+    domain_seed_pairs = domain_seed_window_pairs(per_cell)
+    overall = [dict(row) for row in windows if row["window"] == "full"]
+    seed_summary = []
+    for model in MODELS:
+        for seed in SEEDS:
+            rows = [r for r in per_unit if r["model"] == model and r["seed"] == seed and r["window"] == "full"]
+            require(len(rows) == 10, "TEN_DOMAIN_SEED_AGGREGATION_REQUIRED")
+            seed_summary.append({"model": model, "seed": seed,
+                                 **{metric: float(np.mean([r[metric] for r in rows])) for metric in METRICS}})
+    seed_comparisons = []
+    seed_lookup = {(row["model"], row["seed"]): row for row in seed_summary}
+    unit_lookup = {(row["model"], row["domain"], row["seed"]): row
+                   for row in per_unit if row["window"] == "full"}
+    for model in ARMS:
+        for seed in SEEDS:
+            for metric in METRICS:
+                seed_comparisons.append({"baseline": model, "seed": seed, "metric": metric,
+                    "domain_equal_gain": seed_lookup[(model, seed)][metric] - seed_lookup[("SR-111", seed)][metric],
+                    "improved_domains": sum(unit_lookup[(model, d, seed)][metric] >
+                        unit_lookup[("SR-111", d, seed)][metric] + TIE_TOLERANCE for d in FOLDS),
+                    "supported_domains": 10})
+    cost = {"new_training_completed": 170, "new_training_failed_or_missing_final_units": 0,
+            "authenticated_reused_units": 40, "baseline_target_evaluations": 210, "SR111_reused_evaluations": 30,
+            "new_successful_updates": sum(r["fit"]["successful_updates"] for r in baseline.values() if r["fit"]["status"] == "COMPLETE"),
+            "historical_reuse_successful_updates": sum(r["fit"]["successful_updates"] for r in baseline.values() if r["fit"]["status"] == "AUTHENTICATED_REUSE"),
+            "reused_source_candidates_independently_replayed": sum(r["evaluation"]["validation_snapshots_replayed"] for r in baseline.values() if r["fit"]["status"] == "AUTHENTICATED_REUSE"),
+            "new_fit_recorded_recovery_events": sum(len(r["fit"].get("recovery_events", [])) for r in baseline.values() if r["fit"]["status"] == "COMPLETE"),
+            "failure_attempt_scope": "COMPLETE receipts and retained recovery counts; absence of additional failures is not inferred"}
+    debug_receipts = [project / "results" / STAGE / "acceptance" / (arm + ".json") for arm in ARMS]
+    cost["source_acceptance_debug_updates"] = sum(read_json(path).get("debug_optimizer_updates", 0)
+                                                 for path in debug_receipts if path.is_file())
+    summary = {"status": "COMPLETE_REGISTERED_COMPARISON", "generated_utc": datetime.now(timezone.utc).isoformat(),
+        "gate": gate, "cost": cost, "models": list(MODELS), "seeds": list(SEEDS),
+        "folds": list(FOLDS), "overall": overall, "window_metrics": windows,
+        "seed_summary": seed_summary, "seed_comparisons": seed_comparisons, "comparisons": comparisons,
+        "aggregation": "mean fitted-seed risks per battery, then mean batteries per domain, then equal domains",
+        "RMSE_definition": "domain_equal/battery_equal average individual battery RMSE; point_pooled is root of point-weighted seed-level MSE",
+        "provided_record_coordinates": True, "certified_physical_cycles": False,
+        "seed_selection_limitation": "31415/2024/1234 were historically selected after ten-seed results",
+        "target_development_exposure": True, "upstream_static_capacity_phase_mask": True,
+        "official_budgets_are_not_equal_compute": True, "RUL_primary_loss": "user_confirmed_MSE",
+        "new_hyperparameter_selection": False}
+    protocol = {"windows": {key: list(value) for key, value in WINDOWS.items()},
+        "overlapping_windows": ["far800 and far1000 overlap and are descriptive views"],
+        "same_battery_near_far": "intersection of near and tail support within each domain; same cells used for both means",
+        "improvement_fraction": "baseline risk minus SR111 risk >1e-12 after averaging the same battery's three seeds",
+        "uncertainty": "three historically chosen seeds are descriptive; no independent-generalization or p-value claim",
+        "native_decode": "FP32(0.8)+FP32(0.2)*FP32(encoded), then FP64 scoring accumulation",
+        "final_gate": "210 certified baseline target receipts plus source seals before any target array load"}
+    # Nothing is written with FINAL in its name until the entire independently
+    # checked comparison has been calculated successfully.
+    output.mkdir(parents=True, exist_ok=True)
+    tables = {"OVERALL_METRICS.csv": overall, "DOMAIN_SEED_WINDOW_METRICS.csv": per_unit,
+              "WINDOW_METRICS.csv": windows, "SEED_SUMMARY.csv": seed_summary,
+              "SEED_PAIRED_COMPARISONS.csv": seed_comparisons,
+              "SR111_PAIRED_COMPARISONS.csv": comparisons,
+              "DOMAIN_PAIRED_COMPARISONS.csv": domain_comparisons, "SAME_CELL_NEAR_FAR.csv": near_far}
+    tables["DOMAIN_SEED_WINDOW_PAIRED_COMPARISONS.csv"] = domain_seed_pairs
+    for filename, rows in tables.items():
+        write_csv(output / filename, rows)
+    save_json(output / "COMPARISON_SUMMARY.json", summary)
+    save_json(output / "STATISTICAL_PROTOCOL.json", protocol)
+    save_json(output / "ARRAY_REPLAY_AUTHENTICATION.json", {"status": "PASS", "arrays": replay,
+              "all_models_same_label_support_scaler": True, "per_battery_values_published": False})
+    (output / "FINAL_REPORT_ZH.md").write_text(render_report(summary, domain_comparisons, near_far), encoding="utf-8")
+    return summary
+
+
+def render_report(summary, domains, near_far):
+    main = [r for r in summary["overall"] if r["weighting"] == "domain_equal"]
+    paired = [r for r in summary["comparisons"] if r["window"] == "full" and r["metric"] == "MAPE"]
+    wins = sum(r["domain_equal_gain"] > TIE_TOLERANCE for r in paired)
+    lines = ["# VIQ-only 10LODO强基线修复与统一评价最终报告", "",
+        "**210个baseline评价与30个SR-111既有评价全部通过身份及数组复算检查。SR-111主指标优于七个修复基线中的"
+        + str(wins) + "个。**", "", "## 实际执行与成本", "",
+        "完成170个新增正式训练、40个认证复用和210个baseline target评价，另复用30个SR-111评价。新增成功更新总数为"
+        + str(summary["cost"]["new_successful_updates"]) + "，复用模型的历史成功更新为"
+        + str(summary["cost"]["historical_reuse_successful_updates"]) + "。正式最终单元没有失败或缺失。恢复事件及失败尝试范围见成本JSON，完整回执不能证明不存在其它失败尝试。", "",
+        "40个复用单元独立重算的source候选合计" + str(summary["cost"]["reused_source_candidates_independently_replayed"])
+        + "个，source验收调试更新记录为" + str(summary["cost"]["source_acceptance_debug_updates"])
+        + "次，正式结果与弃用调试权重分开。官方训练预算按模型固定，epoch、batch和优化器存在差异，同信息与同评价并未形成等算力比较。RUL-Mamba的主损失采用用户确认的masked MSE，原生SMAPE改动单独披露。", "",
+        "## 全轨迹主结果", "", "| 模型 | 十域等权MAPE % | native MAE | 平均电池RMSE |", "|---|---:|---:|---:|"]
+    lines += ["| " + r["model"] + " | " + f'{r["MAPE"]:.6f} | {r["MAE"]:.6f} | {r["RMSE"]:.6f}' + " |" for r in main]
+    lines += ["", "先平均同电池三个已拟合种子的风险，再平均域内电池，最后十域等权。全电池等权及point-pooled结果独立列于表中。平均电池RMSE与全评分点合并后开根号的RMSE分别报告。", "",
+        "## SR-111的收益与反例", "", "| 对照 | 对照减SR-111 MAPE百分点 | 改善电池比例 | 改善域／10 | 改善种子／3 |", "|---|---:|---:|---:|---:|"]
+    for r in paired:
+        positive_domains = sum(x["baseline"] == r["baseline"] and x["window"] == "full" and x["metric"] == "MAPE" and x["gain"] > TIE_TOLERANCE for x in domains)
+        positive_seeds = sum(x["baseline"] == r["baseline"] and x["metric"] == "MAPE"
+                             and x["domain_equal_gain"] > TIE_TOLERANCE for x in summary["seed_comparisons"])
+        lines.append("| " + r["baseline"] + " | " + f'{r["domain_equal_gain"]:+.6f} | {r["improved_fraction"]:.2%} | {positive_domains}/10 | {positive_seeds}/3 |')
+    lines += [""]
+    for baseline in ARMS:
+        adverse = [x["domain"] for x in domains if x["baseline"] == baseline and x["window"] == "full"
+                   and x["metric"] == "MAPE" and x["gain"] < -TIE_TOLERANCE]
+        lines.append("相对" + baseline + "的全轨迹MAPE恶化域为" + ("、".join(adverse) if adverse else "零个") + "。")
+    lines += ["", "所有逐域、逐种子及六窗口结果保留。near为记录101–200，mid为201–500，far800为501–800，far1000为501–1000，tail为1001–5000。far800与far1000存在重叠。缺少远端支持的电池没有被补零，窗口表同时报告电池、点数、可用域和缺失域。", "",
+        "## 同电池近远端代价", "", "| 对照 | near与tail共同电池 | near MAE增益 | tail MAE增益 | 近优远劣 | 近劣远优 |", "|---|---:|---:|---:|---:|---:|"]
+    for r in near_far:
+        if r["domain"] == "ALL_BATTERIES" and r["metric"] == "MAE":
+            def number(value):
+                return "缺支持" if value is None else f"{value:+.6f}"
+            lines.append("| " + r["baseline"] + " | " + str(r["paired_batteries"]) + " | " + number(r["near_gain_same_cells"])
+                         + " | " + number(r["far_gain_same_cells"]) + " | " + str(r["near_improved_far_worsened"])
+                         + " | " + str(r["near_worsened_far_improved"]) + " |")
+    lines += ["", "近远端均值严格使用同一电池交集，全体行采用电池等权。逐域交集结果另存，未用两个不同支持队列的均值解释时距收益。", "",
+        "## 历史无效结果与本轮修复", "",
+        "旧补充实验的80个新增native单元受到双重SOH缩放影响，包含S-Mamba30、SambaMixer30、iTransformer10和CPMLP10。错误曾影响source选模、早停与target评分。旧S-Mamba与SambaMixer还替换了官方核心，相关旧排名继续暂停引用。本轮官方核心恢复与native单位修复从头执行，40个可复用单元依据独立source审计保留。", "",
+        "## 优势、局限与结论边界", "",
+        "优势是本轮各模型使用相同VIQ-only前缀、冻结576电池、原LODO划分、scaler、合法标签及评分支持，并在统一source门后评价target。聚合主表由认证数组独立复算，逐电池改善比例使用相同电池和种子配对。", "",
+        "风险包括31415、2024、1234来自历史十种子结果后的择优选择，相关域也有历史研发曝光。三个种子的波动属于描述性结果，不能表述为独立盲测或覆盖训练搜索的置信保证。输入为前100条provided records，尚未认证为前100个物理循环。上游phase mask仍使用静态容量阈值，该既有风险保留披露。官方预算并不等算力，任务适配也限制对原论文原生任务的外推。", "",
+        "身份与数组复算的一致性置信度高，其依据是完整回执链、SHA及逐窗口独立复算。对未知来源普遍泛化的置信度低，其依据是本轮没有独立于历史研发和种子选择的新来源确认。", "",
+        "本轮可以讨论限定协议下的预测风险差异及跨域、近远端代价。真实电化学因果、未知来源保证和严格物理循环部署能力仍需其它证据。此次任务结束后不自动增加模型、种子或损失搜索。", "",
+        "## 拓展思考", "", "若总体收益与部分来源或近端风险冲突，下一阶段应先界定适用条件，再建立独立确认方案。", "",
+        "## 你可能想知道", "", "三种子的平均风险先在同电池上计算，重复种子没有被当成三倍独立电池。公开产物只有聚合表和身份摘要，逐电池数组与标识保留在私有工件中。", ""]
+    return "\n".join(lines)
+
+
+def self_test():
+    # Entirely synthetic, with no workspace target artifacts opened.
+    fake = []
+    for model in MODELS:
+        for seed in SEEDS:
+            for domain, count, risk in (("A", 1, 1.), ("B", 3, 3.)):
+                for index in range(count):
+                    for window in WINDOWS:
+                        fake.append({"model": model, "seed": seed, "domain": domain,
+                            "id": "synthetic-" + domain + str(index), "window": window, "points": 2,
+                            "MAPE": risk + (0 if model == "SR-111" else 1.), "MAE": risk, "RMSE": risk})
+    averaged = average_seed_cells(fake)
+    table = aggregate_windows(averaged)
+    domain = next(r for r in table if r["model"] == "SR-111" and r["window"] == "full" and r["weighting"] == "domain_equal")
+    battery = next(r for r in table if r["model"] == "SR-111" and r["window"] == "full" and r["weighting"] == "battery_equal")
+    require(domain["MAPE"] == 2 and battery["MAPE"] == 2.5, "SYNTHETIC_WEIGHTING_FAILED")
+    pairs, synthetic_domains = paired_comparisons(averaged)
+    require(all(abs(r["domain_equal_gain"] - 1) < 1e-12 for r in pairs if r["metric"] == "MAPE"), "SYNTHETIC_PAIRING_FAILED")
+    archive = {"queries": np.full((2, 128), .5), "prediction": np.full((2, 5000), .5),
+        "target_encoded": np.zeros((2, 5000)), "score_mask": np.zeros((2, 5000), bool),
+        "ids": np.array(["synthetic-a", "synthetic-b"]), "domains": np.array(["HUST", "HUST"]),
+        "query_records": QUERY.copy(), "scaler_sha256": np.array("synthetic-scaler")}
+    archive["score_mask"][0, [100, 101]] = True
+    archive["score_mask"][1, [100, 1000]] = True
+    _, native, _ = native_score(archive, "HUST")
+    p = float(np.float32(.8) + np.float32(.2) * np.float32(.5))
+    y = float(np.float32(.8))
+    require(abs(native["full"]["MAPE"] - 100 * abs(p - y) / y) < 1e-12
+            and native["near"]["cells"] == 2 and native["tail"]["cells"] == 1
+            and native["far800"]["MAPE"] is None, "SYNTHETIC_NATIVE_UNIT_OR_WINDOW_SUPPORT_FAILED")
+    conflicting = [dict(row) for row in averaged]
+    for row in conflicting:
+        if row["model"] == ARMS[0] and row["window"] == "tail":
+            row["MAPE"] -= 2
+    tradeoffs = near_far_comparisons(conflicting)
+    matched = next(row for row in tradeoffs if row["baseline"] == ARMS[0]
+                   and row["domain"] == "ALL_BATTERIES" and row["metric"] == "MAPE")
+    require(matched["paired_batteries"] == matched["near_improved_far_worsened"] == 4,
+            "SYNTHETIC_SAME_CELL_NEAR_FAR_FAILED")
+    fake_summary = {"overall": [row for row in table if row["window"] == "full"], "comparisons": pairs,
+        "seed_comparisons": [{"baseline": model, "seed": seed, "metric": "MAPE", "domain_equal_gain": 1.}
+                             for model in ARMS for seed in SEEDS],
+        "cost": {"new_successful_updates": 17, "historical_reuse_successful_updates": 4,
+                 "reused_source_candidates_independently_replayed": 1783, "source_acceptance_debug_updates": 0}}
+    report_text = render_report(fake_summary, synthetic_domains, tradeoffs)
+    require("历史十种子" in report_text and "静态容量阈值" in report_text
+            and "provided records" in report_text and "80个新增native" in report_text,
+            "SYNTHETIC_REPORT_LIMITATIONS_MISSING")
+    impossible = Path("__synthetic_missing_project_for_gate__")
+    original = np.load
+    def forbidden(*args, **kwargs):
+        raise AssertionError("TARGET_ARRAY_OPENED_BEFORE_COMPLETE_GATE")
+    np.load = forbidden
+    try:
+        try:
+            build(impossible, impossible / "missing_sr_manifest", impossible / "no_final_output")
+        except ValueError as error:
+            require(str(error).startswith("FINAL_GATE_INCOMPLETE_"), "SYNTHETIC_GATE_FAILED")
+        else:
+            raise AssertionError("MISSING_TARGET_GATE_DID_NOT_REJECT")
+    finally:
+        np.load = original
+    return {"status": "PASS", "real_target_arrays_opened": 0,
+            "synthetic_checks": ["seed_before_domain_weighting", "battery_weighting", "paired_improvement",
+                                 "frozen_FP32_native_decode", "six_window_support_and_missingness",
+                                 "same_cell_near_far_tradeoff", "Chinese_report_required_disclosures",
+                                 "incomplete_210_gate_precedes_np_load_and_FINAL"]}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    commands = parser.add_subparsers(dest="command", required=True)
+    manifest = commands.add_parser("make-sr-manifest")
+    manifest.add_argument("--project", type=Path, required=True)
+    manifest.add_argument("--output", type=Path, required=True)
+    final = commands.add_parser("build")
+    final.add_argument("--project", type=Path, required=True)
+    final.add_argument("--sr-manifest", type=Path, required=True)
+    final.add_argument("--array-bindings", type=Path)
+    final.add_argument("--output", type=Path, required=True)
+    commands.add_parser("self-test")
+    args = parser.parse_args()
+    if args.command == "self-test":
+        result = self_test()
+    elif args.command == "make-sr-manifest":
+        result = make_sr_manifest(args.project.resolve(), args.output)
+        result = {"status": result["status"], "references": len(result["entries"]), "target_npz_opened": 0}
+    else:
+        result = build(args.project.resolve(), args.sr_manifest, args.output, args.array_bindings)
+        result = {"status": result["status"], "gate": result["gate"]}
+    print(json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
