@@ -434,7 +434,7 @@ def publish(source, output):
                       + " 个 source 候选。selected checkpoint SHA 全部一致的记录为 "
                       + str(audit_summary.get("all_selected_checkpoint_hashes_match", "未登记")) + "。")
     text = ("# VIQ-only 10LODO baseline 有效性修复进度\n\n"
-            + "**当前状态为 " + status + "，本文件是阶段性快照。**\n\n"
+            + "**当前状态为 " + status + ("，登记训练、评价和最终报告均已完成。**\n\n" if final_report_ready else "，本文件是阶段性快照。**\n\n")
             + "登记170次新增训练、40个认证复用，共210个主评价单元。七模型、十个原LODO任务，种子31415、2024、1234。固定576块电池、前100条VIQ与point mask及原合法标签支持。物理循环映射尚未认证。RUL-Mamba采用用户确认的masked MSE，原论文SMAPE仅保留为适配披露。\n\n"
             + "新增训练完成 " + str(len(complete_new)) + "/170，认证复用收到 " + str(len(complete_reuse))
             + "/40，target评价收到 " + str(len(evaluation_records)) + "/210，source锁收到 " + str(len(locks)) + "/7。\n\n"
@@ -443,8 +443,8 @@ def publish(source, output):
             + "\n".join(table) + "\n\n## 已有复用证据\n\n" + audit_text
             + "本轮复用依据包括历史selected恢复、完整source选模历史和独立数组评分。进度文件保留真实支持数量及SHA认证摘要。\n\n"
             + "## 解释与交付边界\n\n"
-            + "source训练、checkpoint选择及全部source验收封存后统一评价target。本构建器保留尚未收到的执行锁与结果状态，未生成最终预测结论。注册参数、官方原生预算和任务适配以逐臂执行锁为准。\n\n"
-            + "优势是统一native SOH单位、同信息预算和可追溯source选模。风险包括既有target研发曝光、官方结构的任务适配以及复用与新增种子的执行成本不同。当前快照不足以判断模型准确率排名。\n\n"
+            + ("全部source选择与独立验收已封存，210个baseline与30个SR-111认证数组完成统一复算。[最终中文报告](final/FINAL_REPORT_ZH.md)保留逐域、逐种子、六窗口和同电池近远端结果。\n\n" if final_report_ready else "source训练、checkpoint选择及全部source验收封存后统一评价target。本构建器保留尚未收到的执行锁与结果状态，尚待最终预测结论。\n\n")
+            + "注册参数、官方原生预算和任务适配以逐臂执行锁与数值兼容证书为准。优势是统一native SOH单位、同信息预算和可追溯source选模。风险包括既有target研发曝光、官方结构的任务适配以及复用与新增种子的执行成本不同。\n\n"
             + "公开文件包含聚合回执、配置、执行锁、认证摘要和自写代码。第三方原文通过固定提交与SHA下载，公开副本仅保留来源清单和许可证。逐电池标识、标签、预测、原始数据、权重及运行日志保留在授权私有位置。\n\n"
             + "source_snapshot保存原始代码字节，逐文件记录CRLF／LF情况和SHA。文件与原执行锁SHA一致时明确记录对应模型，缺少SHA绑定的本地文件保留草稿状态。历史依赖文件未全部重复包含在本快照中，缺失清单独立保留。JSON公开版本经过脱敏，原始文件SHA与公开文件SHA分别登记。\n\n"
             + "## 拓展思考\n\n本轮首先恢复对照的有效性。模型比较需要等待所有登记单元通过相同评价门。\n\n"
