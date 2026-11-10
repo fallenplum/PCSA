@@ -62,6 +62,21 @@ def unit_metadata(model, fold, seed):
     return {"name": unit_name(model, fold, seed), "arm": model, "fold": fold, "seed": seed}
 
 
+def verify_completion_metadata(completion, seal_sha, names):
+    require(completion.get("status") == "ALL210_EVALUATIONS_COMPLETE"
+            and completion.get("units") == 210
+            and completion.get("new_training_units") == 170
+            and completion.get("authenticated_reuse_units") == 40
+            and completion.get("source_replays") == 210
+            and completion.get("target_evaluations") == 210
+            and completion.get("training_jobs_launched") == 0
+            and completion.get("new_optimizer_updates") == 0,
+            "FINALIZER_COMPLETION_COUNTS_OR_STATUS_CHANGED")
+    require(completion.get("source_selection_seal_sha256") == seal_sha
+            and set(completion.get("evaluation_receipt_sha256", {})) == names,
+            "FINALIZER_COMPLETION_SEAL_OR_UNIT_SET_CHANGED")
+
+
 def verify_baseline_gate(project):
     """Metadata-only gate. No array path is resolved or read by this function."""
     public = project / "results" / STAGE
@@ -71,25 +86,40 @@ def verify_baseline_gate(project):
     missing_fits = sum(not path.is_file() for path in fit_paths.values())
     missing_evaluations = sum(not path.is_file() for path in evaluation_paths.values())
     seal_path = public / "ALL_SOURCE_SELECTIONS_SEALED.json"
-    require(not missing_fits and not missing_evaluations and seal_path.is_file(),
+    completion_path = public / "EVALUATION_MATRIX_COMPLETE.json"
+    require(not missing_fits and not missing_evaluations and seal_path.is_file() and completion_path.is_file(),
             "FINAL_GATE_INCOMPLETE_210_BASELINES_REQUIRED_fits_missing_" + str(missing_fits)
-            + "_target_receipts_missing_" + str(missing_evaluations))
+            + "_target_receipts_missing_" + str(missing_evaluations)
+            + "_finalizer_completion_missing_" + str(not completion_path.is_file()))
     seal = read_json(seal_path)
     require(seal.get("status") == "ALL_210_SOURCE_SELECTED" and seal.get("target_scored") is False
             and set(seal.get("units", {})) == names, "SOURCE_SEAL_METADATA_IDENTITY")
     seal_sha = file_sha(seal_path)
+    completion = read_json(completion_path)
+    verify_completion_metadata(completion, seal_sha, names)
     records, counts = {}, defaultdict(int)
+    debug_updates = {}
     for model in ARMS:
         arm_lock_path = project / "report" / STAGE / "arm_locks" / (model + ".json")
         arm_lock = read_json(arm_lock_path)
         arm_sha = file_sha(arm_lock_path)
         require(arm_lock.get("status") == "SOURCE_TRAIN_LOCK" and arm_lock.get("arm") == model, "ARM_LOCK_IDENTITY")
+        acceptance = read_json(public / "acceptance" / (model + ".json"))
+        require(acceptance.get("status") == "PASS" and acceptance.get("lock_sha256") == arm_sha
+                and type(acceptance.get("debug_optimizer_updates")) is int
+                and acceptance["debug_optimizer_updates"] >= 0
+                and acceptance.get("formal_optimizer_updates") == 0
+                and acceptance.get("debug_weights_discarded") is True,
+                "SOURCE_ACCEPTANCE_DEBUG_COUNT_OR_LOCK_NOT_CERTIFIED")
+        debug_updates[model] = acceptance["debug_optimizer_updates"]
         for fold in FOLDS:
             for seed in SEEDS:
                 unit = unit_metadata(model, fold, seed)
                 name = unit["name"]
                 fit = read_json(fit_paths[name])
                 evaluation = read_json(evaluation_paths[name])
+                require(completion["evaluation_receipt_sha256"][name] == file_sha(evaluation_paths[name]),
+                        "FINALIZER_CERTIFIED_EVALUATION_RECEIPT_CHANGED")
                 for key in ("name", "arm", "fold", "seed"):
                     require(fit["unit"].get(key) == unit[key] and evaluation["unit"].get(key) == unit[key], "UNIT_COORDINATES_CHANGED")
                 reused = model in HISTORICAL and seed == 2024
@@ -119,6 +149,7 @@ def verify_baseline_gate(project):
                         and evaluation["selected_checkpoint_sha256"] == fit["selected_checkpoint_sha256"]
                         and evaluation["lock_sha256"] == arm_sha, "TARGET_RECEIPT_CHAIN_CHANGED")
                 require(evaluation["evaluator_sha256"] == replay["evaluator_sha256"]
+                        == completion["evaluator_sha256"]
                         and evaluation["outputs"]["source"]["archive_sha256"] == replay["outputs"]["source"]["archive_sha256"],
                         "SOURCE_TARGET_EVALUATOR_OR_SOURCE_ARRAY_CHANGED")
                 require(math.isfinite(evaluation["maximum_scoring_difference"]), "EVALUATION_INDEPENDENT_CHECK_NONFINITE")
@@ -130,8 +161,11 @@ def verify_baseline_gate(project):
                                  "evaluation_sha256": file_sha(evaluation_paths[name])}
     require(dict(counts) == {"new": 170, "reuse": 40} or dict(counts) == {"reuse": 40, "new": 170}, "REGISTERED_170_40_IDENTITY")
     return records, {"status": "PASS", "source_seal_sha256": seal_sha,
+                     "finalizer_completion_sha256": file_sha(completion_path),
                      "completed_new": counts["new"], "authenticated_reuse": counts["reuse"],
-                     "complete_target_evaluations": len(records), "arrays_opened_by_gate": 0}
+                     "complete_target_evaluations": len(records), "arrays_opened_by_gate": 0,
+                     "source_acceptance_debug_updates_by_arm": debug_updates,
+                     "source_acceptance_debug_updates": sum(debug_updates.values())}
 
 
 def make_sr_manifest(project, output):
@@ -461,9 +495,8 @@ def build(project, sr_manifest, output, array_bindings=None):
             "reused_source_candidates_independently_replayed": sum(r["evaluation"]["validation_snapshots_replayed"] for r in baseline.values() if r["fit"]["status"] == "AUTHENTICATED_REUSE"),
             "new_fit_recorded_recovery_events": sum(len(r["fit"].get("recovery_events", [])) for r in baseline.values() if r["fit"]["status"] == "COMPLETE"),
             "failure_attempt_scope": "COMPLETE receipts and retained recovery counts; absence of additional failures is not inferred"}
-    debug_receipts = [project / "results" / STAGE / "acceptance" / (arm + ".json") for arm in ARMS]
-    cost["source_acceptance_debug_updates"] = sum(read_json(path).get("debug_optimizer_updates", 0)
-                                                 for path in debug_receipts if path.is_file())
+    cost["source_acceptance_debug_updates"] = gate["source_acceptance_debug_updates"]
+    cost["source_acceptance_debug_updates_by_arm"] = gate["source_acceptance_debug_updates_by_arm"]
     summary = {"status": "COMPLETE_REGISTERED_COMPARISON", "generated_utc": datetime.now(timezone.utc).isoformat(),
         "gate": gate, "cost": cost, "models": list(MODELS), "seeds": list(SEEDS),
         "folds": list(FOLDS), "overall": overall, "window_metrics": windows,
@@ -552,6 +585,31 @@ def render_report(summary, domains, near_far):
 
 def self_test():
     # Entirely synthetic, with no workspace target artifacts opened.
+    names = {"synthetic-unit-" + str(index) for index in range(210)}
+    completion = {"status": "ALL210_EVALUATIONS_COMPLETE", "units": 210,
+        "new_training_units": 170, "authenticated_reuse_units": 40,
+        "source_replays": 210, "target_evaluations": 210,
+        "training_jobs_launched": 0, "new_optimizer_updates": 0,
+        "source_selection_seal_sha256": "synthetic-seal",
+        "evaluation_receipt_sha256": {name: "synthetic-receipt" for name in names}}
+    verify_completion_metadata(completion, "synthetic-seal", names)
+    for key, value in (("status", "RUNNING"), ("target_evaluations", 209),
+                       ("source_replays", 209), ("new_training_units", 169),
+                       ("source_selection_seal_sha256", "changed-seal"),
+                       ("evaluation_receipt_sha256", {})):
+        changed = dict(completion)
+        changed[key] = value
+        try:
+            verify_completion_metadata(changed, "synthetic-seal", names)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("SYNTHETIC_INCOMPLETE_FINALIZER_NOT_REJECTED_" + key)
+    reuse_record = {"unit": {"name": "synthetic-reuse"}, "fit": {"status": "AUTHENTICATED_REUSE"}}
+    binding = {"synthetic-reuse": {"source_archive_path": "synthetic-source.npz",
+                                    "target_archive_path": "synthetic-target.npz"}}
+    require(archive_path(Path("synthetic-project"), reuse_record, {}, binding) == Path("synthetic-target.npz"),
+            "SYNTHETIC_REUSE_TARGET_BINDING_KEY_CHANGED")
     fake = []
     for model in MODELS:
         for seed in SEEDS:
@@ -613,7 +671,9 @@ def self_test():
     finally:
         np.load = original
     return {"status": "PASS", "real_target_arrays_opened": 0,
-            "synthetic_checks": ["seed_before_domain_weighting", "battery_weighting", "paired_improvement",
+            "synthetic_checks": ["finalizer_completion_counts_seal_and_exact210_receipts",
+                                 "incomplete_finalizer_metadata_rejected", "reuse_target_archive_binding_key",
+                                 "seed_before_domain_weighting", "battery_weighting", "paired_improvement",
                                  "frozen_FP32_native_decode", "six_window_support_and_missingness",
                                  "same_cell_near_far_tradeoff", "Chinese_report_required_disclosures",
                                  "incomplete_210_gate_precedes_np_load_and_FINAL"]}
