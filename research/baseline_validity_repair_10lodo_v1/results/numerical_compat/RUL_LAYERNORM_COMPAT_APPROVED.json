@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "status": "APPROVED",
+  "compatibility_id": "RUL_LAYERNORM_FINITE_INPUT_FP64_EXCEPTION_V1",
+  "arm": "RUL-Mamba-VIQ",
+  "user_authorized": true,
+  "user_authorization_reference": "User explicitly approved exceptional LayerNorm FP64 recomputation and continuation from preserved progress in this task",
+  "no_new_parameters": true,
+  "network_architecture_unchanged": true,
+  "resume_existing_progress": true,
+  "initialization_unchanged": true,
+  "budget_unchanged": true,
+  "optimizer_unchanged": true,
+  "loss": "MSE",
+  "parameter_dtype": "FP32",
+  "ordinary_forward": "original_nn_LayerNorm_unchanged",
+  "fallback_trigger": "native_output_nonfinite_and_input_parameters_finite",
+  "exception_compute_dtype": "FP64",
+  "output_dtype": "FP32",
+  "module_names": [
+    "base.dec.0.grn.norm"
+  ],
+  "base_arm_lock_sha256": "18197c09f420dd1c128902ba3e71584722d17f79c6c61d2fb11c4006bb628c71",
+  "code_sha256": {
+    "scripts/viq10lodo_baseline_repair/layernorm_numerical_compat.py": "d23d46884a7341673d7e376c11c90b52257bb33ccc79f88176bedb25f44de896",
+    "scripts/viq10lodo_baseline_repair/numerical_compat_execution.py": "02a59377d1ddc15baad340fb51d23dedc8a06221c2eeede4512e4ff8c00cfa97",
+    "scripts/viq10lodo_baseline_repair/run_rul_unit_numerical_compat.py": "e1e96738492a03b4123defcbf575a97212ab069e251f7026ffc89acbfa617834"
+  },
+  "acceptance": {
+    "relative_path": "numerical_compat/RUL_LAYERNORM_COMPAT_ACCEPTANCE.json",
+    "sha256": "c0500cfc91c04ae6735be806a739ee5eb6d0406b5f39d8aab1cb0b475cc52636"
+  },
+  "retry_limit_by_unit": {
+    "RUL_Mamba_VIQ__outer_Tongji__seed_31415": 4
+  },
+  "original_failed_attempts_retained": true,
+  "base_lock_and_SPEC_replaced": false,
+  "interpretation": "numerical implementation compatibility in fixed VIQ adaptation; not a new architecture or additional hyperparameter candidate"
+}

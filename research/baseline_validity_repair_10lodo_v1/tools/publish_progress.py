@@ -350,6 +350,24 @@ def publish(source, output):
                                 "mismatched_published_code": mismatched}
         if mismatched:
             delivery.issues.append({"code": "PUBLISHED_CODE_DIFFERS_FROM_ARM_LOCK", "arm": arm, "files": mismatched})
+    numerical_bindings = []
+    if results is not None:
+        for path in sorted((results / "numerical_compat").glob("*.json")):
+            value = load(path)
+            delivery.write_json("results/numerical_compat/" + path.name, value,
+                                "stage/results/numerical_compat/" + path.name, digest(path.read_bytes()))
+            if value.get("status") == "APPROVED" and value.get("arm") == "RUL-Mamba-VIQ":
+                matches = {}
+                for relative, expected_sha in value.get("code_sha256", {}).items():
+                    item = delivery.files.get("source_snapshot/" + relative)
+                    matched = item is not None and item["sha256"] == expected_sha
+                    matches[relative] = matched
+                    if matched:
+                        item["approved_numerical_compatibility_certificate_sha256"] = digest(path.read_bytes())
+                    else:
+                        delivery.issues.append({"code": "NUMERICAL_COMPATIBILITY_CODE_UNCONFIRMED", "file": relative})
+                numerical_bindings.append({"certificate_sha256": digest(path.read_bytes()),
+                                           "arm": value["arm"], "code_bindings": matches})
     manifest = official_root / "vendor" / "SOURCE_MANIFEST.json"
     if not manifest.is_file():
         manifest = official_root / "SOURCE_MANIFEST.json"
@@ -392,6 +410,7 @@ def publish(source, output):
         "per_arm": rows, "reuse_audit_summary": audit_summary,
         "code_snapshot_source": "DOWNLOADED_SERVER_SOURCE" if downloaded_source else "LOCAL_DRAFT_EXECUTION_IDENTITY_UNCONFIRMED",
         "source_code_arm_lock_bindings": source_bindings,
+        "approved_numerical_compatibility_bindings": numerical_bindings,
         "executed_code_matches_locks": (all(not row["mismatched_published_code"] for row in source_bindings.values())
                                           if any(row["matched_published_code"] for row in source_bindings.values()) else None),
         "executed_code_hash_verification_scope": "included source files listed in received arm locks; missing dependencies and unlisted files remain separately identified",

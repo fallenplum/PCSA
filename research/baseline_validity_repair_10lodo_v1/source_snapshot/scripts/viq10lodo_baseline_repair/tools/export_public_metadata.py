@@ -24,6 +24,7 @@ if __name__=='__main__':
               f'results/{stage}/FINALIZE_PROGRESS.json',
               f'results/{stage}/EVALUATION_MATRIX_COMPLETE.json',
               f'results/{stage}/REPORT_BUILD_STATUS.json',
+              f'results/{stage}/numerical_compat/*.json',
               f'results/{stage}/final_aggregates/*.json',
               f'results/{stage}/final_aggregates/*.csv',
               f'results/{stage}/final_aggregates/FINAL_REPORT_ZH.md',
