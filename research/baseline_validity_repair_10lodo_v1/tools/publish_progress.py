@@ -391,10 +391,17 @@ def publish(source, output):
                      "source_lock_present": arm in locks})
     reported_running = isinstance(live, dict) and str(live.get("status", "")).startswith("RUNNING")
     status = "RUNNING" if reported_running and not source_complete else "PARTIAL"
+    final_summary_path = results / "final_aggregates/COMPARISON_SUMMARY.json" if results else None
+    final_report_ready = (bool(target_gate) and len(evaluation_records) == 210
+                          and final_summary_path is not None and final_summary_path.is_file()
+                          and load(final_summary_path).get("status") == "COMPLETE_REGISTERED_COMPARISON"
+                          and (final_summary_path.parent / "FINAL_REPORT_ZH.md").is_file())
+    if final_report_ready:
+        status = "COMPLETE"
     source_failures = {name: attempts for name, attempts in (live or {}).get("failures", {}).items()
                        if name in expected and name not in complete_new}
     progress = {
-        "status": status, "final_report": False,
+        "status": status, "final_report": bool(final_report_ready),
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "snapshot_scope": "downloaded receipt snapshot; not a live process assertion",
         "registered_new_training_units": 170, "registered_reuse_units": 40,
@@ -431,7 +438,8 @@ def publish(source, output):
             + "登记170次新增训练、40个认证复用，共210个主评价单元。七模型、十个原LODO任务，种子31415、2024、1234。固定576块电池、前100条VIQ与point mask及原合法标签支持。物理循环映射尚未认证。RUL-Mamba采用用户确认的masked MSE，原论文SMAPE仅保留为适配披露。\n\n"
             + "新增训练完成 " + str(len(complete_new)) + "/170，认证复用收到 " + str(len(complete_reuse))
             + "/40，target评价收到 " + str(len(evaluation_records)) + "/210，source锁收到 " + str(len(locks)) + "/7。\n\n"
-            + "尚待解决的source失败单元为 " + str(len(source_failures)) + "，已保留失败尝试记录。这些单元计入待完成数量。\n\n"
+            + "已记录失败尝试且尚未完成的source单元为 " + str(len(source_failures)) + "，失败尝试记录保留，这些单元计入待完成数量。\n\n"
+            + ("RUL-Mamba采用已获用户授权并通过源训练GPU验收的LayerNorm局部数值兼容版本。仅对原算子输出非有限且输入、参数有限的情况，使用相同公式进行FP64计算后转回FP32。普通有限路径使用原算子，独立证书记录精度例外。\n\n" if numerical_bindings else "")
             + "\n".join(table) + "\n\n## 已有复用证据\n\n" + audit_text
             + "本轮复用依据包括历史selected恢复、完整source选模历史和独立数组评分。进度文件保留真实支持数量及SHA认证摘要。\n\n"
             + "## 解释与交付边界\n\n"
@@ -444,7 +452,7 @@ def publish(source, output):
     delivery.write_bytes("README.md", text.encode("utf-8"), "generated_progress_report")
     delivery.write_bytes("PROGRESS.md", text.encode("utf-8"), "generated_progress_report")
     delivery.write_bytes(".gitattributes", b"*.json text eol=lf\n*.md text eol=lf\nsource_snapshot/** -text\n*.py -text\n*.sh -text\n", "generated_byte_identity_policy")
-    manifest = {"status": status, "final_report": False, "files": delivery.files,
+    manifest = {"status": status, "final_report": bool(final_report_ready), "files": delivery.files,
                 "redactions": dict(delivery.removed), "issues": delivery.issues,
                 "no_weights_arrays_logs_credentials": True,
                 "third_party_source_policy": "source manifests, public references and license texts only"}
