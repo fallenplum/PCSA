@@ -324,6 +324,13 @@ def publish(source, output):
         relative = "source_snapshot/" + path.relative_to(source).as_posix()
         if relative not in delivery.files and "vendor" not in path.parts and "__pycache__" not in path.parts:
             delivery.original_source(path, relative, "stage/" + path.relative_to(source).as_posix(), True)
+    for path in sorted((source / "src").rglob("*.py")):
+        relative = "source_snapshot/" + path.relative_to(source).as_posix()
+        delivery.original_source(path, relative, "stage/" + path.relative_to(source).as_posix(), True)
+    for path in sorted((source / "scripts").rglob("*")):
+        if path.is_file() and path.suffix in (".json", ".txt") and "vendor" not in path.parts:
+            relative = "source_snapshot/" + path.relative_to(source).as_posix()
+            delivery.original_source(path, relative, "stage/" + path.relative_to(source).as_posix(), True)
     # Local wrappers are drafts if they have not yet been downloaded with the
     # executed package. Their byte hashes make that boundary independently clear.
     official_root = source_code_root / "official_models"
@@ -373,6 +380,8 @@ def publish(source, output):
         manifest = official_root / "SOURCE_MANIFEST.json"
     if manifest.is_file():
         delivery.write_json("official_sources/SOURCE_MANIFEST.json", load(manifest), "official_models/vendor/SOURCE_MANIFEST.json", digest(manifest.read_bytes()))
+        delivery.original_source(manifest, "source_snapshot/scripts/" + PACKAGE + "/official_models/vendor/SOURCE_MANIFEST.json",
+                                 "official_models/vendor/SOURCE_MANIFEST.json", official_downloaded)
     for path in sorted((official_root / "vendor").glob("*/LICENSE*")):
         delivery.write_bytes("official_sources/licenses/" + path.parent.name + "_" + path.name,
                              path.read_bytes(), "official_models/vendor/" + path.parent.name + "/" + path.name, digest(path.read_bytes()), True)

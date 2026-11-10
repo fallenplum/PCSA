@@ -33,6 +33,37 @@ if __name__=='__main__':
               'scripts/viq10lodo_baseline_repair/official_models/vendor/SOURCE_MANIFEST.json',
               'scripts/viq10lodo_baseline_repair/tools/*.py')
     files={path for pattern in patterns for path in root.glob(pattern) if path.is_file()}
+    support_files=(
+        'scripts/common_flow_state_encoder_factorial/common.py',
+        'scripts/mamba_flow_fair_confirmation/common.py',
+        'scripts/mamba_flow_fair_confirmation/replay.py',
+        'scripts/signal_only_4lodo_epo/common.py',
+        'scripts/signal_only_4lodo_epo/data.py',
+        'scripts/self_reference_selection/common.py',
+        'scripts/viq10lodo/io.py',
+        'scripts/viq10lodo_extension/common.py',
+        'scripts/self_reference_selection/views.py',
+        'scripts/signal_only_4lodo_epo/model.py',
+        'scripts/viq10lodo/cp_transformer.py',
+        'src/models/battery_mamba_prefix_future/model.py',
+        'scripts/viq10lodo/_cp_official_core.py',
+        'scripts/viq10lodo/cp_official_sources.json',
+        'scripts/viq10lodo/BATTERYLIFE_CPTRANSFORMER_LICENSE.txt',
+        'scripts/viq10lodo_extension/_cpmlp_official_core.py',
+        'scripts/viq10lodo_extension/cpmlp_official_sources.json',
+        'scripts/viq10lodo_extension/BATTERYLIFE_CPMLP_LICENSE.txt',
+        'scripts/viq10lodo_extension/patch_itransformer_official_sources.json',
+        'scripts/viq10lodo_extension/BATTERYLIFE_PATCH_ITRANSFORMER_LICENSE.txt',
+        'scripts/viq10lodo_extension/_timemixerpp_official.py',
+        'scripts/viq10lodo_extension/_timemixerpp_official_configuration.py',
+        'scripts/viq10lodo_extension/timemixerpp_official_sources.json',
+        'scripts/viq10lodo_extension/TIMEMIXERPP_APACHE_LICENSE.txt',
+    )
+    for relative in support_files:
+        path=root/relative
+        if not path.is_file():
+            raise FileNotFoundError('REGISTERED_PUBLIC_DEPENDENCY_MISSING_'+relative)
+        files.add(path)
     for lock_path in root.glob(f'report/{stage}/arm_locks/*.json'):
         lock=json.loads(lock_path.read_text())
         for relative in lock.get('code_sha256',{}):

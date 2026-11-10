@@ -1,0 +1,214 @@
+{
+  "repository": "Ruifeng-Tan/BatteryLife",
+  "commit": "3b17bb53202e10711deae0448c91f84144bb3dd9",
+  "license": "MIT",
+  "adaptation": "Unchanged authenticated class ASTs. External point-support sanitation, fixed input reshaping and a 1-to-129 projection replacement.",
+  "files": {
+    "layers/Embed.py": {
+      "sha256": "93f4ffc9c3cc610a9e27ec994f593aa3282da9afae261a74ade8e531764ffc48",
+      "classes": {
+        "PositionalEmbedding": "af409a3f9f725bc83bf7454441356f94d15dceb8538b6691551f7c68e1427df8",
+        "PatchEmbedding": "1cafd02db4768494823873cbb51bb79df50217109134f96abb27a457678b0f04",
+        "DataEmbedding_inverted": "706bff5df1b9bc69a95a1faab716d7984e3ea621b9e6034e3198fd685cc14426"
+      }
+    },
+    "layers/SelfAttention_Family.py": {
+      "sha256": "e7676f4946f1be74086730085eaa1a38f77d387dd7976ef66de04335113a4e0d",
+      "classes": {
+        "FullAttention": "3c91817b6b66662d2e7a333efc21a157065ed708493f50c0f70b957e39bcdb6b",
+        "AttentionLayer": "502328199ff303dc588bc4d15e2097fca9aa791e3bbb4a05c1195df4b13413c0"
+      }
+    },
+    "layers/Transformer_EncDec.py": {
+      "sha256": "983b596c8135acd2918fe4a858e8a916ab031b73672988681519afc2ecea56ea",
+      "classes": {
+        "EncoderLayer": "b316938376e30885476ae45a752208b7e856d337703a03c8ce83dba04aa4cae1",
+        "Encoder": "06903672f375eab4fdccd62098126caf2a6e3c1a9fed24df8b2b610ac162be3b"
+      }
+    },
+    "LICENSE": {
+      "sha256": "b5ffd8a62e89de4ee5be1f38537b512e1207e162015aaed295cabbc8b3720675"
+    },
+    "models/iTransformer.py": {
+      "sha256": "d92c023e124884ed91622bff92c69ba75256ff60f2f07a3e2c44fb5657f5ef8c",
+      "classes": {
+        "Model": "6e30e9ae521388353d025306ebfc347a7b514bd5f906bab8d914025e7d989bc5"
+      }
+    },
+    "models/PatchTST.py": {
+      "sha256": "1ba297cab68d1deb03e277ede155486f585988411d040f1bd4b1809488e4536e",
+      "classes": {
+        "Transpose": "de5b9df81a86acbc145fc560834065f7c116d743ff07ec2f165cf35b54f4297d",
+        "FlattenHead": "df4b596fcaf6db93fe80b53732df8de40d48329bb0740736f09058631ccdbc65",
+        "Model": "01c43c2efdfc1caa690fb810647346528b1a4f250d7c45f31b99e0a3ffab442f"
+      }
+    },
+    "README.md": {
+      "sha256": "b01552fa99a397295e663e0dc6e54dad3eb87cb561cf0a0142e517cb65ce82e7"
+    },
+    "run_main.py": {
+      "sha256": "a90a5e39bd3ed26b7dad20b42f2ffaa0d18b78a9cbb76788dfbc3a36357ea216"
+    },
+    "train_eval_scripts/iTransformer.sh": {
+      "sha256": "a01f8db5fc7b1feed576959613242587ed1460f777b54bfe9c51f67d0f0ff9bf"
+    },
+    "train_eval_scripts/PatchTST.sh": {
+      "sha256": "581bdc4adf09c08ef042d76addffa9ff6120dbad62c91f196386e6f48e718285"
+    },
+    "utils/masking.py": {
+      "sha256": "b1cd54c8b85920abaaa133767397090aa89159567aba3fb5523cc4646ffcd285",
+      "classes": {
+        "TriangularCausalMask": "7d3607e15938d19be2cc0cd170d3505825c06f52121ace4ce90571330a70940e"
+      }
+    },
+    "utils/tools.py": {
+      "sha256": "6f4bee1839e95bbb952f9c4803bd8d3aa22a689a45724357b7f2ddc58b65c6bc"
+    },
+    "ds_config_zero2_baseline.json": {
+      "sha256": "4967ad9ba8aa4f490605ae928e54c1469293d0ebc96727d9c6c80f10681efdac"
+    }
+  },
+  "configuration_sources": [
+    "train_eval_scripts/PatchTST.sh",
+    "train_eval_scripts/iTransformer.sh",
+    "run_main.py",
+    "utils/tools.py",
+    "ds_config_zero2_baseline.json"
+  ],
+  "fixed_budget_selection": "Each complete official shell architecture and budget, plus parser defaults. No selected-table combination or target-driven search.",
+  "upstream_method_references": {
+    "PatchTST": {
+      "paper": "https://arxiv.org/abs/2211.14730",
+      "official_repository": "https://github.com/yuqinie98/PatchTST"
+    },
+    "iTransformer": {
+      "paper": "https://arxiv.org/abs/2310.06625",
+      "official_repository": "https://github.com/thuml/iTransformer"
+    },
+    "battery_adaptation": "https://github.com/Ruifeng-Tan/BatteryLife"
+  },
+  "fixed_configurations": {
+    "PatchTST": {
+      "task_name": "classification",
+      "seq_len": 1,
+      "pred_len": 128,
+      "early_cycle_threshold": 100,
+      "charge_discharge_length": 300,
+      "enc_in": 3,
+      "factor": 3,
+      "activation": "relu",
+      "embed": "timeF",
+      "freq": "h",
+      "d_layers": 2,
+      "output_num": 129,
+      "optimizer": "Adam",
+      "learning_rate": 0.001,
+      "weight_decay": 0.0,
+      "train_epochs": 100,
+      "patience": 5,
+      "least_epochs": 5,
+      "scheduler": "constant",
+      "official_processes": 2,
+      "accumulation_steps": 1,
+      "output_space": "native_soh",
+      "auxiliary_prefixes": [],
+      "budget_origin": "complete_pinned_official_battery_adaptation_shell_and_parser_defaults",
+      "d_model": 64,
+      "d_ff": 64,
+      "e_layers": 2,
+      "n_heads": 4,
+      "dropout": 0.1,
+      "patch_len": 150,
+      "stride": 150,
+      "official_per_process_batch_size": 16,
+      "global_batch_size": 32
+    },
+    "iTransformer": {
+      "task_name": "classification",
+      "seq_len": 1,
+      "pred_len": 128,
+      "early_cycle_threshold": 100,
+      "charge_discharge_length": 300,
+      "enc_in": 3,
+      "factor": 3,
+      "activation": "relu",
+      "embed": "timeF",
+      "freq": "h",
+      "d_layers": 2,
+      "output_num": 129,
+      "optimizer": "Adam",
+      "learning_rate": 0.001,
+      "weight_decay": 0.0,
+      "train_epochs": 100,
+      "patience": 5,
+      "least_epochs": 5,
+      "scheduler": "constant",
+      "official_processes": 2,
+      "accumulation_steps": 1,
+      "output_space": "native_soh",
+      "auxiliary_prefixes": [],
+      "budget_origin": "complete_pinned_official_battery_adaptation_shell_and_parser_defaults",
+      "d_model": 128,
+      "d_ff": 256,
+      "e_layers": 6,
+      "n_heads": 8,
+      "dropout": 0.0,
+      "official_per_process_batch_size": 32,
+      "global_batch_size": 64
+    }
+  },
+  "task_adaptation": {
+    "input": "first 100 provided records, two stored phases, 150 storage points per phase, physical VIQ channels",
+    "input_shape": [
+      100,
+      2,
+      150,
+      3
+    ],
+    "official_input_shape": [
+      100,
+      3,
+      300
+    ],
+    "mask": "unsupported storage points are zeroed before the official forward. Record support is any supported point. The official PatchTST record mask is kept. The official iTransformer ignores its record-mask argument.",
+    "empty_prefix": "one zero-valued placeholder record is marked supported internally to prevent all-masked PatchTST attention",
+    "official_task": "battery lifetime scalar regression through the original classification branch",
+    "original_output_rows": 1,
+    "adapted_output_rows": 129,
+    "readout": "projection row 0 is the learned K100 native-SOH anchor, rows 1 to 128 are native-SOH trajectory query readouts",
+    "query_grid": "round(linspace(101,5000,128)) in provided-record ordinal coordinates",
+    "projection_input_features": {
+      "PatchTST": 38592,
+      "iTransformer": 384
+    },
+    "parameters": {
+      "PatchTST": 5038657,
+      "iTransformer": 4684929
+    },
+    "supervision": "same source-only legal query labels plus learned-anchor target as the fixed main experiment",
+    "auxiliary_objectives": [],
+    "deployment_inputs": [
+      "VIQ",
+      "boolean_point_mask",
+      "fixed_known_query_grid"
+    ]
+  },
+  "advantages": [
+    "Original battery-adapted encoder class bodies and fixed shell architecture are preserved.",
+    "A complete public original-author training configuration is fixed before any added fold training.",
+    "Every backbone and task head row receives source-supervised gradients in synthetic acceptance."
+  ],
+  "limitations_and_risks": [
+    "Original task is scalar lifetime regression. Replacing its final projection with 129 SOH outputs is a task adaptation, and any accuracy remains to be measured.",
+    "The official PatchTST normalizes over the fixed zero-filled prefix and uses record-level support, while its iTransformer ignores the record mask. Point-level zeroing is the external support sanitation.",
+    "Original two-process global-batch semantics must be retained by the extension trainer. Source-only validation and sealing remain obligations of the experiment runner."
+  ],
+  "verification": {
+    "kind": "synthetic_only",
+    "tests": 15,
+    "passed": 15,
+    "real_battery_data_access": false,
+    "optimizer_updates": 0,
+    "target_evaluation": false
+  }
+}

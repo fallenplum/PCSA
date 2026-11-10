@@ -1,0 +1,96 @@
+{
+  "format": "timemixerpp_official_source_identity_v1",
+  "model": "TimeMixer++",
+  "year": 2025,
+  "repository": "https://github.com/UnifiedTSAI/UnifiedTSLib",
+  "commit": "14f66708448f8425531df3ed190cd0f285167684",
+  "license": "Apache-2.0",
+  "author_identity_evidence": {
+    "identity_url": "https://api.github.com/repos/UnifiedTSAI/UnifiedTSLib/commits?per_page=100",
+    "initial_commit": "6ea14e67b8fc8df76388f8338febe1c45660e3fe",
+    "author_files_commit": "4448adbd7b886db6adc1e358a987cf9221a08aae",
+    "initial_commit_author_login": "kwuking",
+    "author_readme_commit": "1db653d631526ddf23dbaa9e4feaf23a7180474e"
+  },
+  "original_iclr2025_paper": "https://proceedings.iclr.cc/paper_files/paper/2025/hash/2b187165e28fdfdc0ffb34d1bfff2b0c-Abstract-Conference.html",
+  "paper_fulltext": "https://arxiv.org/html/2410.16032v5",
+  "original_anonymous_code": "https://anonymous.4open.science/r/TimeMixerPP",
+  "original_anonymous_api_current_status": "410 Gone",
+  "files": {
+    "_timemixerpp_official.py": {
+      "sha256": "df2ea714aec256c6547e6c33581e49b34aa20de14b4b0dfdd5af92078963e098",
+      "upstream": "modeling/models/modeling_timemixerpp.py",
+      "url": "https://raw.githubusercontent.com/UnifiedTSAI/UnifiedTSLib/14f66708448f8425531df3ed190cd0f285167684/modeling/models/modeling_timemixerpp.py"
+    },
+    "_timemixerpp_official_configuration.py": {
+      "sha256": "d2a7096cf0bb3695edb4041a6043aaf08e013878f278f8a29e0f46baf58aeae8",
+      "upstream": "modeling/models/configuration_timemixerpp.py",
+      "url": "https://raw.githubusercontent.com/UnifiedTSAI/UnifiedTSLib/14f66708448f8425531df3ed190cd0f285167684/modeling/models/configuration_timemixerpp.py"
+    },
+    "TIMEMIXERPP_APACHE_LICENSE.txt": {
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "upstream": "LICENSE",
+      "url": "https://raw.githubusercontent.com/UnifiedTSAI/UnifiedTSLib/14f66708448f8425531df3ed190cd0f285167684/LICENSE"
+    }
+  },
+  "training_source_files": {
+    "README.md": {
+      "sha256": "497641b0018f9ef91e5b41651ab6aba85ca17c265e2d9f55d29f45fda7a9295d"
+    },
+    "main.py": {
+      "sha256": "c1e5eff6529670d4b49e81914076897a5aebd4c8334529d5f062d89b530758df"
+    },
+    "bash.sh": {
+      "sha256": "ae73387b292b7db0cf165e831c9854f058324eef0a4c51cbd1f67476c300a796"
+    },
+    "modeling__trainer__hf_trainer.py": {
+      "sha256": "4554c5d9dcbc6889dd0860d52b4ffcc1c2a67c66747012a04d924b7395123be9"
+    }
+  },
+  "adapter_contract": {
+    "input": "FP32[B,100,2,150,3]VIQ+BOOL[B,100,2,150]point_mask",
+    "record_channels": "900 ordered VIQ values after torch.where cleaning plus 300 support indicators",
+    "curve_frontend": "none",
+    "temporal_axis": "100 provided records",
+    "fixed_query_records": "round(linspace(101,5000,128))",
+    "output": "one learned anchor plus128 learned native-SOH rows at each scale; mean ensemble",
+    "official_representation": "conv multiscale100/50/25; channel-dependent DataEmbedding;3 native MixerBlocks",
+    "preserved_mechanisms": [
+      "MRTI FFT top3 periods",
+      "TID RowAttention and ColAttention",
+      "bottom-up season and top-down trend convolution",
+      "MRM softmax FFT amplitude mixing",
+      "residual LayerNorm"
+    ],
+    "author_classification_interface": "absent from pinned2025 author release",
+    "task_readout": "paper Eq3 per-scale Linear(6400,129),Linear(3200,129),Linear(1600,129),then mean",
+    "calendar_position_modules": "removed because x_mark=None and never read by forward",
+    "forecast_heads": "never constructed",
+    "inverse_input_revin": "not applied to native SOH",
+    "batch_dependency_evidence": "official lines416-429; frequency_list=abs(xf).mean(0).mean(-1); shared topk over batch",
+    "batch_dependency_adaptation": "complete backbone and task readout per cell in both train and eval; official mean0 executes B1",
+    "fft_dc_repair": "remove frequency0 from candidate set only; nonconstant-signal original-equivalence test",
+    "official_zero_initialized_axis_gate": "gamma=0 yields zero QKV gradients initially; gamma gradients nonzero; preserve original mechanism",
+    "author_release_forecast_difference": "pinned release only reads finest-scale representation; its forecast head and RevIN inverse never constructed",
+    "engineering_gradient_repair": "initial fine-only task readout left final bottom-up season branch without loss path; synthetic gradient audit identified and all-scale Eq3 readout repaired before any real data/training"
+  },
+  "training_budget": {
+    "origin": "root-preregistered scratch VIQ-to-SOH task adaptation; not a unique official ICLR2025 training configuration",
+    "official2025_release_training_context": "foundation pretraining defaults1epoch/global8192; not copied into this small-cohort scratch task",
+    "paper_optimizer": "Adam with L2 loss; initial lr searched1e-3..1e-1; paper batch512",
+    "optimizer": "Adam",
+    "learning_rate": 0.001,
+    "weight_decay": 0,
+    "global_batch_size": 512,
+    "micro_batch_size": 1,
+    "accumulation": 512,
+    "epochs": 100,
+    "patience": 5,
+    "least_epochs": 5,
+    "precision": "fp32",
+    "scheduler": "constant",
+    "weight_decay_origin": "task-prespecified zero; no unique paper coefficient supplied",
+    "selection": "source validation only; target arrays forbidden",
+    "paper_weight_decay_statement": "paper's L2 loss denotes squared-error objective; no unique weight-decay coefficient supplied; task uses zero"
+  }
+}
