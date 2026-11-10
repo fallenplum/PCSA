@@ -454,7 +454,7 @@ def publish(source, output):
             + "## 解释与交付边界\n\n"
             + ("全部source选择与独立验收已封存，210个baseline与30个SR-111认证数组完成统一复算。[最终中文报告](final/FINAL_REPORT_ZH.md)保留逐域、逐种子、六窗口和同电池近远端结果。\n\n" if final_report_ready else "source训练、checkpoint选择及全部source验收封存后统一评价target。本构建器保留尚未收到的执行锁与结果状态，尚待最终预测结论。\n\n")
             + "注册参数、官方原生预算和任务适配以逐臂执行锁与数值兼容证书为准。优势是统一native SOH单位、同信息预算和可追溯source选模。风险包括既有target研发曝光、官方结构的任务适配以及复用与新增种子的执行成本不同。\n\n"
-            + "公开文件包含聚合回执、配置、执行锁、认证摘要和自写代码。第三方原文通过固定提交与SHA下载，公开副本仅保留来源清单和许可证。逐电池标识、标签、预测、原始数据、权重及运行日志保留在授权私有位置。\n\n"
+            + "公开文件包含聚合回执、配置、执行锁、认证摘要和自写代码。具有明确许可的依赖保留源码、版权与许可证，其余官方源码通过固定提交与SHA下载。逐电池标识、标签、预测、原始数据、权重及运行日志保留在授权私有位置。\n\n"
             + "source_snapshot保存原始代码字节，逐文件记录CRLF／LF情况和SHA。文件与原执行锁SHA一致时明确记录对应模型，缺少SHA绑定的本地文件保留草稿状态。历史依赖文件未全部重复包含在本快照中，缺失清单独立保留。JSON公开版本经过脱敏，原始文件SHA与公开文件SHA分别登记。\n\n"
             + "## 拓展思考\n\n本轮首先恢复对照的有效性。模型比较需要等待所有登记单元通过相同评价门。\n\n"
             + "## 你可能想知道\n\n40个复用单元无需重复训练，其使用条件由独立source认证决定。其历史更新量与本轮新增更新量分开记录。\n")
@@ -464,7 +464,7 @@ def publish(source, output):
     manifest = {"status": status, "final_report": bool(final_report_ready), "files": delivery.files,
                 "redactions": dict(delivery.removed), "issues": delivery.issues,
                 "no_weights_arrays_logs_credentials": True,
-                "third_party_source_policy": "source manifests, public references and license texts only"}
+                "third_party_source_policy": "licensed dependencies retain source and copyright; other official sources use pinned download manifests"}
     previous_path = delivery.output / "PUBLIC_ARTIFACT_MANIFEST.json"
     if previous_path.is_file():
         previous = load(previous_path)
