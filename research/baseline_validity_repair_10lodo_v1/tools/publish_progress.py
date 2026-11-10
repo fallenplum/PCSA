@@ -372,6 +372,8 @@ def publish(source, output):
                      "source_lock_present": arm in locks})
     reported_running = isinstance(live, dict) and str(live.get("status", "")).startswith("RUNNING")
     status = "RUNNING" if reported_running and not source_complete else "PARTIAL"
+    source_failures = {name: attempts for name, attempts in (live or {}).get("failures", {}).items()
+                       if name in expected and name not in complete_new}
     progress = {
         "status": status, "final_report": False,
         "generated_utc": datetime.now(timezone.utc).isoformat(),
@@ -382,6 +384,8 @@ def publish(source, output):
         "physical_cycle_mapping_certified": False, "RUL_primary_loss": "user_confirmed_masked_MSE",
         "new_training_completed": len(complete_new), "authenticated_reuse_available": len(complete_reuse),
         "new_training_pending": 170 - len(complete_new), "target_evaluated": len(evaluation_records),
+        "source_units_with_failed_attempts": source_failures,
+        "failed_source_units_pending_resolution": len(source_failures),
         "all_source_complete": source_complete, "target_gate_locally_confirmed": bool(target_gate),
         "arm_locks_received": len(locks), "arm_locks_expected": 7,
         "per_arm": rows, "reuse_audit_summary": audit_summary,
@@ -407,6 +411,7 @@ def publish(source, output):
             + "登记170次新增训练、40个认证复用，共210个主评价单元。七模型、十个原LODO任务，种子31415、2024、1234。固定576块电池、前100条VIQ与point mask及原合法标签支持。物理循环映射尚未认证。RUL-Mamba采用用户确认的masked MSE，原论文SMAPE仅保留为适配披露。\n\n"
             + "新增训练完成 " + str(len(complete_new)) + "/170，认证复用收到 " + str(len(complete_reuse))
             + "/40，target评价收到 " + str(len(evaluation_records)) + "/210，source锁收到 " + str(len(locks)) + "/7。\n\n"
+            + "尚待解决的source失败单元为 " + str(len(source_failures)) + "，已保留失败尝试记录。这些单元计入待完成数量。\n\n"
             + "\n".join(table) + "\n\n## 已有复用证据\n\n" + audit_text
             + "本轮复用依据包括历史selected恢复、完整source选模历史和独立数组评分。进度文件保留真实支持数量及SHA认证摘要。\n\n"
             + "## 解释与交付边界\n\n"
