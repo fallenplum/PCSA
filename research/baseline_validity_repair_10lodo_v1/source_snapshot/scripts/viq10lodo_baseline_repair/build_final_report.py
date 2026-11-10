@@ -412,8 +412,74 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
+def classified_execution_cost(incident, diagnostic, baseline):
+    """Separate recorded failed invocations, debug work and recovery replays."""
+    require(incident.get("status") == "SOURCE_ENGINEERING_FAILURES_CLASSIFIED",
+            "CLASSIFIED_ENGINEERING_INCIDENT_SUMMARY_REQUIRED")
+    rows = incident["unit_rows"]
+    require(len({row["unit"] for row in rows}) == len(rows)
+            and all(row["unit"] in baseline for row in rows), "ENGINEERING_INCIDENT_UNITS_CHANGED")
+    keys = ("lock_entry_failures_before_fit", "nonfinite_batch_loss_failures")
+    require(all(type(row[key]) is int and row[key] >= 0 for row in rows for key in keys),
+            "ENGINEERING_INCIDENT_COUNTS_INVALID")
+    locks = sum(row[keys[0]] for row in rows)
+    nonfinite = sum(row[keys[1]] for row in rows)
+    require(locks == incident["duplicate_lock_entry_invocation_failures"]
+            and nonfinite == incident["nonfinite_batch_loss_invocation_failures"]
+            and incident.get("new_logical_optimizer_updates_from_lock_entry_failures") == 0
+            and incident.get("counter_reset_performed") is False,
+            "ENGINEERING_INCIDENT_CLASSIFICATION_MISMATCH")
+    require(diagnostic.get("status") == "PASS"
+            and diagnostic.get("new_logical_optimizer_updates") == 0
+            and diagnostic.get("optimizer_steps_on_new_gradients") == 0
+            and diagnostic.get("diagnostic_gradients_discarded") is True
+            and diagnostic.get("model_state_unchanged") is True
+            and diagnostic.get("optimizer_state_unchanged") is True
+            and diagnostic.get("protected_formal_files_unchanged") is True,
+            "RUL_DIAGNOSTIC_COST_EVIDENCE_INVALID")
+    require(all(type(diagnostic.get(key)) is int and diagnostic[key] >= 0 for key in
+                ("diagnostic_backward_calls", "physical_previously_committed_updates_replayed")),
+            "RUL_DIAGNOSTIC_WORK_COUNTS_INVALID")
+    events = [event for record in baseline.values() if record["fit"]["status"] == "COMPLETE"
+              for event in record["fit"].get("recovery_events", [])]
+    recovery_fields = ("materialized_updates", "uncommitted_intents", "new_logical_updates",
+                       "new_model_forwards", "new_label_presentations")
+    require(all(type(event[key]) is int and event[key] >= 0 for event in events for key in recovery_fields),
+            "FORMAL_RECOVERY_ACCOUNTING_FIELDS_INCOMPLETE")
+    return {
+        "recorded_nonfinite_loss_invocation_failures": nonfinite,
+        "recorded_duplicate_lock_entry_invocation_failures": locks,
+        "recorded_classified_failed_invocations": nonfinite + locks,
+        "lock_entry_failures_model_initializations": 0,
+        "lock_entry_failures_new_logical_optimizer_updates": 0,
+        "failure_counters_reset": False,
+        "failure_classification_evidence": incident["classification_evidence"],
+        "failure_classification_snapshot_unix": incident.get("unix"),
+        "RUL_numerical_diagnostic_backward_calls": diagnostic["diagnostic_backward_calls"],
+        "RUL_numerical_diagnostic_optimizer_steps_on_new_gradients": 0,
+        "RUL_numerical_diagnostic_new_logical_optimizer_updates": 0,
+        "RUL_numerical_diagnostic_previously_committed_updates_materialized":
+            diagnostic["physical_previously_committed_updates_replayed"],
+        "formal_recovery_recorded_events": len(events),
+        **{"formal_recovery_" + key: sum(event[key] for event in events) for key in recovery_fields},
+        "recovery_budget_accounting": "re-materialized historical updates are physical replay work; never add them again to fit.successful_updates",
+        "failure_attempt_scope": "classified incident summary snapshot plus retained formal recovery events; these are failed invocations, separate from completed registered units",
+    }
+
+
+def execution_cost_evidence(project, baseline):
+    public = project / "results" / STAGE
+    incident_path = public / "ENGINEERING_INCIDENT_SUMMARY.json"
+    diagnostic_path = public / "numerical_compat" / "RUL_LAYERNORM_COMPAT_ACCEPTANCE.json"
+    cost = classified_execution_cost(read_json(incident_path), read_json(diagnostic_path), baseline)
+    cost["engineering_incident_summary_sha256"] = file_sha(incident_path)
+    cost["RUL_numerical_diagnostic_acceptance_sha256"] = file_sha(diagnostic_path)
+    return cost
+
+
 def build(project, sr_manifest, output, array_bindings=None):
     baseline, gate = verify_baseline_gate(project)
+    execution_cost = execution_cost_evidence(project, baseline)
     # This is the only path to target data. A missing source or target receipt
     # returns above, before reading reference manifests or resolving any arrays.
     reference = load_reference_records(project, sr_manifest)
@@ -493,10 +559,10 @@ def build(project, sr_manifest, output, array_bindings=None):
             "new_successful_updates": sum(r["fit"]["successful_updates"] for r in baseline.values() if r["fit"]["status"] == "COMPLETE"),
             "historical_reuse_successful_updates": sum(r["fit"]["successful_updates"] for r in baseline.values() if r["fit"]["status"] == "AUTHENTICATED_REUSE"),
             "reused_source_candidates_independently_replayed": sum(r["evaluation"]["validation_snapshots_replayed"] for r in baseline.values() if r["fit"]["status"] == "AUTHENTICATED_REUSE"),
-            "new_fit_recorded_recovery_events": sum(len(r["fit"].get("recovery_events", [])) for r in baseline.values() if r["fit"]["status"] == "COMPLETE"),
-            "failure_attempt_scope": "COMPLETE receipts and retained recovery counts; absence of additional failures is not inferred"}
+            "new_fit_recorded_recovery_events": sum(len(r["fit"].get("recovery_events", [])) for r in baseline.values() if r["fit"]["status"] == "COMPLETE")}
     cost["source_acceptance_debug_updates"] = gate["source_acceptance_debug_updates"]
     cost["source_acceptance_debug_updates_by_arm"] = gate["source_acceptance_debug_updates_by_arm"]
+    cost.update(execution_cost)
     summary = {"status": "COMPLETE_REGISTERED_COMPARISON", "generated_utc": datetime.now(timezone.utc).isoformat(),
         "gate": gate, "cost": cost, "models": list(MODELS), "seeds": list(SEEDS),
         "folds": list(FOLDS), "overall": overall, "window_metrics": windows,
@@ -539,15 +605,30 @@ def render_report(summary, domains, near_far):
     main = [r for r in summary["overall"] if r["weighting"] == "domain_equal"]
     paired = [r for r in summary["comparisons"] if r["window"] == "full" and r["metric"] == "MAPE"]
     wins = sum(r["domain_equal_gain"] > TIE_TOLERANCE for r in paired)
+    debug_by_arm = summary["cost"]["source_acceptance_debug_updates_by_arm"]
+    debug_scope = "（七臂各1次）" if set(debug_by_arm) == set(ARMS) and all(
+        value == 1 for value in debug_by_arm.values()) else "（逐臂数见成本JSON）"
     lines = ["# VIQ-only 10LODO强基线修复与统一评价最终报告", "",
         "**210个baseline评价与30个SR-111既有评价全部通过身份及数组复算检查。SR-111主指标优于七个修复基线中的"
         + str(wins) + "个。**", "", "## 实际执行与成本", "",
         "完成170个新增正式训练、40个认证复用和210个baseline target评价，另复用30个SR-111评价。新增成功更新总数为"
         + str(summary["cost"]["new_successful_updates"]) + "，复用模型的历史成功更新为"
-        + str(summary["cost"]["historical_reuse_successful_updates"]) + "。正式最终单元没有失败或缺失。恢复事件及失败尝试范围见成本JSON，完整回执不能证明不存在其它失败尝试。", "",
+        + str(summary["cost"]["historical_reuse_successful_updates"]) + "。170个新增登记单元最终均完成，执行中的失败调用与恢复计算分别保留。", "",
+        "工程事件摘要记录" + str(summary["cost"]["recorded_nonfinite_loss_invocation_failures"])
+        + "次真实非有限／NaN损失失败，以及" + str(summary["cost"]["recorded_duplicate_lock_entry_invocation_failures"])
+        + "次重复启动导致的单元锁冲突。锁冲突均发生在fit与模型初始化之前，新增模型初始化和学习更新均为0。原学习进程继续运行，历史失败计数与incident保留，未通过清零计数隐藏故障。分类摘要的SHA和快照时刻随成本JSON保存。", "",
+        "正式恢复记录包含" + str(summary["cost"]["formal_recovery_recorded_events"]) + "个恢复事件、"
+        + str(summary["cost"]["formal_recovery_materialized_updates"]) + "次既有梯度意图的更新物化及"
+        + str(summary["cost"]["formal_recovery_uncommitted_intents"]) + "个未提交意图。恢复记录中的新增逻辑更新为"
+        + str(summary["cost"]["formal_recovery_new_logical_updates"])
+        + "。物化是恢复已登记状态的物理计算，正式successful_updates按原逻辑账本计数，不能再叠加这些重放次数。", "",
         "40个复用单元独立重算的source候选合计" + str(summary["cost"]["reused_source_candidates_independently_replayed"])
         + "个，source验收调试更新记录为" + str(summary["cost"]["source_acceptance_debug_updates"])
-        + "次，正式结果与弃用调试权重分开。官方训练预算按模型固定，epoch、batch和优化器存在差异，同信息与同评价并未形成等算力比较。RUL-Mamba的主损失采用用户确认的masked MSE，原生SMAPE改动单独披露。", "",
+        + "次" + debug_scope + "，正式结果与弃用调试权重分开。官方训练预算按模型固定，epoch、batch和优化器存在差异，同信息与同评价并未形成等算力比较。RUL-Mamba的主损失采用用户确认的masked MSE，原生SMAPE改动单独披露。", "",
+        "RUL数值诊断另外执行" + str(summary["cost"]["RUL_numerical_diagnostic_backward_calls"])
+        + "次backward，诊断新梯度的optimizer step和新增逻辑更新均为0，诊断梯度弃用。克隆验证物化了"
+        + str(summary["cost"]["RUL_numerical_diagnostic_previously_committed_updates_materialized"])
+        + "次历史已记录更新，这部分诊断重放独立于正式续训与七臂验收调试成本。", "",
         "RUL-Mamba在Tongji／seed31415的源训练曾出现两次相同非有限损失。克隆恢复至311次更新后，已定位到有限大幅值输入下的LayerNorm方差超出FP32范围。经用户授权，仅对base.dec.0.grn.norm原输出非有限且输入、参数有限的情况，以相同公式进行FP64计算并转回FP32。参数与优化器仍为FP32，普通有限路径保留原算子。原执行锁与失败快照保留，新增独立兼容证书记录例外。从原进度续训，初始化与优化预算沿用原定义。本轮采用上述局部精度例外。LayerNorm公式沿用官方定义。[PyTorch 2.9文档](https://docs.pytorch.org/docs/2.9/generated/torch.nn.LayerNorm.html)", "",
         "SambaMixer保留官方输出头的Sigmoid，输出范围为0到1。本轮冻结合法SOH支持包含大于1的值，这项表示边界应与VIQ轨迹任务适配一起披露。各方法的输入映射与输出适配均保留在代码和配置中。", "",
         "## 全轨迹主结果", "", "| 模型 | 十域等权MAPE % | native MAE | 平均电池RMSE |", "|---|---:|---:|---:|"]
@@ -650,15 +731,51 @@ def self_test():
                    and row["domain"] == "ALL_BATTERIES" and row["metric"] == "MAPE")
     require(matched["paired_batteries"] == matched["near_improved_far_worsened"] == 4,
             "SYNTHETIC_SAME_CELL_NEAR_FAR_FAILED")
+    synthetic_incident = {"status": "SOURCE_ENGINEERING_FAILURES_CLASSIFIED",
+        "unit_rows": [{"unit": "synthetic-rul", "lock_entry_failures_before_fit": 32,
+                       "nonfinite_batch_loss_failures": 2}],
+        "duplicate_lock_entry_invocation_failures": 32, "nonfinite_batch_loss_invocation_failures": 2,
+        "new_logical_optimizer_updates_from_lock_entry_failures": 0, "counter_reset_performed": False,
+        "classification_evidence": "synthetic process_lock precedes fit/model construction", "unix": 1}
+    synthetic_diagnostic = {"status": "PASS", "new_logical_optimizer_updates": 0,
+        "optimizer_steps_on_new_gradients": 0, "diagnostic_gradients_discarded": True,
+        "model_state_unchanged": True, "optimizer_state_unchanged": True,
+        "protected_formal_files_unchanged": True, "diagnostic_backward_calls": 1,
+        "physical_previously_committed_updates_replayed": 3}
+    recovery = {"materialized_updates": 5, "uncommitted_intents": 2, "new_logical_updates": 0,
+                "new_model_forwards": 0, "new_label_presentations": 0}
+    synthetic_baseline = {"synthetic-rul": {"fit": {"status": "COMPLETE", "successful_updates": 17,
+                                                   "recovery_events": [recovery]}}}
+    execution_cost = classified_execution_cost(synthetic_incident, synthetic_diagnostic, synthetic_baseline)
+    require(execution_cost["recorded_nonfinite_loss_invocation_failures"] == 2
+            and execution_cost["recorded_duplicate_lock_entry_invocation_failures"] == 32
+            and execution_cost["lock_entry_failures_new_logical_optimizer_updates"] == 0
+            and execution_cost["formal_recovery_materialized_updates"] == 5
+            and execution_cost["formal_recovery_new_logical_updates"] == 0
+            and execution_cost["RUL_numerical_diagnostic_previously_committed_updates_materialized"] == 3
+            and synthetic_baseline["synthetic-rul"]["fit"]["successful_updates"] == 17,
+            "SYNTHETIC_PHYSICAL_REPLAY_INCORRECTLY_COUNTED_AS_NEW_LEARNING")
+    changed = dict(synthetic_incident, duplicate_lock_entry_invocation_failures=31)
+    try:
+        classified_execution_cost(changed, synthetic_diagnostic, synthetic_baseline)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("SYNTHETIC_FAILURE_CLASSIFICATION_TOTAL_NOT_CHECKED")
     fake_summary = {"overall": [row for row in table if row["window"] == "full"], "comparisons": pairs,
         "seed_comparisons": [{"baseline": model, "seed": seed, "metric": "MAPE", "domain_equal_gain": 1.}
                              for model in ARMS for seed in SEEDS],
         "cost": {"new_successful_updates": 17, "historical_reuse_successful_updates": 4,
-                 "reused_source_candidates_independently_replayed": 1783, "source_acceptance_debug_updates": 0}}
+                 "reused_source_candidates_independently_replayed": 1783, "source_acceptance_debug_updates": 7,
+                 "source_acceptance_debug_updates_by_arm": {arm: 1 for arm in ARMS}, **execution_cost}}
     report_text = render_report(fake_summary, synthetic_domains, tradeoffs)
     require("历史十种子" in report_text and "静态容量阈值" in report_text
             and "provided records" in report_text and "80个新增native" in report_text,
             "SYNTHETIC_REPORT_LIMITATIONS_MISSING")
+    require("2次真实非有限／NaN损失失败" in report_text and "32次重复启动" in report_text
+            and "七臂各1次" in report_text and "另外执行1次backward" in report_text
+            and "物化了3次历史已记录更新" in report_text,
+            "SYNTHETIC_FAILURE_AND_DEBUG_REPORT_DISCLOSURE_MISSING")
     impossible = Path("__synthetic_missing_project_for_gate__")
     original = np.load
     def forbidden(*args, **kwargs):
@@ -679,6 +796,9 @@ def self_test():
                                  "seed_before_domain_weighting", "battery_weighting", "paired_improvement",
                                  "frozen_FP32_native_decode", "six_window_support_and_missingness",
                                  "same_cell_near_far_tradeoff", "Chinese_report_required_disclosures",
+                                 "NaN_failures_vs_zero_learning_lock_conflicts",
+                                 "formal_and_diagnostic_physical_replays_not_added_to_logical_updates",
+                                 "seven_discarded_debug_updates_and_one_zero_step_backward",
                                  "incomplete_210_gate_precedes_np_load_and_FINAL"]}
 
 
