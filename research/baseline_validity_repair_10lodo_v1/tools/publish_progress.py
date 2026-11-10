@@ -304,7 +304,8 @@ def publish(source, output):
     for relative in ("EVALUATOR_SYNTHETIC_ACCEPTANCE.json", "official_models/CPU_OPERATOR_ACCEPTANCE.json",
                      "official_models/CPU_FULL_PREFIX_ACCEPTANCE.json", "SOURCE_GATE_SYNTHETIC_ACCEPTANCE.json",
                      "audit/INVALID_OUTPUT_CLEANUP_SUMMARY.json", "private/CUDA_MODEL_ACCEPTANCE.json",
-                     "private/CUDA_NUMERICAL_RETRY.json", "private/CUDA_BUILD_ATTEMPT1.json"):
+                     "private/CUDA_NUMERICAL_RETRY.json", "private/CUDA_BUILD_ATTEMPT1.json",
+                     "audit/DELIVERY_RECOVERY_SUMMARY.json", "FINALIZER_SYNTHETIC_ACCEPTANCE.json"):
         path = TASK_ROOT / relative
         if path.is_file():
             delivery.write_json("audit/" + path.name, load(path), "local/" + relative, digest(path.read_bytes()))
