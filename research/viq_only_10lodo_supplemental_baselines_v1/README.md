@@ -1,5 +1,7 @@
 # VIQ-only 10LODO supplemental baselines V1
 
+> **2026-11-10 有效性更正。** 80 个新增 native 单元的 source 选模、早停和评分存在单位失配，两个自定义 Mamba2 实现的官方身份归属已更正。以下原报告与原表留作历史记录，综合准确率排名暂停引用。NORM/FUSE 的 60 个回执另行核验通过。请先阅读[完整更正](../srsr_kernel_efficiency_evidence_v1/PRIOR_RESULT_CORRECTION.md)。
+
 本目录保存本轮实验的可共享代码快照、配置锁、复用身份依据和脱敏聚合结果。
 
 ## 实验范围

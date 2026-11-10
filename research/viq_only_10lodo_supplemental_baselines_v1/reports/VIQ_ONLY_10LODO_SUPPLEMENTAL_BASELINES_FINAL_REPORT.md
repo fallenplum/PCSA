@@ -1,5 +1,7 @@
 # VIQ-only 10LODO 补充 baseline 与消融最终报告
 
+> **2026-11-10 有效性更正。** 80 个新增 native 单元的 source 选模、早停和评分存在单位失配，归档 S-Mamba/SambaMixer 实现已更名为 Custom-BiMamba2-FFN/Custom-Mamba2-MLP。以下原数值和历史身份声明保留归档，综合排名暂停引用。NORM/FUSE 的 60 个评价回执另行核验通过。详见[完整更正](../../srsr_kernel_efficiency_evidence_v1/PRIOR_RESULT_CORRECTION.md)。
+
 ## 协议与身份
 
 统一使用前 100 条合法 provided-record VIQ、point mask、10-domain LODO、目标域各自 source-only 选模和原合法评分支持。新增 S-Mamba 的官方身份为论文 S-Mamba: Is Mamba Effective for Time Series Forecasting? 的 Simple-Mamba，官方仓库锁定 wzhwzhwzh0921/S-D-Mamba，commit e7e8bf04066135afa43d85b0a87afa97cda16e3f。由于原论文代码依赖 mamba_ssm 且任务不是标准长序列数据集，本轮使用双向 Mamba 与 inverted tokenization 的 VIQ-only 适配，不能称为原论文电池任务原生复现。SambaMixer 同样是已登记的纯 PyTorch DenseMamba2 任务适配。
