@@ -237,7 +237,8 @@ def publish(source, output):
                                         "stage/results/" + folder + "/" + path.name, digest(path.read_bytes()))
         for filename in ("SOURCE_TRAINING_MATRIX_COMPLETE.json", "SOURCE_REUSE_AUTHENTICATION.json",
                          "ALL_SOURCE_SELECTIONS_SEALED.json", "FINALIZE_PROGRESS.json",
-                         "EVALUATION_MATRIX_COMPLETE.json", "REPORT_BUILD_STATUS.json", "RESOURCE_SCHEDULING.json"):
+                         "EVALUATION_MATRIX_COMPLETE.json", "REPORT_BUILD_STATUS.json", "RESOURCE_SCHEDULING.json",
+                         "ENGINEERING_INCIDENT_SUMMARY.json"):
             path = results / filename
             if path.is_file():
                 delivery.write_json("results/" + filename, load(path), "stage/results/" + filename, digest(path.read_bytes()))
