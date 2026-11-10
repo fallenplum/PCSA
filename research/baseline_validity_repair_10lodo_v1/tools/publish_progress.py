@@ -281,10 +281,15 @@ def publish(source, output):
         audit_summary = audit.get("summary", {})
         delivery.write_json("audit/REUSE_AUTHENTICATION.json", audit, "audit/REUSE_AUTHENTICATION.json", digest(audit_path.read_bytes()))
     for relative in ("EVALUATOR_SYNTHETIC_ACCEPTANCE.json", "official_models/CPU_OPERATOR_ACCEPTANCE.json",
-                     "official_models/CPU_FULL_PREFIX_ACCEPTANCE.json"):
+                     "official_models/CPU_FULL_PREFIX_ACCEPTANCE.json", "SOURCE_GATE_SYNTHETIC_ACCEPTANCE.json",
+                     "audit/INVALID_OUTPUT_CLEANUP_SUMMARY.json", "private/CUDA_MODEL_ACCEPTANCE.json",
+                     "private/CUDA_NUMERICAL_RETRY.json", "private/CUDA_BUILD_ATTEMPT1.json"):
         path = TASK_ROOT / relative
         if path.is_file():
             delivery.write_json("audit/" + path.name, load(path), "local/" + relative, digest(path.read_bytes()))
+    limitations = TASK_ROOT / "audit/RESEARCH_LIMITATIONS.md"
+    if limitations.is_file():
+        delivery.original_source(limitations, "audit/RESEARCH_LIMITATIONS.md", "audit/RESEARCH_LIMITATIONS.md", False)
     source_code_root = source / "scripts" / PACKAGE
     downloaded_source = source_code_root.is_dir()
     source_code_root = source_code_root if downloaded_source else TASK_ROOT / "scripts" / PACKAGE
