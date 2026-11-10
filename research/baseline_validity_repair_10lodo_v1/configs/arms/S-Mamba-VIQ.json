@@ -1,0 +1,58 @@
+{
+  "betas": [
+    0.9,
+    0.999
+  ],
+  "drop_last": false,
+  "effective_batch": 32,
+  "eps": 1e-08,
+  "gradient_clip": null,
+  "learning_rate": 0.0001,
+  "least_epochs": 0,
+  "loss": "MSE",
+  "microbatch": 2,
+  "native_selection_adaptation": "official validation loss replaced by common source native point MAPE",
+  "official_model_config": {
+    "architecture": {
+      "activation": "gelu",
+      "class_strategy": "projection",
+      "d_ff": 2048,
+      "d_model": 512,
+      "d_state": 32,
+      "dropout": 0.1,
+      "e_layers": 2,
+      "embed": "timeF",
+      "freq": "h",
+      "output_attention": false,
+      "pred_len": 129,
+      "seq_len": 100,
+      "use_norm": true
+    },
+    "training": {
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "epsilon": 1e-08,
+      "global_batch_size": 32,
+      "learning_rate": 0.0001,
+      "loss": "MSE",
+      "optimizer": "Adam",
+      "original_precision": "FP32_default_use_amp_false",
+      "patience": 3,
+      "scheduler": "official_type1_end_of_epoch",
+      "scheduler_definition": "after epoch e>=1 set lr=base_lr*0.5**(e-1)",
+      "train_epochs": 10,
+      "weight_decay": 0.0
+    }
+  },
+  "operator_backend": "official_cuda",
+  "optimizer": "Adam",
+  "patience": 3,
+  "precision": "FP32",
+  "precision_adaptation": "FP32 task protocol; native Samba training declares precision16",
+  "scheduler": "type1",
+  "selection": "native_point_weighted_MAPE",
+  "train_epochs": 10,
+  "weight_decay": 0.0
+}

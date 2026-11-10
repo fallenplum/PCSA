@@ -1,0 +1,422 @@
+"""Build a privacy-filtered progress delivery without invoking git or training.
+
+Input is the downloaded server_public/{configs,report,results,scripts} tree.
+Only registered unit receipts, aggregate results, source locks, original wrapper
+code, authentication manifests, and license texts can enter the delivery.
+Missing downloads and missing arm locks produce PARTIAL evidence, never FINAL.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+
+
+TASK_ROOT = Path(__file__).resolve().parent
+STAGE = "viq_only_10lodo_baseline_validity_repair_v1"
+PACKAGE = "viq10lodo_baseline_repair"
+ARMS = ("S-Mamba-VIQ", "SambaMixer-VIQ", "iTransformer-VIQ", "CPMLP-VIQ",
+        "PatchTST-VIQ", "TimeMixerPP-VIQ", "RUL-Mamba-VIQ")
+HISTORICAL = frozenset(("iTransformer-VIQ", "CPMLP-VIQ", "PatchTST-VIQ", "TimeMixerPP-VIQ"))
+FOLDS = ("CALCE", "HUST", "ISU_ILCC", "MATR", "MICH", "RWTH", "SNL", "Stanford_2", "Tongji", "UL_PUR")
+SEEDS = (31415, 2024, 1234)
+PRIVATE_PATH = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]|(?<![A-Za-z0-9_.])/(?:home|data[0-9]+|Users|mnt|media|workspace)/")
+CREDENTIAL_VALUE = re.compile(r"(?:gh[pousr]_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)")
+HEX_KEY = re.compile(r"^[0-9a-fA-F]{32,128}$")
+SENSITIVE_KEY = re.compile(r"password|credential|secret|(?:^|_)access_token|private_key|per_cell|per_battery|battery_hash|cell_hash", re.I)
+REMOVED_KEYS = frozenset((
+    "ids", "id", "battery_ids", "cell_ids", "sample_ids", "battery_id", "cell_id", "sample_id",
+    "battery_identifier", "cell_identifier", "predictions", "prediction", "labels", "label",
+    "target_encoded", "target_native", "queries", "learned_anchor", "anchor_label_encoded",
+    "history_soh", "history_mask", "raw", "point_mask", "score_mask", "loss_mask",
+    "hostname", "username", "host", "ssh", "command", "cmd", "stderr", "stdout",
+))
+METADATA_NUMERIC_ARRAY_KEYS = frozenset((
+    "seeds", "betas", "optimizer_betas", "query_records", "query_grid", "shape", "observed_shape",
+    "capability", "scales", "reference_scale_grid", "source_scale_grid", "windows", "cutoffs",
+))
+FIT_FIELDS = frozenset((
+    "status", "unit", "configuration", "build", "actual_optimizer_groups", "lock_sha256",
+    "initial_state_sha256", "new_fit", "selected_epoch", "selected_update", "successful_updates",
+    "attempts", "amp_skips", "epochs_completed", "source_validation", "sample_presentations",
+    "successful_sample_presentations", "stop_reason", "selected_checkpoint_sha256",
+    "resume_checkpoint_sha256", "validation_archive_sha256", "history_sha256", "training_seconds",
+    "validation_seconds", "training_seconds_scope", "seconds_this_invocation",
+    "peak_gpu_allocated_bytes", "peak_gpu_reserved_bytes", "recovery_events", "target_scored",
+    "supervision_space", "native_auxiliary_objectives", "epoch_shuffle", "global_denominator_preserved",
+    "update0_eligible", "compact_validation_labels_repeated", "environment", "component_label_presentations",
+    "source_authentication_entry_sha256", "new_optimizer_updates", "current_round_selected_model_forward",
+    "restore_evidence",
+))
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def unit_name(arm, fold, seed):
+    return arm.replace("-", "_") + "__outer_" + fold + "__seed_" + str(seed)
+
+
+def expected_units():
+    return {unit_name(arm, fold, seed): {"arm": arm, "fold": fold, "seed": seed,
+            "registered_action": "REUSE" if arm in HISTORICAL and seed == 2024 else "NEW_TRAIN"}
+            for arm in ARMS for fold in FOLDS for seed in SEEDS}
+
+
+def clean_json(value, removed, key=""):
+    """Redact privacy-bearing keys before any output is serialized."""
+    if isinstance(value, dict):
+        result = {}
+        for child_key, child in value.items():
+            lowered = str(child_key).lower()
+            if (lowered in REMOVED_KEYS or SENSITIVE_KEY.search(lowered)
+                    or HEX_KEY.fullmatch(str(child_key)) or PRIVATE_PATH.search(str(child_key))):
+                removed["private_or_individual_field"] += 1
+                continue
+            if lowered in ("cells", "batteries", "samples") and isinstance(child, (dict, list)):
+                removed["individual_collection"] += 1
+                continue
+            if ("label" in lowered or "mask" in lowered or "prediction" in lowered) and isinstance(child, list):
+                removed["observation_array"] += 1
+                continue
+            result[child_key] = clean_json(child, removed, lowered)
+        return result
+    if isinstance(value, list):
+        if (len(value) > 16 and value and all(isinstance(x, (int, float, bool)) for x in value)
+                and key not in METADATA_NUMERIC_ARRAY_KEYS):
+            removed["unregistered_numeric_array"] += 1
+            return {"withheld_numeric_array_length": len(value)}
+        return [clean_json(child, removed, key) for child in value]
+    if isinstance(value, str):
+        if CREDENTIAL_VALUE.search(value):
+            removed["credential_text"] += 1
+            return "[CREDENTIAL_REDACTED]"
+        if PRIVATE_PATH.search(value):
+            removed["private_path_text"] += 1
+            return "[PRIVATE_PATH_REDACTED]"
+        return value
+    if isinstance(value, float) and not math.isfinite(value):
+        removed["nonfinite_json_scalar"] += 1
+        return None
+    return value
+
+
+class Delivery:
+    def __init__(self, output):
+        self.output = output.resolve()
+        self.output.mkdir(parents=True, exist_ok=True)
+        self.files = {}
+        self.removed = Counter()
+        self.issues = []
+
+    def destination(self, relative):
+        path = (self.output / relative).resolve()
+        if not path.is_relative_to(self.output) or path == self.output:
+            raise ValueError("PUBLIC_DESTINATION_OUTSIDE_DELIVERY")
+        return path
+
+    def write_bytes(self, relative, payload, source_label, source_sha=None, exact=False):
+        path = self.destination(relative)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
+        self.files[relative] = {"sha256": digest(payload), "bytes": len(payload),
+            "source": source_label, "source_sha256": source_sha,
+            "exact_source_bytes": exact}
+
+    def write_json(self, relative, value, source_label, source_sha=None):
+        sanitized = clean_json(value, self.removed)
+        payload = (json.dumps(sanitized, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode("utf-8")
+        self.write_bytes(relative, payload, source_label, source_sha)
+
+    def original_source(self, source, relative, label, executed):
+        payload = source.read_bytes()
+        text = payload.decode("utf-8-sig")
+        if PRIVATE_PATH.search(text) or CREDENTIAL_VALUE.search(text):
+            self.issues.append({"code": "SOURCE_WITHHELD_PRIVATE_PATH", "file": relative})
+            return
+        self.write_bytes(relative, payload, label, digest(payload), exact=True)
+        self.files[relative]["line_endings"] = {
+            "CRLF": payload.count(b"\r\n"),
+            "LF_without_CR": payload.count(b"\n") - payload.count(b"\r\n"),
+            "CR_without_LF": payload.count(b"\r") - payload.count(b"\r\n"),
+        }
+        self.files[relative]["execution_identity"] = "DOWNLOADED_SERVER_SOURCE" if executed else "LOCAL_WRAPPER_DRAFT_VERIFY_AGAINST_ARM_LOCK"
+
+
+def stage_folder(source, section):
+    candidates = [source / section / STAGE, source / section]
+    if section == "report":
+        candidates += [source / "reports" / STAGE, source / "reports"]
+    return next((path for path in candidates if path.is_dir()), None)
+
+
+def safe_report_json(path):
+    lowered = path.name.lower()
+    return (not any(x in lowered for x in ("private", "binding", "per_cell", "per_battery", "history", "label", "prediction", "sample"))
+            and path.suffix.lower() == ".json")
+
+
+def publish(source, output):
+    delivery = Delivery(output)
+    expected = expected_units()
+    results = stage_folder(source, "results")
+    configs = stage_folder(source, "configs")
+    report = stage_folder(source, "report")
+    fit_records, locks, lock_hashes, evaluation_records = {}, {}, {}, {}
+    live = None
+    for section, root in (("configs", configs), ("report", report)):
+        if root is None:
+            delivery.issues.append({"code": "STAGE_SECTION_NOT_DOWNLOADED", "section": section})
+            continue
+        for path in sorted(root.rglob("*.json")):
+            if not safe_report_json(path):
+                continue
+            relative = path.relative_to(root).as_posix()
+            try:
+                value = load(path)
+            except (OSError, ValueError):
+                delivery.issues.append({"code": "JSON_NOT_READY", "file": section + "/" + relative})
+                continue
+            if "arm_locks" in path.parts and isinstance(value, dict):
+                arm = value.get("arm")
+                if arm in ARMS and value.get("status") == "SOURCE_TRAIN_LOCK":
+                    locks[arm] = value
+                    lock_hashes[arm] = digest(path.read_bytes())
+            delivery.write_json(section + "/" + relative, value, "stage/" + section + "/" + relative, digest(path.read_bytes()))
+    if results is not None:
+        for path in sorted((results / "fits").glob("*.json")):
+            try:
+                value = load(path)
+            except (OSError, ValueError):
+                delivery.issues.append({"code": "FIT_JSON_NOT_READY", "file": path.name})
+                continue
+            name = value.get("unit", {}).get("name")
+            if name not in expected or path.stem != name:
+                delivery.issues.append({"code": "UNREGISTERED_FIT_WITHHELD", "file": path.name})
+                continue
+            unit = value["unit"]
+            if any(unit.get(key) != expected[name][key] for key in ("arm", "fold", "seed")):
+                raise ValueError("FIT_UNIT_IDENTITY_MISMATCH_" + name)
+            action = expected[name]["registered_action"]
+            if value.get("status") == "AUTHENTICATED_REUSE" and action != "REUSE":
+                raise ValueError("UNREGISTERED_REUSE_" + name)
+            if value.get("status") == "COMPLETE" and action != "NEW_TRAIN":
+                raise ValueError("UNREGISTERED_NEW_FIT_" + name)
+            if unit["arm"] in lock_hashes and value.get("lock_sha256") != lock_hashes[unit["arm"]]:
+                raise ValueError("FIT_ORIGINAL_ARM_LOCK_SHA_MISMATCH_" + name)
+            if unit["arm"] in locks and value.get("configuration") != locks[unit["arm"]]["configuration"]:
+                raise ValueError("FIT_CONFIGURATION_ARM_LOCK_MISMATCH_" + name)
+            fit_records[name] = value
+            public = {key: child for key, child in value.items() if key in FIT_FIELDS}
+            public["registered_action"] = action
+            delivery.write_json("results/fits/" + path.name, public,
+                                "stage/results/fits/" + path.name, digest(path.read_bytes()))
+        live_path = results / "LIVE_PROGRESS.json"
+        if live_path.is_file():
+            live = load(live_path)
+            # PIDs and device assignments are not needed to report completion.
+            public_live = {key: value for key, value in live.items() if key not in ("running", "failures")}
+            public_live["running_units"] = [row["unit"] for row in live.get("running", [])
+                                             if row.get("unit", {}).get("name") in expected]
+            public_live["failure_count"] = len(live.get("failures", []))
+            delivery.write_json("results/LIVE_PROGRESS.json", public_live, "stage/results/LIVE_PROGRESS.json", digest(live_path.read_bytes()))
+        for folder in ("acceptance", "source_replay_receipts"):
+            for path in sorted((results / folder).glob("*.json")):
+                if safe_report_json(path):
+                    delivery.write_json("results/" + folder + "/" + path.name, load(path),
+                                        "stage/results/" + folder + "/" + path.name, digest(path.read_bytes()))
+        for filename in ("SOURCE_TRAINING_MATRIX_COMPLETE.json", "SOURCE_REUSE_AUTHENTICATION.json",
+                         "ALL_SOURCE_SELECTIONS_SEALED.json"):
+            path = results / filename
+            if path.is_file():
+                delivery.write_json("results/" + filename, load(path), "stage/results/" + filename, digest(path.read_bytes()))
+    else:
+        delivery.issues.append({"code": "STAGE_SECTION_NOT_DOWNLOADED", "section": "results"})
+    complete_new = {name for name, row in fit_records.items() if row.get("status") == "COMPLETE" and expected[name]["registered_action"] == "NEW_TRAIN"}
+    complete_reuse = {name for name, row in fit_records.items() if row.get("status") == "AUTHENTICATED_REUSE"}
+    source_complete = len(complete_new) == 170 and len(complete_reuse) == 40
+    seal_path = results / "ALL_SOURCE_SELECTIONS_SEALED.json" if results else None
+    target_gate = False
+    if source_complete and seal_path is not None and seal_path.is_file():
+        seal = load(seal_path)
+        target_gate = (seal.get("status") == "ALL_210_SOURCE_SELECTED"
+                       and seal.get("target_scored") is False
+                       and set(seal.get("units", {})) == set(expected))
+        if target_gate:
+            target_gate = all(seal["units"][name]["receipt_sha256"] == digest(
+                (results / "fits" / (name + ".json")).read_bytes()) for name in expected)
+        if not target_gate:
+            delivery.issues.append({"code": "SOURCE_SEAL_IDENTITY_UNCONFIRMED"})
+    if results is not None:
+        target_files = list((results / "evaluation_receipts").glob("*.json"))
+        if target_files and not target_gate:
+            delivery.issues.append({"code": "TARGET_RECEIPTS_WITHHELD_SOURCE_GATE_UNCONFIRMED", "files": len(target_files)})
+        if target_gate:
+            for path in sorted(target_files):
+                value = load(path)
+                name = value.get("unit", {}).get("name")
+                if (name in expected and value.get("status") == "COMPLETE"
+                        and value.get("target_scored") is True
+                        and value.get("target_used_for_selection") is False):
+                    evaluation_records[name] = value
+                    delivery.write_json("results/evaluation_receipts/" + path.name, value,
+                                        "stage/results/evaluation_receipts/" + path.name, digest(path.read_bytes()))
+    # Audit products are explicitly chosen. PRIVATE manifests and array members
+    # are excluded even when available in the same local directory.
+    audit_summary = None
+    audit_candidates = [source / "audit" / "REUSE_AUTHENTICATION.json", TASK_ROOT / "audit" / "REUSE_AUTHENTICATION.json"]
+    audit_path = next((p for p in audit_candidates if p.is_file()), None)
+    if audit_path:
+        audit = load(audit_path)
+        audit_summary = audit.get("summary", {})
+        delivery.write_json("audit/REUSE_AUTHENTICATION.json", audit, "audit/REUSE_AUTHENTICATION.json", digest(audit_path.read_bytes()))
+    for relative in ("EVALUATOR_SYNTHETIC_ACCEPTANCE.json", "official_models/CPU_OPERATOR_ACCEPTANCE.json",
+                     "official_models/CPU_FULL_PREFIX_ACCEPTANCE.json"):
+        path = TASK_ROOT / relative
+        if path.is_file():
+            delivery.write_json("audit/" + path.name, load(path), "local/" + relative, digest(path.read_bytes()))
+    source_code_root = source / "scripts" / PACKAGE
+    downloaded_source = source_code_root.is_dir()
+    source_code_root = source_code_root if downloaded_source else TASK_ROOT / "scripts" / PACKAGE
+    for path in sorted(source_code_root.rglob("*.py")):
+        if "vendor" not in path.parts and "__pycache__" not in path.parts:
+            relative = "source_snapshot/scripts/" + PACKAGE + "/" + path.relative_to(source_code_root).as_posix()
+            delivery.original_source(path, relative, "stage/scripts/" + PACKAGE + "/" + path.relative_to(source_code_root).as_posix(), downloaded_source)
+    for path in sorted((source / "scripts").rglob("*.py")):
+        relative = "source_snapshot/" + path.relative_to(source).as_posix()
+        if relative not in delivery.files and "vendor" not in path.parts and "__pycache__" not in path.parts:
+            delivery.original_source(path, relative, "stage/" + path.relative_to(source).as_posix(), True)
+    # Local wrappers are drafts if they have not yet been downloaded with the
+    # executed package. Their byte hashes make that boundary independently clear.
+    official_root = source_code_root / "official_models"
+    official_downloaded = downloaded_source and official_root.is_dir()
+    official_root = official_root if official_root.is_dir() else TASK_ROOT / "official_models"
+    for path in sorted(official_root.glob("*.py")):
+        relative = "source_snapshot/scripts/" + PACKAGE + "/official_models/" + path.name
+        if relative not in delivery.files:
+            delivery.original_source(path, relative, "official_models/" + path.name, official_downloaded)
+    source_bindings = {}
+    for arm, lock in locks.items():
+        matched, missing, mismatched = [], [], []
+        for relative, expected_sha in lock.get("code_sha256", {}).items():
+            item = delivery.files.get("source_snapshot/" + relative)
+            if item is None:
+                missing.append(relative)
+            elif item["sha256"] == expected_sha:
+                matched.append(relative)
+                item.setdefault("matched_arm_locks", []).append(arm)
+                item["execution_identity"] = "ORIGINAL_BYTES_MATCH_EXECUTION_ARM_LOCK_SHA"
+            else:
+                mismatched.append(relative)
+        source_bindings[arm] = {"matched_published_code": matched, "not_in_this_snapshot": missing,
+                                "mismatched_published_code": mismatched}
+        if mismatched:
+            delivery.issues.append({"code": "PUBLISHED_CODE_DIFFERS_FROM_ARM_LOCK", "arm": arm, "files": mismatched})
+    manifest = official_root / "vendor" / "SOURCE_MANIFEST.json"
+    if not manifest.is_file():
+        manifest = official_root / "SOURCE_MANIFEST.json"
+    if manifest.is_file():
+        delivery.write_json("official_sources/SOURCE_MANIFEST.json", load(manifest), "official_models/vendor/SOURCE_MANIFEST.json", digest(manifest.read_bytes()))
+    for path in sorted((official_root / "vendor").glob("*/LICENSE*")):
+        delivery.write_bytes("official_sources/licenses/" + path.parent.name + "_" + path.name,
+                             path.read_bytes(), "official_models/vendor/" + path.parent.name + "/" + path.name, digest(path.read_bytes()), True)
+    for path in sorted((source / "tools").glob("*")):
+        if path.is_file() and path.suffix in (".py", ".sh"):
+            delivery.original_source(path, "tools/" + path.name, "stage/tools/" + path.name, True)
+    delivery.original_source(Path(__file__), "tools/publish_progress.py", "publish_progress.py", False)
+    rows = []
+    for arm in ARMS:
+        arm_new = [name for name in complete_new if expected[name]["arm"] == arm]
+        arm_reuse = [name for name in complete_reuse if expected[name]["arm"] == arm]
+        rows.append({"arm": arm, "planned_new": 20 if arm in HISTORICAL else 30,
+                     "completed_new": len(arm_new), "planned_reuse": 10 if arm in HISTORICAL else 0,
+                     "authenticated_reuse": len(arm_reuse),
+                     "target_evaluated": sum(expected[name]["arm"] == arm for name in evaluation_records),
+                     "source_lock_present": arm in locks})
+    reported_running = isinstance(live, dict) and str(live.get("status", "")).startswith("RUNNING")
+    status = "RUNNING" if reported_running and not source_complete else "PARTIAL"
+    progress = {
+        "status": status, "final_report": False,
+        "generated_utc": datetime.now(timezone.utc).isoformat(),
+        "snapshot_scope": "downloaded receipt snapshot; not a live process assertion",
+        "registered_new_training_units": 170, "registered_reuse_units": 40,
+        "registered_evaluation_units": 210, "seeds": list(SEEDS), "folds": list(FOLDS),
+        "cohort_batteries": 576, "input": "VIQ_and_point_mask_first100_provided_records",
+        "physical_cycle_mapping_certified": False, "RUL_primary_loss": "user_confirmed_masked_MSE",
+        "new_training_completed": len(complete_new), "authenticated_reuse_available": len(complete_reuse),
+        "new_training_pending": 170 - len(complete_new), "target_evaluated": len(evaluation_records),
+        "all_source_complete": source_complete, "target_gate_locally_confirmed": bool(target_gate),
+        "arm_locks_received": len(locks), "arm_locks_expected": 7,
+        "per_arm": rows, "reuse_audit_summary": audit_summary,
+        "code_snapshot_source": "DOWNLOADED_SERVER_SOURCE" if downloaded_source else "LOCAL_DRAFT_EXECUTION_IDENTITY_UNCONFIRMED",
+        "source_code_arm_lock_bindings": source_bindings,
+        "executed_code_matches_locks": (all(not row["mismatched_published_code"] for row in source_bindings.values())
+                                          if any(row["matched_published_code"] for row in source_bindings.values()) else None),
+        "executed_code_hash_verification_scope": "included source files listed in received arm locks; missing dependencies and unlisted files remain separately identified",
+        "publication_issues": delivery.issues,
+    }
+    delivery.write_json("PROGRESS.json", progress, "generated_registered_progress")
+    table = ["| 模型 | 新训练完成／登记 | 认证复用／登记 | target评价／30 | source锁 |",
+             "|---|---:|---:|---:|---|"]
+    table += ["| {arm} | {completed_new}/{planned_new} | {authenticated_reuse}/{planned_reuse} | {target_evaluated}/30 | {lock} |".format(**row, lock="已收到" if row["source_lock_present"] else "尚未收到") for row in rows]
+    audit_text = "复用审计尚未下载。"
+    if audit_summary is not None:
+        audit_text = ("复用审计记录可复用 " + str(audit_summary.get("reusable_units", "未登记"))
+                      + " 个单元，独立重算 " + str(audit_summary.get("independently_recomputed_source_candidates", "未登记"))
+                      + " 个 source 候选。selected checkpoint SHA 全部一致的记录为 "
+                      + str(audit_summary.get("all_selected_checkpoint_hashes_match", "未登记")) + "。")
+    text = ("# VIQ-only 10LODO baseline 有效性修复进度\n\n"
+            + "**当前状态为 " + status + "，本文件是阶段性快照。**\n\n"
+            + "登记170次新增训练、40个认证复用，共210个主评价单元。七模型、十个原LODO任务，种子31415、2024、1234。固定576块电池、前100条VIQ与point mask及原合法标签支持。物理循环映射尚未认证。RUL-Mamba采用用户确认的masked MSE，原论文SMAPE仅保留为适配披露。\n\n"
+            + "新增训练完成 " + str(len(complete_new)) + "/170，认证复用收到 " + str(len(complete_reuse))
+            + "/40，target评价收到 " + str(len(evaluation_records)) + "/210，source锁收到 " + str(len(locks)) + "/7。\n\n"
+            + "\n".join(table) + "\n\n## 已有复用证据\n\n" + audit_text
+            + "本轮复用依据包括历史selected恢复、完整source选模历史和独立数组评分。进度文件保留真实支持数量及SHA认证摘要。\n\n"
+            + "## 解释与交付边界\n\n"
+            + "source训练、checkpoint选择及全部source验收封存后统一评价target。本构建器保留尚未收到的执行锁与结果状态，未生成最终预测结论。注册参数、官方原生预算和任务适配以逐臂执行锁为准。\n\n"
+            + "优势是统一native SOH单位、同信息预算和可追溯source选模。风险包括既有target研发曝光、官方结构的任务适配以及复用与新增种子的执行成本不同。当前快照不足以判断模型准确率排名。\n\n"
+            + "公开文件包含聚合回执、配置、执行锁、认证摘要和自写代码。第三方原文通过固定提交与SHA下载，公开副本仅保留来源清单和许可证。逐电池标识、标签、预测、原始数据、权重及运行日志保留在授权私有位置。\n\n"
+            + "source_snapshot保存原始代码字节，逐文件记录CRLF／LF情况和SHA。文件与原执行锁SHA一致时明确记录对应模型，缺少SHA绑定的本地文件保留草稿状态。历史依赖文件未全部重复包含在本快照中，缺失清单独立保留。JSON公开版本经过脱敏，原始文件SHA与公开文件SHA分别登记。\n\n"
+            + "## 拓展思考\n\n本轮首先恢复对照的有效性。模型比较需要等待所有登记单元通过相同评价门。\n\n"
+            + "## 你可能想知道\n\n40个复用单元无需重复训练，其使用条件由独立source认证决定。其历史更新量与本轮新增更新量分开记录。\n")
+    delivery.write_bytes("README.md", text.encode("utf-8"), "generated_progress_report")
+    delivery.write_bytes("PROGRESS.md", text.encode("utf-8"), "generated_progress_report")
+    delivery.write_bytes(".gitattributes", b"*.json text eol=lf\n*.md text eol=lf\nsource_snapshot/** -text\n*.py -text\n*.sh -text\n", "generated_byte_identity_policy")
+    manifest = {"status": status, "final_report": False, "files": delivery.files,
+                "redactions": dict(delivery.removed), "issues": delivery.issues,
+                "no_weights_arrays_logs_credentials": True,
+                "third_party_source_policy": "source manifests, public references and license texts only"}
+    previous_path = delivery.output / "PUBLIC_ARTIFACT_MANIFEST.json"
+    if previous_path.is_file():
+        previous = load(previous_path)
+        for relative in set(previous.get("files", {})) - set(delivery.files):
+            stale = delivery.destination(relative)
+            if stale.is_file():
+                stale.unlink()
+    previous_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"status": status, "completed_new": len(complete_new),
+                      "authenticated_reuse": len(complete_reuse), "target_evaluated": len(evaluation_records),
+                      "files": len(delivery.files), "issues": delivery.issues}, ensure_ascii=False))
+    return progress
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source", type=Path, default=TASK_ROOT / "private/server_public")
+    parser.add_argument("--output", type=Path, default=TASK_ROOT.parent / "PCSA/research/baseline_validity_repair_10lodo_v1")
+    args = parser.parse_args()
+    publish(args.source, args.output)
+
+
+if __name__ == "__main__":
+    main()

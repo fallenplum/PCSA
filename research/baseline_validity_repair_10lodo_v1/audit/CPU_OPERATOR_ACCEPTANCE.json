@@ -1,0 +1,124 @@
+{
+  "status": "PASS",
+  "optimizer_updates": 0,
+  "future_labels_read": false,
+  "torch": "2.4.1+cu121",
+  "operator_checks": [
+    {
+      "operator": "mamba-v1.2.0/Mamba",
+      "maximum_absolute_difference": 7.450580596923828e-09,
+      "status": "PASS"
+    },
+    {
+      "operator": "samba-mixer/Mamba",
+      "maximum_absolute_difference": 7.450580596923828e-09,
+      "status": "PASS"
+    },
+    {
+      "operator": "official_BiSamba_shared_in_out_independent_scans",
+      "maximum_absolute_difference": 1.4901161193847656e-08,
+      "status": "PASS"
+    },
+    {
+      "operator": "official_SMamba_bidirectional_sum_postnorm_conv_FFN",
+      "status": "PASS",
+      "official_registered_unused_parameter_names": [
+        "man.A_log",
+        "man.D",
+        "man.in_proj.weight",
+        "man.conv1d.weight",
+        "man.conv1d.bias",
+        "man.x_proj.weight",
+        "man.dt_proj.weight",
+        "man.dt_proj.bias",
+        "man.out_proj.weight",
+        "man2.A_log",
+        "man2.D",
+        "man2.in_proj.weight",
+        "man2.conv1d.weight",
+        "man2.conv1d.bias",
+        "man2.x_proj.weight",
+        "man2.dt_proj.weight",
+        "man2.dt_proj.bias",
+        "man2.out_proj.weight",
+        "a.query_projection.weight",
+        "a.query_projection.bias",
+        "a.key_projection.weight",
+        "a.key_projection.bias",
+        "a.value_projection.weight",
+        "a.value_projection.bias",
+        "a.out_projection.weight",
+        "a.out_projection.bias"
+      ]
+    },
+    {
+      "operator": "official_SambaMixer_dual_axis_and_cross_layer_aggregation",
+      "status": "PASS",
+      "observed_shapes": [
+        {
+          "layer": 0,
+          "axis": "token",
+          "shape": [
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "layer": 0,
+          "axis": "channel",
+          "shape": [
+            2,
+            8,
+            5
+          ]
+        },
+        {
+          "layer": 1,
+          "axis": "token",
+          "shape": [
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "layer": 1,
+          "axis": "channel",
+          "shape": [
+            2,
+            8,
+            5
+          ]
+        }
+      ],
+      "aggregation_parameter_shapes": {
+        "layers.0.channel_mixer.weighted_average_input.alphas": [
+          2,
+          5
+        ],
+        "layers.0.channel_mixer.weighted_average_input.betas": [
+          1,
+          5
+        ],
+        "layers.1.token_mixer.weighted_average_input.alphas": [
+          2,
+          5
+        ],
+        "layers.1.token_mixer.weighted_average_input.betas": [
+          2,
+          5
+        ],
+        "layers.1.channel_mixer.weighted_average_input.alphas": [
+          3,
+          5
+        ],
+        "layers.1.channel_mixer.weighted_average_input.betas": [
+          2,
+          5
+        ]
+      }
+    }
+  ],
+  "source_manifest_sha256": "ac2ac6507813d617e7d6aee95396cbbe91b0bac0d60c134c44724f7db40d7c25"
+}
