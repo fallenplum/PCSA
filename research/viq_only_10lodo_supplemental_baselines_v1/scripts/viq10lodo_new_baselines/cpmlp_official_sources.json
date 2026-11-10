@@ -1,0 +1,46 @@
+{
+  "repository": "Ruifeng-Tan/BatteryLife",
+  "commit": "3b17bb53202e10711deae0448c91f84144bb3dd9",
+  "paper": "BatteryLife: A Comprehensive Dataset and Benchmark for Battery Life Prediction",
+  "paper_url": "https://arxiv.org/abs/2502.18807",
+  "license": "MIT",
+  "identity": "Original-author CyclePatch intra-cycle and inter-cycle residual MLP for battery life prediction",
+  "adaptation": "Unchanged MLPBlock and Model class bodies. Unused series_decomp import omitted. External VIQ point-mask cleaning and 1-to-129 output-head replacement provide the fixed trajectory task.",
+  "files": [
+    {
+      "source": "models/CPMLP.py",
+      "url": "https://raw.githubusercontent.com/Ruifeng-Tan/BatteryLife/3b17bb53202e10711deae0448c91f84144bb3dd9/models/CPMLP.py",
+      "sha256": "a2ebd17b0c7df925776fed2067467b5388eb454ec3baf9dee4a868f19a495000",
+      "classes": {
+        "MLPBlock": "4210744c77efb50b649fd70954ceb4d82059f42d94deae8d41ede1db81b0211a",
+        "Model": "6de666d048e525a97db78653b66bf844e679593e86ccd03ab74e09c13986ccc1"
+      }
+    }
+  ],
+  "vendored_core_sha256": "fa60687d73a1eea3c7024da137ceb13f9a72caa46bd8f28179734509808354d2",
+  "license_sha256": "b5ffd8a62e89de4ee5be1f38537b512e1207e162015aaed295cabbc8b3720675",
+  "configuration_sources": [
+    {
+      "source": "assets/Selected_hyperparameters.md",
+      "url": "https://raw.githubusercontent.com/Ruifeng-Tan/BatteryLife/3b17bb53202e10711deae0448c91f84144bb3dd9/assets/Selected_hyperparameters.md",
+      "sha256": "18c030276d7b951739b9741e4b12c64d111f73f05417fe856b864ec294d33d9f",
+      "use": "Li-ion selected architecture d_model32/d_ff256/e_layers12/d_layers7/dropout0/lr5e-5; batch16 per process times two GPUs gives global32; table lines3 and9-11."
+    },
+    {
+      "source": "train_eval_scripts/CPMLP.sh",
+      "url": "https://raw.githubusercontent.com/Ruifeng-Tan/BatteryLife/3b17bb53202e10711deae0448c91f84144bb3dd9/train_eval_scripts/CPMLP.sh",
+      "sha256": "bfb7ac66acc02e632fc3bfddb52946b167b4ecd6fc87a45539c7e59144c2b7d2",
+      "use": "100 epochs, patience5, accumulation1, constant learning rate, 100 early cycles and 300 points; script lines3,9,19-21."
+    },
+    {
+      "source": "run_main.py",
+      "url": "https://raw.githubusercontent.com/Ruifeng-Tan/BatteryLife/3b17bb53202e10711deae0448c91f84144bb3dd9/run_main.py",
+      "sha256": "a90a5e39bd3ed26b7dad20b42f2ffaa0d18b78a9cbb76788dfbc3a36357ea216",
+      "use": "Adam with learning_rate and no weight decay at line239; least_epochs5 at line103; constant scheduler at lines251-253."
+    }
+  ],
+  "configuration_combination_disclosure": "Li-ion selected-table architecture is combined with the pinned public CPMLP shell training cap and parser defaults. The shell is CALB and has a different architecture. This combination is fixed before training without hyperparameter search.",
+  "input_adaptation": "Common source-scaled FP32 VIQ [B,100,2,150,3] is point-mask-cleaned and reordered to [B,100,3,300], preserving charge then discharge in each channel.",
+  "output_adaptation": "Replace original head_output Linear(32,1) with Linear(32,129). Row0 is learned native-SOH anchor at cycle100; rows1..128 correspond to fixed rounded linspace cycles101..5000. No inverse label affine transform.",
+  "native_source_auxiliary": "None in the pinned official model."
+}
