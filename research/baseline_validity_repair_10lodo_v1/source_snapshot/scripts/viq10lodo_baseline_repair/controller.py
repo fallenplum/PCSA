@@ -55,7 +55,17 @@ def main():
     parser.add_argument('--poll-seconds',type=int,default=30)
     parser.add_argument('--backend-site',type=Path)
     parser.add_argument('--jobs-per-gpu',type=int,default=2)
+    parser.add_argument('--rul-compat-certificate-sha256')
     args=parser.parse_args()
+    compatibility=None
+    retry_limits={}
+    if args.rul_compat_certificate_sha256:
+        from .numerical_compat_execution import load_approval
+        compatibility=load_approval(expected_sha256=args.rul_compat_certificate_sha256)
+        retry_limits=compatibility['certificate'].get('retry_limit_by_unit',{})
+        rul_names={unit['name'] for unit in c.units() if unit['arm']=='RUL-Mamba-VIQ'}
+        if any(name not in rul_names or limit not in (2,3,4) for name,limit in retry_limits.items()):
+            raise ValueError('NUMERICAL_COMPAT_RETRY_ALLOWANCE_OUTSIDE_BOUNDED_RUL_SCOPE')
     c.PRIVATE.mkdir(parents=True,exist_ok=True)
     running={}
     failures={}
@@ -87,7 +97,8 @@ def main():
                     failures[name]=failures.get(name,0)+1
                     c.write(c.PRIVATE/'controller_incidents'/(name+'_'+str(time.time_ns())+'.json'),
                             dict(unit=entry['unit'],exit_code=exit_code,gpu=slot[0],
-                                 attempts=failures[name],automatic_retry_limit=2))
+                                 attempts=failures[name],automatic_retry_limit=retry_limits.get(name,2),
+                                 numerical_compatibility_certificate_sha256=(compatibility['sha256'] if compatibility else None)))
                 del running[slot]
             pending=[unit for unit in c.units() if not completed(unit)]
             if not pending:
@@ -102,7 +113,7 @@ def main():
                 held_for_reuse_audit = unit['seed']==2024 and unit['arm'] in (
                     'iTransformer-VIQ','CPMLP-VIQ','PatchTST-VIQ','TimeMixerPP-VIQ')
                 if (held_for_reuse_audit or unit['name'] in active_names or
-                    failures.get(unit['name'],0)>=2 or not acceptance.exists()):
+                    failures.get(unit['name'],0)>=retry_limits.get(unit['name'],2) or not acceptance.exists()):
                     continue
                 if c.read(acceptance).get('status')!='PASS':
                     continue
@@ -124,8 +135,12 @@ def main():
                 log.parent.mkdir(parents=True,exist_ok=True)
                 handle=log.open('a',buffering=1)
                 worker='run_rul_unit' if unit['arm']=='RUL-Mamba-VIQ' else 'run_unit'
-                process=subprocess.Popen([sys.executable,'-u','-m',
-                    'scripts.viq10lodo_baseline_repair.'+worker,'--name',unit['name']],
+                command=[sys.executable,'-u','-m',
+                    'scripts.viq10lodo_baseline_repair.'+worker,'--name',unit['name']]
+                if unit['arm']=='RUL-Mamba-VIQ' and compatibility is not None:
+                    command[3]='scripts.viq10lodo_baseline_repair.run_rul_unit_numerical_compat'
+                    command+=['--certificate-sha256',compatibility['sha256']]
+                process=subprocess.Popen(command,
                     cwd=c.ROOT,env=environment,stdout=handle,stderr=subprocess.STDOUT)
                 running[slot]=dict(process=process,handle=handle,unit=unit)
                 snapshot[gpu]['free_mib']-=6000
@@ -133,7 +148,9 @@ def main():
                 status='RUNNING_SOURCE_ONLY',completed=sum(completed(unit) for unit in c.units()),
                 pending=len(pending),running=[dict(gpu=slot[0],slot=slot[1],pid=entry['process'].pid,unit=entry['unit'])
                     for slot,entry in running.items()],failures=failures,
-                source_before_target=True,unix=time.time()))
+                source_before_target=True,unix=time.time(),
+                numerical_compatibility_certificate_sha256=(compatibility['sha256'] if compatibility else None),
+                retry_limit_by_unit=retry_limits))
             time.sleep(args.poll_seconds)
 
 

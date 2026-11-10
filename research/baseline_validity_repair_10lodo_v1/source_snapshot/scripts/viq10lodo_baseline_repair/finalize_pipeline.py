@@ -22,6 +22,7 @@ EVALUATOR_MODULE = "scripts.viq10lodo_baseline_repair.evaluate"
 TRAIN_MODULES = {
     "scripts.viq10lodo_baseline_repair.run_unit",
     "scripts.viq10lodo_baseline_repair.run_rul_unit",
+    "scripts.viq10lodo_baseline_repair.run_rul_unit_numerical_compat",
     "scripts.viq10lodo_baseline_repair.controller",
 }
 MINIMUM_FREE_MIB = 14000

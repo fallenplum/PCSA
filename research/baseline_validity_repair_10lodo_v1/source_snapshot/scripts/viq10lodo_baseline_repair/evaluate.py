@@ -23,6 +23,7 @@ from . import common as c
 from . import io
 from . import train_native as training
 from .model import initialized_model
+from .numerical_compat_execution import initialize_for_evaluation, verify_fit_numerical_compatibility
 from scripts.mamba_flow_fair_confirmation.replay import Checks, independent_scores, interpolate
 from scripts.signal_only_4lodo_epo import metrics
 from scripts.signal_only_4lodo_epo.train import state_hash
@@ -131,6 +132,9 @@ def verified_source_replay(unit, fit_receipt):
     require(replay["independent_checks"] > 0
             and math.isfinite(replay["maximum_scoring_difference"]),
             "SOURCE_REPLAY_INDEPENDENT_CHECKS_MISSING_" + unit["name"])
+    compatibility, _ = verify_fit_numerical_compatibility(unit, fit_receipt)
+    require(replay.get("metadata", {}).get("numcompat") == compatibility,
+            "SOURCE_REPLAY_FULL_NUMERICAL_COMPATIBILITY_CHANGED_" + unit["name"])
     if fit_receipt["status"] == "AUTHENTICATED_REUSE":
         entry, binding, _, entry_sha = authenticated_reuse(unit, fit_receipt)
         require(replay.get("execution_kind") == "AUTHENTICATED_REUSE"
@@ -196,6 +200,7 @@ def eval_reused(unit, receipt, device, source_only, seal_sha):
                   history_sha256=entry["history_sha256"],
                   original_validation_archive_sha256=original["validation_archive_sha256"],
                   evaluator_sha256=c.sha(Path(__file__)), outputs=outputs,
+                  metadata={"numcompat": None},
                   validation_snapshots_replayed=entry["validation_snapshots_replayed"],
                   validation_snapshot_model_forward_calls=0, fresh_selected_forward_calls_this_process=0,
                   candidate_replay_scope="all historical saved source arrays independently audited this round in authentication entry",
@@ -421,7 +426,10 @@ def eval_one(unit, device="cuda", source_only=False):
     train = c.load_data(unit["fold"], "train", include_reference=False)
     steps = replay_steps(root, unit, receipt, train, checks)
     del train
-    network, metadata = initialized_model(unit)
+    network, metadata = initialize_for_evaluation(unit, receipt, initialized_model)
+    compatibility = metadata.get("numerical_compatibility")
+    require(compatibility == receipt.get("build", {}).get("numerical_compatibility"),
+            "EVALUATION_FULL_NUMERICAL_COMPATIBILITY_CHANGED")
     selected = torch.load(root / "selected.pt", map_location="cpu", weights_only=False)
     require(selected["unit"] == unit and selected["lock_sha256"] == lock_sha
             and selected["initial_state_sha256"] == receipt["initial_state_sha256"]
@@ -481,6 +489,7 @@ def eval_one(unit, device="cuda", source_only=False):
                   fit_receipt_sha256=c.sha(fit_path), selected_checkpoint_sha256=receipt["selected_checkpoint_sha256"],
                   selected_model_state_sha256=selected_state_hash, initialization_state_sha256=metadata["initial_state_sha256"],
                   evaluator_sha256=c.sha(Path(__file__)), outputs=outputs,
+                  metadata={"numcompat": compatibility},
                   validation_snapshots_replayed=candidates, validation_snapshot_model_forward_calls=0,
                   candidate_replay_scope="all saved arrays independently rescored; no early return for compact histories",
                   source_step_ledger=steps, maximum_restored_all_prediction_encoded_difference=maximum_restore,

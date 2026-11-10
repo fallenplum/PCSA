@@ -507,6 +507,7 @@ def build(project, sr_manifest, output, array_bindings=None):
         "seed_selection_limitation": "31415/2024/1234 were historically selected after ten-seed results",
         "target_development_exposure": True, "upstream_static_capacity_phase_mask": True,
         "official_budgets_are_not_equal_compute": True, "RUL_primary_loss": "user_confirmed_MSE",
+        "RUL_numerical_precision": "FP32 parameters/optimizer; user-approved FP64 recomputation of base.dec.0.grn.norm only when original output is nonfinite for finite inputs and parameters; cast back to FP32",
         "new_hyperparameter_selection": False}
     protocol = {"windows": {key: list(value) for key, value in WINDOWS.items()},
         "overlapping_windows": ["far800 and far1000 overlap and are descriptive views"],
@@ -547,6 +548,7 @@ def render_report(summary, domains, near_far):
         "40个复用单元独立重算的source候选合计" + str(summary["cost"]["reused_source_candidates_independently_replayed"])
         + "个，source验收调试更新记录为" + str(summary["cost"]["source_acceptance_debug_updates"])
         + "次，正式结果与弃用调试权重分开。官方训练预算按模型固定，epoch、batch和优化器存在差异，同信息与同评价并未形成等算力比较。RUL-Mamba的主损失采用用户确认的masked MSE，原生SMAPE改动单独披露。", "",
+        "RUL-Mamba在Tongji／seed31415的源训练曾出现两次相同非有限损失。克隆恢复至311次更新后，已定位到有限大幅值输入下的LayerNorm方差超出FP32范围。经用户授权，仅对base.dec.0.grn.norm原输出非有限且输入、参数有限的情况，以相同公式进行FP64计算并转回FP32。参数与优化器仍为FP32，普通有限路径保留原算子。原执行锁与失败快照保留，新增独立兼容证书记录例外。从原进度续训，初始化与优化预算沿用原定义。该实现需要披露局部精度例外，不能称为所有运算均采用FP32。LayerNorm公式沿用官方定义。[PyTorch 2.9文档](https://docs.pytorch.org/docs/2.9/generated/torch.nn.LayerNorm.html)", "",
         "## 全轨迹主结果", "", "| 模型 | 十域等权MAPE % | native MAE | 平均电池RMSE |", "|---|---:|---:|---:|"]
     lines += ["| " + r["model"] + " | " + f'{r["MAPE"]:.6f} | {r["MAE"]:.6f} | {r["RMSE"]:.6f}' + " |" for r in main]
     lines += ["", "先平均同电池三个已拟合种子的风险，再平均域内电池，最后十域等权。全电池等权及point-pooled结果独立列于表中。平均电池RMSE与全评分点合并后开根号的RMSE分别报告。", "",
