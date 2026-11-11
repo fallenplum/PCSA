@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+import csv
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -25,6 +26,18 @@ ARMS = ("S-Mamba-VIQ", "SambaMixer-VIQ", "iTransformer-VIQ", "CPMLP-VIQ",
 HISTORICAL = frozenset(("iTransformer-VIQ", "CPMLP-VIQ", "PatchTST-VIQ", "TimeMixerPP-VIQ"))
 FOLDS = ("CALCE", "HUST", "ISU_ILCC", "MATR", "MICH", "RWTH", "SNL", "Stanford_2", "Tongji", "UL_PUR")
 SEEDS = (31415, 2024, 1234)
+FAILURE_STATUS = "PARTIAL_TARGET_NUMERICAL_FAILURE_REPORT_COMPLETE"
+FAILED_UNIT = "SambaMixer_VIQ__outer_SNL__seed_1234"
+FAILURE_FILES = (
+    "COMPLETE_MODELS_OVERALL_METRICS.csv", "COMPLETE_MODELS_DOMAIN_SEED_WINDOW_METRICS.csv",
+    "COMPLETE_MODELS_WINDOW_METRICS.csv", "COMPLETE_MODELS_SEED_SUMMARY.csv",
+    "COMPLETE_MODELS_SEED_PAIRED_COMPARISONS.csv", "COMPLETE_MODELS_SR111_PAIRED_COMPARISONS.csv",
+    "COMPLETE_MODELS_DOMAIN_PAIRED_COMPARISONS.csv", "COMPLETE_MODELS_SAME_CELL_NEAR_FAR.csv",
+    "COMPLETE_MODELS_DOMAIN_SEED_WINDOW_PAIRS.csv", "SAMBA29_DOMAIN_SEED_WINDOW_METRICS.csv",
+    "SAMBA_TARGET_COVERAGE.csv", "FAILURE_COMPARISON_SUMMARY.json",
+    "SUCCESSFUL_ARRAY_REPLAY_AUTHENTICATION.json", "FAILURE_EVIDENCE_SUMMARY.json",
+    "STATISTICAL_PROTOCOL.json", "FAILURE_REPORT_ZH.md", "FAILURE_DELIVERY_MANIFEST.json",
+)
 PRIVATE_PATH = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]|(?<![A-Za-z0-9_.])/(?:home|data[0-9]+|Users|mnt|media|workspace)/")
 CREDENTIAL_VALUE = re.compile(r"(?:gh[pousr]_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)")
 HEX_KEY = re.compile(r"^[0-9a-fA-F]{32,128}$")
@@ -32,6 +45,7 @@ SENSITIVE_KEY = re.compile(r"password|credential|secret|(?:^|_)access_token|priv
 REMOVED_KEYS = frozenset((
     "ids", "id", "battery_ids", "cell_ids", "sample_ids", "battery_id", "cell_id", "sample_id",
     "battery_identifier", "cell_identifier", "predictions", "prediction", "labels", "label",
+    "battery_names", "cell_names", "source_indices", "source_row_indices", "cell_indices", "battery_indices",
     "target_encoded", "target_native", "queries", "learned_anchor", "anchor_label_encoded",
     "history_soh", "history_mask", "raw", "point_mask", "score_mask", "loss_mask",
     "hostname", "username", "host", "ssh", "command", "cmd", "stderr", "stdout",
