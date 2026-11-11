@@ -1,0 +1,328 @@
+{
+  "status": "STATIC_HEAD_RANGE_AUDIT_WITH_AUTHENTICATED_MAMBASL_RETURN_PATH",
+  "MambaSL": "Authenticated full official source. Linear logits returned directly or pooled/weighted; token Softmax is internal.",
+  "files": {
+    "flow_core": {
+      "workspace_relative_path": "_srsr_kernel_efficiency_evidence_v1/private/portable/scripts/state_dynamics_shared_flow/model.py",
+      "sha256": "e0a03b02608cdfee9cbe794efd5a0e4f9ac18f50453ea24376b5df3640f1a926",
+      "evidence": [
+        {
+          "line": 99,
+          "text": "self.anchor_head = nn.Sequential(nn.Linear(r+16, 32), nn.GELU(), nn.Linear(32, 1))"
+        },
+        {
+          "line": 101,
+          "text": "self.decoder = nn.Sequential(nn.Linear(r, 64), nn.GELU(), nn.Linear(64, 1, bias=False))"
+        },
+        {
+          "line": 176,
+          "text": "prediction = anchor[:, None] + correction"
+        }
+      ]
+    },
+    "pooled_flow": {
+      "workspace_relative_path": "_srsr_kernel_efficiency_evidence_v1/private/portable/scripts/common_flow_state_encoder_factorial/model.py",
+      "sha256": "77a75b74979474647267bc4a670a04d0abde6f8a001ee3e9878caafa0c118649",
+      "evidence": [
+        {
+          "line": 131,
+          "text": "class PooledStateDynamicsFlow(StateDynamicsFlow):"
+        },
+        {
+          "line": 163,
+          "text": "anchor = self.anchor_head(torch.cat((state, condition), -1)).squeeze(-1)"
+        }
+      ]
+    },
+    "official_mamba_adapter": {
+      "workspace_relative_path": "_srsr_kernel_efficiency_evidence_v1/private/portable/scripts/viq10lodo_official_mamba/model.py",
+      "sha256": "3bd44d4aafd70f6fe3f706ca15080a21dd65ca738756fe0a38a8d0b20b1d38d9",
+      "evidence": [
+        {
+          "line": 67,
+          "text": "class MambaSLTrajectory(nn.Module):"
+        },
+        {
+          "line": 84,
+          "text": "prediction = self.network(values, valid_records)"
+        },
+        {
+          "line": 124,
+          "text": "class OfficialMamba3Flow(original.PooledStateDynamicsFlow):"
+        },
+        {
+          "line": 125,
+          "text": "native_output = False"
+        }
+      ]
+    },
+    "BMF_core": {
+      "workspace_relative_path": "_srsr_kernel_efficiency_evidence_v1/private/portable/.cache/viq10lodo/source_authentication/bmf_ic2ml/BatteryMFormer/models/BatteryMFormer.py",
+      "sha256": "bd4744f72a71231aaf7467627fd2abeb439910ecf26ee379f0ee4ecd46a4bf52",
+      "evidence": [
+        {
+          "line": 296,
+          "text": "nn.Sigmoid()"
+        },
+        {
+          "line": 310,
+          "text": "self.output_extrapolation = nn.Linear(self.k_dim, self.pred_len)"
+        }
+      ]
+    },
+    "IC2ML_core": {
+      "workspace_relative_path": "_srsr_kernel_efficiency_evidence_v1/private/portable/.cache/viq10lodo/source_authentication/bmf_ic2ml/IC2ML/models/IC2ML.py",
+      "sha256": "57c0b17c22adf747208c9a49c0ad4f2794fe399146405084641d23ddecbfd3c6",
+      "evidence": [
+        {
+          "line": 115,
+          "text": "self.trajectory_predictor = nn.Sequential("
+        },
+        {
+          "line": 119,
+          "text": "nn.Linear(args.hidden_dim, args.horizon)"
+        }
+      ]
+    },
+    "BMF_IC_wrapper": {
+      "workspace_relative_path": "_srsr_kernel_efficiency_evidence_v1/private/portable/scripts/viq10lodo/bmf_ic2ml.py",
+      "sha256": "42ceb85612615664d094969405c27dd05d141810f81b2651f3ea09dfb2ac89c4",
+      "evidence": [
+        {
+          "line": 176,
+          "text": "self.anchor_projection = nn.Linear(self.config[\"k_dim\"], 1)"
+        },
+        {
+          "line": 238,
+          "text": "\"queries\": base.output_extrapolation(embedding),"
+        },
+        {
+          "line": 278,
+          "text": "self.anchor_projection = nn.Linear(self.config[\"hidden_dim\"], 1)"
+        },
+        {
+          "line": 299,
+          "text": "\"queries\": base.trajectory_predictor(context),"
+        }
+      ]
+    },
+    "cpmlp_core": {
+      "workspace_relative_path": "_srsr_kernel_efficiency_evidence_v1/private/portable/scripts/viq10lodo_extension/_cpmlp_official_core.py",
+      "sha256": "fa60687d73a1eea3c7024da137ceb13f9a72caa46bd8f28179734509808354d2",
+      "evidence": [
+        {
+          "line": 46,
+          "text": "self.head_output = nn.Linear(self.d_model, 1)"
+        },
+        {
+          "line": 69,
+          "text": "preds = self.head_output(F.relu(cycle_curve_data))"
+        }
+      ]
+    },
+    "patch_it_adapter": {
+      "workspace_relative_path": "_srsr_kernel_efficiency_evidence_v1/private/portable/scripts/viq10lodo_extension/patch_itransformer.py",
+      "sha256": "f2fc24fff89b20740fa7598798589ee1b994c5ebb2ddf35e7c2edf31886499c6",
+      "evidence": [
+        {
+          "line": 173,
+          "text": "self.base.projection = nn.Linear(original_projection.in_features, 129)"
+        },
+        {
+          "line": 184,
+          "text": "output = self.base(curves, records.to(curves.dtype))"
+        }
+      ]
+    },
+    "patch_core": {
+      "workspace_relative_path": "_srsr_kernel_efficiency_evidence_v1/private/portable/.cache/viq10lodo_extension/source_authentication/patch_itransformer/models/PatchTST.py",
+      "sha256": "1ba297cab68d1deb03e277ede155486f585988411d040f1bd4b1809488e4536e",
+      "evidence": [
+        {
+          "line": 125,
+          "text": "output = self.projection(embedding)  # (batch_size, num_classes)"
+        }
+      ]
+    },
+    "itransformer_core": {
+      "workspace_relative_path": "_srsr_kernel_efficiency_evidence_v1/private/portable/.cache/viq10lodo_extension/source_authentication/patch_itransformer/models/iTransformer.py",
+      "sha256": "d92c023e124884ed91622bff92c69ba75256ff60f2f07a3e2c44fb5657f5ef8c",
+      "evidence": [
+        {
+          "line": 59,
+          "text": "output = self.projection(embedding)  # (batch_size, num_classes)"
+        }
+      ]
+    },
+    "Time_adapter": {
+      "workspace_relative_path": "_baseline_validity_repair_v1/private/final_server_public/scripts/viq10lodo_extension/timemixerpp.py",
+      "sha256": "0e6c334319a6a34288f1ae19c5be977dccca5c44e4124eeea6f825f9e937658e",
+      "evidence": [
+        {
+          "line": 163,
+          "text": "self.soh_projection = nn.ModuleList(["
+        },
+        {
+          "line": 164,
+          "text": "nn.Linear((settings.seq_len // settings.down_sampling_window ** scale)"
+        },
+        {
+          "line": 196,
+          "text": "output = torch.stack(predictions, dim=0).mean(0)"
+        },
+        {
+          "line": 197,
+          "text": "return {\"anchor\": output[:, 0].float(), \"queries\": output[:, 1:].float()}"
+        }
+      ]
+    },
+    "S_Mamba_Samba_adapter": {
+      "workspace_relative_path": "_baseline_validity_repair_v1/official_models/models.py",
+      "sha256": "c5022f42af786e3558bdc108e3720346a35508f82c10b651188cfabc53b2824f",
+      "evidence": [
+        {
+          "line": 28,
+          "text": "\"head_layers\": 1, \"outputs\": 129, \"cls_token\": \"none\", \"final_sigmoid\": True,"
+        },
+        {
+          "line": 140,
+          "text": "outputs = self.core.projector(tokens).mean(dim=1)"
+        },
+        {
+          "line": 169,
+          "text": "final_sigmoid=self.config[\"final_sigmoid\"])"
+        },
+        {
+          "line": 170,
+          "text": "self.head.head[-2] = nn.Linear(self.config[\"d_model\"], self.config[\"outputs\"])"
+        }
+      ]
+    },
+    "Samba_head": {
+      "workspace_relative_path": "_baseline_validity_repair_v1/official_models/vendor/samba-mixer/samba_mixer/model/heads/linear_head.py",
+      "sha256": "2deaf6bd2798b1709db8e988251098020dbe4998fbeb427bb12ee4e4ea26a885",
+      "evidence": [
+        {
+          "line": 33,
+          "text": "layers.append(nn.Linear(d_model, 1))"
+        },
+        {
+          "line": 35,
+          "text": "if final_sigmoid:"
+        },
+        {
+          "line": 36,
+          "text": "layers.append(nn.Sigmoid())"
+        },
+        {
+          "line": 60,
+          "text": "return self.head(x)"
+        }
+      ]
+    },
+    "RUL_core": {
+      "workspace_relative_path": "_baseline_validity_repair_v1/official_source_cache/RUL-Mamba/Models/RULMamba.py",
+      "sha256": "6ed1c93566c5e4cfbac07885938ac27cbefe3baf2d623733b7bdb80843ba96b5",
+      "evidence": [
+        {
+          "line": 99,
+          "text": "nn.Sigmoid()"
+        },
+        {
+          "line": 124,
+          "text": "self.proj = nn.Linear(d_model, 1)"
+        },
+        {
+          "line": 141,
+          "text": "out = self.proj(dec_out)"
+        },
+        {
+          "line": 143,
+          "text": "return out"
+        }
+      ]
+    },
+    "RUL_adapter": {
+      "workspace_relative_path": "_baseline_validity_repair_v1/official_models/rul_mamba.py",
+      "sha256": "7b8f579b134529dde268f8bc30576d5e0e9a924b9b541740ff1d56b4ae707908",
+      "evidence": [
+        {
+          "line": 309,
+          "text": "self.base.proj = nn.Linear(original_projection.in_features, self.config[\"output_num\"])"
+        },
+        {
+          "line": 320,
+          "text": "output = self.base(features, x_dec=None)[:, 0, :]"
+        },
+        {
+          "line": 321,
+          "text": "return {\"anchor\": output[:, 0], \"queries\": output[:, 1:]}"
+        }
+      ]
+    },
+    "MambaSL_core": {
+      "workspace_relative_path": "_dataset_metadata_baseline_closure_v1/private/MambaSingleLayer_official.py",
+      "sha256": "1cb2068ebbd17c184299df293d2d489d5cdb1ddacb3e9927d09c5d3bf8f0c90f",
+      "official_repository": "yoom618/MambaSL",
+      "official_commit": "3b319dce2f03df0356301d2aa524bc7857518981",
+      "evidence": [
+        {
+          "line": 86,
+          "text": "nn.Linear(configs.d_model * configs.seq_len, configs.num_class, bias=False)"
+        },
+        {
+          "line": 93,
+          "text": "nn.Linear(configs.d_model, configs.num_class, bias=False)"
+        },
+        {
+          "line": 98,
+          "text": "nn.Linear(configs.d_model, configs.n_heads, bias=True),"
+        },
+        {
+          "line": 100,
+          "text": "nn.Softmax(dim=1),"
+        },
+        {
+          "line": 113,
+          "text": "nn.Linear(configs.d_model, configs.num_class, bias=False)"
+        },
+        {
+          "line": 132,
+          "text": "out = self.out_layer(out)  # (B, L_in * D) -> (B, C_out)"
+        },
+        {
+          "line": 137,
+          "text": "out = self.out_layer(out)  # (B, D) -> (B, C_out)"
+        },
+        {
+          "line": 141,
+          "text": "out = self.out_layer(mamba_out)  # (B, L_in, D) -> (B, L_in, C_out)"
+        },
+        {
+          "line": 143,
+          "text": "out = out.mean(1)  # (B, C_out)"
+        },
+        {
+          "line": 147,
+          "text": "out = self.out_layer(mamba_out)  # (B, L_in, D) -> (B, L_in, C_out)"
+        },
+        {
+          "line": 153,
+          "text": "logit_out = self.out_layer(mamba_out)  # (B, L_in, D) -> (B, L_in, C_out)"
+        },
+        {
+          "line": 161,
+          "text": "out = out.sum(1)  # (B, C_out)"
+        },
+        {
+          "line": 170,
+          "text": "return out, remainders(mamba_out.detach().clone(),"
+        },
+        {
+          "line": 174,
+          "text": "return out"
+        }
+      ]
+    }
+  }
+}

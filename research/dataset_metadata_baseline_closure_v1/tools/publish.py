@@ -40,7 +40,11 @@ METADATA_FILES = ("build_metadata_audit.py", "verify_metadata_audit.py", "COHORT
                   "DOMAIN_METADATA_SUMMARY.json", "DOMAIN_METADATA_SUMMARY.csv", "FIELD_SOURCE_MISSINGNESS.csv",
                   "SOURCE_EVIDENCE.json", "AUDIT_QA.json", "METADATA_AUDIT_ZH.md")
 AUDIT_FILES = ("SOURCE_ADAPTATION_AUDIT.md", "SOURCE_AGGREGATE.csv", "SOURCE_EPOCH_CURVES.csv",
-               "SOURCE_QUERY_SUPPORT.json", "SOURCE_VALIDATION_SUPPORT.json", "BASELINE_ARTIFACT_INVENTORY.md")
+               "SOURCE_QUERY_SUPPORT.json", "SOURCE_VALIDATION_SUPPORT.json", "BASELINE_ARTIFACT_INVENTORY.md",
+               "head_range_source_only.py", "test_head_range_source_only.py", "build_head_range_report.py",
+               "HEAD_RANGE_STATIC_AUDIT.md", "HEAD_RANGE_STATIC_EVIDENCE.json", "HEAD_RANGE_SYNTHETIC_ACCEPTANCE.json",
+               "SOURCE_HEAD_RANGE_AUDIT.json", "SOURCE_HEAD_RANGE_REPORT_ZH.md", "SOURCE_HEAD_RANGE_REPORT_QA.json",
+               "SOURCE_HEAD_RANGE_BY_CONTEXT.csv", "SOURCE_HEAD_RANGE_BY_SOURCE_DOMAIN.csv", "SOURCE_HEAD_RANGE_CONTEXT_POOL.csv")
 VISUAL_JSON = ("FIGURE_AND_SCORING_CONTRACT.json", "SYNTHETIC_ACCEPTANCE.json", "LIMITED_REAL_ARRAY_REPLAY.json")
 FIGURES = ("all_valid_candidate_ranking", "domain_risk", "horizon_window_risk", "source_query_range_diagnostic",
            "anchor_and_change_components", "same_cell_near_far", "ten_domain_mean_trajectories") + tuple(
@@ -384,8 +388,9 @@ def build(output, snapshots=(), visual_public=None):
         target = ("code/metadata/" if filename.endswith(".py") else "metadata/") + filename
         add_if_present(delivery, TASK / "metadata" / filename, target, "local_metadata/" + filename)
     for filename in AUDIT_FILES:
+        target = ("code/source_adaptation_audit/" if filename.endswith(".py") else "report/source_adaptation_audit/") + filename
         add_if_present(delivery, TASK / "source_adaptation_audit" / filename,
-                       "report/source_adaptation_audit/" + filename, "local_source_audit/" + filename)
+                       target, "local_source_audit/" + filename)
     for filename in ("SOURCE_REPAIR_INDEPENDENT_REVIEW.json", "SOURCE_REPAIR_INDEPENDENT_REVIEW.md"):
         add_if_present(delivery, TASK / "reports" / filename, "report/" + filename, "local_independent_review/" + filename)
     for path in sorted((TASK / "visualization").glob("*.py")):
