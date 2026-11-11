@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "task_id": "pcsa_dataset_metadata_baseline_closure_visualization_v1",
+  "backend": "Python/Matplotlib",
+  "cohort_cells": 576,
+  "domains": [
+    "CALCE",
+    "HUST",
+    "ISU_ILCC",
+    "MATR",
+    "MICH",
+    "RWTH",
+    "SNL",
+    "Stanford_2",
+    "Tongji",
+    "UL_PUR"
+  ],
+  "domain_counts": {
+    "CALCE": 5,
+    "HUST": 44,
+    "ISU_ILCC": 142,
+    "MATR": 103,
+    "MICH": 30,
+    "RWTH": 48,
+    "SNL": 32,
+    "Stanford_2": 101,
+    "Tongji": 69,
+    "UL_PUR": 2
+  },
+  "seeds": [
+    31415,
+    2024,
+    1234
+  ],
+  "selection": {
+    "main_model": "SR-111",
+    "number_baselines": 5,
+    "eligible_role": "baseline",
+    "excluded_roles": [
+      "ablation",
+      "diagnostic",
+      "historical_invalid",
+      "incomplete"
+    ],
+    "metric": "native_MAPE_percent",
+    "aggregation": "mean_seed_risk_per_cell_then_mean_cells_within_domain_then_equal_mean_of_10_domains",
+    "tie_breaker": "canonical_model_name_ascending",
+    "all_valid_candidates_retained": true,
+    "complete_cells_folds_seeds_required": true,
+    "SambaMixer_requires_all30_under_one_final_approved_numerical_algorithm": true,
+    "selection_is_descriptive_using_exposed_target_results": true
+  },
+  "scoring": {
+    "prediction_coordinates": "provided-record",
+    "dense_coordinates": [
+      1,
+      5000
+    ],
+    "fixed_query_rule": "round(linspace(101,5000,128))",
+    "native_decode": "float64(float32(0.8) + float32(0.2) * float32(encoded))",
+    "accumulation_dtype": "float64",
+    "legal_support": "score_mask and coordinate>=101 and native_target>0.01",
+    "no_clipping": true,
+    "per_cell_metrics": [
+      "MAPE_percent",
+      "MAE_native_SOH",
+      "RMSE_native_SOH"
+    ],
+    "windows_inclusive": {
+      "full": [
+        101,
+        5000
+      ],
+      "near": [
+        101,
+        200
+      ],
+      "mid": [
+        201,
+        500
+      ],
+      "far800": [
+        501,
+        800
+      ],
+      "far1000": [
+        501,
+        1000
+      ],
+      "tail": [
+        1001,
+        5000
+      ]
+    },
+    "same_cell_near_far": "intersection of near and tail supported cells, all three seeds and all compared models",
+    "source_range_secondary_diagnostic": "source-train K100 max supported fixed query from frozen source-only support metadata, inclusive range [101,max]; dense points beyond max are out of range",
+    "source_range_is_not_an_identification_or_generalization_guarantee": true,
+    "anchor_requires_independently_saved_native_anchor": true,
+    "query101_is_not_anchor100": true
+  },
+  "authentication": {
+    "manifest_and_receipt_sha_required": true,
+    "prediction_archive_sha_required": true,
+    "label_and_mask_identity_equal_across_models_and_seeds": true,
+    "scaler_identity_equal_within_fold": true,
+    "exact_frozen_cell_id_set_and_order_reconciliation": true,
+    "checkpoint_selection_source_only_receipt_required": true,
+    "numerical_compat_identity_explicit_when_applicable": true,
+    "target_matrix_qualification_model_wide": true
+  },
+  "figures": {
+    "core_conclusion": "Display complete-candidate accuracy ranking, source-specific risks, horizon costs, and individual trajectory behavior without choosing favorable cells.",
+    "archetype": "quantitative grid",
+    "public_panels": [
+      "all-valid-candidate domain-equal ranking",
+      "SR111 and selected5 domain risks",
+      "six horizon windows",
+      "same-cell near/far",
+      "source-supported-range inside/outside",
+      "anchor/change components if certified anchors exist"
+    ],
+    "private_panels": [
+      "29 deterministic example cells",
+      "all576 cell atlas",
+      "one PNG per cell"
+    ],
+    "example_selection": "ascending SHA256('20261111|' + domain + '|' + exact battery ID), first3 per domain or all2 UL_PUR",
+    "example_selection_uses_errors": false,
+    "seed_center": "pointwise arithmetic mean of three trained seeds",
+    "seed_band": "pointwise minimum to maximum across three trained seeds",
+    "seed_band_is_confidence_interval": false,
+    "target_mask_holes": "plot as separate finite runs, never connect across unsupported labels",
+    "x_label": "Provided-record coordinate",
+    "y_label": "Native SOH",
+    "public_formats": [
+      "svg",
+      "pdf",
+      "png"
+    ],
+    "private_formats": [
+      "pdf",
+      "png"
+    ],
+    "editable_text": true,
+    "public_individual_ids_or_arrays": false,
+    "public_figure_width_mm": 183,
+    "public_fonts_pt": [
+      6,
+      9
+    ],
+    "raster_dpi": 300
+  },
+  "scientific_boundaries": [
+    "Target domains have historical research exposure.",
+    "Selecting five baselines by target performance is a descriptive presentation rule and cannot support an independent confirmation claim.",
+    "Seed min-max measures variation among three fitted models and is not a confidence interval.",
+    "Metadata and source support ranges are not new deployment inputs.",
+    "Anchor and future-change errors can compensate, so their squared cross term is retained."
+  ]
+}

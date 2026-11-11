@@ -1,0 +1,596 @@
+{
+  "access_date": "2026-11-11",
+  "sources": {
+    "battery_life": {
+      "url": "https://github.com/Ruifeng-Tan/BatteryLife",
+      "location": "README, Data availability and June 2025 update",
+      "type": "official_code"
+    },
+    "calce": {
+      "url": "https://web.calce.umd.edu/batteries/data/",
+      "location": "CS2/CX2 Samples, Tests, Data",
+      "type": "official_dataset"
+    },
+    "matr_registry": {
+      "url": "https://github.com/microsoft/BatteryML/blob/main/dataprepare.md",
+      "location": "MATR, four dates, references [1]/[2]",
+      "type": "official_preprocessing"
+    },
+    "severson2019": {
+      "url": "https://doi.org/10.1038/s41560-019-0356-8",
+      "mirror": "https://petermattia.com/papers/Severson,%20Attia%20et%20al.%20-%202019%20-%20Data-driven%20prediction%20of%20battery%20cycle%20life%20before%20capacity%20degradation.pdf",
+      "location": "Data generation, journal p384 / PDF p2; Methods",
+      "type": "primary_paper"
+    },
+    "attia2020": {
+      "url": "https://doi.org/10.1038/s41586-020-1994-5",
+      "mirror": "https://escholarship.org/uc/item/117547r6",
+      "location": "Methods, Experimental; Fig2",
+      "type": "primary_paper"
+    },
+    "hust": {
+      "url": "https://data.mendeley.com/datasets/nsc7hnsg4s/2",
+      "location": "Description, version2, May24 2022",
+      "paper": "https://doi.org/10.1039/D2EE01676A",
+      "type": "official_dataset"
+    },
+    "isu": {
+      "url": "https://doi.org/10.25380/iastate.22582234",
+      "mirror": "https://arxiv.org/html/2307.08382v2",
+      "location": "Primary paper sections3.2/3.3 and supplementary test condition table",
+      "type": "primary_paper_and_dataset"
+    },
+    "rwth": {
+      "url": "https://doi.org/10.18154/RWTH-2021-04545",
+      "mirror": "https://publications.rwth-aachen.de/record/818642/files/Content_RWTH-2021-04545.pdf",
+      "location": "Metadata PDF p1 cells/BOL; p2 cycling/RPT",
+      "paper": "https://doi.org/10.1016/j.jpowsour.2021.230024",
+      "type": "official_dataset_metadata"
+    },
+    "mich": {
+      "url": "https://doi.org/10.1016/j.joule.2021.09.015",
+      "mirror": "https://wengandrew.github.io/files/weng2021_formation_lifetime_prediction_joule.pdf",
+      "dataset": "https://deepblue.lib.umich.edu/data/concern/data_sets/b2773w109",
+      "location": "Journal p2973 / author PDF p3, Fast formation experimental design",
+      "type": "primary_paper"
+    },
+    "archive": {
+      "url": "https://www.batteryarchive.org/study_summaries.html",
+      "location": "MICH second study, SNL, UL-PUR first study",
+      "type": "official_data_host"
+    },
+    "snl": {
+      "url": "https://doi.org/10.1149/1945-7111/abae37",
+      "mirror": "https://www.osti.gov/pages/servlets/purl/1650174",
+      "location": "Experimental conditions, TablesI/II, cycle-aging protocol",
+      "type": "primary_paper"
+    },
+    "snl_author": {
+      "url": "https://www.osti.gov/servlets/purl/2003268",
+      "location": "Slide3, capacity/chemistry/manufacturer table",
+      "type": "primary_author_presentation"
+    },
+    "stanford": {
+      "url": "https://data.matr.io/8/",
+      "paper": "https://doi.org/10.1016/j.joule.2024.07.024",
+      "location": "Official release dates2024-07-31/2025-03-03; paper Experimental procedures and cycling aging protocols",
+      "type": "official_dataset_and_primary_paper"
+    },
+    "tongji": {
+      "url": "https://zenodo.org/records/6405084",
+      "paper": "https://doi.org/10.1038/s41467-022-29837-w",
+      "location": "Zenodo Description, filename grammar; paper Table1 and Methods",
+      "type": "official_dataset_and_primary_paper"
+    },
+    "ul": {
+      "url": "https://doi.org/10.1149/1945-7111/abc8c0",
+      "mirror": "https://collateral-library-production.s3.amazonaws.com/uploads/nfp/nfp_asset/attachment/2913/Degradation-safety-analytics-I-JES_2020.pdf",
+      "location": "Experimental, conditioning and aging protocols; TableI",
+      "type": "primary_paper"
+    }
+  },
+  "local_evidence": {
+    "CALCE": {
+      "project_relative_path": "../BatteryLife/process_scripts/preprocess_CALCE.py",
+      "sha256": "1bbd067b780e26e98222ceab075a77bb518dfdfe6c49c53075aaa8b3fbbfc41b",
+      "evidence_lines": [
+        {
+          "line": 79,
+          "text": "cycle_number=cycle_index,"
+        },
+        {
+          "line": 117,
+          "text": "form_factor='prismatic',"
+        },
+        {
+          "line": 118,
+          "text": "anode_material='graphite',"
+        },
+        {
+          "line": 119,
+          "text": "cathode_material='LiCoO2',"
+        },
+        {
+          "line": 121,
+          "text": "nominal_capacity_in_Ah=C,"
+        }
+      ]
+    },
+    "HUST": {
+      "project_relative_path": "../BatteryLife/process_scripts/preprocess_HUST.py",
+      "sha256": "88c2dc696d20b1fe08d56aa0d3f13783567775e72b14bbbfc08f5fa71040bd5e",
+      "evidence_lines": [
+        {
+          "line": 64,
+          "text": "cycle_number=cycle + 1,"
+        },
+        {
+          "line": 85,
+          "text": "form_factor='cylindrical_18650',"
+        },
+        {
+          "line": 86,
+          "text": "anode_material='graphite',"
+        },
+        {
+          "line": 87,
+          "text": "cathode_material='LFP',"
+        },
+        {
+          "line": 88,
+          "text": "nominal_capacity_in_Ah=1.1,"
+        },
+        {
+          "line": 91,
+          "text": "rate_in_C=5.0,"
+        },
+        {
+          "line": 95,
+          "text": "rate_in_C=1.0,"
+        },
+        {
+          "line": 105,
+          "text": "rate_in_C=float(rates[0]),"
+        },
+        {
+          "line": 109,
+          "text": "rate_in_C=float(rates[1]),"
+        },
+        {
+          "line": 113,
+          "text": "rate_in_C=float(rates[2]),"
+        },
+        {
+          "line": 117,
+          "text": "rate_in_C=1.0,"
+        },
+        {
+          "line": 138,
+          "text": "DISCHARGE_RATES = {"
+        }
+      ]
+    },
+    "ISU_ILCC": {
+      "project_relative_path": "../BatteryLife/process_scripts/preprocess_ISU_ILCC.py",
+      "sha256": "cc87257941753f43a63a07408ed0a27e66efb1b638066322bdb1baacc778aac9",
+      "evidence_lines": [
+        {
+          "line": 42,
+          "text": "rpt_zip_path = raw_file.parent / '22582234/RPT_json.zip'"
+        },
+        {
+          "line": 57,
+          "text": "if not os.path.exists(rpt_zip_path.parent / 'RPT_json'):"
+        },
+        {
+          "line": 64,
+          "text": "pbar.set_description(f'Unzip RPT files {file}')"
+        },
+        {
+          "line": 68,
+          "text": "tqdm.write('Skipping RPT files, already exists')"
+        },
+        {
+          "line": 115,
+          "text": "# Step3: drop the cycles after every RPT test"
+        },
+        {
+          "line": 145,
+          "text": "cycle_number=int(cycle_index),"
+        },
+        {
+          "line": 148,
+          "text": "temperature_in_C=None,"
+        },
+        {
+          "line": 158,
+          "text": "rate_in_C=float(rates[0]), start_soc=charge_start_soc[name], end_soc=1.0"
+        },
+        {
+          "line": 161,
+          "text": "rate_in_C=float(rates[1]), start_soc=1.0, end_soc=discharge_end_soc[name]"
+        },
+        {
+          "line": 172,
+          "text": "form_factor=' 502030-size Li-polymer',"
+        },
+        {
+          "line": 173,
+          "text": "anode_material='graphite',"
+        },
+        {
+          "line": 174,
+          "text": "cathode_material='NMC',"
+        },
+        {
+          "line": 177,
+          "text": "nominal_capacity_in_Ah=0.25,"
+        },
+        {
+          "line": 190,
+          "text": "def clean_cell(df, zip_path, cell, subfolder):"
+        },
+        {
+          "line": 194,
+          "text": "data_dict_rpt = convert_RPT_to_dict(zip_path, cell, subfolder)"
+        },
+        {
+          "line": 197,
+          "text": "# drop the cycles after every RPT test"
+        },
+        {
+          "line": 207,
+          "text": "cycle_number = set([index for index in df['cycle_number'].tolist() if index != 0])"
+        },
+        {
+          "line": 245,
+          "text": "def convert_RPT_to_dict(zip_path, cell, subfolder):"
+        },
+        {
+          "line": 246,
+          "text": "with open(zip_path / 'RPT_json/{}/{}.json'.format(subfolder,cell),'r') as file:"
+        },
+        {
+          "line": 286,
+          "text": "CYCLING_RATES = {"
+        }
+      ]
+    },
+    "MATR": {
+      "project_relative_path": "../BatteryLife/process_scripts/preprocess_MATR.py",
+      "sha256": "1834c209312f8b63e6f09c87ad2671e23befe3ec0d90afcafb4b417e462970ea",
+      "evidence_lines": [
+        {
+          "line": 116,
+          "text": "def clean_batches(data_batches, dump_single_file, silent):"
+        },
+        {
+          "line": 173,
+          "text": "if cycle == 0:"
+        },
+        {
+          "line": 197,
+          "text": "cycle_number=cycle,"
+        },
+        {
+          "line": 200,
+          "text": "temperature_in_C=cur_data['T'].tolist(),"
+        },
+        {
+          "line": 210,
+          "text": "rate_in_C=4.0, start_soc=1.0, end_soc=0.0"
+        },
+        {
+          "line": 219,
+          "text": "rate_in_C=float(rate1),"
+        },
+        {
+          "line": 223,
+          "text": "rate_in_C=float(rate2),"
+        },
+        {
+          "line": 230,
+          "text": "rate_in_C=float(x),"
+        },
+        {
+          "line": 244,
+          "text": "form_factor='cylindrical_18650',"
+        },
+        {
+          "line": 245,
+          "text": "anode_material='graphite',"
+        },
+        {
+          "line": 246,
+          "text": "cathode_material='LiFePO4',"
+        },
+        {
+          "line": 249,
+          "text": "nominal_capacity_in_Ah=1.1,"
+        }
+      ]
+    },
+    "MICH": {
+      "project_relative_path": "../BatteryLife/process_scripts/preprocess_MICH.py",
+      "sha256": "84d887794dcb8c519333f064e2fc78c1f1ce938db9560ef0524ad3968bec4cba",
+      "evidence_lines": [
+        {
+          "line": 58,
+          "text": "if cycle_index < 3:  # First 2 cycles are problematic"
+        },
+        {
+          "line": 61,
+          "text": "cycle_number=int(cycle_index - 2),"
+        },
+        {
+          "line": 64,
+          "text": "temperature_in_C=df['Cell_Temperature (C)'].tolist(),"
+        },
+        {
+          "line": 71,
+          "text": "rate_in_C=1.0, start_soc=0.0, end_soc=1.0"
+        },
+        {
+          "line": 74,
+          "text": "rate_in_C=1.0, start_soc=1.0, end_soc=0.0"
+        },
+        {
+          "line": 85,
+          "text": "form_factor='pouch',"
+        },
+        {
+          "line": 86,
+          "text": "anode_material='graphite',"
+        },
+        {
+          "line": 87,
+          "text": "cathode_material='NMC111',"
+        },
+        {
+          "line": 90,
+          "text": "nominal_capacity_in_Ah=C,"
+        },
+        {
+          "line": 96,
+          "text": "def clean_cell(timeseries_df, RPT_current=2.37):"
+        },
+        {
+          "line": 105,
+          "text": "if RPT_current - 0.01 < first_current_value < RPT_current + 0.01:"
+        },
+        {
+          "line": 111,
+          "text": "cycle_number = set([i for i in df['Cycle_Index']])"
+        }
+      ]
+    },
+    "RWTH": {
+      "project_relative_path": "../BatteryLife/process_scripts/preprocess_RWTH.py",
+      "sha256": "400e90b07acd16ea8a357bc00e94b8639a1caf9ddbb8bddb7f1f356acf206fa3",
+      "evidence_lines": [
+        {
+          "line": 93,
+          "text": "cycle_number=i,"
+        },
+        {
+          "line": 119,
+          "text": "form_factor='cylindrical_18650',"
+        },
+        {
+          "line": 120,
+          "text": "anode_material='graphite',"
+        },
+        {
+          "line": 121,
+          "text": "cathode_material='NMC',"
+        },
+        {
+          "line": 122,
+          "text": "nominal_capacity_in_Ah=1.85,  # 1.85"
+        }
+      ]
+    },
+    "SNL": {
+      "project_relative_path": "../BatteryLife/process_scripts/preprocess_SNL.py",
+      "sha256": "a0c6671d4f3717e6cf78eeba75737449f59670da446c2ced9c59e1cf857406c4",
+      "evidence_lines": [
+        {
+          "line": 102,
+          "text": "cycle_number=int(cycle_index),"
+        },
+        {
+          "line": 105,
+          "text": "temperature_in_C=df['Cell_Temperature (C)'].tolist(),"
+        },
+        {
+          "line": 113,
+          "text": "rate_in_C=float(rates[0]),"
+        },
+        {
+          "line": 118,
+          "text": "rate_in_C=float(rates[1]),"
+        },
+        {
+          "line": 142,
+          "text": "form_factor='cylindrical_18650',"
+        },
+        {
+          "line": 143,
+          "text": "anode_material='graphite',"
+        },
+        {
+          "line": 144,
+          "text": "cathode_material=cathode,"
+        },
+        {
+          "line": 147,
+          "text": "nominal_capacity_in_Ah=C,"
+        },
+        {
+          "line": 159,
+          "text": "while cycle == 0 or cycle in to_exclude:"
+        },
+        {
+          "line": 164,
+          "text": "def clean_snl_cell(name,"
+        },
+        {
+          "line": 216,
+          "text": "cycle_number = set([i for i in timeseries_df['Cycle_Index']])"
+        }
+      ]
+    },
+    "Stanford_2": {
+      "project_relative_path": "../BatteryLife/process_scripts/preprocess_Stanford.py",
+      "sha256": "e8969b29ffded9f9443b05e4e30e6add65af57c06657a9c95bd215e743e7c056",
+      "evidence_lines": [
+        {
+          "line": 92,
+          "text": "cycle_number=int(cycle_index),"
+        },
+        {
+          "line": 95,
+          "text": "temperature_in_C=df['temperature'].tolist(),"
+        },
+        {
+          "line": 102,
+          "text": "rate_in_C=1.0, start_soc=0.0, end_soc=1.0"
+        },
+        {
+          "line": 105,
+          "text": "rate_in_C=0.75, start_soc=1.0, end_soc=0.0"
+        },
+        {
+          "line": 116,
+          "text": "form_factor='pouch',"
+        },
+        {
+          "line": 117,
+          "text": "anode_material='graphite',"
+        },
+        {
+          "line": 118,
+          "text": "cathode_material='LiNi0.5Mn0.3Co0.2O2',"
+        },
+        {
+          "line": 121,
+          "text": "nominal_capacity_in_Ah=C,"
+        },
+        {
+          "line": 127,
+          "text": "def clean_cell(cell_data):"
+        },
+        {
+          "line": 131,
+          "text": "cycle_number = set([index for index in df['cycle_index'].tolist() if index != 0])"
+        },
+        {
+          "line": 138,
+          "text": "cycle_number = set([index for index in df['cycle_index'].tolist() if index != 0])"
+        }
+      ]
+    },
+    "Tongji": {
+      "project_relative_path": "../BatteryLife/process_scripts/preprocess_Tongji.py",
+      "sha256": "8ea751a2eaa7d5c78e3b73e620616af48c54d5bde513e55146286f82fd02d5d7",
+      "evidence_lines": [
+        {
+          "line": 64,
+          "text": "if cycle_index < 2:"
+        },
+        {
+          "line": 67,
+          "text": "cycle_number=int(cycle_index),"
+        },
+        {
+          "line": 70,
+          "text": "temperature_in_C=None,"
+        },
+        {
+          "line": 77,
+          "text": "rate_in_C='', start_soc=0, end_soc=1.0"
+        },
+        {
+          "line": 80,
+          "text": "rate_in_C='', start_soc=1.0, end_soc=1"
+        },
+        {
+          "line": 107,
+          "text": "form_factor='cylindrical_18650',"
+        },
+        {
+          "line": 108,
+          "text": "anode_material=anode_material,"
+        },
+        {
+          "line": 109,
+          "text": "cathode_material=cathode_material,"
+        },
+        {
+          "line": 112,
+          "text": "nominal_capacity_in_Ah=nominal_capacity_in_Ah,"
+        },
+        {
+          "line": 118,
+          "text": "def clean(df, filename):"
+        }
+      ]
+    },
+    "UL_PUR": {
+      "project_relative_path": "../BatteryLife/process_scripts/preprocess_UL_PUR.py",
+      "sha256": "122f34e6a650b3c8036696aec2a4d4f76b8d93b5778b9f4cf1a5cfae37a75060",
+      "evidence_lines": [
+        {
+          "line": 65,
+          "text": "if cycle_index < 12:  # First 12 cycles are problematic"
+        },
+        {
+          "line": 68,
+          "text": "cycle_number=int(cycle_index - 11),"
+        },
+        {
+          "line": 71,
+          "text": "temperature_in_C=df['Cell_Temperature (C)'].tolist(),"
+        },
+        {
+          "line": 78,
+          "text": "rate_in_C=2.0, start_soc=0.0, end_soc=1.0"
+        },
+        {
+          "line": 81,
+          "text": "rate_in_C=1.0, start_soc=1.0, end_soc=0.0"
+        },
+        {
+          "line": 91,
+          "text": "form_factor='cylindrical_18650',"
+        },
+        {
+          "line": 92,
+          "text": "anode_material='graphite',"
+        },
+        {
+          "line": 93,
+          "text": "cathode_material='LiNi0.8Co0.15Al0.05O2',"
+        },
+        {
+          "line": 96,
+          "text": "nominal_capacity_in_Ah=C,"
+        },
+        {
+          "line": 103,
+          "text": "def clean_cell(timeseries_df, cycle_data_df, shifts=2, **kwargs):"
+        },
+        {
+          "line": 146,
+          "text": "while cycle == 0 or cycle in to_exclude:"
+        }
+      ]
+    },
+    "MATR_recovered_original_policies": {
+      "batch1_original_policies.json": "67b22518cb1acc102fd6d678249c9d7cb6b237d4f0b103bc92786212a43bf56a",
+      "batch2_original_policies.json": "af9828f8416d61c1eeba47af73d68303fbce1d5249ae4537a6b79bb955939cd0",
+      "batch3_original_policies.json": "f6f7f204d006249381ce4af54e12719e0d0e8e608c12c49aefd860554acd5a09",
+      "RECOVERY_INDEX.json": "978028cbe6127b5e55772040164445fb635387bb8377eeff5130daecc691b42b"
+    }
+  }
+}

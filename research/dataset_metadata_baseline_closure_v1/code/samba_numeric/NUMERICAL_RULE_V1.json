@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "status": "FROZEN_UNIFORM_RULE_PENDING_LINUX_GPU_SOURCE_ACCEPTANCE",
+  "rule_id": "SAMBA_ALL30_FULL_FP64_PYTORCH_REFERENCE_V1",
+  "authorized_scope": "one predeclared same-equation high-precision inference rule for every SambaMixer source and target unit",
+  "arm": "SambaMixer-VIQ",
+  "folds": [
+    "CALCE",
+    "HUST",
+    "ISU_ILCC",
+    "MATR",
+    "MICH",
+    "RWTH",
+    "SNL",
+    "Stanford_2",
+    "Tongji",
+    "UL_PUR"
+  ],
+  "seeds": [
+    31415,
+    2024,
+    1234
+  ],
+  "selected_models": 30,
+  "selected_checkpoint_policy": "reuse each original source-selected checkpoint and its original SHA without reselection",
+  "new_training_jobs": 0,
+  "new_optimizer_updates": 0,
+  "new_parameters": 0,
+  "data_contract": {
+    "input": "the original preprocessed first100 provided-record VIQ and Boolean point mask",
+    "prefix": 100,
+    "original_batteries": 576,
+    "split_scaler_labels_query_and_support": "reuse frozen original identities",
+    "query_outputs": 128,
+    "native_anchor_outputs": 1,
+    "coordinate": "provided records, without physical-cycle certification",
+    "model_inputs": [
+      "raw",
+      "point_mask",
+      "query_records",
+      "cutoff"
+    ]
+  },
+  "precision": {
+    "original_checkpoint_values": "finite FP32 learned values promoted exactly to FP64",
+    "all_floating_model_parameters_and_buffers": "FP64",
+    "allowed_VIQ_values": "original FP32 values promoted exactly to FP64",
+    "point_mask_and_query_buffers": "original Boolean and integer dtypes",
+    "layernorm": "original nn.LayerNorm in FP64 with original eps and affine values",
+    "mamba_projection_convolution_A_delta_B_C_D_z_and_states": "FP64 standard PyTorch operators",
+    "previous_LayerNorm_guard_overlay": "excluded by original LayerNorm class identity check",
+    "autocast": false,
+    "native_head": "original mean-pooling SiLU Linear Sigmoid head producing129 native-SOH values",
+    "public_scoring_boundary": "exactly one FP64-to-FP32 conversion of native query and anchor outputs, then the original encoded and dense scoring pipeline",
+    "precision_difference_disclosure": "inference precision differs from original FP32 and contributes additional compute cost"
+  },
+  "fixed_operator_definition": {
+    "mixer_scope": "8 original token Mamba modules and8 original channel BiSamba modules",
+    "in_projection": "the original shared weight times the BLH-to-HBL layout, with original optional bias",
+    "causal_convolution": "original depthwise kernel and bias, padding d_conv-1, keep first L positions, then SiLU",
+    "selection": "original x_proj gives dt low-rank features and dynamic B and C, then dt_proj weight without bias",
+    "delta": "softplus(dt plus original dt bias), beta1 and threshold20",
+    "A": "negative exp of the original A_log value in FP64",
+    "state": "zero initial state, S_t=exp(delta_t*A)*S_(t-1)+delta_t*B_t*u_t",
+    "readout": "y_t=(sum_n S_tn*C_tn+D*u_t)*SiLU(z_t)",
+    "bidirectional": "reverse the full shared xz including z before the independent backward causal convolution and scan, reverse its output back, add directions, then one original out_proj",
+    "weighted_history_residual_normalization_and_head": "the original official class forwards in FP64",
+    "state_reset": "zero state for each independent full-prefix prediction"
+  },
+  "fixed_execution": {
+    "microbatch": 2,
+    "model_mode": "eval",
+    "gradient_mode": "torch.inference_mode",
+    "parameter_requires_grad": false,
+    "TF32": false,
+    "cudnn_deterministic": true,
+    "cudnn_benchmark": false,
+    "source_phase": "complete and seal all30 selected-model source evaluations before opening target labels for unified evaluation",
+    "target_phase": "evaluate all30 fixed target units under this same rule after source sealing",
+    "historical_artifacts": "preserve the original source seal,209 successful original target arrays and all original failure attempts"
+  },
+  "acceptance": {
+    "independent_scalar_FP64_recurrence": {
+      "atol": 1e-10,
+      "rtol": 1e-10
+    },
+    "finite_safe_FP32_official_operator_comparison": {
+      "atol": 0.0002,
+      "rtol": 0.002
+    },
+    "FP64_batch_and_query_layout": {
+      "atol": 1e-10,
+      "rtol": 1e-10
+    },
+    "cutoff_and_masked_NaN_isolation": "same allowed prefix gives identical public outputs",
+    "parameter_value_identity": "the promoted model state cast back to original FP32 has the exact original value SHA and parameter count",
+    "old_FP32_source_prediction_difference": "measure and report, without requiring bitwise agreement or using differences to select a numerical rule",
+    "source_label_role": "evaluation of fixed selected models only, without checkpoint reselection",
+    "target_label_role": "final unified scoring only, without numerical or model selection"
+  },
+  "finite_rule": {
+    "required_finite": [
+      "original selected state",
+      "supported prefix VIQ after mask cleaning",
+      "causal convolution and projection outputs",
+      "delta",
+      "A",
+      "transition",
+      "drive",
+      "final recurrent state",
+      "state readout",
+      "mixer outputs",
+      "floating leaf-module outputs",
+      "native query and anchor outputs",
+      "public FP32 query and anchor outputs"
+    ],
+    "exp_underflow": "standard IEEE FP64 exp may underflow to zero for a sufficiently negative exponent",
+    "nonfinite_replacement": false,
+    "activation_or_rate_clipping": false,
+    "prediction_clipping": false,
+    "sample_removal": false,
+    "per_sample_precision_or_model_routing": false
+  },
+  "stop_conditions": [
+    "the synthetic equation or fixed-layout acceptance fails",
+    "the original selected checkpoint or frozen data identity changes",
+    "the fixed full-FP64 implementation cannot execute on the declared Linux environment",
+    "any source or target unit violates the required-finite rule",
+    "completion would require a changed network equation, clipping, sample removal, checkpoint reselection or another numerical rule"
+  ],
+  "failure_disposition": "if this single uniform rule fails, preserve the missing registered unit and exclude the entire SambaMixer arm from the main baseline table",
+  "code_sha256": {
+    "reference_fp64.py": "bc09d60144a6351a345d67da83398783eed6b453fc8e66a91bb205585a3f1238",
+    "accept_reference_fp64.py": "2b5095d352b1bc942df8618cb20c2cef469dc8b4506cad824c30f6785a0b797f"
+  },
+  "upstream_repository": "sascha-kirch/samba-mixer",
+  "upstream_commit": "c4859fb8e2d079b31efe9a60e73d009ebafa071",
+  "upstream_source_sha256": {
+    "samba_mixer/layer/bi_samba.py": "e4c3e12e08d902483da029c98f960c826866128a8ea86cb0bf8879b2ce82cec4",
+    "samba_mixer/layer/samba_mixer.py": "c1f7f00459d16846e369d01644d486c46c343ab412d7b6061f668c8b9ea15d1f",
+    "samba_mixer/layer/weighted_average.py": "fdf58c634a23fcf4925a82c2fe00396ad671a25a8ea183ad0b62b4977d1ec700",
+    "samba_mixer/ops/selective_scan_interface.py": "a865346f823a1e89c8d7cac40b8833e079f7fa44aa18ef1b8533aa177ea01113",
+    "third_party_packages/mamba/mamba_ssm/modules/mamba_simple.py": "dc035a4dcfbc9f9809e2bb60764f7bfe38259b6397968399fc33cad159300a43",
+    "third_party_packages/mamba/mamba_ssm/ops/selective_scan_interface.py": "fe606b4c7e81b47bb091cf59dc474aece1112a6ca01eb6f22309090e56030bc4"
+  },
+  "acceptance_receipt_sha256": {
+    "SYNTHETIC_OPERATOR_ACCEPTANCE.json": "b3d5ad3dfecd423c41068cbc929ed6153e1d74bdb4abd504a873c838f8b81ef2",
+    "SYNTHETIC_FULL_MODEL_ACCEPTANCE.json": "ac3f83199d3827f6e3c81109615cd2b05bcc13104ab1c4bb2d9d977fcbcf7b02"
+  },
+  "engineering_acceptance_revision": {
+    "previous_rule_sha256": "bb7692d281441da70d300246b7282137a3cf052d2a5589ea51052f77480420c6",
+    "change": "synthetic acceptance mask placed on same declared device as its VIQ tensor; mathematical core and all30 inference rule unchanged",
+    "real_source_or_target_read": false
+  }
+}
