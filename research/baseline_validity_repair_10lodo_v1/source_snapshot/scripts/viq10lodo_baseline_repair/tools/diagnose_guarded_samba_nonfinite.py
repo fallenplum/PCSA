@@ -114,6 +114,7 @@ def run(args, report):
         def __init__(self, captured, module_stack):
             super().__init__(captured, module_stack)
             self.approved_native_ln_exceptions = []
+            self.approved_guard_predicate_propagations = []
 
         def __torch_dispatch__(self, func, types, args=(), kwargs=None):
             output = func(*args, **(kwargs or {}))
@@ -131,6 +132,15 @@ def run(args, report):
                 # Return the exact native result to the existing approved guard.
                 # No threshold, precision change or replacement is added here.
                 self.approved_native_ln_exceptions.append(observed)
+                return output
+            if (str(func) == "aten.abs.default" and current_module in compat.MODULE_NAMES
+                    and any(event["module_stack"][-1] == current_module
+                            for event in self.approved_native_ln_exceptions)
+                    and not observed["inputs_all_finite"]):
+                # torch.isfinite(native_output) internally evaluates abs on
+                # that known nonfinite native result before returning a bool.
+                # This is the existing guard's predicate, not a repaired output.
+                self.approved_guard_predicate_propagations.append(observed)
                 return output
             self.first = observed
             self.capture.add("first_unguarded_aten_inputs", (args, kwargs or {}))
@@ -150,6 +160,7 @@ def run(args, report):
         report["aten_trace_status"] = "GUARD_OR_OPERATOR_REJECTED"
         report["aten_trace_error"] = {"error_type": type(error).__name__, "error": str(error)}
     report["approved_native_ln_nonfinite_events"] = trace.approved_native_ln_exceptions
+    report["approved_guard_isfinite_predicate_propagations"] = trace.approved_guard_predicate_propagations
     report["first_unguarded_nonfinite_aten"] = trace.first
     report["aten_trace_fallback_counters"] = compat.counter_delta(before_trace, compat.counters(model))
     report["operator_scope_limit"] = "CUDA extension internals are opaque; first observed ATen operation and fused boundaries are separate evidence"
