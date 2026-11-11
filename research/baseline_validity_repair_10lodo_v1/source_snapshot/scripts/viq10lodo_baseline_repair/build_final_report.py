@@ -467,6 +467,96 @@ def classified_execution_cost(incident, diagnostic, baseline):
     }
 
 
+def classified_samba_inference_cost(approval, approval_sha, baseline, source_replays):
+    """Certify the inference-only revision and preserve prior failed calls."""
+    require(approval.get("status") == "APPROVED" and approval.get("arm") == "SambaMixer-VIQ"
+            and approval.get("user_authorized") is True
+            and approval.get("scope") == "inference_only_all_registered_LayerNorm"
+            and approval.get("training_unchanged") is True
+            and approval.get("selected_checkpoints_unchanged") is True
+            and approval.get("no_new_parameters") is True and approval.get("optimizer_updates") == 0
+            and approval.get("ordinary_forward") == "original_nn_LayerNorm_unchanged"
+            and approval.get("fallback_trigger") == "native_output_nonfinite_and_input_parameters_finite"
+            and approval.get("exception_compute_dtype") == "FP64"
+            and approval.get("parameter_dtype") == approval.get("output_dtype") == "FP32",
+            "SAMBA_INFERENCE_NUMERICAL_APPROVAL_REQUIRED")
+    failed_calls = approval.get("original_target_forward_failed_invocations")
+    require(type(failed_calls) is int and failed_calls == 2,
+            "SAMBA_ORIGINAL_FAILED_TARGET_CALL_COUNT_REQUIRED")
+    identity_keys = ("compatibility_id", "approved_certificate_sha256", "approved_certificate_public_relative_path",
+                     "selected_checkpoint_sha256", "selected_model_state_sha256", "base_arm_lock_sha256",
+                     "code_sha256", "module_names", "module_specs")
+    target_calls, source_calls, maximum_source_restore = 0, 0, 0.0
+    units = []
+    for name, record in baseline.items():
+        if record["unit"]["arm"] != "SambaMixer-VIQ":
+            require(record["evaluation"].get("metadata", {}).get("samba_inference_numerical_compat") is None,
+                    "SAMBA_INFERENCE_REVISION_APPLIED_OUTSIDE_REGISTERED_ARM")
+            continue
+        replay = source_replays[name]
+        source = replay.get("metadata", {}).get("samba_inference_numerical_compat")
+        evaluated = record["evaluation"].get("metadata", {}).get("samba_inference_numerical_compat")
+        require(isinstance(source, dict) and isinstance(evaluated, dict)
+                and all(key in source and key in evaluated and source[key] == evaluated[key] for key in identity_keys),
+                "SAMBA_SOURCE_TARGET_NUMERICAL_IDENTITY_MISMATCH")
+        require(source["approved_certificate_sha256"] == approval_sha
+                and source["compatibility_id"] == approval["compatibility_id"]
+                and source["approved_certificate_public_relative_path"] ==
+                    "numerical_compat/SAMBA_INFERENCE_LAYERNORM_COMPAT_APPROVED.json"
+                and source["selected_checkpoint_sha256"] == record["fit"]["selected_checkpoint_sha256"]
+                and source["selected_model_state_sha256"] == record["evaluation"]["selected_model_state_sha256"]
+                and source["base_arm_lock_sha256"] == record["fit"]["lock_sha256"]
+                and source["code_sha256"] == approval["code_sha256"]
+                and source["module_names"] == approval["module_names"]
+                and source["module_specs"] == approval["module_specs"]
+                and source["base_arm_lock_sha256"] == approval["base_arm_lock_sha256"],
+                "SAMBA_NUMERICAL_REVISION_CERTIFICATE_OR_SELECTED_IDENTITY_CHANGED")
+        require(all(metadata.get("parameter_objects_preserved") is True
+                    and metadata.get("state_dict_unchanged") is True
+                    and metadata.get("rng_unchanged_at_installation") is True
+                    and metadata.get("inference_only") is True and metadata.get("optimizer_updates") == 0
+                    for metadata in (source, evaluated)), "SAMBA_INFERENCE_MODEL_OR_TRAINING_IDENTITY_CHANGED")
+        modules = set(source["module_names"])
+        require(len(modules) == len(source["module_names"]) and len(modules) > 0,
+                "SAMBA_LAYER_NORM_MODULE_SCOPE_REQUIRED")
+        for metadata, roles in ((source, {"source"}), (evaluated, {"source", "target"})):
+            counters = metadata["fallback_counters"]
+            require(set(counters) == roles, "SAMBA_LAYER_NORM_ROLE_COUNTER_SCOPE_CHANGED")
+            for role in roles:
+                counts = counters[role]
+                require(set(counts["modules"]) == modules
+                        and all(type(value) is int and value >= 0 for value in counts["modules"].values())
+                        and type(counts["fallback_calls"]) is int
+                        and counts["fallback_calls"] == sum(counts["modules"].values()),
+                        "SAMBA_LAYER_NORM_FALLBACK_COUNTERS_INVALID")
+            require(metadata["total_fallback_calls"] == sum(row["fallback_calls"] for row in counters.values()),
+                    "SAMBA_LAYER_NORM_TOTAL_COUNTER_MISMATCH")
+        require(source["fallback_counters"]["source"] == evaluated["fallback_counters"]["source"],
+                "SAMBA_SOURCE_REPLAY_AND_FINAL_SOURCE_COUNTERS_DIFFER")
+        restores = (replay.get("maximum_restored_all_prediction_encoded_difference", math.inf),
+                    record["evaluation"].get("maximum_restored_all_prediction_encoded_difference", math.inf))
+        require(all(math.isfinite(value) and value <= 1e-10 for value in restores),
+                "SAMBA_SELECTED_SOURCE_RESTORE_NOT_IDENTICAL")
+        restore = max(restores)
+        maximum_source_restore = max(maximum_source_restore, restore)
+        source_calls += source["fallback_counters"]["source"]["fallback_calls"]
+        target_calls += evaluated["fallback_counters"]["target"]["fallback_calls"]
+        units.append(name)
+    require(set(units) == {unit_name("SambaMixer-VIQ", fold, seed) for fold in FOLDS for seed in SEEDS},
+            "SAMBA_EXACT30_REVISED_SOURCE_AND_TARGET_RECEIPTS_REQUIRED")
+    return {"Samba_original_FP32_target_failed_invocations": failed_calls,
+        "Samba_inference_approved_certificate_sha256": approval_sha,
+        "Samba_inference_compatibility_id": approval["compatibility_id"],
+        "Samba_inference_revised_source_units": len(units), "Samba_inference_revised_target_units": len(units),
+        "Samba_inference_source_fallback_calls": source_calls, "Samba_inference_target_fallback_calls": target_calls,
+        "Samba_inference_maximum_restored_source_prediction_difference": maximum_source_restore,
+        "Samba_inference_new_optimizer_updates": 0, "Samba_selected_checkpoint_reselection": False,
+        "final_algorithm_source_replays_authenticated": len(baseline),
+        "final_algorithm_target_evaluations_authenticated": len(baseline),
+        "Samba_inference_layernorm_module_names": approval["module_names"],
+        "Samba_inference_unit_receipt_scope": "all30 source and target receipts bound to one approval identity"}
+
+
 def execution_cost_evidence(project, baseline):
     public = project / "results" / STAGE
     incident_path = public / "ENGINEERING_INCIDENT_SUMMARY.json"
@@ -474,6 +564,34 @@ def execution_cost_evidence(project, baseline):
     cost = classified_execution_cost(read_json(incident_path), read_json(diagnostic_path), baseline)
     cost["engineering_incident_summary_sha256"] = file_sha(incident_path)
     cost["RUL_numerical_diagnostic_acceptance_sha256"] = file_sha(diagnostic_path)
+    samba_path = public / "numerical_compat" / "SAMBA_INFERENCE_LAYERNORM_COMPAT_APPROVED.json"
+    approval = read_json(samba_path)
+    authorization = approval["authorization"]
+    authorization_path = (public / authorization["public_relative_path"]).resolve()
+    require(authorization_path.is_relative_to(public.resolve())
+            and file_sha(authorization_path) == authorization["sha256"], "SAMBA_USER_AUTHORIZATION_ARTIFACT_CHANGED")
+    authorized = read_json(authorization_path)
+    require(authorized.get("status") == "APPROVED_BY_USER" and bool(authorized.get("user_reply"))
+            and authorized.get("training_jobs_added") == 0
+            and authorized.get("weights_or_checkpoint_selection_changed") is False
+            and authorized.get("loss_data_budget_unchanged") is True
+            and authorized.get("original_target_evaluation_failed_calls") ==
+                approval["original_target_forward_failed_invocations"], "SAMBA_USER_AUTHORIZATION_SCOPE_CHANGED")
+    for key in ("prior_failure_evidence_sha256", "diagnostic_evidence_sha256"):
+        values = approval.get(key)
+        require(isinstance(values, list) and bool(values)
+                and all(isinstance(value, str) and len(value) == 64
+                        and all(character in "0123456789abcdef" for character in value) for value in values),
+                "SAMBA_PRIOR_FAILURE_EVIDENCE_DIGEST_REQUIRED")
+        cost["Samba_" + key] = values
+    for relative, expected in approval["code_sha256"].items():
+        path = (project / relative).resolve()
+        require(path.is_relative_to(project.resolve()) and file_sha(path) == expected,
+                "SAMBA_INFERENCE_IMPLEMENTATION_SOURCE_CHANGED")
+    source_replays = {name: read_json(public / "source_replay_receipts" / (name + ".json"))
+                      for name, record in baseline.items() if record["unit"]["arm"] == "SambaMixer-VIQ"}
+    cost.update(classified_samba_inference_cost(approval, file_sha(samba_path), baseline, source_replays))
+    cost["Samba_user_authorization_sha256"] = authorization["sha256"]
     return cost
 
 
@@ -574,6 +692,8 @@ def build(project, sr_manifest, output, array_bindings=None):
         "target_development_exposure": True, "upstream_static_capacity_phase_mask": True,
         "official_budgets_are_not_equal_compute": True, "RUL_primary_loss": "user_confirmed_MSE",
         "RUL_numerical_precision": "FP32 parameters/optimizer; user-approved FP64 recomputation of base.dec.0.grn.norm only when original output is nonfinite for finite inputs and parameters; cast back to FP32",
+        "Samba_inference_numerical_precision": "FP32 parameters and selected checkpoint with user-approved same-formula guarded FP64 LayerNorm recomputation for inference only, followed by FP32 output",
+        "final_evaluation_algorithm_identity": "all210 source and target receipts share the final evaluator identity. Samba-specific inference approval is bound in all30 Samba receipts",
         "new_hyperparameter_selection": False}
     protocol = {"windows": {key: list(value) for key, value in WINDOWS.items()},
         "overlapping_windows": ["far800 and far1000 overlap and are descriptive views"],
@@ -630,6 +750,15 @@ def render_report(summary, domains, near_far):
         + str(summary["cost"]["RUL_numerical_diagnostic_previously_committed_updates_materialized"])
         + "次历史已记录更新，这部分诊断重放独立于正式续训与七臂验收调试成本。", "",
         "RUL-Mamba在Tongji／seed31415的源训练曾出现两次相同非有限损失。克隆恢复至311次更新后，已定位到有限大幅值输入下的LayerNorm方差超出FP32范围。经用户授权，仅对base.dec.0.grn.norm原输出非有限且输入、参数有限的情况，以相同公式进行FP64计算并转回FP32。参数与优化器仍为FP32，普通有限路径保留原算子。原执行锁与失败快照保留，新增独立兼容证书记录例外。从原进度续训，初始化与优化预算沿用原定义。本轮采用上述局部精度例外。LayerNorm公式沿用官方定义。[PyTorch 2.9文档](https://docs.pytorch.org/docs/2.9/generated/torch.nn.LayerNorm.html)", "",
+        "SambaMixer-VIQ在SNL／seed1234的原FP32目标前向记录"
+        + str(summary["cost"]["Samba_original_FP32_target_failed_invocations"])
+        + "次非有限输出失败。有限VIQ输入与有限权重下的LayerNorm方差超出FP32范围后，经用户授权加入仅推理的同公式数值兼容。原LayerNorm输出非有限且输入与参数有限时，以FP64计算并转回FP32，普通有限路径继续使用原算子。原selected checkpoint与权重保持认证身份。该修订具有独立审批证书，新增optimizer更新为0。", "",
+        "原209份成功目标数组及原source seal保留。全部210个source单元及210个target单元按最终评价算法身份重新计算，SambaMixer的30个source及30个target回执额外绑定同一推理数值审批。原source预测恢复的最大编码差异为"
+        + f'{summary["cost"]["Samba_inference_maximum_restored_source_prediction_difference"]:.3g}'
+        + "。SambaMixer在source的兼容回退调用合计"
+        + str(summary["cost"]["Samba_inference_source_fallback_calls"]) + "次，target合计"
+        + str(summary["cost"]["Samba_inference_target_fallback_calls"])
+        + "次。失败调用与重算属于额外评价成本，正式训练更新沿原账本计数。原FP32失败与推理修订后的风险同时留痕。", "",
         "SambaMixer保留官方输出头的Sigmoid，输出范围为0到1。本轮冻结合法SOH支持包含大于1的值，这项表示边界应与VIQ轨迹任务适配一起披露。各方法的输入映射与输出适配均保留在代码和配置中。", "",
         "## 全轨迹主结果", "", "| 模型 | 十域等权MAPE % | native MAE | 平均电池RMSE |", "|---|---:|---:|---:|"]
     lines += ["| " + r["model"] + " | " + f'{r["MAPE"]:.6f} | {r["MAE"]:.6f} | {r["RMSE"]:.6f}' + " |" for r in main]
@@ -762,12 +891,66 @@ def self_test():
         pass
     else:
         raise AssertionError("SYNTHETIC_FAILURE_CLASSIFICATION_TOTAL_NOT_CHECKED")
+    module_names = ["backbone.layers." + str(index) + "." + kind + ".norm"
+                    for index in range(8) for kind in ("token_mixer", "channel_mixer")] + ["backbone.norm_f"]
+    approval = {"status": "APPROVED", "arm": "SambaMixer-VIQ", "user_authorized": True,
+        "scope": "inference_only_all_registered_LayerNorm", "training_unchanged": True,
+        "selected_checkpoints_unchanged": True, "no_new_parameters": True, "optimizer_updates": 0,
+        "ordinary_forward": "original_nn_LayerNorm_unchanged",
+        "fallback_trigger": "native_output_nonfinite_and_input_parameters_finite",
+        "exception_compute_dtype": "FP64", "parameter_dtype": "FP32", "output_dtype": "FP32",
+        "original_target_forward_failed_invocations": 2, "compatibility_id": "synthetic_samba_inference",
+        "base_arm_lock_sha256": "1" * 64, "code_sha256": {"synthetic_operator.py": "2" * 64},
+        "module_names": module_names, "module_specs": {name: {"normalized_shape": [256], "eps": 1e-5}
+                                                        for name in module_names}}
+    samba_records, samba_replays = {}, {}
+    for fold in FOLDS:
+        for seed in SEEDS:
+            unit = unit_metadata("SambaMixer-VIQ", fold, seed)
+            source_counts = {"modules": dict.fromkeys(module_names, 0), "fallback_calls": 0}
+            target_counts = {"modules": dict.fromkeys(module_names, 0), "fallback_calls": 0}
+            if fold == "SNL" and seed == 1234:
+                target_counts["modules"][module_names[12]] = 1
+                target_counts["fallback_calls"] = 1
+            identity = {"compatibility_id": approval["compatibility_id"], "approved_certificate_sha256": "3" * 64,
+                "approved_certificate_public_relative_path": "numerical_compat/SAMBA_INFERENCE_LAYERNORM_COMPAT_APPROVED.json",
+                "selected_checkpoint_sha256": "4" * 64, "selected_model_state_sha256": "5" * 64,
+                "base_arm_lock_sha256": approval["base_arm_lock_sha256"], "code_sha256": approval["code_sha256"],
+                "module_names": module_names, "module_specs": approval["module_specs"],
+                "parameter_objects_preserved": True, "state_dict_unchanged": True,
+                "rng_unchanged_at_installation": True, "inference_only": True, "optimizer_updates": 0}
+            source_metadata = dict(identity, fallback_counters={"source": source_counts}, total_fallback_calls=0)
+            target_metadata = dict(identity, fallback_counters={"source": source_counts, "target": target_counts},
+                                   total_fallback_calls=target_counts["fallback_calls"])
+            samba_replays[unit["name"]] = {"maximum_restored_all_prediction_encoded_difference": 0.0,
+                "metadata": {"samba_inference_numerical_compat": source_metadata}}
+            samba_records[unit["name"]] = {"unit": unit,
+                "fit": {"lock_sha256": "1" * 64, "selected_checkpoint_sha256": "4" * 64},
+                "evaluation": {"selected_model_state_sha256": "5" * 64,
+                    "maximum_restored_all_prediction_encoded_difference": 0.0,
+                    "metadata": {"samba_inference_numerical_compat": target_metadata}}}
+    samba_cost = classified_samba_inference_cost(approval, "3" * 64, samba_records, samba_replays)
+    require(samba_cost["Samba_original_FP32_target_failed_invocations"] == 2
+            and samba_cost["Samba_inference_revised_source_units"] == 30
+            and samba_cost["Samba_inference_source_fallback_calls"] == 0
+            and samba_cost["Samba_inference_target_fallback_calls"] == 1
+            and samba_cost["Samba_inference_new_optimizer_updates"] == 0,
+            "SYNTHETIC_SAMBA_INFERENCE_COST_OR_FAILURE_COUNT_CHANGED")
+    altered_replays = json.loads(json.dumps(samba_replays))
+    altered_replays[next(iter(altered_replays))]["metadata"]["samba_inference_numerical_compat"][
+        "approved_certificate_sha256"] = "6" * 64
+    try:
+        classified_samba_inference_cost(approval, "3" * 64, samba_records, altered_replays)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("SYNTHETIC_OLD_SAMBA_RECEIPT_IDENTITY_ACCEPTED")
     fake_summary = {"overall": [row for row in table if row["window"] == "full"], "comparisons": pairs,
         "seed_comparisons": [{"baseline": model, "seed": seed, "metric": "MAPE", "domain_equal_gain": 1.}
                              for model in ARMS for seed in SEEDS],
         "cost": {"new_successful_updates": 17, "historical_reuse_successful_updates": 4,
                  "reused_source_candidates_independently_replayed": 1783, "source_acceptance_debug_updates": 7,
-                 "source_acceptance_debug_updates_by_arm": {arm: 1 for arm in ARMS}, **execution_cost}}
+                 "source_acceptance_debug_updates_by_arm": {arm: 1 for arm in ARMS}, **execution_cost, **samba_cost}}
     report_text = render_report(fake_summary, synthetic_domains, tradeoffs)
     require("历史十种子" in report_text and "静态容量阈值" in report_text
             and "provided records" in report_text and "80个新增native" in report_text,
@@ -776,6 +959,10 @@ def self_test():
             and "七臂各1次" in report_text and "另外执行1次backward" in report_text
             and "物化了3次历史已记录更新" in report_text,
             "SYNTHETIC_FAILURE_AND_DEBUG_REPORT_DISCLOSURE_MISSING")
+    require("2次非有限输出失败" in report_text and "仅推理的同公式数值兼容" in report_text
+            and "原209份成功目标数组及原source seal保留" in report_text
+            and "全部210个source单元及210个target单元" in report_text,
+            "SYNTHETIC_SAMBA_REVISION_FAILURE_AND_RECOMPUTE_DISCLOSURE_MISSING")
     impossible = Path("__synthetic_missing_project_for_gate__")
     original = np.load
     def forbidden(*args, **kwargs):
@@ -799,6 +986,9 @@ def self_test():
                                  "NaN_failures_vs_zero_learning_lock_conflicts",
                                  "formal_and_diagnostic_physical_replays_not_added_to_logical_updates",
                                  "seven_discarded_debug_updates_and_one_zero_step_backward",
+                                 "Samba_two_original_FP32_failures_and_inference_only_revision",
+                                 "Samba_all30_source_target_approval_and_fallback_counter_binding",
+                                 "Samba_old_receipt_identity_rejected_and_no_new_learning",
                                  "incomplete_210_gate_precedes_np_load_and_FINAL"]}
 
 
