@@ -93,6 +93,9 @@ def clean_json(value, removed, key=""):
         result = {}
         for child_key, child in value.items():
             lowered = str(child_key).lower()
+            if child_key == "per_battery_values_published" and child is False:
+                result[child_key] = False
+                continue
             if (lowered in REMOVED_KEYS or SENSITIVE_KEY.search(lowered)
                     or HEX_KEY.fullmatch(str(child_key)) or PRIVATE_PATH.search(str(child_key))):
                 removed["private_or_individual_field"] += 1
@@ -183,6 +186,26 @@ def safe_report_json(path):
 def failure_require(value, message):
     if not value:
         raise ValueError(message)
+
+
+def verify_published_failure_artifacts(delivery, original_manifest):
+    """Verify all17 actual public files against the original scientific hashes."""
+    expected = dict(original_manifest["public_files"])
+    manifest_relative = "failure/FAILURE_DELIVERY_MANIFEST.json"
+    expected["FAILURE_DELIVERY_MANIFEST.json"] = delivery.files[manifest_relative]["source_sha256"]
+    failure_require(set(expected) == set(FAILURE_FILES), "PUBLISHED_FAILURE_FILE_SET_CHANGED")
+    records = {}
+    for filename in FAILURE_FILES:
+        relative = "failure/" + filename
+        path = delivery.destination(relative)
+        failure_require(path.is_file(), "PUBLISHED_FAILURE_FILE_MISSING_" + filename)
+        actual = digest(path.read_bytes())
+        failure_require(actual == expected[filename], "PUBLISHED_FAILURE_SHA_MISMATCH_" + filename)
+        failure_require(delivery.files[relative]["sha256"] == actual, "PUBLIC_DELIVERY_SHA_RECORD_CHANGED_" + filename)
+        records[filename] = {"source_sha256": expected[filename], "published_sha256": actual,
+                             "bytes": path.stat().st_size}
+    return {"status": "PASS_17_PUBLISHED_FAILURE_ARTIFACT_HASHES", "checked_files": 17,
+            "scientific_manifest_expected_hashes_preserved": True, "files": records}
 
 
 def authenticated_failure_delivery(source, results, fits, evaluations, expected, locks, lock_hashes):
@@ -448,6 +471,7 @@ def publish(source, output):
             else:
                 delivery.original_source(path, relative, "stage/results/final_aggregates/" + filename, True)
     failure_manifest = None
+    published_failure_authentication = None
     failure_path = results / "failure_aggregates/FAILURE_DELIVERY_MANIFEST.json" if results else None
     if target_gate and len(evaluation_records) != 210 and failure_path is not None and failure_path.is_file():
         try:
@@ -466,6 +490,9 @@ def publish(source, output):
             evidence = results / "failures/SAMBA_TARGET_FAILURE_EVIDENCE.json"
             delivery.write_json("results/failures/" + evidence.name, load(evidence),
                                 "stage/results/failures/" + evidence.name, digest(evidence.read_bytes()))
+            published_failure_authentication = verify_published_failure_artifacts(delivery, failure_manifest)
+            delivery.write_json("audit/PUBLISHED_FAILURE_ARTIFACT_AUTHENTICATION.json", published_failure_authentication,
+                                "generated_17_public_failure_file_SHA_verification")
     audit_summary = None
     audit_candidates = [source / "audit" / "REUSE_AUTHENTICATION.json", TASK_ROOT / "audit" / "REUSE_AUTHENTICATION.json"]
     audit_path = next((p for p in audit_candidates if p.is_file()), None)
@@ -579,7 +606,8 @@ def publish(source, output):
                           and (final_summary_path.parent / "FINAL_REPORT_ZH.md").is_file())
     if final_report_ready:
         status = "COMPLETE"
-    failure_report_ready = (failure_manifest is not None and all("failure/" + name in delivery.files for name in FAILURE_FILES))
+    failure_report_ready = (failure_manifest is not None and published_failure_authentication is not None
+                            and all("failure/" + name in delivery.files for name in FAILURE_FILES))
     if failure_report_ready:
         status = FAILURE_STATUS
     source_failures = {name: attempts for name, attempts in (live or {}).get("failures", {}).items()
