@@ -11,7 +11,7 @@
 | V1 source训练快照 | 90 |
 | V1 source独立复算快照 | 90 |
 | V1 target评价快照 | 0 |
-| TimeV2 source训练 | 17 /30 |
+| TimeV2 source训练 | 18 /30 |
 | TimeV2 source独立复算 | 17 /30 |
 | TimeV2 target评价 | 0 /30 |
 | Samba FP64 source | 30 /30 |
