@@ -180,6 +180,133 @@ def safe_report_json(path):
             and path.suffix.lower() == ".json")
 
 
+def failure_require(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def authenticated_failure_delivery(source, results, fits, evaluations, expected, locks, lock_hashes):
+    """Verify the bounded failure report using downloaded metadata and SHA only."""
+    root = results / "failure_aggregates"
+    manifest_path = root / "FAILURE_DELIVERY_MANIFEST.json"
+    manifest = load(manifest_path)
+    missing = set(expected) - set(evaluations)
+    failure_require(set(fits) == set(expected) and missing == {FAILED_UNIT} and len(evaluations) == 209,
+                    "FAILURE_REPORT_REQUIRES_EXACT_210_SOURCE_209_TARGET_SET")
+    failure_require(set(locks) == set(ARMS), "FAILURE_REPORT_REQUIRES_ALL_SEVEN_ARM_LOCKS")
+    wanted = {"schema_version": 1, "status": FAILURE_STATUS, "source_fit_count": 210,
+              "source_replay_count": 210, "registered_baseline_target_units": 210,
+              "complete_baseline_target_units": 209, "failed_baseline_target_units": 1,
+              "complete_comparison_arrays": 210, "separate_incomplete_Samba_arrays": 29,
+              "successful_target_arrays": 239, "all_included_arrays_verified": True,
+              "original_success_gate_satisfied": False, "registered_target_matrix_complete": False}
+    failure_require(all(manifest.get(key) == value for key, value in wanted.items())
+                    and manifest.get("missing_target_units") == [FAILED_UNIT], "FAILURE_MANIFEST_COUNTS_OR_STATUS_CHANGED")
+    complete_models = {"SR-111", *set(ARMS) - {"SambaMixer-VIQ"}}
+    failure_require(set(manifest.get("complete_comparison_models", ())) == complete_models
+                    and manifest.get("separate_incomplete_model") == "SambaMixer-VIQ", "FAILURE_COMPARISON_MODEL_SCOPE_CHANGED")
+    public_files = manifest["public_files"]
+    failure_require(set(public_files) == set(FAILURE_FILES) - {"FAILURE_DELIVERY_MANIFEST.json"}, "FAILURE_PUBLIC_FILE_ALLOWLIST_CHANGED")
+    for name, expected_sha in public_files.items():
+        path = root / name
+        failure_require(path.is_file() and digest(path.read_bytes()) == expected_sha, "FAILURE_PUBLIC_FILE_SHA_CHANGED_" + name)
+        if path.suffix == ".csv":
+            with path.open(encoding="utf-8-sig", newline="") as stream:
+                fields = csv.DictReader(stream).fieldnames or []
+            failure_require(not any(field.lower() in REMOVED_KEYS or SENSITIVE_KEY.search(field) for field in fields),
+                            "INDIVIDUAL_FIELD_IN_FAILURE_CSV_" + name)
+    source_paths = {name: results / "source_replay_receipts" / (name + ".json") for name in expected}
+    failure_require({path.stem for path in source_paths[next(iter(expected))].parent.glob("*.json")} == set(expected),
+                    "EXACT_210_FAILURE_SOURCE_RECEIPTS_REQUIRED")
+    fit_shas = {name: digest((results / "fits" / (name + ".json")).read_bytes()) for name in expected}
+    source_shas = {name: digest(path.read_bytes()) for name, path in source_paths.items()}
+    evaluation_shas = {name: digest((results / "evaluation_receipts" / (name + ".json")).read_bytes()) for name in evaluations}
+    failure_require(manifest["source_fit_receipt_sha256"] == fit_shas
+                    and manifest["source_replay_receipt_sha256"] == source_shas
+                    and manifest["target_evaluation_receipt_sha256"] == evaluation_shas, "FAILURE_RECEIPT_SHA_MAP_CHANGED")
+    seal_path = results / "ALL_SOURCE_SELECTIONS_SEALED.json"
+    seal, seal_sha = load(seal_path), digest(seal_path.read_bytes())
+    failure_require(manifest["source_selection_seal_sha256"] == seal_sha, "FAILURE_SOURCE_SEAL_SHA_CHANGED")
+    old_evaluator = manifest["evaluator_sha256"]
+    evaluator_path = source / "scripts" / PACKAGE / "evaluate.py"
+    failure_require(evaluator_path.is_file() and digest(evaluator_path.read_bytes()) == old_evaluator, "FAILURE_OLD_EVALUATOR_BYTES_UNCONFIRMED")
+    sources = {}
+    for name, fit in fits.items():
+        replay = load(source_paths[name])
+        arm = expected[name]["arm"]
+        failure_require(fit.get("target_scored") is False and fit.get("selected_update", 0) > 0
+                        and fit["lock_sha256"] == lock_hashes[arm] and fit["configuration"] == locks[arm]["configuration"],
+                        "FAILURE_SOURCE_FIT_LOCK_CHANGED_" + name)
+        failure_require(replay.get("status") == "COMPLETE_SOURCE_ONLY" and replay.get("unit") == fit["unit"]
+                        and replay.get("target_scored") is False and replay.get("target_used_for_selection") is False
+                        and replay.get("new_optimizer_updates") == 0 and set(replay.get("outputs", {})) == {"source"}
+                        and replay.get("independent_checks", 0) > 0 and math.isfinite(replay["maximum_scoring_difference"]),
+                        "FAILURE_SOURCE_REPLAY_INVALID_" + name)
+        failure_require(replay["fit_receipt_sha256"] == fit_shas[name]
+                        and replay["selected_checkpoint_sha256"] == fit["selected_checkpoint_sha256"]
+                        and replay["lock_sha256"] == fit["lock_sha256"] and replay["evaluator_sha256"] == old_evaluator
+                        and seal["units"][name]["source_replay_receipt_sha256"] == source_shas[name]
+                        and seal["units"][name]["source_archive_sha256"] == replay["outputs"]["source"]["archive_sha256"],
+                        "FAILURE_SOURCE_REPLAY_BINDING_CHANGED_" + name)
+        sources[name] = replay
+        if name in evaluations:
+            target = evaluations[name]
+            failure_require(target.get("unit") == fit["unit"] and target.get("fit_receipt_sha256") == fit_shas[name]
+                            and target.get("lock_sha256") == fit["lock_sha256"]
+                            and target.get("source_selection_seal_sha256") == seal_sha
+                            and target.get("evaluator_sha256") == old_evaluator
+                            and target.get("selected_checkpoint_sha256") == fit["selected_checkpoint_sha256"]
+                            and target.get("new_optimizer_updates") == 0 and set(target.get("outputs", {})) == {"source", "target"}
+                            and target["outputs"]["source"]["archive_sha256"] == replay["outputs"]["source"]["archive_sha256"]
+                            and target.get("independent_checks", 0) > 0 and math.isfinite(target["maximum_scoring_difference"]),
+                            "FAILURE_TARGET_RECEIPT_BINDING_CHANGED_" + name)
+    evidence_path = results / "failures/SAMBA_TARGET_FAILURE_EVIDENCE.json"
+    evidence = load(evidence_path)
+    failure_require(digest(evidence_path.read_bytes()) == manifest["failure_evidence_sha256"]
+                    and evidence.get("status") == "TARGET_FORWARD_FAILED_NO_SAFE_REPAIR"
+                    and evidence.get("unit", {}).get("name") == FAILED_UNIT, "FAILURE_EVIDENCE_IDENTITY_CHANGED")
+    failed_fit = fits[FAILED_UNIT]
+    bindings = dict(arm_lock_sha256=failed_fit["lock_sha256"], fit_receipt_sha256=fit_shas[FAILED_UNIT],
+                    selected_checkpoint_sha256=failed_fit["selected_checkpoint_sha256"], source_replay_receipt_sha256=source_shas[FAILED_UNIT],
+                    source_selection_seal_sha256=seal_sha, evaluator_sha256=old_evaluator)
+    failure_require(evidence.get("bindings") == bindings and evidence.get("new_optimizer_updates") == 0
+                    and evidence.get("target_used_for_selection") is False
+                    and evidence.get("repair_acceptance", {}).get("status") == "FAILED_NONFINITE_INPUT_AFTER_APPROVED_LAYERNORM_REPAIR",
+                    "FAILURE_DIAGNOSIS_BINDING_CHANGED")
+    artifacts = {role: item["sha256"] for role, item in evidence["evidence_artifacts"].items()}
+    failure_require(manifest.get("failure_artifact_sha256") == artifacts, "FAILURE_ARTIFACT_SHA_CHANGED")
+    replay = load(root / "SUCCESSFUL_ARRAY_REPLAY_AUTHENTICATION.json")
+    failure_require(replay.get("status") == "PASS_FOR239_SUCCESSFUL_ARCHIVES"
+                    and replay.get("failed_unit_has_no_accepted_target_archive") is True
+                    and replay.get("all_included_models_same_labels_mask_scaler") is True
+                    and replay.get("per_battery_values_published") is False, "FAILURE_ARRAY_REPLAY_NOT_AUTHENTICATED")
+    reference_names = {unit_name("SR-111", fold, seed) for fold in FOLDS for seed in SEEDS}
+    sr_shas = manifest["SR_reference_evaluation_receipt_sha256"]
+    failure_require(set(sr_shas) == reference_names and all(re.fullmatch("[0-9a-f]{64}", value) for value in sr_shas.values()),
+                    "FAILURE_SR_REFERENCE_RECEIPT_SET_CHANGED")
+    array_entries = replay["arrays"]
+    failure_require(len(array_entries) == 239 and {row["unit"] for row in array_entries} == set(evaluations) | reference_names,
+                    "EXACT_239_SUCCESSFUL_ARRAYS_REQUIRED")
+    for row in array_entries:
+        name = row["unit"]
+        expected_sha = evaluation_shas[name] if name in evaluations else sr_shas[name]
+        failure_require(row["evaluation_receipt_sha256"] == expected_sha
+                        and math.isfinite(row["maximum_native_metric_replay_difference"]), "FAILURE_ARRAY_RECEIPT_REPLAY_CHANGED")
+        if name in evaluations:
+            failure_require(row["target_archive_sha256"] == evaluations[name]["outputs"]["target"]["archive_sha256"], "FAILURE_ARRAY_TARGET_SHA_CHANGED")
+    summary = load(root / "FAILURE_COMPARISON_SUMMARY.json")
+    failure_require(summary.get("status") == FAILURE_STATUS and summary.get("registered_target_matrix_complete") is False
+                    and set(summary.get("complete_models", ())) == complete_models
+                    and summary.get("SambaMixer", {}).get("successful_units") == 29
+                    and all(summary["SambaMixer"].get("complete_10LODO_three_seed_" + key) is None for key in ("MAPE", "MAE", "RMSE")),
+                    "FAILURE_SUMMARY_COMPLETENESS_CHANGED")
+    evidence_summary = load(root / "FAILURE_EVIDENCE_SUMMARY.json")
+    failure_require(evidence_summary.get("failure_evidence_sha256") == manifest["failure_evidence_sha256"]
+                    and evidence_summary.get("source_selection_seal_sha256") == seal_sha
+                    and evidence_summary.get("evaluator_sha256") == old_evaluator, "FAILURE_EVIDENCE_SUMMARY_CHANGED")
+    return manifest
+
+
 def publish(source, output):
     delivery = Delivery(output)
     expected = expected_units()
