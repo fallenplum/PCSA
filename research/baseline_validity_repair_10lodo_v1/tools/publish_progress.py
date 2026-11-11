@@ -193,6 +193,8 @@ def authenticated_failure_delivery(source, results, fits, evaluations, expected,
     missing = set(expected) - set(evaluations)
     failure_require(set(fits) == set(expected) and missing == {FAILED_UNIT} and len(evaluations) == 209,
                     "FAILURE_REPORT_REQUIRES_EXACT_210_SOURCE_209_TARGET_SET")
+    failure_require({path.stem for path in (results / "evaluation_receipts").glob("*.json")} == set(evaluations),
+                    "FAILURE_TARGET_RECEIPT_DIRECTORY_SET_CHANGED")
     failure_require(set(locks) == set(ARMS), "FAILURE_REPORT_REQUIRES_ALL_SEVEN_ARM_LOCKS")
     wanted = {"schema_version": 1, "status": FAILURE_STATUS, "source_fit_count": 210,
               "source_replay_count": 210, "registered_baseline_target_units": 210,
@@ -230,7 +232,6 @@ def authenticated_failure_delivery(source, results, fits, evaluations, expected,
     old_evaluator = manifest["evaluator_sha256"]
     evaluator_path = source / "scripts" / PACKAGE / "evaluate.py"
     failure_require(evaluator_path.is_file() and digest(evaluator_path.read_bytes()) == old_evaluator, "FAILURE_OLD_EVALUATOR_BYTES_UNCONFIRMED")
-    sources = {}
     for name, fit in fits.items():
         replay = load(source_paths[name])
         arm = expected[name]["arm"]
@@ -248,7 +249,6 @@ def authenticated_failure_delivery(source, results, fits, evaluations, expected,
                         and seal["units"][name]["source_replay_receipt_sha256"] == source_shas[name]
                         and seal["units"][name]["source_archive_sha256"] == replay["outputs"]["source"]["archive_sha256"],
                         "FAILURE_SOURCE_REPLAY_BINDING_CHANGED_" + name)
-        sources[name] = replay
         if name in evaluations:
             target = evaluations[name]
             failure_require(target.get("unit") == fit["unit"] and target.get("fit_receipt_sha256") == fit_shas[name]
@@ -437,6 +437,25 @@ def publish(source, output):
                 delivery.write_json(relative, load(path), "stage/results/final_aggregates/" + filename, digest(path.read_bytes()))
             else:
                 delivery.original_source(path, relative, "stage/results/final_aggregates/" + filename, True)
+    failure_manifest = None
+    failure_path = results / "failure_aggregates/FAILURE_DELIVERY_MANIFEST.json" if results else None
+    if target_gate and len(evaluation_records) != 210 and failure_path is not None and failure_path.is_file():
+        try:
+            failure_manifest = authenticated_failure_delivery(source, results, fit_records, evaluation_records,
+                                                              expected, locks, lock_hashes)
+        except (KeyError, TypeError, ValueError, OSError) as error:
+            delivery.issues.append({"code": "FAILURE_REPORT_AUTHENTICATION_FAILED", "reason": str(error)[:200]})
+        if failure_manifest is not None:
+            for filename in FAILURE_FILES:
+                path = failure_path.parent / filename
+                relative = "failure/" + filename
+                if path.suffix == ".json":
+                    delivery.write_json(relative, load(path), "stage/results/failure_aggregates/" + filename, digest(path.read_bytes()))
+                else:
+                    delivery.original_source(path, relative, "stage/results/failure_aggregates/" + filename, True)
+            evidence = results / "failures/SAMBA_TARGET_FAILURE_EVIDENCE.json"
+            delivery.write_json("results/failures/" + evidence.name, load(evidence),
+                                "stage/results/failures/" + evidence.name, digest(evidence.read_bytes()))
     audit_summary = None
     audit_candidates = [source / "audit" / "REUSE_AUTHENTICATION.json", TASK_ROOT / "audit" / "REUSE_AUTHENTICATION.json"]
     audit_path = next((p for p in audit_candidates if p.is_file()), None)

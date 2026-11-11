@@ -468,9 +468,9 @@ def render_report(summary, tables):
         "**本轮注册矩阵有1个单元无法形成合法预测。已完成209个baseline目标评价，210个baseline完整评分的任务条件尚未达到。**", "",
         "170个新增正式训练和40个认证复用均完成，210个source复算通过并封存。SambaMixer-VIQ在SNL、seed1234的目标前向产生非有限输出，保留原选中权重及全部冻结样本。失败单元的完整指标缺失。", "",
         "## 失效范围与证据", "",
-        "独立失败证据绑定原执行锁、fit、selected checkpoint、source replay、source seal、evaluator、环境与算子诊断。原成功报告门槛仍返回不完整矩阵，报告状态保留为失败交付。首次定位的非有限模块为"
-        + gate["failure"]["first_nonfinite_module"] + "。失败目标前向共记录" + str(cost["target_forward_failed_invocations"]) + "次。", "",
-        "工程处理结论为" + gate["failure"]["decision_reason"] + "。", "",
+        "独立失败证据绑定原执行锁、fit、selected checkpoint、source replay、source seal、evaluator、环境与算子诊断。原成功报告门槛仍返回不完整矩阵，报告状态保留为失败交付。原始FP32失败首先定位于backbone.layers.6.token_mixer.norm。同公式LayerNorm修复后的首个非有限模块输出来自"
+        + gate["failure"]["first_nonfinite_module"] + "。原目标前向失败共记录" + str(cost["target_forward_failed_invocations"]) + "次。", "",
+        "工程处理结论为" + gate["failure"]["decision_reason"].rstrip("。 \t\r\n") + "。", "",
         "用户批准的同公式LayerNorm局部推理兼容另执行"
         + str(cost["approved_local_repair_engineering_failures"])
         + "次GPU工程验收。局部回退生效后，后续LayerNorm仍收到非有限输入，触发"
@@ -690,7 +690,7 @@ def self_test():
     fake_cost = dict.fromkeys(cost_keys, 0)
     fake_cost.update(target_forward_failed_invocations=2, approved_local_repair_engineering_failures=1)
     fake = {"cost": fake_cost, "gate": {"failure": {
-        "first_nonfinite_module": "synthetic.norm", "decision_reason": "合成冻结协议失败交付",
+        "first_nonfinite_module": "synthetic.norm", "decision_reason": "合成冻结协议失败交付。",
         "approved_local_repair_error": "RUL_LAYERNORM_NONFINITE_INPUT_REJECTED",
         "missing_original_attempt_start_time_count": 1}},
         "overall": [row for row in windows if row["window"] == "full"], "comparisons": comparisons}
@@ -698,6 +698,9 @@ def self_test():
     core.require("有1个单元无法形成合法预测" in report and "已完成209个baseline目标评价" in report
                  and "完整10LODO三种子聚合值缺失" in report
                  and "另执行1次GPU工程验收" in report
+                 and "原始FP32失败首先定位于backbone.layers.6.token_mixer.norm" in report
+                 and "同公式LayerNorm修复后的首个非有限模块输出来自synthetic.norm" in report
+                 and "。。" not in report
                  and "历史十种子" in report and "静态容量阈值" in report and "provided records" in report,
                  "FAILURE_REPORT_COUNTS_OR_LIMITATIONS_CHANGED")
     checks.append("failure_report_incomplete_matrix_counts_and_research_limitations")
