@@ -46,6 +46,8 @@
 
 `source_selection_certificate`也可替换为原始`source_selection_seal`和`fit_receipt`两个带SHA的路径。清单准备器保持`final_candidate_pool_sealed=false`，最终全部候选到齐后由总验收明确封存。
 
+历史十种子导出的`status=PASS`认证也可复用，其每单元描述必须同时匹配原evaluation receipt、target archive、selected checkpoint和source seal的SHA。Samba新增数值规则的认证要求`status`为PASS或COMPLETE、30份目标回执SHA完整匹配，以及共同的`numerical_algorithm_sha256`。用户批准记录保留为授权证据。
+
 ## 图与统计含义
 
 - 公开图包括全部有效候选排名、十域风险、六窗口风险、同电池近远端、source可监督范围内外及合法anchor/变化量分解。
@@ -58,7 +60,11 @@
 
 ## 当前验收与待接续
 
-`SYNTHETIC_ACCEPTANCE.json`记录13项有限测试通过。`LIMITED_REAL_ARRAY_REPLAY.json`记录一个真实5电池单元的六窗口复算，最大指标差为0.0。以上属于实现验收。
+`SYNTHETIC_ACCEPTANCE.json`记录16项有限测试通过。`LIMITED_REAL_ARRAY_REPLAY.json`记录一个真实5电池单元的六窗口复算，最大指标差为0.0。
+
+`existing_validated/`已完成12个现有模型、360个单元的全数组复算，最大指标差0.0，并保存17类公开图的51个SVG/PDF/PNG文件。E盘私有交付已包含29例5页图册、576块96页图册及576张PNG。新增source适配模型的目标结果将通过同一入口更新。
+
+`public_trajectory_and_metadata.py`可单独重建十域聚合轨迹及元数据-风险并列表。主入口`run_visualization.py`也已接入该步骤。`PUBLIC_TRAJECTORY_ADDENDUM.json`登记n(h)≥2的均值展示规则与完整支持数保留，不改变主评分。
 
 `draft_existing_aggregates/`中的三组图来自已经完成的历史聚合结果，明确标注最终扩展候选池尚待完成。它们没有替代最终统一数组验收。当前草图动态选中的五个模型为Mamba3-Flow、Vanilla-Mamba2-Flow、BatteryMFormer-VIQ、IC2ML-VIQ和iTransformer-VIQ，最终排序仍由完整新结果决定。
 

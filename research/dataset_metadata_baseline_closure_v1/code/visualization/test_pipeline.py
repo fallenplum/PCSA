@@ -168,21 +168,31 @@ def run_checks():
         ).all()
         fig.savefig(root / "synthetic_trajectory.png", dpi=80)
         plots.plt.close(fig)
-        samba_units = [dict(receipt=dict(sha256=f"{index:064x}")) for index in range(30)]
-        certificate = dict(status="PASS", numerical_algorithm_sha256="f"*64,
-                           target_evaluation_receipt_sha256={str(index): unit["receipt"]["sha256"]
-                                                            for index, unit in enumerate(samba_units)})
+        samba_units = [
+            dict(receipt=dict(sha256=f"{index:064x}")) for index in range(30)
+        ]
+        certificate = dict(
+            status="PASS",
+            numerical_algorithm_sha256="f" * 64,
+            target_evaluation_receipt_sha256={
+                str(index): unit["receipt"]["sha256"]
+                for index, unit in enumerate(samba_units)
+            },
+        )
         checks["samba_complete_30_common_algorithm_accepted"] = (
-            verify_samba_numerical_certificate(certificate,samba_units)=="f"*64)
+            verify_samba_numerical_certificate(certificate, samba_units) == "f" * 64
+        )
         approval_rejected = incomplete_rejected = False
         try:
-            verify_samba_numerical_certificate(dict(certificate,status="APPROVED"),samba_units)
+            verify_samba_numerical_certificate(
+                dict(certificate, status="APPROVED"), samba_units
+            )
         except RuntimeError:
-            approval_rejected=True
+            approval_rejected = True
         try:
-            verify_samba_numerical_certificate(certificate,samba_units[:29])
+            verify_samba_numerical_certificate(certificate, samba_units[:29])
         except RuntimeError:
-            incomplete_rejected=True
+            incomplete_rejected = True
         checks["samba_authorization_is_not_gpu_acceptance"] = approval_rejected
         checks["samba_29_not_eligible"] = incomplete_rejected
     checks = {key: bool(value) for key, value in checks.items()}

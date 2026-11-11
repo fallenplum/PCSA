@@ -209,13 +209,17 @@ def verify_manifest(manifest_path):
         for unit in units:
             receipt_path = authenticated_path(unit["receipt"], manifest_path.parent)
             receipt = read_json(receipt_path)
-            require(receipt.get("status") == "COMPLETE", "TARGET_RECEIPT_NOT_COMPLETE")
+            samba_direct = name == "SambaMixer-VIQ" and unit.get("samba_fp64_chain") is not None
+            require(
+                receipt.get("status") == ("TARGET_COMPLETE" if samba_direct else "COMPLETE"),
+                "TARGET_RECEIPT_NOT_COMPLETE",
+            )
             require(
                 receipt.get("target_used_for_selection") is False,
                 "TARGET_SELECTION_BOUNDARY_NOT_CERTIFIED",
             )
             output_role = unit.get("output_role", "target")
-            output = receipt.get("outputs", {}).get(output_role)
+            output = receipt if samba_direct else receipt.get("outputs", {}).get(output_role)
             require(isinstance(output, dict), "CERTIFIED_TARGET_OUTPUT_MISSING")
             require(
                 output.get("archive_sha256") == unit["archive"]["sha256"],
@@ -227,11 +231,21 @@ def verify_manifest(manifest_path):
             )
             identity = receipt.get("unit", {})
             require(
-                identity.get("fold") == unit["fold"]
+                identity.get("arm") == name
+                and identity.get("fold") == unit["fold"]
                 and int(identity.get("seed", -1)) == int(unit["seed"]),
                 "TARGET_RECEIPT_UNIT_COORDINATES_CHANGED",
             )
-            if unit.get("source_selection_certificate") is not None:
+            if unit.get("source_adaptation_chain") is not None:
+                from final_identity import validate_adapted_chain
+
+                validate_adapted_chain(unit["source_adaptation_chain"], receipt, unit, manifest_path.parent)
+            elif samba_direct:
+                from final_identity import validate_samba_chain
+
+                numerical = validate_samba_chain(unit["samba_fp64_chain"], receipt, unit, manifest_path.parent)
+                require(numerical == model["numerical_compat_identity"], "SAMBA_FINAL_RULE_CHANGED")
+            elif unit.get("source_selection_certificate") is not None:
                 certificate_path = authenticated_path(
                     unit["source_selection_certificate"], manifest_path.parent
                 )
@@ -577,6 +591,34 @@ def overall(domain_rows):
             )
         )
     return result
+
+
+def global_battery_equal(seed_averaged_rows):
+    """Mean the paired seed risks first, then weight every supported cell equally.
+
+    RMSE is reported both as mean_cell_RMSE (the original mean risk) and as
+    sqrt_mean_cell_MSE. Neither is the RMSE of the seed-mean prediction.
+    """
+    grouped = defaultdict(list)
+    seen = set()
+    for row in seed_averaged_rows:
+        require("seed" not in row, "GLOBAL_BATTERY_EQUAL_EXPECTS_SEED_AVERAGED_RISKS")
+        key = (row["model"], row["domain"], row["id"], row["window"])
+        require(key not in seen, "GLOBAL_BATTERY_EQUAL_DUPLICATE_CELL")
+        require(row["points"] > 0, "GLOBAL_BATTERY_EQUAL_LEGAL_SUPPORT_REQUIRED")
+        seen.add(key)
+        grouped[(row["model"], row["window"])].append(row)
+    output = []
+    for (model, window), rows in sorted(grouped.items()):
+        mean_mse = float(np.mean([row["mse"] for row in rows]))
+        output.append(dict(model=model, window=window, domains=len({row["domain"] for row in rows}),
+            cells=len(rows), points=sum(row["points"] for row in rows), seeds_per_cell=len(SEEDS),
+            MAPE=float(np.mean([row["MAPE"] for row in rows])),
+            MAE=float(np.mean([row["MAE"] for row in rows])),
+            mean_cell_RMSE=float(np.mean([row["RMSE"] for row in rows])),
+            mean_cell_MSE=mean_mse, sqrt_mean_cell_MSE=float(np.sqrt(mean_mse)),
+            aggregation="mean_three_seed_risks_per_cell_then_equal_weight_supported_cells"))
+    return output
 
 
 def select_baselines(all_risks, models):

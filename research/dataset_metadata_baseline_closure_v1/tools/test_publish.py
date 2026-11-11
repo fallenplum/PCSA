@@ -85,6 +85,50 @@ def run():
     assert p.CELL_FILE.search(p.source_scan_text(synthetic_source.read_bytes(), "unrelated.py"))
     checks.append("synthetic_fixture_exception_requires_exact_registered_source_hash")
 
+    curve = dict(status="EXISTING_VALIDATED_DOMAIN_TRAJECTORIES", minimum_public_cells=2,
+                 models=["SR-111"] + ["SYNTHETIC_MODEL_" + str(i) for i in range(5)],
+                 seeds=[31415, 2024, 1234], domain_arrays=[])
+    curve["selected_arrays"] = [dict(model=model, fold=domain, seed=seed, archive_sha256="f" * 64)
+                                for model in curve["models"] for domain in p.FOLDS for seed in p.SEEDS]
+    for domain in p.FOLDS:
+        values = [0.9] * 19 + [None]
+        curve["domain_arrays"].append(dict(domain=domain, records=list(range(101, 121)),
+            n_cells=[2] * 19 + [1], observed_mean=values,
+            models={model: dict(mean=values, seed_min=values, seed_max=values) for model in curve["models"]}))
+    cleaned_curve = p.clean_public_json(curve, Counter(), "DOMAIN_MEAN_TRAJECTORY_DATA.json")
+    assert cleaned_curve == curve
+    curve["domain_arrays"][0]["observed_mean"][-1] = 0.9
+    expect_error(lambda: p.clean_public_json(curve, Counter(), "DOMAIN_MEAN_TRAJECTORY_DATA.json"),
+                 "SINGLE_CELL_DOMAIN_CURVE_VALUE_FORBIDDEN")
+    checks.append("supported_domain_means_preserved_and_single_cell_curve_values_rejected")
+
+    assert p.MERGED_STAGE in p.STAGES
+    assert p.public_unit(dict(unit=dict(arm="CPMLP-VIQ", fold="CALCE", seed=31415)), p.MERGED_STAGE)
+    assert "MERGED_TARGET_GATE_ADAPTER.json" in p.SNAPSHOT_ROOT_FILES
+    attributes = root / ".gitattributes"
+    attributes.write_bytes(b"* -text\n")
+    p.privacy_scan(attributes)
+    attributes.write_bytes(b"* text\n")
+    expect_error(lambda: p.privacy_scan(attributes), "BYTE_PRESERVATION")
+    checks.append("merged_gate_identity_allowlist_and_task_scoped_byte_preservation")
+
+    snapshot = root / "synthetic_snapshot"
+    for stage, filename in ((p.MERGED_STAGE, "ALL_SOURCE_SELECTIONS_SEALED.json"),
+                            (p.SAMBA_STAGE, "MERGED_TARGET_GATE_ADAPTER.json")):
+        artifact = snapshot / "results" / stage / filename
+        artifact.parent.mkdir(parents=True, exist_ok=True)
+        artifact.write_text(json.dumps(dict(status="SYNTHETIC_METADATA", target_scored=False)), encoding="utf-8")
+    operational = snapshot / "operational/SOURCE_EVALUATION_PROGRESS.json"
+    operational.parent.mkdir(parents=True, exist_ok=True)
+    operational.write_text(json.dumps(dict(status="SYNTHETIC_SOURCE_ONLY", target_labels_read=False)), encoding="utf-8")
+    snapshot_delivery = p.Delivery(root / "snapshot_delivery")
+    p.snapshot_files(snapshot_delivery, snapshot, 1, {})
+    assert all((snapshot_delivery.output / "results" / stage / filename).is_file()
+               for stage, filename in ((p.MERGED_STAGE, "ALL_SOURCE_SELECTIONS_SEALED.json"),
+                                        (p.SAMBA_STAGE, "MERGED_TARGET_GATE_ADAPTER.json")))
+    assert (snapshot_delivery.output / "results/operational/SOURCE_EVALUATION_PROGRESS.json").is_file()
+    checks.append("exact_merged_samba_and_operational_metadata_snapshots_are_published")
+
     payload1 = make_payload(root / "payload1", {"README.md": "version one\n", "report/retained.md": "retained\n"})
     repo = root / "synthetic_repo"
     repo.mkdir()

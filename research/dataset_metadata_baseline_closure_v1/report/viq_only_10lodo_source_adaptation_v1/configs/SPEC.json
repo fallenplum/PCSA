@@ -1,0 +1,1111 @@
+{
+  "configurations": {
+    "CPMLP-VIQ": {
+      "anchor_loss": "native_masked_MSE",
+      "anchor_weight": 1.0,
+      "auxiliary_cutoffs": [],
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "denominator": "full_effective_batch_legal_support",
+      "drop_last": false,
+      "durable_checkpoint_interval": 100,
+      "earliest_stopping_update": 2500,
+      "effective_batch": 32,
+      "epoch_shuffle_seed_suffix": 20261108,
+      "eps": 1e-08,
+      "gradient_clip": 1.0,
+      "learning_rate": 0.0003,
+      "main_cutoff": 100,
+      "max_successful_updates": 4000,
+      "microbatch": 16,
+      "optimizer": "AdamW",
+      "patience": 10,
+      "patience_reset_through_update": 1500,
+      "precision": "FP32",
+      "query_loss": "native_masked_MSE",
+      "query_weight": 1.0,
+      "recovery": "last_full_checkpoint_then_recompute_unpersisted_interval_with_explicit_physical_work",
+      "scheduler": "none",
+      "selection_tie_tolerance": 1e-12,
+      "source_selection": "native_point_weighted_MAPE",
+      "update0_eligible": false,
+      "validation_interval": 100,
+      "weight_decay": 0.01
+    },
+    "PatchTST-VIQ": {
+      "anchor_loss": "native_masked_MSE",
+      "anchor_weight": 1.0,
+      "auxiliary_cutoffs": [],
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "denominator": "full_effective_batch_legal_support",
+      "drop_last": false,
+      "durable_checkpoint_interval": 100,
+      "earliest_stopping_update": 2500,
+      "effective_batch": 32,
+      "epoch_shuffle_seed_suffix": 20261108,
+      "eps": 1e-08,
+      "gradient_clip": 1.0,
+      "learning_rate": 0.0003,
+      "main_cutoff": 100,
+      "max_successful_updates": 4000,
+      "microbatch": 16,
+      "optimizer": "AdamW",
+      "patience": 10,
+      "patience_reset_through_update": 1500,
+      "precision": "FP32",
+      "query_loss": "native_masked_MSE",
+      "query_weight": 1.0,
+      "recovery": "last_full_checkpoint_then_recompute_unpersisted_interval_with_explicit_physical_work",
+      "scheduler": "none",
+      "selection_tie_tolerance": 1e-12,
+      "source_selection": "native_point_weighted_MAPE",
+      "update0_eligible": false,
+      "validation_interval": 100,
+      "weight_decay": 0.01
+    },
+    "S-Mamba-VIQ": {
+      "anchor_loss": "native_masked_MSE",
+      "anchor_weight": 1.0,
+      "auxiliary_cutoffs": [],
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "denominator": "full_effective_batch_legal_support",
+      "drop_last": false,
+      "durable_checkpoint_interval": 100,
+      "earliest_stopping_update": 2500,
+      "effective_batch": 32,
+      "epoch_shuffle_seed_suffix": 20261108,
+      "eps": 1e-08,
+      "gradient_clip": 1.0,
+      "learning_rate": 0.0003,
+      "main_cutoff": 100,
+      "max_successful_updates": 4000,
+      "microbatch": 2,
+      "optimizer": "AdamW",
+      "patience": 10,
+      "patience_reset_through_update": 1500,
+      "precision": "FP32",
+      "query_loss": "native_masked_MSE",
+      "query_weight": 1.0,
+      "recovery": "last_full_checkpoint_then_recompute_unpersisted_interval_with_explicit_physical_work",
+      "scheduler": "none",
+      "selection_tie_tolerance": 1e-12,
+      "source_selection": "native_point_weighted_MAPE",
+      "update0_eligible": false,
+      "validation_interval": 100,
+      "weight_decay": 0.01
+    },
+    "TimeMixerPP-VIQ": {
+      "anchor_loss": "native_masked_MSE",
+      "anchor_weight": 1.0,
+      "auxiliary_cutoffs": [],
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "denominator": "full_effective_batch_legal_support",
+      "drop_last": false,
+      "durable_checkpoint_interval": 100,
+      "earliest_stopping_update": 2500,
+      "effective_batch": 32,
+      "epoch_shuffle_seed_suffix": 20261108,
+      "eps": 1e-08,
+      "gradient_clip": 1.0,
+      "learning_rate": 0.0003,
+      "main_cutoff": 100,
+      "max_successful_updates": 4000,
+      "microbatch": 1,
+      "optimizer": "AdamW",
+      "patience": 10,
+      "patience_reset_through_update": 1500,
+      "precision": "FP32",
+      "query_loss": "native_masked_MSE",
+      "query_weight": 1.0,
+      "recovery": "last_full_checkpoint_then_recompute_unpersisted_interval_with_explicit_physical_work",
+      "scheduler": "none",
+      "selection_tie_tolerance": 1e-12,
+      "source_selection": "native_point_weighted_MAPE",
+      "update0_eligible": false,
+      "validation_interval": 100,
+      "weight_decay": 0.01
+    }
+  },
+  "initialization": "same certified original untrained parameters and heads",
+  "input": "unchanged first100 provided_records VIQ_and_point_mask",
+  "new_fits": 120,
+  "rationale": "source-only budget truncation and unstable optimization; old native-budget results retained",
+  "source_split": "unchanged prior 576-battery tenfold LODO",
+  "stage": "viq_only_10lodo_source_adaptation_v1",
+  "successful_update_upper_bound": 480000,
+  "target_access": "only_after_all120_source_selections_and_independent_source_replays_sealed",
+  "target_hyperparameter_search": false,
+  "units": [
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "CALCE",
+      "name": "S_Mamba_VIQ__outer_CALCE__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "CALCE",
+      "name": "CPMLP_VIQ__outer_CALCE__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "CALCE",
+      "name": "PatchTST_VIQ__outer_CALCE__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "CALCE",
+      "name": "TimeMixerPP_VIQ__outer_CALCE__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "HUST",
+      "name": "S_Mamba_VIQ__outer_HUST__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "HUST",
+      "name": "CPMLP_VIQ__outer_HUST__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "HUST",
+      "name": "PatchTST_VIQ__outer_HUST__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "HUST",
+      "name": "TimeMixerPP_VIQ__outer_HUST__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "S_Mamba_VIQ__outer_ISU_ILCC__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "CPMLP_VIQ__outer_ISU_ILCC__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "PatchTST_VIQ__outer_ISU_ILCC__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "TimeMixerPP_VIQ__outer_ISU_ILCC__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "MATR",
+      "name": "S_Mamba_VIQ__outer_MATR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "MATR",
+      "name": "CPMLP_VIQ__outer_MATR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "MATR",
+      "name": "PatchTST_VIQ__outer_MATR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "MATR",
+      "name": "TimeMixerPP_VIQ__outer_MATR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "MICH",
+      "name": "S_Mamba_VIQ__outer_MICH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "MICH",
+      "name": "CPMLP_VIQ__outer_MICH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "MICH",
+      "name": "PatchTST_VIQ__outer_MICH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "MICH",
+      "name": "TimeMixerPP_VIQ__outer_MICH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "RWTH",
+      "name": "S_Mamba_VIQ__outer_RWTH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "RWTH",
+      "name": "CPMLP_VIQ__outer_RWTH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "RWTH",
+      "name": "PatchTST_VIQ__outer_RWTH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "RWTH",
+      "name": "TimeMixerPP_VIQ__outer_RWTH__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "SNL",
+      "name": "S_Mamba_VIQ__outer_SNL__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "SNL",
+      "name": "CPMLP_VIQ__outer_SNL__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "SNL",
+      "name": "PatchTST_VIQ__outer_SNL__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "SNL",
+      "name": "TimeMixerPP_VIQ__outer_SNL__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "Stanford_2",
+      "name": "S_Mamba_VIQ__outer_Stanford_2__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "Stanford_2",
+      "name": "CPMLP_VIQ__outer_Stanford_2__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "Stanford_2",
+      "name": "PatchTST_VIQ__outer_Stanford_2__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "Stanford_2",
+      "name": "TimeMixerPP_VIQ__outer_Stanford_2__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "Tongji",
+      "name": "S_Mamba_VIQ__outer_Tongji__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "Tongji",
+      "name": "CPMLP_VIQ__outer_Tongji__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "Tongji",
+      "name": "PatchTST_VIQ__outer_Tongji__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "Tongji",
+      "name": "TimeMixerPP_VIQ__outer_Tongji__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "UL_PUR",
+      "name": "S_Mamba_VIQ__outer_UL_PUR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "UL_PUR",
+      "name": "CPMLP_VIQ__outer_UL_PUR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "UL_PUR",
+      "name": "PatchTST_VIQ__outer_UL_PUR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "UL_PUR",
+      "name": "TimeMixerPP_VIQ__outer_UL_PUR__seed_31415",
+      "reuse": false,
+      "seed": 31415
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "CALCE",
+      "name": "S_Mamba_VIQ__outer_CALCE__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "CALCE",
+      "name": "CPMLP_VIQ__outer_CALCE__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "CALCE",
+      "name": "PatchTST_VIQ__outer_CALCE__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "CALCE",
+      "name": "TimeMixerPP_VIQ__outer_CALCE__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "HUST",
+      "name": "S_Mamba_VIQ__outer_HUST__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "HUST",
+      "name": "CPMLP_VIQ__outer_HUST__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "HUST",
+      "name": "PatchTST_VIQ__outer_HUST__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "HUST",
+      "name": "TimeMixerPP_VIQ__outer_HUST__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "S_Mamba_VIQ__outer_ISU_ILCC__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "CPMLP_VIQ__outer_ISU_ILCC__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "PatchTST_VIQ__outer_ISU_ILCC__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "TimeMixerPP_VIQ__outer_ISU_ILCC__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "MATR",
+      "name": "S_Mamba_VIQ__outer_MATR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "MATR",
+      "name": "CPMLP_VIQ__outer_MATR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "MATR",
+      "name": "PatchTST_VIQ__outer_MATR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "MATR",
+      "name": "TimeMixerPP_VIQ__outer_MATR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "MICH",
+      "name": "S_Mamba_VIQ__outer_MICH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "MICH",
+      "name": "CPMLP_VIQ__outer_MICH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "MICH",
+      "name": "PatchTST_VIQ__outer_MICH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "MICH",
+      "name": "TimeMixerPP_VIQ__outer_MICH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "RWTH",
+      "name": "S_Mamba_VIQ__outer_RWTH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "RWTH",
+      "name": "CPMLP_VIQ__outer_RWTH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "RWTH",
+      "name": "PatchTST_VIQ__outer_RWTH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "RWTH",
+      "name": "TimeMixerPP_VIQ__outer_RWTH__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "SNL",
+      "name": "S_Mamba_VIQ__outer_SNL__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "SNL",
+      "name": "CPMLP_VIQ__outer_SNL__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "SNL",
+      "name": "PatchTST_VIQ__outer_SNL__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "SNL",
+      "name": "TimeMixerPP_VIQ__outer_SNL__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "Stanford_2",
+      "name": "S_Mamba_VIQ__outer_Stanford_2__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "Stanford_2",
+      "name": "CPMLP_VIQ__outer_Stanford_2__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "Stanford_2",
+      "name": "PatchTST_VIQ__outer_Stanford_2__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "Stanford_2",
+      "name": "TimeMixerPP_VIQ__outer_Stanford_2__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "Tongji",
+      "name": "S_Mamba_VIQ__outer_Tongji__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "Tongji",
+      "name": "CPMLP_VIQ__outer_Tongji__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "Tongji",
+      "name": "PatchTST_VIQ__outer_Tongji__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "Tongji",
+      "name": "TimeMixerPP_VIQ__outer_Tongji__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "UL_PUR",
+      "name": "S_Mamba_VIQ__outer_UL_PUR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "UL_PUR",
+      "name": "CPMLP_VIQ__outer_UL_PUR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "UL_PUR",
+      "name": "PatchTST_VIQ__outer_UL_PUR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "UL_PUR",
+      "name": "TimeMixerPP_VIQ__outer_UL_PUR__seed_2024",
+      "reuse": false,
+      "seed": 2024
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "CALCE",
+      "name": "S_Mamba_VIQ__outer_CALCE__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "CALCE",
+      "name": "CPMLP_VIQ__outer_CALCE__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "CALCE",
+      "name": "PatchTST_VIQ__outer_CALCE__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "CALCE",
+      "name": "TimeMixerPP_VIQ__outer_CALCE__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "HUST",
+      "name": "S_Mamba_VIQ__outer_HUST__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "HUST",
+      "name": "CPMLP_VIQ__outer_HUST__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "HUST",
+      "name": "PatchTST_VIQ__outer_HUST__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "HUST",
+      "name": "TimeMixerPP_VIQ__outer_HUST__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "S_Mamba_VIQ__outer_ISU_ILCC__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "CPMLP_VIQ__outer_ISU_ILCC__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "PatchTST_VIQ__outer_ISU_ILCC__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "ISU_ILCC",
+      "name": "TimeMixerPP_VIQ__outer_ISU_ILCC__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "MATR",
+      "name": "S_Mamba_VIQ__outer_MATR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "MATR",
+      "name": "CPMLP_VIQ__outer_MATR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "MATR",
+      "name": "PatchTST_VIQ__outer_MATR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "MATR",
+      "name": "TimeMixerPP_VIQ__outer_MATR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "MICH",
+      "name": "S_Mamba_VIQ__outer_MICH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "MICH",
+      "name": "CPMLP_VIQ__outer_MICH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "MICH",
+      "name": "PatchTST_VIQ__outer_MICH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "MICH",
+      "name": "TimeMixerPP_VIQ__outer_MICH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "RWTH",
+      "name": "S_Mamba_VIQ__outer_RWTH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "RWTH",
+      "name": "CPMLP_VIQ__outer_RWTH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "RWTH",
+      "name": "PatchTST_VIQ__outer_RWTH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "RWTH",
+      "name": "TimeMixerPP_VIQ__outer_RWTH__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "SNL",
+      "name": "S_Mamba_VIQ__outer_SNL__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "SNL",
+      "name": "CPMLP_VIQ__outer_SNL__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "SNL",
+      "name": "PatchTST_VIQ__outer_SNL__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "SNL",
+      "name": "TimeMixerPP_VIQ__outer_SNL__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "Stanford_2",
+      "name": "S_Mamba_VIQ__outer_Stanford_2__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "Stanford_2",
+      "name": "CPMLP_VIQ__outer_Stanford_2__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "Stanford_2",
+      "name": "PatchTST_VIQ__outer_Stanford_2__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "Stanford_2",
+      "name": "TimeMixerPP_VIQ__outer_Stanford_2__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "Tongji",
+      "name": "S_Mamba_VIQ__outer_Tongji__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "Tongji",
+      "name": "CPMLP_VIQ__outer_Tongji__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "Tongji",
+      "name": "PatchTST_VIQ__outer_Tongji__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "Tongji",
+      "name": "TimeMixerPP_VIQ__outer_Tongji__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "S-Mamba-VIQ",
+      "fold": "UL_PUR",
+      "name": "S_Mamba_VIQ__outer_UL_PUR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "CPMLP-VIQ",
+      "fold": "UL_PUR",
+      "name": "CPMLP_VIQ__outer_UL_PUR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "PatchTST-VIQ",
+      "fold": "UL_PUR",
+      "name": "PatchTST_VIQ__outer_UL_PUR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    },
+    {
+      "action": "new_train",
+      "arm": "TimeMixerPP-VIQ",
+      "fold": "UL_PUR",
+      "name": "TimeMixerPP_VIQ__outer_UL_PUR__seed_1234",
+      "reuse": false,
+      "seed": 1234
+    }
+  ]
+}

@@ -18,6 +18,7 @@ from scoring import (
     average_seeds,
     example_selection,
     file_sha,
+    global_battery_equal,
     load_native,
     overall,
     paired_near_far,
@@ -34,7 +35,11 @@ from scoring import (
 
 def verify_receipt_risks(unit, rows, data):
     receipt = read_json(unit["receipt_path"])
-    output = receipt["outputs"][unit.get("output_role", "target")]
+    output = (
+        receipt
+        if unit.get("samba_fp64_chain") is not None
+        else receipt["outputs"][unit.get("output_role", "target")]
+    )
     if output.get("scaler_sha256"):
         require(
             output["scaler_sha256"] == data["scaler_sha256"],
@@ -97,7 +102,14 @@ def collect_trajectories(models, selected, expected_ids):
     return collection
 
 
-def run(manifest_path, public_root, private_root, render_private=True, all_png=True, metadata_summary=None):
+def run(
+    manifest_path,
+    public_root,
+    private_root,
+    render_private=True,
+    all_png=True,
+    metadata_summary=None,
+):
     manifest, models, excluded, expected_ids, source_max = verify_manifest(
         manifest_path
     )
@@ -151,6 +163,7 @@ def run(manifest_path, public_root, private_root, render_private=True, all_png=T
     components = average_seeds(all_components)
     domains = public_aggregate(average)
     all_risks = overall(domains)
+    battery_equal = global_battery_equal(average)
     selected, ranking = select_baselines(all_risks, models)
     figure_models = ["SR-111"] + selected
     paired_private, paired_public = paired_near_far(average, figure_models)
@@ -167,6 +180,7 @@ def run(manifest_path, public_root, private_root, render_private=True, all_png=T
         ranking=ranking,
         excluded_candidates=excluded,
         overall=all_risks,
+        global_battery_equal=battery_equal,
         domain_metrics=domains,
         domain_seed_metrics=public_aggregate(all_rows, with_seed=True),
         anchor_components=public_aggregate(components),
@@ -187,6 +201,13 @@ def run(manifest_path, public_root, private_root, render_private=True, all_png=T
     )
     write_csv(public_root / "ALL_VALID_CANDIDATE_RANKING.csv", ranking)
     write_csv(public_root / "ALL_VALID_OVERALL_WINDOW_METRICS.csv", all_risks)
+    write_csv(public_root / "GLOBAL_BATTERY_EQUAL_WINDOW_METRICS.csv", battery_equal)
+    write_json(public_root / "GLOBAL_BATTERY_EQUAL_WINDOW_METRICS.json", dict(
+        aggregation="mean_three_seed_risks_per_cell_then_equal_weight_supported_cells",
+        primary_ranking_remains="ten_domain_equal_weight_full_MAPE",
+        RMSE_definitions=dict(mean_cell_RMSE="mean of each cell's mean seed RMSE risk",
+                              sqrt_mean_cell_MSE="square root of mean cell and seed MSE risks"),
+        rows=battery_equal))
     write_csv(public_root / "DOMAIN_WINDOW_METRICS.csv", domains)
     write_csv(
         public_root / "DOMAIN_SEED_WINDOW_METRICS.csv", summary["domain_seed_metrics"]
@@ -209,6 +230,9 @@ def run(manifest_path, public_root, private_root, render_private=True, all_png=T
         ),
     )
     write_json(public_root / "PUBLIC_SUMMARY.json", summary)
+    from add_global_battery_equal import write_comparison
+
+    write_comparison(summary, battery_equal, public_root)
     plots.public_figures(summary, public_root / "figures")
     if render_private:
         trajectories = collect_trajectories(models, figure_models, expected_ids)
@@ -220,15 +244,30 @@ def run(manifest_path, public_root, private_root, render_private=True, all_png=T
             all_png,
         )
     if metadata_summary is None:
-        metadata_summary = Path(__file__).resolve().parent.parent / "metadata/DOMAIN_METADATA_SUMMARY.json"
+        metadata_summary = (
+            Path(__file__).resolve().parent.parent
+            / "metadata/DOMAIN_METADATA_SUMMARY.json"
+        )
     if Path(metadata_summary).is_file():
-        from public_trajectory_and_metadata import aggregate_trajectories, draw_domain_trajectories, metadata_risk_table
+        from public_trajectory_and_metadata import (
+            aggregate_trajectories,
+            draw_domain_trajectories,
+            metadata_risk_table,
+        )
+
         trajectory_data, trajectory_rows = aggregate_trajectories(
-            Path(manifest_path),public_root/"ARRAY_REPLAY_AUTHENTICATION.json",public_root/"PUBLIC_SUMMARY.json")
-        write_json(public_root/"DOMAIN_MEAN_TRAJECTORY_DATA.json",trajectory_data)
-        write_csv(public_root/"DOMAIN_MEAN_TRAJECTORY_SOURCE_DATA.csv",trajectory_rows)
-        draw_domain_trajectories(trajectory_data,public_root/"figures")
-        metadata_risk_table(Path(metadata_summary),public_root/"PUBLIC_SUMMARY.json",public_root)
+            Path(manifest_path),
+            public_root / "ARRAY_REPLAY_AUTHENTICATION.json",
+            public_root / "PUBLIC_SUMMARY.json",
+        )
+        write_json(public_root / "DOMAIN_MEAN_TRAJECTORY_DATA.json", trajectory_data)
+        write_csv(
+            public_root / "DOMAIN_MEAN_TRAJECTORY_SOURCE_DATA.csv", trajectory_rows
+        )
+        draw_domain_trajectories(trajectory_data, public_root / "figures")
+        metadata_risk_table(
+            Path(metadata_summary), public_root / "PUBLIC_SUMMARY.json", public_root
+        )
     report = (
         "# 统一评分与轨迹图说明\n\n"
         f"状态为 `{summary['status']}`。本轮独立复算{len(replays)}个正式评价单元，固定576块电池、10个LODO域及三个种子。\n\n"
@@ -251,7 +290,7 @@ def main():
     parser.add_argument("--private-root", type=Path, required=True)
     parser.add_argument("--skip-private-atlas", action="store_true")
     parser.add_argument("--skip-all-png", action="store_true")
-    parser.add_argument("--metadata-summary",type=Path)
+    parser.add_argument("--metadata-summary", type=Path)
     args = parser.parse_args()
     summary = run(
         args.manifest,

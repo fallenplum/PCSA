@@ -6,6 +6,7 @@ from scripts.viq10lodo_source_adaptation import common as base
 
 
 ROOT = base.ROOT
+old = base.old
 STAGE = "viq_only_10lodo_time_batched_v2"
 PRIVATE = Path(os.environ.get("PCSA_TIME_V2_PRIVATE_ROOT", str(ROOT / ".cache" / STAGE)))
 PUBLIC = ROOT / "results" / STAGE

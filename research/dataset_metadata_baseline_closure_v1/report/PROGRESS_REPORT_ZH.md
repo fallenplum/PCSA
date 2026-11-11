@@ -8,8 +8,8 @@
 
 | 接收的公开元数据 | 已完成回执数 |
 |---|---:|
-| V1 source训练快照 | 14 |
-| V1 source独立复算快照 | 0 |
+| V1 source训练快照 | 36 |
+| V1 source独立复算快照 | 36 |
 | V1 target评价快照 | 0 |
 | TimeV2 source训练 | 0 /30 |
 | TimeV2 source独立复算 | 0 /30 |

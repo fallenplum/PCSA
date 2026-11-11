@@ -24,14 +24,17 @@ TASK = HERE.parent
 PUBLIC_NAME = "dataset_metadata_baseline_closure_v1"
 SOURCE_STAGE = "viq_only_10lodo_source_adaptation_v1"
 TIME_STAGE = "viq_only_10lodo_time_batched_v2"
+MERGED_STAGE = "viq_only_10lodo_merged_source_adaptation_v2"
 SAMBA_STAGE = "dataset_metadata_baseline_closure_v1_samba_fp64"
-STAGES = (SOURCE_STAGE, TIME_STAGE, SAMBA_STAGE)
+STAGES = (SOURCE_STAGE, TIME_STAGE, MERGED_STAGE, SAMBA_STAGE)
 FOLDS = ("CALCE", "HUST", "ISU_ILCC", "MATR", "MICH", "RWTH", "SNL", "Stanford_2", "Tongji", "UL_PUR")
 SEEDS = (31415, 2024, 1234)
 SOURCE_ARMS = ("CPMLP-VIQ", "S-Mamba-VIQ", "TimeMixerPP-VIQ", "PatchTST-VIQ")
 SOURCE_FILES = ("__init__.py", "common.py", "model.py", "prepare.py", "train.py", "run_unit.py", "acceptance.py", "evaluate.py")
 TIME_FILES = ("__init__.py", "common.py", "model.py", "engine.py", "prepare.py", "probe.py", "run_unit.py", "evaluate.py")
-SAMBA_FILES = ("reference_fp64.py", "accept_reference_fp64.py", "runtime.py", "run_unit.py", "seal_source.py",
+MERGED_FILES = ("__init__.py", "common.py", "prepare.py", "evaluate.py")
+EXECUTION_FILES = ("source_target_batch.py", "server_controller.py")
+SAMBA_FILES = ("reference_fp64.py", "accept_reference_fp64.py", "runtime.py", "run_unit.py", "seal_source.py", "merged_target_launcher.py",
                "NUMERICAL_RULE_V1.json", "SYNTHETIC_OPERATOR_ACCEPTANCE.json", "SYNTHETIC_FULL_MODEL_ACCEPTANCE.json", "README_ZH.md")
 METADATA_FILES = ("build_metadata_audit.py", "verify_metadata_audit.py", "COHORT_AUTHENTICATION.json",
                   "DOMAIN_METADATA_SUMMARY.json", "DOMAIN_METADATA_SUMMARY.csv", "FIELD_SOURCE_MISSINGNESS.csv",
@@ -40,15 +43,24 @@ AUDIT_FILES = ("SOURCE_ADAPTATION_AUDIT.md", "SOURCE_AGGREGATE.csv", "SOURCE_EPO
                "SOURCE_QUERY_SUPPORT.json", "SOURCE_VALIDATION_SUPPORT.json", "BASELINE_ARTIFACT_INVENTORY.md")
 VISUAL_JSON = ("FIGURE_AND_SCORING_CONTRACT.json", "SYNTHETIC_ACCEPTANCE.json", "LIMITED_REAL_ARRAY_REPLAY.json")
 FIGURES = ("all_valid_candidate_ranking", "domain_risk", "horizon_window_risk", "source_query_range_diagnostic",
-           "anchor_and_change_components", "same_cell_near_far")
+           "anchor_and_change_components", "same_cell_near_far", "ten_domain_mean_trajectories") + tuple(
+               "domain_mean_trajectory_" + fold for fold in FOLDS)
 VISUAL_PUBLIC_FILES = ("PUBLIC_SUMMARY.json", "ARRAY_REPLAY_AUTHENTICATION.json", "VISUALIZATION_REPORT_ZH.md",
                        "ALL_VALID_CANDIDATE_RANKING.csv", "ALL_VALID_OVERALL_WINDOW_METRICS.csv",
                        "DOMAIN_WINDOW_METRICS.csv", "DOMAIN_SEED_WINDOW_METRICS.csv", "ANCHOR_CHANGE_COMPONENTS.csv",
-                       "SAME_CELL_NEAR_FAR.csv")
+                       "SAME_CELL_NEAR_FAR.csv", "DOMAIN_MEAN_TRAJECTORY_SOURCE_DATA.csv", "DOMAIN_MEAN_TRAJECTORY_DATA.json",
+                       "DOMAIN_METADATA_RISK_OVERVIEW.csv", "DOMAIN_METADATA_RISK_OVERVIEW.json",
+                       "EXISTING_VALIDATED_FINDINGS_ZH.md", "FINAL_VISUALIZATION_QA.json",
+                       "GLOBAL_BATTERY_EQUAL_WINDOW_METRICS.csv", "GLOBAL_BATTERY_EQUAL_WINDOW_METRICS.json",
+                       "DOMAIN_VS_BATTERY_EQUAL_COMPARISON.csv", "AGGREGATION_SENSITIVITY_ZH.md")
+OPERATIONAL_FILES = ("SAMBA_LINUX_GPU_ACCEPTANCE.json", "OLD_SELECTED_RETIREMENT_RECEIPT.json", "LIVE.json",
+                     "CONTROLLER_SCHEDULING_REVISION.json", "TIME_V1_INTERRUPTION_RECEIPT.json", "RESOURCE_REVISION.json",
+                     "SOURCE_EVALUATION_PROGRESS.json", "TARGET_EVALUATION_PROGRESS.json")
 SNAPSHOT_ROOT_FILES = frozenset(("SPEC.json", "EXPERIMENT_LOCK.json", "EXECUTION_LOCK.json", "LIVE_PROGRESS.json",
     "SOURCE_TRAINING_MATRIX_COMPLETE.json", "ALL_SOURCE_SELECTIONS_SEALED.json", "EVALUATION_MATRIX_COMPLETE.json",
     "FINALIZE_PROGRESS.json", "REPORT_BUILD_STATUS.json", "ENGINEERING_INCIDENT_SUMMARY.json",
-    "MATRIX_METADATA.json", "FINAL_SUMMARY.json", "STATISTICAL_PROTOCOL.json", "RUNTIME_PROGRESS.json", "SOURCE_PROBE.json"))
+    "MATRIX_METADATA.json", "FINAL_SUMMARY.json", "STATISTICAL_PROTOCOL.json", "RUNTIME_PROGRESS.json", "SOURCE_PROBE.json",
+    "MERGED_TARGET_GATE_ADAPTER.json", "PROGRESS.json"))
 SNAPSHOT_FOLDERS = frozenset(("fits", "source_replay_receipts", "evaluation_receipts", "source_receipts",
                               "target_receipts", "acceptance", "failures", "arms"))
 
@@ -71,6 +83,7 @@ SYNTHETIC_TEST_SOURCE_SHA256 = {
     "test_pipeline.py": (
         "2457612f8d9ada0c7b7fbdf616e3b302ba90aa5aa6f8efdbac528f3c39e0a7b8",
         "b581ad2d2dcd8e8b3dbd7e5273cf3d62c74f7c88a50147ca4b64700def08c9d2",
+        "bc5f4e5938006194f8cc755569c8e492d23ab660d3b9a7b4cc6e6030318b93c0",
     )
 }
 SYNTHETIC_TEST_FILENAMES = frozenset(name + ".pkl" for name in ("fixture_A", "fixture_B", "other"))
@@ -159,6 +172,53 @@ def clean_json(value, removed, key=""):
     return value
 
 
+def clean_public_json(value, removed, filename):
+    """Retain explicitly supported domain means without exposing cell rows."""
+    if filename != "DOMAIN_MEAN_TRAJECTORY_DATA.json":
+        return clean_json(value, removed)
+    require(value.get("status") == "EXISTING_VALIDATED_DOMAIN_TRAJECTORIES"
+            and value.get("minimum_public_cells", 0) >= 2, "PUBLIC_DOMAIN_CURVE_SUPPORT_RULE_REQUIRED")
+    minimum = value["minimum_public_cells"]
+    domains, public_domains = set(), []
+    models = value["models"]
+    require(isinstance(models, list) and len(models) == len(set(models)) == 6 and "SR-111" in models
+            and all(isinstance(name, str) for name in models) and value.get("seeds") == list(SEEDS),
+            "PUBLIC_SIX_MODEL_THREE_SEED_DOMAIN_CURVES_REQUIRED")
+    selected = value.get("selected_arrays", [])
+    require(len(selected) == 180 and {(row["model"], row["fold"], row["seed"]) for row in selected}
+            == {(model, domain, seed) for model in models for domain in FOLDS for seed in SEEDS}
+            and all(re.fullmatch(r"[0-9a-f]{64}", row["archive_sha256"]) for row in selected),
+            "PUBLIC_DOMAIN_CURVE180_SELECTED_ARRAY_IDENTITIES_REQUIRED")
+    for row in value["domain_arrays"]:
+        require(row["domain"] in FOLDS and row["domain"] not in domains, "PUBLIC_DOMAIN_CURVE_IDENTITY_CHANGED")
+        domains.add(row["domain"])
+        records, counts, observed = row["records"], row["n_cells"], row["observed_mean"]
+        require(len(records) == len(counts) == len(observed) and bool(records)
+                and records == list(range(101, records[-1] + 1))
+                and all(isinstance(record, int) and 101 <= record <= 5000 for record in records)
+                and all(isinstance(count, int) and 0 <= count <= 576 for count in counts)
+                and set(row["models"]) == set(models), "PUBLIC_DOMAIN_CURVE_GRID_OR_SUPPORT_CHANGED")
+        series = [observed]
+        public_models = {}
+        for model in models:
+            source = row["models"][model]
+            require(set(source) == {"mean", "seed_min", "seed_max"}, "PUBLIC_DOMAIN_CURVE_FIELDS_CHANGED")
+            require(all(len(source[key]) == len(records) for key in source), "PUBLIC_DOMAIN_CURVE_LENGTH_CHANGED")
+            series.extend(source[key] for key in ("mean", "seed_min", "seed_max"))
+            public_models[model] = source
+        for index, count in enumerate(counts):
+            scalars = [values[index] for values in series]
+            require(all(item is None or isinstance(item, (int, float)) and math.isfinite(item) for item in scalars),
+                    "PUBLIC_DOMAIN_CURVE_NONFINITE_VALUE")
+            require(count >= minimum or all(item is None for item in scalars), "SINGLE_CELL_DOMAIN_CURVE_VALUE_FORBIDDEN")
+        public_domains.append(dict(domain=row["domain"], records=records, n_cells=counts,
+                                   observed_mean=observed, models=public_models))
+    require(domains == set(FOLDS), "PUBLIC_DOMAIN_CURVES_REQUIRE_TEN_DOMAINS")
+    output = clean_json({key: item for key, item in value.items() if key != "domain_arrays"}, removed)
+    output["domain_arrays"] = public_domains
+    return output
+
+
 def privacy_scan(path):
     """Check a public artifact without opening any private scientific input."""
     suffix = path.suffix.lower()
@@ -185,7 +245,7 @@ def privacy_scan(path):
         require(not pattern.search(text), "PUBLIC_PRIVACY_" + label.upper() + "_" + path.name)
     if suffix == ".json":
         original = read(path)
-        again = clean_json(original, Counter())
+        again = clean_public_json(original, Counter(), path.name)
         require(again == original, "PUBLIC_JSON_CONTAINS_PRIVATE_FIELDS_" + path.name)
     if suffix == ".csv":
         headers = next(csv.reader(io.StringIO(text.lstrip("\ufeff"))), [])
@@ -210,7 +270,7 @@ class Delivery:
                                     source_sha256=original_sha, exact_source_bytes=exact)
 
     def json(self, relative, value, origin, original_sha=None):
-        cleaned = clean_json(value, self.removed)
+        cleaned = clean_public_json(value, self.removed, Path(relative).name)
         payload = (json.dumps(cleaned, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
         self.write(relative, payload, origin, original_sha)
 
@@ -255,13 +315,13 @@ def add_if_present(delivery, path, relative, origin):
 
 def public_unit(value, stage):
     unit = value.get("unit", {})
-    arms = {SOURCE_STAGE: SOURCE_ARMS, TIME_STAGE: ("TimeMixerPP-VIQ",), SAMBA_STAGE: ("SambaMixer-VIQ",)}[stage]
+    arms = {SOURCE_STAGE: SOURCE_ARMS, TIME_STAGE: ("TimeMixerPP-VIQ",), MERGED_STAGE: SOURCE_ARMS,
+            SAMBA_STAGE: ("SambaMixer-VIQ",)}[stage]
     return unit.get("arm") in arms and unit.get("fold") in FOLDS and unit.get("seed") in SEEDS
 
 
 def snapshot_files(delivery, snapshot, index, observed):
-    for filename in ("SAMBA_LINUX_GPU_ACCEPTANCE.json", "OLD_SELECTED_RETIREMENT_RECEIPT.json", "LIVE.json",
-                     "CONTROLLER_SCHEDULING_REVISION.json"):
+    for filename in OPERATIONAL_FILES:
         add_if_present(delivery, snapshot / "operational" / filename, "results/operational/" + filename,
                        "snapshot_" + str(index) + "/operational/" + filename)
     for stage in STAGES:
@@ -287,7 +347,8 @@ def snapshot_files(delivery, snapshot, index, observed):
                                   "snapshot_" + str(index) + "/" + section + "/" + stage + "/" + relative.as_posix(), sha(path))
                 except (ValueError, OSError) as error:
                     delivery.issues.append({"file": section + "/" + stage + "/" + relative.as_posix(), "issue": str(error)})
-    for package, names in (("viq10lodo_source_adaptation", SOURCE_FILES), ("viq10lodo_time_batched_v2", TIME_FILES)):
+    for package, names in (("viq10lodo_source_adaptation", SOURCE_FILES), ("viq10lodo_time_batched_v2", TIME_FILES),
+                           ("viq10lodo_merged_adaptation", MERGED_FILES)):
         for filename in names:
             relative = "scripts/" + package + "/" + filename
             add_if_present(delivery, snapshot / relative, "code/" + relative,
@@ -305,6 +366,12 @@ def build(output, snapshots=(), visual_public=None):
     for filename in TIME_FILES:
         add_if_present(delivery, TASK / "scripts/viq10lodo_time_batched_v2" / filename,
                        "code/scripts/viq10lodo_time_batched_v2/" + filename, "local_time_batched_v2/" + filename)
+    for filename in MERGED_FILES:
+        add_if_present(delivery, TASK / "scripts/viq10lodo_merged_adaptation" / filename,
+                       "code/scripts/viq10lodo_merged_adaptation/" + filename, "local_merged_adaptation/" + filename)
+    for filename in EXECUTION_FILES:
+        add_if_present(delivery, TASK / "private/runtime" / filename,
+                       "code/execution/" + filename, "local_execution/" + filename)
     for filename in SAMBA_FILES:
         add_if_present(delivery, TASK / "samba_numeric" / filename, "code/samba_numeric/" + filename, "local_samba_numeric/" + filename)
     for filename in METADATA_FILES:
@@ -313,6 +380,8 @@ def build(output, snapshots=(), visual_public=None):
     for filename in AUDIT_FILES:
         add_if_present(delivery, TASK / "source_adaptation_audit" / filename,
                        "report/source_adaptation_audit/" + filename, "local_source_audit/" + filename)
+    for filename in ("SOURCE_REPAIR_INDEPENDENT_REVIEW.json", "SOURCE_REPAIR_INDEPENDENT_REVIEW.md"):
+        add_if_present(delivery, TASK / "reports" / filename, "report/" + filename, "local_independent_review/" + filename)
     for path in sorted((TASK / "visualization").glob("*.py")):
         add_if_present(delivery, path, "code/visualization/" + path.name, "local_visualization/" + path.name)
     for filename in VISUAL_JSON + ("README_ZH.md",):
