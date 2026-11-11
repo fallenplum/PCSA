@@ -109,6 +109,7 @@ def run(
     render_private=True,
     all_png=True,
     metadata_summary=None,
+    cell_metadata=None,
 ):
     manifest, models, excluded, expected_ids, source_max = verify_manifest(
         manifest_path
@@ -233,6 +234,12 @@ def run(
     from add_global_battery_equal import write_comparison
 
     write_comparison(summary, battery_equal, public_root)
+    if cell_metadata is not None:
+        from metadata_strata import run as metadata_strata_run
+
+        metadata_strata_run(private_root / "CELL_SEED_METRICS_PRIVATE.csv", cell_metadata,
+                            public_root / "PUBLIC_SUMMARY.json", public_root / "metadata_strata",
+                            private_root / "metadata_strata")
     plots.public_figures(summary, public_root / "figures")
     if render_private:
         trajectories = collect_trajectories(models, figure_models, expected_ids)
@@ -291,6 +298,7 @@ def main():
     parser.add_argument("--skip-private-atlas", action="store_true")
     parser.add_argument("--skip-all-png", action="store_true")
     parser.add_argument("--metadata-summary", type=Path)
+    parser.add_argument("--cell-metadata", type=Path)
     args = parser.parse_args()
     summary = run(
         args.manifest,
@@ -299,6 +307,7 @@ def main():
         not args.skip_private_atlas,
         not args.skip_all_png,
         args.metadata_summary,
+        args.cell_metadata,
     )
     print(summary["status"], summary["figure_models"])
 
