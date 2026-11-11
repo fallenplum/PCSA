@@ -27,6 +27,7 @@ if __name__=='__main__':
               f'results/{stage}/RESOURCE_SCHEDULING.json',
               f'results/{stage}/ENGINEERING_INCIDENT_SUMMARY.json',
               f'results/{stage}/numerical_compat/*.json',
+              f'results/{stage}/failures/SAMBA_TARGET_FAILURE_EVIDENCE.json',
               f'results/{stage}/final_aggregates/*.json',
               f'results/{stage}/final_aggregates/*.csv',
               f'results/{stage}/final_aggregates/FINAL_REPORT_ZH.md',
@@ -34,6 +35,17 @@ if __name__=='__main__':
               'scripts/viq10lodo_baseline_repair/official_models/*.py',
               'scripts/viq10lodo_baseline_repair/official_models/vendor/SOURCE_MANIFEST.json',
               'scripts/viq10lodo_baseline_repair/tools/*.py')
+    failure_files=(
+        'COMPLETE_MODELS_OVERALL_METRICS.csv','COMPLETE_MODELS_DOMAIN_SEED_WINDOW_METRICS.csv',
+        'COMPLETE_MODELS_WINDOW_METRICS.csv','COMPLETE_MODELS_SEED_SUMMARY.csv',
+        'COMPLETE_MODELS_SEED_PAIRED_COMPARISONS.csv','COMPLETE_MODELS_SR111_PAIRED_COMPARISONS.csv',
+        'COMPLETE_MODELS_DOMAIN_PAIRED_COMPARISONS.csv','COMPLETE_MODELS_SAME_CELL_NEAR_FAR.csv',
+        'COMPLETE_MODELS_DOMAIN_SEED_WINDOW_PAIRS.csv','SAMBA29_DOMAIN_SEED_WINDOW_METRICS.csv',
+        'SAMBA_TARGET_COVERAGE.csv','FAILURE_COMPARISON_SUMMARY.json',
+        'SUCCESSFUL_ARRAY_REPLAY_AUTHENTICATION.json','FAILURE_EVIDENCE_SUMMARY.json',
+        'STATISTICAL_PROTOCOL.json','FAILURE_REPORT_ZH.md','FAILURE_DELIVERY_MANIFEST.json',
+    )
+    patterns+=tuple(f'results/{stage}/failure_aggregates/{name}' for name in failure_files)
     files={path for pattern in patterns for path in root.glob(pattern) if path.is_file()}
     support_files=(
         'scripts/common_flow_state_encoder_factorial/common.py',

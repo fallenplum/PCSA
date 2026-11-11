@@ -217,6 +217,9 @@ def authenticated_failure_delivery(source, results, fits, evaluations, expected,
                 fields = csv.DictReader(stream).fieldnames or []
             failure_require(not any(field.lower() in REMOVED_KEYS or SENSITIVE_KEY.search(field) for field in fields),
                             "INDIVIDUAL_FIELD_IN_FAILURE_CSV_" + name)
+    for filename, field in (("build_final_report.py", "complete_builder_sha256"), ("build_failure_report.py", "failure_builder_sha256")):
+        path = source / "scripts" / PACKAGE / filename
+        failure_require(path.is_file() and digest(path.read_bytes()) == manifest[field], "FAILURE_BUILDER_BYTES_UNCONFIRMED_" + filename)
     source_paths = {name: results / "source_replay_receipts" / (name + ".json") for name in expected}
     failure_require({path.stem for path in source_paths[next(iter(expected))].parent.glob("*.json")} == set(expected),
                     "EXACT_210_FAILURE_SOURCE_RECEIPTS_REQUIRED")
@@ -291,7 +294,8 @@ def authenticated_failure_delivery(source, results, fits, evaluations, expected,
         name = row["unit"]
         expected_sha = evaluation_shas[name] if name in evaluations else sr_shas[name]
         failure_require(row["evaluation_receipt_sha256"] == expected_sha
-                        and math.isfinite(row["maximum_native_metric_replay_difference"]), "FAILURE_ARRAY_RECEIPT_REPLAY_CHANGED")
+                        and math.isfinite(row["maximum_native_metric_replay_difference"])
+                        and re.fullmatch("[0-9a-f]{64}", row["target_archive_sha256"]), "FAILURE_ARRAY_RECEIPT_REPLAY_CHANGED")
         if name in evaluations:
             failure_require(row["target_archive_sha256"] == evaluations[name]["outputs"]["target"]["archive_sha256"], "FAILURE_ARRAY_TARGET_SHA_CHANGED")
     summary = load(root / "FAILURE_COMPARISON_SUMMARY.json")
@@ -300,6 +304,12 @@ def authenticated_failure_delivery(source, results, fits, evaluations, expected,
                     and summary.get("SambaMixer", {}).get("successful_units") == 29
                     and all(summary["SambaMixer"].get("complete_10LODO_three_seed_" + key) is None for key in ("MAPE", "MAE", "RMSE")),
                     "FAILURE_SUMMARY_COMPLETENESS_CHANGED")
+    gate = summary.get("gate", {})
+    failure_require(gate.get("source_fits") == gate.get("source_replays") == 210
+                    and gate.get("complete_target_evaluations") == 209 and gate.get("failed_target_units") == 1
+                    and gate.get("original_success_gate_satisfied") is False
+                    and gate.get("source_seal_sha256") == seal_sha
+                    and gate.get("failure_evidence_sha256") == manifest["failure_evidence_sha256"], "FAILURE_SUMMARY_GATE_CHANGED")
     evidence_summary = load(root / "FAILURE_EVIDENCE_SUMMARY.json")
     failure_require(evidence_summary.get("failure_evidence_sha256") == manifest["failure_evidence_sha256"]
                     and evidence_summary.get("source_selection_seal_sha256") == seal_sha
@@ -569,10 +579,18 @@ def publish(source, output):
                           and (final_summary_path.parent / "FINAL_REPORT_ZH.md").is_file())
     if final_report_ready:
         status = "COMPLETE"
+    failure_report_ready = (failure_manifest is not None and all("failure/" + name in delivery.files for name in FAILURE_FILES))
+    if failure_report_ready:
+        status = FAILURE_STATUS
     source_failures = {name: attempts for name, attempts in (live or {}).get("failures", {}).items()
                        if name in expected and name not in complete_new}
     progress = {
         "status": status, "final_report": bool(final_report_ready),
+        "failure_report_complete": bool(failure_report_ready),
+        "registered_target_matrix_complete": bool(target_gate and len(evaluation_records) == 210),
+        "failed_target_units": [FAILED_UNIT] if failure_report_ready else [],
+        "successful_target_arrays_verified": 239 if failure_report_ready else None,
+        "complete_comparison_models": failure_manifest["complete_comparison_models"] if failure_report_ready else [],
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "snapshot_scope": "downloaded receipt snapshot; not a live process assertion",
         "registered_new_training_units": 170, "registered_reuse_units": 40,
@@ -605,25 +623,29 @@ def publish(source, output):
                       + " 个 source 候选。selected checkpoint SHA 全部一致的记录为 "
                       + str(audit_summary.get("all_selected_checkpoint_hashes_match", "未登记")) + "。")
     text = ("# VIQ-only 10LODO baseline 有效性修复进度\n\n"
-            + "**当前状态为 " + status + ("，登记训练、评价和最终报告均已完成。**\n\n" if final_report_ready else "，本文件是阶段性快照。**\n\n")
+            + "**当前状态为 " + status + ("，失败交付报告已完成。**\n\n" if failure_report_ready else ("，登记训练、评价和最终报告均已完成。**\n\n" if final_report_ready else "，本文件是阶段性快照。**\n\n"))
             + "登记170次新增训练、40个认证复用，共210个主评价单元。七模型、十个原LODO任务，种子31415、2024、1234。固定576块电池、前100条VIQ与point mask及原合法标签支持。物理循环映射尚未认证。RUL-Mamba采用用户确认的masked MSE，原论文SMAPE仅保留为适配披露。\n\n"
             + "新增训练完成 " + str(len(complete_new)) + "/170，认证复用收到 " + str(len(complete_reuse))
             + "/40，target评价收到 " + str(len(evaluation_records)) + "/210，source锁收到 " + str(len(locks)) + "/7。\n\n"
+            + ("SambaMixer-VIQ在SNL、seed1234存在1个目标前向数值失败。170项新增训练、40项认证复用与210项source验收均已完成。完整主表覆盖六类baseline和SR-111各30项评价，共210份数组；SambaMixer的29份成功数组另表保留，合计239份成功数组已通过独立复算。其完整10LODO三种子指标保留缺失。\n\n" if failure_report_ready else "")
             + "已记录失败尝试且尚未完成的source单元为 " + str(len(source_failures)) + "，失败尝试记录保留，这些单元计入待完成数量。\n\n"
             + ("RUL-Mamba采用已获用户授权并通过源训练GPU验收的LayerNorm局部数值兼容版本。仅对原算子输出非有限且输入、参数有限的情况，使用相同公式进行FP64计算后转回FP32。普通有限路径使用原算子，独立证书记录精度例外。\n\n" if numerical_bindings else "")
+            + ("SambaMixer的局部同公式推理精度例外已获授权，GPU验收记录为拒绝。修复之后仍遇到已批准LayerNorm范围之外的BiSamba非有限输出，1个目标单元保留工程失败。授权与验收结果保存在数值兼容记录中。\n\n" if failure_report_ready else "")
             + "\n".join(table) + "\n\n## 已有复用证据\n\n" + audit_text
             + "本轮复用依据包括历史selected恢复、完整source选模历史和独立数组评分。进度文件保留真实支持数量及SHA认证摘要。\n\n"
             + "## 解释与交付边界\n\n"
-            + ("全部source选择与独立验收已封存，210个baseline与30个SR-111认证数组完成统一复算。[最终中文报告](final/FINAL_REPORT_ZH.md)保留逐域、逐种子、六窗口和同电池近远端结果。\n\n" if final_report_ready else "source训练、checkpoint选择及全部source验收封存后统一评价target。本构建器保留尚未收到的执行锁与结果状态，尚待最终预测结论。\n\n")
+            + ("失败交付清单绑定210份fit、210份source replay、209份target回执、30份SR-111参考回执和239份成功数组的认证摘要。逐域、逐种子、六窗口及同电池近远端结果保存在失败交付报告中。[中文报告](failure/FAILURE_REPORT_ZH.md)\n\n" if failure_report_ready else ("全部source选择与独立验收已封存，210个baseline与30个SR-111认证数组完成统一复算。[最终中文报告](final/FINAL_REPORT_ZH.md)保留逐域、逐种子、六窗口和同电池近远端结果。\n\n" if final_report_ready else "source训练、checkpoint选择及全部source验收封存后统一评价target。本构建器保留尚未收到的执行锁与结果状态，尚待最终预测结论。\n\n"))
             + "注册参数、官方原生预算和任务适配以逐臂执行锁与数值兼容证书为准。优势是统一native SOH单位、同信息预算和可追溯source选模。风险包括既有target研发曝光、官方结构的任务适配以及复用与新增种子的执行成本不同。\n\n"
             + "公开文件包含聚合回执、配置、执行锁、认证摘要和自写代码。具有明确许可的依赖保留源码、版权与许可证，其余官方源码通过固定提交与SHA下载。逐电池标识、标签、预测、原始数据、权重及运行日志保留在授权私有位置。\n\n"
             + "source_snapshot保存原始代码字节，逐文件记录CRLF／LF情况和SHA。文件与原执行锁SHA一致时明确记录对应模型，缺少SHA绑定的本地文件保留草稿状态。历史依赖文件未全部重复包含在本快照中，缺失清单独立保留。JSON公开版本经过脱敏，原始文件SHA与公开文件SHA分别登记。\n\n"
-            + "## 拓展思考\n\n本轮首先恢复对照的有效性。模型比较需要等待所有登记单元通过相同评价门。\n\n"
+            + ("## 拓展思考\n\n当前主表使用完整六类baseline和SR-111的相同队列，数值失败来源的覆盖范围单列保存。\n\n" if failure_report_ready else "## 拓展思考\n\n本轮首先恢复对照的有效性。模型比较需要等待所有登记单元通过相同评价门。\n\n")
             + "## 你可能想知道\n\n40个复用单元无需重复训练，其使用条件由独立source认证决定。其历史更新量与本轮新增更新量分开记录。\n")
     delivery.write_bytes("README.md", text.encode("utf-8"), "generated_progress_report")
     delivery.write_bytes("PROGRESS.md", text.encode("utf-8"), "generated_progress_report")
-    delivery.write_bytes(".gitattributes", b"*.json text eol=lf\n*.md text eol=lf\nsource_snapshot/** -text\n*.py -text\n*.sh -text\n", "generated_byte_identity_policy")
+    delivery.write_bytes(".gitattributes", b"*.json text eol=lf\n*.md text eol=lf\nsource_snapshot/** -text\n*.py -text\n*.sh -text\nfailure/*.csv -text\n", "generated_byte_identity_policy")
     manifest = {"status": status, "final_report": bool(final_report_ready), "files": delivery.files,
+                "failure_report_complete": bool(failure_report_ready),
+                "registered_target_matrix_complete": bool(target_gate and len(evaluation_records) == 210),
                 "redactions": dict(delivery.removed), "issues": delivery.issues,
                 "no_weights_arrays_logs_credentials": True,
                 "third_party_source_policy": "licensed dependencies retain source and copyright; other official sources use pinned download manifests"}

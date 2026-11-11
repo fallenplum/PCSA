@@ -1,0 +1,104 @@
+{
+  "status": "TARGET_FORWARD_FAILED_NO_SAFE_REPAIR",
+  "unit": {
+    "action": "new_train",
+    "arm": "SambaMixer-VIQ",
+    "fold": "SNL",
+    "name": "SambaMixer_VIQ__outer_SNL__seed_1234",
+    "reuse": false,
+    "seed": 1234
+  },
+  "bindings": {
+    "arm_lock_sha256": "83bba9a84f6b03a402e840121ed98913d42103c55a65008b9877b3aa702b5627",
+    "fit_receipt_sha256": "e65edaa94ed2a63da19df5cd1ee75fcc9d94bcca0f190c6fa942d86f0899e666",
+    "selected_checkpoint_sha256": "61c6f6393f04be79c8c57ac583052551f31629f7a04b6a901f8f1b2c5351d70f",
+    "source_replay_receipt_sha256": "e2361dcd9d1df08df1673172d130e8f7c1ef9ab60568e40ff8e92b0adbeddc71",
+    "source_selection_seal_sha256": "1a98a5d7103135cd3cf6b9afc6a4520c459bdd5b79e5591daa98ff7d71a77ef3",
+    "evaluator_sha256": "02a58dbe1646cf7343bf4d8ff22ed18a1c37f24edbf737fa19eed109456e4418"
+  },
+  "new_optimizer_updates": 0,
+  "target_used_for_selection": false,
+  "checkpoint_reselected": false,
+  "predictions_filled_or_clipped": false,
+  "cohort_changed": false,
+  "evidence_artifacts": {
+    "operator_diagnostic": {
+      "path": ".cache/viq_only_10lodo_baseline_validity_repair_v1/diagnostics/SambaMixer_guarded_failure_diag2/guarded_diagnostic_receipt.json",
+      "sha256": "4ce676019fefffbc54911ae22eb3621a7ee699a8debc0b8f283c72304cc934a1"
+    },
+    "original_operator_diagnostic": {
+      "path": ".cache/viq_only_10lodo_baseline_validity_repair_v1/diagnostics/SambaMixer_SNL1234_audit1/diagnostic_receipt.json",
+      "sha256": "4a9307f7cd04d4855bcb4befb0f00cdaf284961f68b6eb675c8b05729a9661ff"
+    },
+    "backend_environment": {
+      "path": ".cache/viq_only_10lodo_baseline_validity_repair_v1/diagnostics/SambaMixer_SNL1234_audit1/diagnostic_receipt.json",
+      "sha256": "4a9307f7cd04d4855bcb4befb0f00cdaf284961f68b6eb675c8b05729a9661ff"
+    },
+    "approved_repair_certificate": {
+      "path": "results/viq_only_10lodo_baseline_validity_repair_v1/numerical_compat/SAMBA_INFERENCE_LAYERNORM_COMPAT_APPROVED.json",
+      "sha256": "5261614b99373282993d620793958c5ccc5e21a1ae63146cd60315069746b577"
+    },
+    "repair_authorization": {
+      "path": "results/viq_only_10lodo_baseline_validity_repair_v1/numerical_compat/SAMBA_INFERENCE_LAYERNORM_COMPAT_AUTHORIZATION.json",
+      "sha256": "523a183939cede033b54cec0a8271bfdf147972f420f600f0941fdf97f60bb54"
+    },
+    "repair_acceptance_receipt": {
+      "path": ".cache/viq_only_10lodo_baseline_validity_repair_v1/diagnostics/SambaMixer_guard_acceptance1/acceptance_receipt.json",
+      "sha256": "2b3ed6316b38dea0e46b93ac821cd31975b96a162c402ee54cb86f251c13c7d3"
+    },
+    "original_target_log_1": {
+      "path": ".cache/viq_only_10lodo_baseline_validity_repair_v1/finalization_logs/TARGET_EVALUATION/SambaMixer_VIQ__outer_SNL__seed_1234__attempt_001.log",
+      "sha256": "19c6d704adeb6745e768860e7ee710a800e7e676eb8f083737b835dda22e10b0"
+    },
+    "original_target_log_2": {
+      "path": ".cache/viq_only_10lodo_baseline_validity_repair_v1/finalization_logs/TARGET_EVALUATION/SambaMixer_VIQ__outer_SNL__seed_1234__attempt_002.log",
+      "sha256": "19c6d704adeb6745e768860e7ee710a800e7e676eb8f083737b835dda22e10b0"
+    }
+  },
+  "attempts": [
+    {
+      "attempt_id": "1",
+      "exit_code": 1,
+      "error": "NONFINITE_PREDICTION",
+      "new_optimizer_updates": 0,
+      "log_artifact": "original_target_log_1",
+      "pid": 1280022,
+      "start_ticks": null,
+      "gpu": 0
+    },
+    {
+      "attempt_id": "2",
+      "exit_code": 1,
+      "error": "NONFINITE_PREDICTION",
+      "new_optimizer_updates": 0,
+      "log_artifact": "original_target_log_2",
+      "pid": 1282311,
+      "start_ticks": "123694436",
+      "gpu": 1
+    }
+  ],
+  "diagnosis": {
+    "status": "NO_SAFE_REPAIR_WITHIN_LOCKED_PROTOCOL",
+    "first_nonfinite_module": "backbone.layers.6.channel_mixer.mixer",
+    "model_input_finite": true,
+    "selected_parameters_finite": true,
+    "new_optimizer_updates": 0,
+    "target_labels_used_for_decision": false,
+    "selected_checkpoint_changed": false,
+    "decision_reason": "批准的同公式LayerNorm局部精度修复后，BiSamba在有限输入下仍产生非有限输出，后续LayerNorm拒绝非有限输入。当前授权范围内无法恢复合法完整预测。CUDA内部根因仍有不透明边界，首见ATen select为传播位置。"
+  },
+  "repair_acceptance": {
+    "status": "FAILED_NONFINITE_INPUT_AFTER_APPROVED_LAYERNORM_REPAIR",
+    "engineering_attempts": 1,
+    "error": "RUL_LAYERNORM_NONFINITE_INPUT_REJECTED",
+    "new_optimizer_updates": 0,
+    "target_labels_read": false,
+    "formal_predictions_written": false
+  },
+  "affected_scope": {
+    "failed_evaluation_units": 1,
+    "affected_batteries": null,
+    "first_failed_batch_observed_nonfinite_batteries": 1,
+    "complete_target_queue_enumerated": false
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "windows": {
+    "full": [
+      101,
+      5000
+    ],
+    "near": [
+      101,
+      200
+    ],
+    "mid": [
+      201,
+      500
+    ],
+    "far800": [
+      501,
+      800
+    ],
+    "far1000": [
+      501,
+      1000
+    ],
+    "tail": [
+      1001,
+      5000
+    ]
+  },
+  "overlapping_windows": [
+    "far800 and far1000 overlap"
+  ],
+  "aggregation": "mean same-battery fitted-seed risks, then batteries per domain, then ten equal domains",
+  "native_decode": "FP32(0.8)+FP32(0.2)*FP32(encoded), followed by FP64 scoring accumulation",
+  "RMSE_definition": "domain_equal and battery_equal average battery RMSE. point_pooled roots point-weighted seed-level MSE",
+  "same_battery_near_far": "intersection of near and tail support within each domain",
+  "improvement_fraction": "baseline risk minus SR111 risk >1e-12 after averaging same-battery three-seed risks",
+  "uncertainty": "three historically selected seeds and exposed domains support descriptive comparisons",
+  "complete_comparison_models": [
+    "SR-111",
+    "S-Mamba-VIQ",
+    "iTransformer-VIQ",
+    "CPMLP-VIQ",
+    "PatchTST-VIQ",
+    "TimeMixerPP-VIQ",
+    "RUL-Mamba-VIQ"
+  ],
+  "Samba_complete_aggregate": null,
+  "registered_target_matrix_complete": false
+}
