@@ -40,6 +40,19 @@ def configure_package(package):
     TRAIN_MODULE, EVAL_MODULE = package + ".run_unit", package + ".evaluate"
 
 
+def held_completion_status(units, sources, held_arms, running_count, package):
+    """Certify only this manager's nonheld scope, without creating a full seal."""
+    if not held_arms or running_count:
+        return None
+    nonheld = {name for name, unit in units.items() if unit["arm"] not in held_arms}
+    if not nonheld or not nonheld <= sources:
+        return None
+    if (package == "scripts.viq10lodo_source_adaptation" and len(units) == 120
+            and len(nonheld) == 90 and held_arms == {"TimeMixerPP-VIQ"}):
+        return "V1_90_SOURCE_CERTIFIED_TIME_REPLACEMENT_SEPARATE"
+    return "NONHELD_" + str(len(nonheld)) + "_SOURCE_CERTIFIED_HELD_" + str(len(units) - len(nonheld)) + "_SEPARATE"
+
+
 def argument(command, flag):
     positions = [index for index, value in enumerate(command) if value == flag]
     return command[positions[0] + 1] if len(positions) == 1 and positions[0] + 1 < len(command) else None
@@ -303,7 +316,14 @@ def run(args):
                     running[identity["pid"]]["identity"]["start_ticks"] = identity["start_ticks"]
             fits = {name for name, unit in units.items() if done("TRAIN", unit)}
             sources = {name for name, unit in units.items() if name in fits and done("SOURCE", unit)}
-            if len(sources) == registered_count and done("SEAL", None) and not running:
+            hold_path = runtime / "HOLD_ARMS.json"
+            held_arms = set(c.read(hold_path)["arms"]) if hold_path.is_file() else set()
+            require(held_arms <= {unit["arm"] for unit in units.values()}, "UNREGISTERED_RUNTIME_HOLD_ARM")
+            nonheld_names = {name for name, unit in units.items() if unit["arm"] not in held_arms}
+            hold_status = held_completion_status(units, sources, held_arms, len(running), args.package)
+            if hold_status is not None:
+                status = hold_status
+            elif len(sources) == registered_count and done("SEAL", None) and not running:
                 status = completion_status
             else:
                 status = "RUNNING_SOURCE_ONLY"
@@ -313,19 +333,20 @@ def run(args):
                 lock_sha256=lock_sha, backend_sha256=backend_sha, resource_envelopes=peaks, unix=time.time(),
                 target_jobs_launched=0, maximum_automatic_recoveries=2, time_mixer_limit=args.time_mixer_limit,
                 execution_package=args.package, registered_units=registered_count,
+                held_arms=sorted(held_arms), nonheld_registered_units=len(nonheld_names),
+                nonheld_source_replays_complete=len(nonheld_names & sources),
                 workers_per_gpu=args.workers_per_gpu,
                 controller_code_sha256=c.sha(Path(__file__))))
             c.write(c.PUBLIC / "RUNTIME_PROGRESS.json", dict(status=status, fits_complete=len(fits),
                 source_replays_complete=len(sources), registered_units=registered_count, execution_package=args.package,
+                held_arms=sorted(held_arms), nonheld_registered_units=len(nonheld_names),
+                nonheld_source_replays_complete=len(nonheld_names & sources),
                 workers_per_gpu=args.workers_per_gpu, running_train=sum(row["kind"] == "TRAIN" for row in identities),
                 running_source_replays=sum(row["kind"] == "SOURCE" for row in identities),
                 failures=sum(failures.values()), lock_conflicts=sum(conflicts.values()), target_jobs_launched=0, unix=time.time()))
-            if status == completion_status:
+            if status == completion_status or hold_status is not None:
                 return 0
             active_names = {row["name"] for row in identities}
-            hold_path = runtime / "HOLD_ARMS.json"
-            held_arms = set(c.read(hold_path)["arms"]) if hold_path.is_file() else set()
-            require(held_arms <= {unit["arm"] for unit in units.values()}, "UNREGISTERED_RUNTIME_HOLD_ARM")
             train_ready, source_ready = [], []
             for name, unit in units.items():
                 if name in active_names or unit["arm"] in held_arms:
@@ -369,8 +390,12 @@ def run(args):
                 host_free -= 4 * GIB
                 disk_free -= GIB if kind == "TRAIN" else GIB // 4
                 mixer_count += unit["arm"] == "TimeMixerPP-VIQ"
-            if not running and not ready and len(sources) < registered_count and failures:
+            nonheld_failures = {key: count for key, count in failures.items()
+                                if key.partition("/")[2] in nonheld_names
+                                or (not held_arms and key == "SEAL/__seal_source__")}
+            if not running and not ready and len(sources) < registered_count and nonheld_failures:
                 c.write(runtime / "BOUNDED_FAILURE_STOP.json", dict(status="BOUNDED_RECOVERY_EXHAUSTED", failures=failures,
+                        nonheld_failures=nonheld_failures, held_arms=sorted(held_arms),
                         fits_complete=len(fits), source_replays_complete=len(sources), target_jobs_launched=0))
                 return 1
             time.sleep(args.poll_seconds)
@@ -403,6 +428,19 @@ def self_test():
             "OTHER_STAGE_CONTEXTS_DO_NOT_CONSUME_THIS_STAGE_SLOT_TEST")
     require(not eligible(gpu, 0, 8 * GIB, 11 * GIB, 20 * GIB, 0, unit["arm"]), "HOST_FLOOR_TEST")
     require(not eligible(gpu, 0, 8 * GIB, 32 * GIB, 5 * GIB, 0, unit["arm"]), "DISK_FLOOR_TEST")
+    full_registry = {str(index): dict(arm="TimeMixerPP-VIQ" if index >= 90 else "CPMLP-VIQ") for index in range(120)}
+    nonheld_sources = {str(index) for index in range(90)}
+    require(held_completion_status(full_registry, nonheld_sources, {"TimeMixerPP-VIQ"}, 0,
+                "scripts.viq10lodo_source_adaptation") == "V1_90_SOURCE_CERTIFIED_TIME_REPLACEMENT_SEPARATE",
+            "NONHELD90_COMPLETION_WITHOUT_V1_120_SEAL_TEST")
+    require(held_completion_status(full_registry, nonheld_sources - {"0"}, {"TimeMixerPP-VIQ"}, 0,
+                "scripts.viq10lodo_source_adaptation") is None, "MISSING_NONHELD_SOURCE_CANNOT_COMPLETE_TEST")
+    require(held_completion_status(full_registry, nonheld_sources, {"TimeMixerPP-VIQ"}, 1,
+                "scripts.viq10lodo_source_adaptation") is None, "RUNNING_WORKER_PREVENTS_HELD_COMPLETION_TEST")
+    require(held_completion_status(registry, {unit["name"]}, set(), 0,
+                "scripts.viq10lodo_time_batched_v2") is None, "NO_HOLD_STILL_REQUIRES_ORIGINAL_ALL30_SEAL_TEST")
+    require(held_completion_status(registry, set(), {"TimeMixerPP-VIQ"}, 0,
+                "scripts.viq10lodo_time_batched_v2") is None, "ALL_HELD_VACUOUS_COMPLETION_REJECTED_TEST")
     original_cwd = globals()["process_cwd"]
     with tempfile.TemporaryDirectory(prefix="controller_proc_", dir=Path(__file__).parent) as temporary:
         project, proc = Path(temporary) / "project", Path(temporary) / "proc"
@@ -423,7 +461,7 @@ def self_test():
             require(process_identity(103, project, registry, proc) is None, "DIFFERENT_CWD_REJECT_TEST")
         finally:
             globals()["process_cwd"] = original_cwd
-    return dict(status="PASS", checks=18, execution_package=PACKAGE,
+    return dict(status="PASS", checks=23, execution_package=PACKAGE,
                 registered_units=PACKAGES[PACKAGE][0], real_processes_launched=0, optimizer_updates=0)
 
 

@@ -240,6 +240,10 @@ def run(
         metadata_strata_run(private_root / "CELL_SEED_METRICS_PRIVATE.csv", cell_metadata,
                             public_root / "PUBLIC_SUMMARY.json", public_root / "metadata_strata",
                             private_root / "metadata_strata")
+        from qa_metadata_strata import run as metadata_strata_qa
+
+        metadata_strata_qa(public_root / "metadata_strata", public_root / "PUBLIC_SUMMARY.json",
+                          public_root / "GLOBAL_BATTERY_EQUAL_WINDOW_METRICS.json")
     plots.public_figures(summary, public_root / "figures")
     if render_private:
         trajectories = collect_trajectories(models, figure_models, expected_ids)

@@ -87,6 +87,9 @@ SYNTHETIC_TEST_SOURCE_SHA256 = {
     )
 }
 SYNTHETIC_TEST_FILENAMES = frozenset(name + ".pkl" for name in ("fixture_A", "fixture_B", "other"))
+GENERIC_PRIVACY_REGEX_SOURCE_SHA256 = {
+    "qa_metadata_strata.py": "662547c52a3301d4489857e582f4bb289e1b1c263cfe359554eb067155916652"
+}
 
 
 def require(value, message):
@@ -116,6 +119,9 @@ def safe_false_flag(key, value):
 def source_scan_text(payload, name):
     """Accept only synthetic literals in an exact, authenticated test source."""
     text = payload.decode("utf-8-sig")
+    if GENERIC_PRIVACY_REGEX_SOURCE_SHA256.get(name) == payload_sha(payload):
+        generic_alternatives = "/" + "home/" + "|/" + "data1/"
+        text = text.replace(generic_alternatives, "[DECLARED_GENERIC_PRIVACY_REGEX]")
     if payload_sha(payload) in SYNTHETIC_TEST_SOURCE_SHA256.get(name, ()):
         text = CELL_FILE.sub(lambda match: "[DECLARED_SYNTHETIC_FIXTURE]"
                             if match.group() in SYNTHETIC_TEST_FILENAMES else match.group(), text)
@@ -466,6 +472,11 @@ def build(output, snapshots=(), visual_public=None):
                   authenticated_synthetic_test_sources=[dict(filename=name, source_sha256=digest,
                     scope="declared synthetic fixture filenames in exact source bytes")
                     for name, digests in SYNTHETIC_TEST_SOURCE_SHA256.items() for digest in digests
+                    if any(Path(relative).name == name and item["sha256"] == digest
+                           for relative, item in delivery.files.items())],
+                  authenticated_generic_privacy_regex_sources=[dict(filename=name, source_sha256=digest,
+                    scope="generic privacy-detection regex literal in exact authenticated source bytes")
+                    for name, digest in GENERIC_PRIVACY_REGEX_SOURCE_SHA256.items()
                     if any(Path(relative).name == name and item["sha256"] == digest
                            for relative, item in delivery.files.items())], files=checks), "publisher_generated")
     manifest = dict(status="PRIVACY_CHECKED_STAGE_PAYLOAD", schema_version=1, public_task=PUBLIC_NAME,

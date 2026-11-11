@@ -211,6 +211,7 @@ def report_text(risks, pairs, variation, models, one_to_one):
         values = (f"{row['MAPE']:.6f}", f"{row['MAE']:.6f}", f"{pair['mean_gain_MAPE']:+.6f}", f"{pair['improvement_fraction_MAPE']:.1%}") if row["outcome_values_published"] else ("抑制",)*4
         lines.append(f"| {row['domain']} | {FIELD_LABELS[row['field']]} | {row['value']} | {row['cells']} | {' | '.join(values)} |")
     lines.extend(["", f"本次第一强基线为{models[1]}，由预定全域主指标排序确定。支持少于两块电池的组只发布元信息与支持数。", "",
+        "同一元信息组相对不同baseline可能方向不同。上表以第一强基线展示，完整五项对照均保留在配对表；任何适用范围描述都应同时注明对照模型、域与支持数。", "",
         "## 元信息共变", ""])
     for item in one_to_one:
         lines.extend([f"- {item['domain']}的{FIELD_LABELS[item['first_field']]}与{FIELD_LABELS[item['second_field']]}在已观察取值上一一对应，无法单独归因。", ""])
@@ -245,7 +246,10 @@ def run(private_metrics, private_metadata, summary_path, public_root, private_ro
     write_csv(public_root / "DOMAIN_FIELD_IDENTIFIABILITY.csv", variation)
     write_csv(public_root / "DOMAIN_METADATA_COVARIATION.csv", covariation)
     protocol = dict(STRATA_PROTOCOL, selected_models=models,
+        implementation_sha256=file_sha(Path(__file__)),
         input_sha256=dict(private_metrics=file_sha(private_metrics), private_metadata=file_sha(private_metadata), summary=file_sha(summary_path)),
+        private_output_sha256=dict(cell_risk_join=file_sha(private_root / "CELL_METADATA_RISK_JOIN_PRIVATE.csv"),
+                                   paired_gains=file_sha(private_root / "CELL_PAIRED_METADATA_GAINS_PRIVATE.csv")),
         cohort_cells=len(metadata), exact_join_cells=len({row["id"] for row in joined}), unmatched_cells=0,
         joined_private_rows=len(joined), paired_private_rows=len(private_pairs),
         metadata_status_counts={field: dict(Counter(cell["fields"][field]["status"] for cell in metadata.values())) for field in FIELDS},

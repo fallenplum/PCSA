@@ -85,6 +85,20 @@ def run():
     assert p.CELL_FILE.search(p.source_scan_text(synthetic_source.read_bytes(), "unrelated.py"))
     checks.append("synthetic_fixture_exception_requires_exact_registered_source_hash")
 
+    regex_source = p.TASK / "visualization/qa_metadata_strata.py"
+    assert p.sha(regex_source) == p.GENERIC_PRIVACY_REGEX_SOURCE_SHA256[regex_source.name]
+    delivery.copy(regex_source, "code/qa_metadata_strata.py", "authenticated_generic_privacy_regex")
+    p.privacy_scan(delivery.output / "code/qa_metadata_strata.py")
+    assert (delivery.output / "code/qa_metadata_strata.py").read_bytes() == regex_source.read_bytes()
+    real_private_location = "/" + "home/" + "synthetic_user/protected_file"
+    modified_payload = regex_source.read_bytes() + ("\nlocation = " + repr(real_private_location) + "\n").encode()
+    scanned = p.source_scan_text(modified_payload, regex_source.name)
+    assert real_private_location in scanned and p.PRIVATE_PATH.search(scanned)
+    invalid_source = root / "qa_metadata_strata.py"
+    invalid_source.write_bytes(modified_payload)
+    expect_error(lambda: delivery.copy(invalid_source, "code/rejected_regex.py", "synthetic"), "PRIVATE_LITERAL")
+    checks.append("generic_privacy_regex_exception_requires_exact_sha_and_rejects_real_private_paths")
+
     curve = dict(status="EXISTING_VALIDATED_DOMAIN_TRAJECTORIES", minimum_public_cells=2,
                  models=["SR-111"] + ["SYNTHETIC_MODEL_" + str(i) for i in range(5)],
                  seeds=[31415, 2024, 1234], domain_arrays=[])

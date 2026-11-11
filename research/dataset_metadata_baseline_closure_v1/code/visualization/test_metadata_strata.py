@@ -3,7 +3,7 @@
 from copy import deepcopy
 import unittest
 
-from metadata_strata import FIELDS, analyse, field_identity, metadata_index, selected_models
+from metadata_strata import FIELDS, analyse, field_identity, metadata_covariation, metadata_index, selected_models
 from scoring import SEEDS, average_seeds
 
 
@@ -80,6 +80,17 @@ class MetadataStrataTests(unittest.TestCase):
         summary["figure_models"] = [self.models[0]] + list(reversed(self.models[1:]))
         with self.assertRaisesRegex(RuntimeError, "PREDEFINED_TOP5"):
             selected_models(summary)
+
+    def test_one_to_one_metadata_confounds_are_explicit(self):
+        cells = deepcopy(self.cells[:2])
+        for index, cell in enumerate(cells):
+            cell["metadata"]["temperature_setpoint_C"]["value"] = (25,45)[index]
+            cell["metadata"]["chemistry"]["value"] = ("A","B")[index]
+            cell["metadata"]["nominal_capacity_Ah"]["value"] = (1.1,2.2)[index]
+        rows, confounds = metadata_covariation(metadata_index(dict(cells=cells)))
+        self.assertEqual(sum(row["cells"] for row in rows), 2)
+        self.assertEqual(len(confounds), 3)
+        self.assertTrue(all(row["distinct_pairs"] == 2 for row in confounds))
 
 
 if __name__ == "__main__":
