@@ -38,6 +38,23 @@ def reconstruct(output):
                   (public / 'report/EXPERIMENT_LOCK.json', output / 'report' / stage / 'EXPERIMENT_LOCK.json', None),
                   (public / 'report/ENGINEERING_ACCEPTANCE.json', output / 'results' / stage / 'ENGINEERING_ACCEPTANCE.json', None),
                   (public / 'report/INITIALIZER_AUTHENTICATION.json', output / 'results' / stage / 'INITIALIZER_AUTHENTICATION.json', None)])
+    lock = json.loads((public / 'report/EXPERIMENT_LOCK.json').read_text(encoding='utf-8'))
+    mapping = {destination.relative_to(output).as_posix(): source for source, destination, expected in files}
+    missing_code = set(lock['code_sha256']) - set(mapping)
+    if missing_code:
+        raise ValueError('LOCK_CODE_CLOSURE_INCOMPLETE:' + ','.join(sorted(missing_code)))
+    for relative, expected in lock['code_sha256'].items():
+        if sha(mapping[relative]) != expected:
+            raise ValueError('LOCK_CODE_SHA_MISMATCH:' + relative)
+    private_artifacts = []
+    for relative, expected in lock['artifact_sha256'].items():
+        if relative in mapping:
+            if sha(mapping[relative]) != expected:
+                raise ValueError('LOCK_PUBLIC_ARTIFACT_SHA_MISMATCH:' + relative)
+        elif relative.startswith('.cache/'):
+            private_artifacts.append(relative)
+        else:
+            raise ValueError('PUBLIC_LOCK_ARTIFACT_MISSING:' + relative)
     for source, destination, expected in files:
         if not destination.resolve().is_relative_to(output):
             raise ValueError('DESTINATION_OUTSIDE_OUTPUT_TREE')
@@ -49,6 +66,8 @@ def reconstruct(output):
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, destination)
     return dict(status='PUBLIC_SOURCE_TREE_RECONSTRUCTED', files=len(files),
+                all_lock_code_covered=True, lock_code_files=len(lock['code_sha256']),
+                private_lock_artifacts_required=len(private_artifacts),
                 private_data_restored=False, private_initializers_restored=False,
                 official_repositories_cloned=False, optimizer_updates=0)
 
