@@ -1,0 +1,82 @@
+{
+  "fields": [
+    "temperature_setpoint_C",
+    "chemistry",
+    "nominal_capacity_Ah"
+  ],
+  "windows": [
+    "full",
+    "near",
+    "mid",
+    "far800",
+    "far1000",
+    "tail"
+  ],
+  "value_rule": "exact previously recorded discrete value; no fitted bins",
+  "seed_aggregation": "mean of three fitted seed risks for the same battery before any subgroup aggregation",
+  "group_aggregation": "equal supported batteries",
+  "paired_gain": "baseline risk minus SR111 risk on the same cells",
+  "improvement_rule": "strictly positive paired risk reduction, zero is a tie",
+  "minimum_public_cells": 2,
+  "unknown_conflict_and_code_provenance": "retained explicitly",
+  "global_scope": "descriptive only; severely confounded by source, chemistry, operating protocol and nominal capacity",
+  "no_p_values": true,
+  "no_routing_fit": true,
+  "no_new_target_arrays_read": true,
+  "no_training": true,
+  "selected_models": [
+    "SR-111",
+    "Mamba3-Direct",
+    "Mamba3-Flow",
+    "TimeMixerPP-VIQ",
+    "Vanilla-Mamba2-Flow",
+    "BatteryMFormer-VIQ"
+  ],
+  "implementation_sha256": "0d223575b29b039e933055b80f98045a5915ef812d3d72f91038ba77af12791e",
+  "input_sha256": {
+    "private_metrics": "42e3ca8bd9c7f68f02611c0a35d71a1ac490a593ff2b3bd831239396a88fa78a",
+    "private_metadata": "50f91848c423a53ac8668e3d24e7115a7838ee11ac24e0a0632c0ca7d496b23e",
+    "summary": "cff6fc0abd67602886a2e222375ccec6000088a69baf31bb46269c8562d3ff24"
+  },
+  "private_output_sha256": {
+    "cell_risk_join": "03d85e5a0262325b1bf911b70ada6dbc8d2aec242013fb86c9bf9020f47bde42",
+    "paired_gains": "8d024bad8cbcc6c40e9c8d5881d5b89b82faf804109a890ef31b28e8fb4003c0"
+  },
+  "cohort_cells": 576,
+  "exact_join_cells": 576,
+  "unmatched_cells": 0,
+  "joined_private_rows": 15858,
+  "paired_private_rows": 13215,
+  "metadata_status_counts": {
+    "temperature_setpoint_C": {
+      "missing": 5,
+      "known": 571
+    },
+    "chemistry": {
+      "known": 576
+    },
+    "nominal_capacity_Ah": {
+      "known": 576
+    }
+  },
+  "metadata_provenance_counts": {
+    "temperature_setpoint_C": {
+      "unknown": 5,
+      "documented_source": 571
+    },
+    "chemistry": {
+      "code_derived": 35,
+      "documented_source": 440,
+      "mixed_documented_and_code": 101
+    },
+    "nominal_capacity_Ah": {
+      "documented_source": 576
+    }
+  },
+  "new_target_arrays_read": 0,
+  "optimizer_updates": 0,
+  "risk_rows": 2556,
+  "paired_group_rows": 2130,
+  "suppressed_risk_rows": 654,
+  "suppressed_paired_rows": 545
+}

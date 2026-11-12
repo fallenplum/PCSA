@@ -1,0 +1,17 @@
+# Mamba3 Direct接续统一评分
+
+本目录只处理完成后的评价身份。它将已认证的十二个完整模型、360个单元与新增Mamba3 Direct的30个单元连接为390个评价单元，Samba统一规则失败的排除状态继续保留。
+
+`assemble_manifest.py`先核对固定旧manifest和Direct执行锁，再核对全部30份source训练、选模复演、初始化与source数组身份。全部source条件满足后才读取新target回执及其文件SHA。该步骤不解码预测数组，也不执行模型训练或推理。
+
+接续评价复用上一轮已验收的`run_visualization.py`和`qa_visualization.py`。它们独立核对同电池标签、mask、scaler与风险，重算十域等权和全电池等权结果，更新实际最强五个竞争模型和轨迹。完整合法评分始于provided-record101，三个种子仍为31415、2024、1234。
+
+新Direct原回执将native风险保存在`outputs.target.metrics`，历史回执的对应字段为`scoring`。新增`run_visualization_extension.py`只在内存中映射该字段，并调用原验证函数的全部支持数、scaler及误差检查。原回执、SHA、冻结模型评价代码与共享评分源码均保留原字节。
+
+两预测头比较保留原Mamba3历史编码及learned-anchor路径。Direct总参数177109，Flow总参数163349，差13760。Direct未来残差没有cutoff处归零约束。两臂端到端训练后，预测anchor及内部状态可以不同。该对照的解释范围为两个已登记预测头配置，参数规模与优化结果的贡献仍有耦合。
+
+Direct未来读出访问完整128维历史汇聚，原Flow未来路径经16维状态及condition生成动力学参数。该比较同时改变未来函数族、表示瓶颈和读出参数化，不能单独识别解析Flow公式的因果贡献。
+
+Direct的128个固定query输出行各自独立。某个query在source-train完全没有合法未来监督时，对应行缺少该query的数据梯度。原source-only审计已记录ISU折47/128、其他折3/128固定query无训练支持。接续评分保留原source最大有监督query边界内外分层，不用新target结果修改这些边界。该计算依赖限制随模型定义共同保留。
+
+最终私有manifest、逐电池指标、checkpoint、标签与轨迹保存到E盘，公开目录仅保留代码、认证摘要、聚合表及图。

@@ -1,33 +1,15 @@
-# Mamba3 Direct 同协议对照
+# Mamba3 Direct十域实验与统一比较
 
-本轮新增一个任务适配基线，正式预算为十域LODO乘三个既定种子，共30次source训练，每单元最多4000次成功更新。固定576块电池、前100条加工记录VIQ及point mask、原source划分、source训练统计和合法标签支持。
+30次正式训练、30份source复算和30份target评价全部完成，99,800次成功更新。与旧360单元合并后的390份数组已独立复算，最大native指标差为0。
 
-## 网络定义
+[最终中文比较报告](comparison/FINAL_COMPARISON_REPORT_ZH.md)给出13个完整模型、实际最强五、逐域逐种子、六窗口、同电池近尾、anchor与变化量以及权重敏感性结果。[完整运行成本和归档说明](results/direct_execution/README_FINAL_RUN_ZH.md)记录本轮执行。
 
-局部与跨记录编码器采用已认证的官方Mamba3 SISO实现。公共参数从原Mamba3-Flow未训练初始化恢复，并对公共参数及buffers计算独立哈希。原mean加last的128维汇聚、condition_pool、state_projection与learned-anchor映射保留。
+部署输入保持前100条加工记录VIQ及point mask。LODO划分、576电池、合法标签、scaler和31415/2024/1234三种子沿用原协议。100物理循环身份尚缺逐电池认证。
 
-删除未来generator_f与解析Flow decoder。新增一个Linear(128,128)层，从历史汇聚直接输出128个固定query的未来残差，最终预测为learned anchor加残差。该层使用独立固定初始化键，不改变公共参数初值与正式训练随机批次流。
+Direct全轨迹十域等权MAPE为6.061434%，原Mamba3-Flow为6.267302%，SR-111为5.547768%。Direct相对Flow改善五域、恶化五域；五个固定分窗的域等权MAPE均更高。全部576电池等权下TimeMixer++为5.801982%，SR-111为7.221329%。
 
-总可训练参数177,109，其中新增Direct层16,512。原Mamba3-Flow为163,349参数，本对照净增加13,760参数。所有保留参数在source验收中具有反向梯度路径。参数权重为FP32，官方Mamba3内核仍沿用原实验的BF16内部运算与FP32状态，这项实现边界随原Mamba3对照共同保留。
+原登记README保存在report/REGISTRATION_README_ZH.md。PUBLICATION_INITIAL_QA描述注册提交4f3d2a8的历史文件集合，当前文件身份以本目录PUBLISH_MANIFEST为准。原科学代码、SPEC、执行锁及回执保持各自认证版本。
 
-Direct保留独立learned-anchor监督，未来输出为anchor加逐query残差。该残差没有在预测起点归零的结构约束，因此两类预测函数的起点及初始斜率可以不同。原dense插值函数对固定query网格外的记录100采用query101端点，实际主评分从记录101开始。该差异随Direct读出定义登记，解释时同时保留。
+比较评分的完整共享源码和固定合同已保存于comparison/shared_scoring，保持原字节。使用run_combined_scoring.ps1时可将其作为ScoringRoot。网络与数据恢复步骤见DEPENDENCIES_ZH.md，运行仍需本地私有数据和认证初始化。
 
-## 训练与评价
-
-沿用原Mamba3-Flow的BOTH多前缀目标，K100主监督与K40、60、80轮换辅助监督，辅助权重0.25。优化器AdamW，学习率0.0003，weight decay 0.01，有效batch32，microbatch8，梯度裁剪1，每100次成功更新验证，1500步后按原耐心规则计数，最早2500步结束。update0不参与选模。
-
-正式训练只使用source标签，全部30份source训练、选模与独立数组复算封存后统一执行target评价。沿用固定128个query、dense插值及native SOH评分。三个种子为31415、2024、1234，它们具有历史目标结果筛选背景，十域也已有研发曝光。
-
-## 当前执行状态
-
-有限source验收已完成，包括四个cutoff的无效输入隔离、公共初始化身份、所有保留参数梯度路径、固定query排列、分批一致和checkpoint独立恢复。验收优化器更新数为0。
-
-首批8个正式worker已启动。在首次进展核验时，8个单元已分别完成152至591次成功更新，source完成0/30，target评价0/30，暂无正式失败。该记录描述对应时间点，最终完成数以后续封存回执为准。
-
-## 证据边界
-
-该对照用于检验同一Mamba3历史编码配合直接多步读出时的性能。它与Flow的参数数量不同，不能作为精确等容量比较。原learned-anchor路径保留，训练仍联合更新编码器和预测头。
-
-数据合同中的100是provided-record编号。物理循环逐电池映射尚未认证，上游phase mask采用静态容量阈值的既有风险继续披露。缓存前缀隔离验收覆盖允许网络输入的计算路径，未扩展成全上游原始数据可用性证明。
-
-公开包保留代码、固定任务清单、执行锁和有限验收。完整权重、逐电池标签、预测、mask、训练历史及恢复文件保存在私有实验归档。
+完整checkpoint、逐电池标签、预测、mask、标识和日志均留私有E盘归档。十域电池材料、温控、工况与缺失来源见同仓库dataset_metadata_baseline_closure_v1交付。

@@ -1,0 +1,31 @@
+# Mamba3 Direct 对照的解释范围
+
+本轮固定历史编码器架构、公共初始化、VIQ-only输入、合法标签与十域LODO划分，分别从认证未训练参数开始训练Mamba3 Direct。沿用既有Mamba3-Flow的多前缀目标、原source验证选模及4000次成功更新上限。既有Flow选中权重作为历史同协议对照复用。
+
+## 读出变更覆盖的因素
+
+Direct未来读出直接访问128维mean加last历史汇聚，经Linear128到128产生固定query残差。原Flow未来路径由16维state和condition所生成的速率、平衡位置等参数构成。因此比较同时改变未来函数族、状态瓶颈、读出参数化和总参数量。单凭这项对照的改善，无法识别解析Flow公式自身的纯贡献或全部域间误差来源。
+
+Direct总参数177109，原Flow163349，净增加13760。新增Direct层为16512参数，原未来generator_f与decoder已从新结构删除。condition_pool、state_projection和anchor_head保留并参与独立learned-anchor预测。source正式第一步七个主要模块梯度范数均大于零，完整参数在有限P0反传中梯度非None且有限。
+
+## 起点与坐标
+
+Direct输出为learned anchor加各query残差，残差没有在tau为零时归零的结构条件。两个分别训练的模型可以产生不同起点与初始斜率。原dense插值在query网格外的记录100采用query101端点，主评分从记录101开始。anchor100依据独立保存的anchor输出与合法anchor标签诊断，不能用query101代替。
+
+本轮坐标为加工后的provided-record编号。物理循环逐电池映射尚未认证。上游phase mask采用静态容量阈值的既有披露继续保留。P0的未来记录与无效VIQ隔离验证覆盖当前允许网络输入的计算路径。
+
+## 监督支持
+
+Direct的128行固定query读出分别参数化。某query在source-train全无合法未来监督时，该行缺少对应query数据梯度，AdamW仍可施加weight decay。source查询支持审计已记录ISU折47个固定query无训练监督，其余折各3个固定query无训练监督。该支持事实在查看本轮任何target结果前已经登记。
+
+原任务还保存source监督范围内外的合法评分。最终结合该分层和同电池近远端指标解释误差，所有结果沿用原队列与mask。保持原网络定义，无额外seed、loss、lifespan或输出裁剪。
+
+## 精度、成本及认证范围
+
+参数和外部输入保持FP32，官方Mamba3内核沿用既有实现的BF16内部运算与FP32状态。原Mamba3与本轮Direct采用相同内核运算身份。
+
+训练receipt中的peak_gpu字段受到验证predict重置峰值计数影响，应解释为最近一次reset后本进程的allocator峰值。cuda_event_seconds覆盖源码所登记的前向、反向、裁剪与排队间隔，包含共享GPU争用。它无法提供独占GPU小时。
+
+P0通过模型state独立保存恢复。恢复代码继续使用原完整checkpoint与INTENT/COMMIT事务机制，本轮P0没有额外注入真实optimizer中断。完整更新、失败尝试及恢复事实以实际文件和回执为准。
+
+三种子具有历史SR-111目标结果后选背景，十个来源已有研发曝光。报告保留这一适用边界，当前完整LODO结果不能替代独立未知来源确认。
