@@ -506,6 +506,7 @@ def score_unit(data, model, fold, seed, source_max):
                     anchor_delta_cross_term=cross,
                     oracle_true_anchor_MAE=float(np.mean(np.abs(delta_error))),
                     oracle_true_change_MAE=abs(anchor_error),
+                    trajectory_MAE=float(np.mean(np.abs(error))),
                     trajectory_mse=float(np.mean(error**2)),
                 )
             )

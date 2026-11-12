@@ -1,39 +1,19 @@
-# 数据来源与强基线接续研究阶段交付
+# 数据来源与强基线研究最终交付
 
-## 当前工件
+完整source封存、新120个target回执、统一数组复算、图表与成本认证已通过final发布门禁。
 
-已完成冻结576块电池的十来源元数据重建及130行字段支持矩阵，保留各字段来源与缺失值。源训练审计覆盖210份真实历史及10,797条epoch记录。
-
-源域优化主矩阵为90个V1单元及30个TimeV2单元，共120次。TimeV2训练时按microbatch8共同计算官方FFT周期，评价按单电池执行，原参数与初始化不变。此前TimeV1的四次工程中止尝试单列成本。Samba采用独立登记的统一FP64推理规则复用30个原source-selected模型。
-
-| 接收的公开元数据 | 已完成回执数 |
+| 项目 | 已认证数量 |
 |---|---:|
-| V1 source训练快照 | 90 |
-| V1 source独立复算快照 | 90 |
-| V1 target评价快照 | 0 |
-| TimeV2 source训练 | 27 /30 |
-| TimeV2 source独立复算 | 27 /30 |
-| TimeV2 target评价 | 0 /30 |
-| Samba FP64 source | 30 /30 |
-| Samba FP64 target | 0 /30 |
+| 新source训练 | 120 |
+| 新source独立复算 | 120 |
+| 新适配target评价 | 120 |
+| 完整候选模型 | 12 |
+| 纳入主评价的单元 | 360 |
 
-计数来自本次明确提供的metadata快照。V1快照保留当时登记的单元身份，最终合并门明确筛选90个非TimeV1单元与30个TimeV2单元。GPU实时进度由执行记录另行核实。历史聚合草图保留其原有draft状态，统一训练结果将在完整评分后接入。
+Samba统一数值臂状态为存在明确数值失败，整臂排除。登记390单元中的360个完整单元纳入评价。
 
-## 研究边界
+最终结论见[中文研究报告](FINAL_RESEARCH_REPORT_ZH.md)，聚合风险、强五选择与元数据分层位于results/final_visualization。
+旧原生预算与新source修订的完整对照位于results/source_adaptation_budget_comparison，执行成本位于results/execution_audit。
 
-输入沿用前100条provided-record的VIQ与point mask。元数据用于解释队列，部署信息预算保持既有定义。
-
-已有来源和三种子存在历史研发曝光。Source监督覆盖与无支持query行的边界保留在源域审计。
-
-## 文件入口
-
-- 元数据矩阵与来源说明位于metadata。
-- 训练、数值规则和作图代码位于code。
-- 脱敏锁、fit及评分回执位于configs、report和results。
-- 公共聚合图位于figures。
-
-PUBLISH_MANIFEST记录原件SHA、公开文件SHA和脱敏来源。私有科学工件保存在授权存储。
-
-## 既有数组复算
-
-本次接入360个既有评价单元的数组认证，状态为PASS。包括后续恢复的Vanilla-Mamba2-Flow工件。图表仍标注既有候选，120次新训练和Samba统一数值复算结果将在全部评分后更新。
+历史来源与种子选择已有研发曝光。provided-record输入、上游静态容量阈值phase mask、元信息混杂和监督支持限制继续保留。
+原始数据、checkpoint与逐电池轨迹留在私有存储。公开PUBLISH_MANIFEST分别绑定原件SHA与脱敏发布SHA。

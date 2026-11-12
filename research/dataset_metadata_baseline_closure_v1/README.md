@@ -1,3 +1,3 @@
-# 数据来源与强基线接续研究
+# SR-111十域研究最终交付
 
-阶段状态见[进度报告](report/PROGRESS_REPORT_ZH.md)，科学范围见[源域适配审计](report/source_adaptation_audit/SOURCE_ADAPTATION_AUDIT.md)。
+最终结论见[中文研究报告](report/FINAL_RESEARCH_REPORT_ZH.md)，认证范围见[最终交付记录](report/PROGRESS_REPORT_ZH.md)。聚合结果位于results/final_visualization，旧新预算对照与执行成本分别位于results/source_adaptation_budget_comparison和results/execution_audit。

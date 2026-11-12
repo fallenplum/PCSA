@@ -1,0 +1,62 @@
+{
+  "status": "PASS_MATCHED_AGGREGATE_BUDGET_COMPARISON",
+  "implementation_sha256": "638b5f387d0f8d71c7702927fd0ca501b0cf35fb9274c379d92a997bd229a5a8",
+  "self_comparison": false,
+  "input_files_identical": false,
+  "arms": [
+    "CPMLP-VIQ",
+    "S-Mamba-VIQ",
+    "PatchTST-VIQ",
+    "TimeMixerPP-VIQ"
+  ],
+  "seeds": [
+    31415,
+    2024,
+    1234
+  ],
+  "windows": [
+    "full",
+    "near",
+    "mid",
+    "far800",
+    "far1000",
+    "tail"
+  ],
+  "definition": "new fixed source-adaptation risk minus historical native-budget risk; negative means improvement",
+  "RMSE_definition": "mean_cell_RMSE risk, with the specified domain/battery aggregation; seed-mean predictions are never used",
+  "units": {
+    "MAPE": "percent",
+    "MAE": "native SOH",
+    "RMSE": "native SOH",
+    "new_minus_old_MAPE": "percentage points"
+  },
+  "support_checks": "identical published group keys, paired seed support, cells, domains and points; reconstruction across aggregation levels",
+  "support_boundary": "aggregate counts; cell/label/mask/scaler identity is certified separately by the final replay pipeline",
+  "no_better_of_old_new_selection": true,
+  "old_results_preserved": true,
+  "input_csv_sha256": {
+    "old": {
+      "DOMAIN_SEED_WINDOW_METRICS.csv": "a6c7eaabc4e29b7cb8fd870866234c42472f3805ecae2e57e2d7329775c314b8",
+      "DOMAIN_WINDOW_METRICS.csv": "af1bd97feb45a77d211811f4f7dd675655ac6cc75438ff83808ebc56bfa6e46e",
+      "ALL_VALID_OVERALL_WINDOW_METRICS.csv": "a4566b6f909d42061482d6f2647f4bc6266bb08f3e2e88f9147586ede371a449",
+      "GLOBAL_BATTERY_EQUAL_WINDOW_METRICS.csv": "5cefb041c0271ef3a4c2ca07b19385a903b5c474600b8281cddff547e113aeb0"
+    },
+    "new": {
+      "DOMAIN_SEED_WINDOW_METRICS.csv": "98bd0654fb52ed9d59dc1cdfc90f2073034bf0ee3402a35e9bc7abc34d45fecc",
+      "DOMAIN_WINDOW_METRICS.csv": "5772214f11bc35918dce174273cebd6a76e068b45445fe33803f0ee193b47f7b",
+      "ALL_VALID_OVERALL_WINDOW_METRICS.csv": "e8054e2d524f49f4208b368567f7d881983cf10735fde32cd8548f6a88e90254",
+      "GLOBAL_BATTERY_EQUAL_WINDOW_METRICS.csv": "5d8bbe4d476e9deb1e9d3f7903128eeb92060d2e3cd4237bf0f0a7502912ddee"
+    }
+  },
+  "comparison_rows": {
+    "domain_seed": 612,
+    "domain": 204,
+    "domain_equal": 24,
+    "battery_equal": 24,
+    "seed_overall": 144
+  },
+  "target_arrays_read": 0,
+  "optimizer_updates": 0,
+  "metric_reconstruction_tolerance": 1e-10,
+  "interpretation": "joint fixed optimization revision; TimeV2 also changes training batchwise period routing; no isolated budget/lr/operator causal attribution"
+}
