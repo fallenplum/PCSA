@@ -12,4 +12,6 @@ FedProx及SCAFFOLD只在预登记源证据条件满足时触发，最多18个额
 
 源代码通过CODE_MANIFEST.json绑定204个依赖，继承的191个文件按repository_source从现有research目录取得。私有数据、权重、逐电池预测及梯度保存在授权私有归档。输入仍为前100条provided records，物理循环映射和上游phase mask的原有限制保留。该过程为联邦模拟，安全聚合及差分隐私保证尚未建立。
 
+运行`python research/srsr_fdg_optimizer_route_f1_gate_v1/materialize_code.py --destination <PROJECT_ROOT>`可校验并恢复204份科学源码及3个锁外工具。工具先核对所有来源SHA及全部已有文件冲突，再执行复制。私有数据、冻结scaler、初始化认证registry和权重由E盘授权归档提供。
+
 实际状态、预算、选模和结果以本目录JSON回执及最终中文报告为准。
