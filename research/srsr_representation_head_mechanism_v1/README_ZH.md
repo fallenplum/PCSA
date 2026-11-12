@@ -18,6 +18,8 @@ A检验不同联合训练表示的anchor线性可读性。B在同一冻结表示
 
 公开包由锁外工程工具生成，执行锁中的科学源码保持原字节。`PUBLIC_DELIVERY_QA.json`保留隐私扫描及Git索引、HEAD中的源码字节认证状态。初次生成时Git状态可能等待提交，提交后可再次运行发布器复核。
 
+如存在`POST_LOCK_ANALYSIS_MANIFEST.json`，其四份装配、anchor数组复算及配套测试源码属于锁后只读分析工具，单独保留实际SHA和合成验收。它们位于`code/analysis/post_lock`同一目录，以保留互相导入关系，并在使用时显式指定私有数据根。额外分析工具没有改变最初176份锁内代码的身份，也没有增加训练配置。
+
 ## 完成状态与边界
 
 当前发布阶段为`initial`。`audit/RUNTIME_PROGRESS_SNAPSHOT.json`如存在，其数量仅覆盖所列UTC时刻已落盘的完成receipt。统计不包含正在执行的更新。性能结论需由完整统一评分及反例报告支持。
