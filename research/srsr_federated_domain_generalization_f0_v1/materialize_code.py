@@ -46,7 +46,8 @@ def materialize(package, destination):
     analysis_manifest_path = package / 'POST_LOCK_ANALYSIS_MANIFEST.json'
     if analysis_manifest_path.exists():
         analysis = json.loads(analysis_manifest_path.read_text(encoding='utf-8'))
-        names = {'source_matched_gradient_revision.py', 'analyze_local_only.py'}
+        names = {'source_matched_gradient_revision.py', 'analyze_local_only.py',
+                 'evaluate_historical_central.py', 'summarize_source_conflicts.py'}
         require(set(analysis['tools']) == names
                 and analysis['training_code_manifest_sha256'] == sha(package / 'CODE_MANIFEST.json'),
                 'FIXED_POST_LOCK_ANALYSIS_AND_TRAINING_MANIFEST_REQUIRED')
