@@ -242,8 +242,12 @@ def score_arrays(data, model, domain, seed):
             cross = float(2 * anchor_error * change_error.mean())
             change_mse = float(np.mean(change_error**2))
             trajectory_mse = float(np.mean(error**2))
+            level_mse = float(error.mean()**2)
+            centered_mse = float(np.mean((error-error.mean())**2))
             np.testing.assert_allclose(error, anchor_error + change_error, rtol=0, atol=1e-14)
             np.testing.assert_allclose(trajectory_mse, anchor_error**2 + change_mse + cross,
+                                       rtol=1e-12, atol=1e-12)
+            np.testing.assert_allclose(trajectory_mse, level_mse+centered_mse,
                                        rtol=1e-12, atol=1e-12)
             components.append(dict(base, anchor_target=anchor_target,
                 anchor_prediction=anchor_prediction, anchor_error=anchor_error,
@@ -252,6 +256,7 @@ def score_arrays(data, model, domain, seed):
                 change_mse=change_mse, anchor_change_cross_term=cross,
                 trajectory_mse=trajectory_mse, trajectory_MAE=float(np.abs(error).mean()),
                 trajectory_bias=float(error.mean()),
+                trajectory_level_MSE=level_mse, trajectory_centered_MSE=centered_mse,
                 demeaned_shape_MAE=float(np.abs(error - error.mean()).mean()),
                 oracle_true_anchor_MAE=float(np.abs(change_error).mean()),
                 oracle_true_change_MAE=abs(anchor_error)))

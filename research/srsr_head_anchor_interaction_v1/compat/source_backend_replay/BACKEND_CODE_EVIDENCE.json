@@ -1,0 +1,166 @@
+{
+  "code_evidence": [
+    {
+      "role": "current_source_train",
+      "code_path": "scripts/viq10lodo_srsr_head_anchor_v1/train.py",
+      "sha256": "919169cb73f345913270cb788751fb3404b6a1c7475aa03001a69b6902117dee",
+      "selected_lines": [
+        {
+          "line": 111,
+          "text": "def _fit(unit):"
+        },
+        {
+          "line": 112,
+          "text": "torch.set_num_threads(2)"
+        },
+        {
+          "line": 113,
+          "text": "torch.backends.cudnn.benchmark=False;torch.backends.cudnn.deterministic=True"
+        },
+        {
+          "line": 114,
+          "text": "torch.backends.cuda.matmul.allow_tf32=False;torch.backends.cudnn.allow_tf32=False"
+        },
+        {
+          "line": 321,
+          "text": "def fit(unit):"
+        },
+        {
+          "line": 323,
+          "text": "return _fit(unit)"
+        },
+        {
+          "line": 329,
+          "text": "try:fit(unit)"
+        }
+      ]
+    },
+    {
+      "role": "current_worker_entry",
+      "code_path": "scripts/viq10lodo_srsr_head_anchor_v1/worker.py",
+      "sha256": "5836222dee28a39b3f114c9ae8f00989014d4f69aa862c7e2cb64a360f41a002",
+      "selected_lines": [
+        {
+          "line": 15,
+          "text": "fit(unit)"
+        },
+        {
+          "line": 17,
+          "text": "replay_source(unit)"
+        },
+        {
+          "line": 20,
+          "text": "evaluate_target(unit)"
+        }
+      ]
+    },
+    {
+      "role": "current_target_evaluate",
+      "code_path": "scripts/viq10lodo_srsr_head_anchor_v1/evaluate.py",
+      "sha256": "bb14f4137aa39ab04c31fce2d37a0452b6aaeda2016c118c2d7ae5282819b36b",
+      "selected_lines": [
+        {
+          "line": 66,
+          "text": "def replay_source(unit):"
+        },
+        {
+          "line": 152,
+          "text": "def evaluate_target(unit):"
+        },
+        {
+          "line": 199,
+          "text": "replay_source(unit) if args.phase == 'source' else evaluate_target(unit)"
+        }
+      ]
+    },
+    {
+      "role": "old_flow_evaluate",
+      "code_path": "scripts/viq10lodo/evaluate.py",
+      "sha256": "b8fdb473fefa5f857f9a24ad74331d19b54bdff11dbc5dd855e72f74d5bf0f7c",
+      "selected_lines": [
+        {
+          "line": 23,
+          "text": "def math_flags():"
+        },
+        {
+          "line": 24,
+          "text": "torch.set_num_threads(2)"
+        },
+        {
+          "line": 25,
+          "text": "torch.backends.cudnn.benchmark = False"
+        },
+        {
+          "line": 26,
+          "text": "torch.backends.cudnn.deterministic = True"
+        },
+        {
+          "line": 27,
+          "text": "torch.backends.cuda.matmul.allow_tf32 = False"
+        },
+        {
+          "line": 28,
+          "text": "torch.backends.cudnn.allow_tf32 = False"
+        },
+        {
+          "line": 59,
+          "text": "math_flags()"
+        }
+      ]
+    },
+    {
+      "role": "old_seed_extension_evaluate",
+      "code_path": "scripts/viq10lodo_seed_extension/evaluate.py",
+      "sha256": "81316bdc57e7c2d8f97d215c42c5d2653599f7f71ac24c672aeb6b5da6eb9833",
+      "selected_lines": [
+        {
+          "line": 23,
+          "text": "def math_flags():"
+        },
+        {
+          "line": 24,
+          "text": "torch.set_num_threads(2)"
+        },
+        {
+          "line": 25,
+          "text": "torch.backends.cudnn.benchmark = False"
+        },
+        {
+          "line": 26,
+          "text": "torch.backends.cudnn.deterministic = True"
+        },
+        {
+          "line": 27,
+          "text": "torch.backends.cuda.matmul.allow_tf32 = False"
+        },
+        {
+          "line": 28,
+          "text": "torch.backends.cudnn.allow_tf32 = False"
+        },
+        {
+          "line": 59,
+          "text": "math_flags()"
+        }
+      ]
+    },
+    {
+      "role": "old_query_evaluate",
+      "code_path": "scripts/viq10lodo_sr_flow_query/evaluate.py",
+      "sha256": "3bc3873959a5848472a3d6ab9e1c5027a4d389e9d3c6cd64f7121d9956f8e5cd",
+      "selected_lines": [
+        {
+          "line": 28,
+          "text": "math_flags()"
+        }
+      ]
+    }
+  ],
+  "new_target_startup_observation": {
+    "matmul_allow_tf32": false,
+    "cudnn_allow_tf32": true,
+    "cudnn_deterministic": false,
+    "cudnn_benchmark": false
+  },
+  "observation_scope": "one_inspected_original_target_entry;historical_per_process_flags_not_logged",
+  "policy_sha256": "25834740748750cf5eb78ab8dd2230de66add9ce45625cea52d02a85094b48c9"
+}
