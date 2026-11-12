@@ -9,10 +9,8 @@ import argparse
 from collections import defaultdict
 import csv
 from datetime import datetime, timezone
-import hashlib
 import importlib
 import io
-import math
 from pathlib import Path
 import re
 import sys
