@@ -134,8 +134,55 @@ def _json_bytes(value):
     return (json.dumps(value,ensure_ascii=False,sort_keys=True,indent=2,allow_nan=False)+"\n").encode("utf-8")
 
 
+def _prepared_data_plan(public, prepared_data_root, private):
+    """Authenticate the original private data bytes without decoding arrays."""
+    if prepared_data_root is None:
+        return [], dict(restored=False, verified_contexts=0, verified_nested_array_files=0,
+                        missing_dependency="original_registered_private_data_directory")
+    source = Path(prepared_data_root).resolve()
+    _require(source.is_dir(), "PREPARED_DATA_ROOT_MISSING")
+    nested = {row["name"] for row in public["spec"]["source_inner_contexts"]}
+    contexts = nested | set(public["spec"]["folds"])
+    manifests = public["lock"]["data_manifest_sha256"]
+    _require(len(contexts) == 14 and set(manifests) == contexts,
+             "PREPARED_DATA_REQUIRES_THE_REGISTERED14_CONTEXTS")
+    copies, member_hashes = [], {}
+    for context in sorted(contexts):
+        _require(_relative(context).name == context, "UNSAFE_PREPARED_CONTEXT_NAME")
+        relative = context + "/MANIFEST.json"
+        manifest_path = _within(source, relative)
+        _require(manifest_path.is_file() and sha256(manifest_path) == manifests[context],
+                 "PREPARED_MANIFEST_SHA_MISMATCH_" + context)
+        copies.append((manifest_path, _within(private, "data/" + relative), manifests[context],
+                       "PRIVATE_ROOT/data/" + relative))
+        if context not in nested:
+            continue
+        manifest = _read(manifest_path)
+        _require(set(manifest["roles"]) == {"train", "val", "inner"},
+                 "PREPARED_NESTED_ROLE_SET_CHANGED_" + context)
+        for role in ("train", "val", "inner"):
+            members = manifest["roles"][role]["member_identities"]
+            _require(isinstance(members, dict) and bool(members), "PREPARED_NESTED_MEMBERS_MISSING")
+            for member, identity in sorted(members.items()):
+                _require(_relative(member).name == member, "UNSAFE_PREPARED_ARRAY_MEMBER_NAME")
+                relative = f"{context}/{role}/{member}.npy"
+                path = _within(source, relative)
+                digest = identity["sha256"]
+                _require(path.is_file() and sha256(path) == digest,
+                         "PREPARED_NESTED_ARRAY_SHA_MISMATCH_" + relative)
+                copies.append((path, _within(private, "data/" + relative), digest,
+                               "PRIVATE_ROOT/data/" + relative))
+                member_hashes[relative] = digest
+    return copies, dict(restored=True, verified_contexts=14, nested_contexts=len(nested),
+                        nonnested_contexts=len(contexts - nested), verified_nested_array_files=len(member_hashes),
+                        manifest_sha256=dict(manifests), nested_member_sha256=member_hashes,
+                        historical_absolute_source_paths_preserved_byte_for_byte=True,
+                        destination_layout="PRIVATE_ROOT/data", arrays_decoded=0)
+
+
 def reconstruct(repository_root, *, existing_root, private_root, prefix_features,
-                nested_contracts, flow_bindings, initialization_archives, destination):
+                nested_contracts, flow_bindings, initialization_archives, destination,
+                prepared_data_root=None):
     public = inspect_public(repository_root)
     repository = public["repository"]
     existing, private = Path(existing_root).resolve(), Path(private_root).resolve()
@@ -180,6 +227,8 @@ def reconstruct(repository_root, *, existing_root, private_root, prefix_features
         copies.append((source,_within(destination,relative),entry["archive_sha256"],relative))
     copies.extend(((nested,destination/"NESTED_SOURCE_CONTRACTS.json",sha256(nested),"NESTED_SOURCE_CONTRACTS.json"),
                    (flow,private/"SOURCE_BINDINGS_FLOW.json",sha256(flow),"PRIVATE_ROOT/SOURCE_BINDINGS_FLOW.json")))
+    prepared_copies, prepared_identity = _prepared_data_plan(public, prepared_data_root, private)
+    copies.extend(prepared_copies)
 
     binding = dict(runtime_root=str(destination),private_root=str(private),public_root=str(destination/"results"),
         existing_root=str(existing),prefix_features=str(prefix),prefix_features_sha256=sha256(prefix),
@@ -193,11 +242,16 @@ def reconstruct(repository_root, *, existing_root, private_root, prefix_features
         extra_public_code_sha256=public["extra_code_sha256"],
         copied_file_sha256={relative:digest for source,target,digest,relative in copies},
         private_binding_sha256=hashlib.sha256(_json_bytes(binding)).hexdigest(),
+        reconstruction_mode="registered_prepared_data_restored" if prepared_identity["restored"] else "identity_only_prepared_data_missing",
+        prepared_data=prepared_identity,
+        training_preparation_commands_available=prepared_identity["restored"],
         decoded_battery_arrays=0,deserialized_checkpoints=0,constructed_models=0,optimizer_updates=0,
         server_connections=0,training_started=False,
         next_commands=[
             "python -m scripts.srsr_physics_v1.runtime prepare --binding BINDING_PRIVATE.json --spec SPEC.json",
-            "python -u -m scripts.srsr_physics_v1.study --binding BINDING_PRIVATE.json --spec SPEC.json --initial-queue-pid 0 --maximum-workers 8 --diagnostic-device cuda"],
+            "python -u -m scripts.srsr_physics_v1.study --binding BINDING_PRIVATE.json --spec SPEC.json --initial-queue-pid 0 --maximum-workers 8 --diagnostic-device cuda"] if prepared_identity["restored"] else [],
+        next_required_step=None if prepared_identity["restored"] else
+            "Obtain the original registered private/data archive and reconstruct into a fresh destination with --prepared-data-root.",
         run_commands_from="the_independent_destination_working_directory",
         interpretation="Identity reconstruction only. Real data, selected weights, source replay and completed experiments are required for performance reproduction.")
     generated = ((destination/"BINDING_PRIVATE.json",_json_bytes(binding)),
@@ -227,12 +281,15 @@ def main():
     for name in ("existing-root","private-root","prefix-features","nested-contracts",
                  "flow-bindings","initialization-archives","destination"):
         parser.add_argument("--"+name,required=True,type=Path)
+    parser.add_argument("--prepared-data-root", type=Path,
+                        help="Original registered private/data archive with all fourteen contexts and nested NPY members.")
     args = parser.parse_args()
     repository = Path(__file__).resolve().parents[2]
     receipt = reconstruct(repository,**vars(args))
     print(json.dumps({key:receipt[key] for key in (
         "status","source_snapshot_python_files","study_python_files","registered_initialization_archives",
-        "original_PM16_archives_verified_in_existing_root","spec_sha256","execution_lock_sha256","training_started")},
+        "original_PM16_archives_verified_in_existing_root","spec_sha256","execution_lock_sha256",
+        "reconstruction_mode","training_preparation_commands_available","training_started")},
         ensure_ascii=False))
 
 
