@@ -46,6 +46,17 @@ def snapshot(root):
         result['local_storage_free_bytes'] = shutil.disk_usage(storage['fast_root']).free
         result['local_storage_reserve_bytes'] = storage['reserve_bytes']
         result['local_storage_below_reserve'] = result['local_storage_free_bytes'] < storage['reserve_bytes']
+    active_ages = []
+    for attempt in controller.get('attempts', []):
+        if attempt.get('exit_code') is not None:
+            continue
+        path = private / 'logs' / (attempt['unit'] + '.log')
+        modified = path.stat().st_mtime if path.exists() else attempt['started_unix']
+        active_ages.append((max(0., time.time() - modified), attempt['unit']))
+    if active_ages:
+        age, unit = max(active_ages)
+        result['max_active_log_age_seconds'] = age
+        result['oldest_active_log_unit'] = unit
     print(json.dumps(result, separators=(',', ':')), flush=True)
     return result
 
