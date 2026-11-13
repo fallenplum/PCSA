@@ -1,0 +1,86 @@
+{
+  "status": "FROZEN_BEFORE_REAL_COORDINATE_STATISTICS",
+  "created_utc": "2026-11-13T14:20:59.852069+00:00",
+  "task": "viq_q_coordinate_support_audit_v1",
+  "cohort_batteries": 576,
+  "domain_counts": {
+    "CALCE": 5,
+    "HUST": 44,
+    "ISU_ILCC": 142,
+    "MATR": 103,
+    "MICH": 30,
+    "RWTH": 48,
+    "SNL": 32,
+    "Stanford_2": 101,
+    "Tongji": 69,
+    "UL_PUR": 2
+  },
+  "geometry": [
+    576,
+    100,
+    2,
+    150,
+    3
+  ],
+  "input_archive_sha256": "6bc4cac9d11ff91cc829f8a3f155db9f498730b7db702552cc596b8c21eb6767",
+  "input_archive_bytes": 330182867,
+  "decoded_members": [
+    "ids",
+    "domains",
+    "physical_viq",
+    "point_mask",
+    "physical_source",
+    "provided_record_number",
+    "storage_point_index"
+  ],
+  "source_or_target_labels_decoded": 0,
+  "model_forwards": 0,
+  "optimizer_updates": 0,
+  "source_scaler_refits": 0,
+  "record_coordinate": "first100_provided_records",
+  "phase0": "positive_current_and_charge_Q_in_retained_C_producer",
+  "phase1": "negative_current_and_discharge_Q_in_retained_C_producer",
+  "phase_first_last": "first_last_observed_finite_joint_VIQ_under_original_mask",
+  "Q_epsilon_Ah": 1e-08,
+  "coordinates": {
+    "raw": "Q_Ah",
+    "shifted": "Q_Ah-Q_first_observed_Ah",
+    "relative_range": "(Q-Q_first_observed)/(Q_max-Q_min)",
+    "relative_endpoint_sensitivity": "(Q-Q_first_observed)/abs(Q_last_observed-Q_first_observed)"
+  },
+  "primary_three_coordinate_cohort": "identical_records_with_observed_Q_range_above_epsilon",
+  "relative_degenerate": "NA_no_fallback_no_battery_deletion",
+  "direction_preserved": true,
+  "original_point_order_preserved": true,
+  "continuous_Q_support": "union_of_closed_Q_intervals_from_consecutive_valid_original_storage_indices_only_positive_length",
+  "interval_union_merge": "exact_overlap_no_gap_filling",
+  "coverage_fractions": [
+    0.8,
+    1.0
+  ],
+  "coverage_threshold": "ceil(fraction*denominator)",
+  "coverage_denominators": [
+    "available_range_valid_records_including_zero_edge_sets",
+    "all_requested100_or20_record_slots"
+  ],
+  "early_records": [
+    1,
+    20
+  ],
+  "late_records": [
+    81,
+    100
+  ],
+  "early_late_min_available_records_per_group": 3,
+  "domain_geometry": "each_cell_80pct_available_record_support_with_min3_records_then_domain_80pct_all_frozen_cells_and100pct_all_frozen_cells",
+  "main_summary_weighting": "battery_equal_within_domain",
+  "record_pooled_counts": "reported_separately",
+  "pairwise_vs_all_intersection": "both_reported",
+  "label_association_or_predictive_evaluation": false,
+  "SOC_certification": false,
+  "input_arrays_masks_or_labels_modified": false,
+  "upstream_raw_PKL_files_decoded": 0,
+  "domain_geometry_conditional_companion": "eligible_cells_with_at_least3_range_valid_records_including_zero_length_sets;also_80_and100pct",
+  "empty_common_interval": "explicit_status_row_with_zero_length_and_NA_endpoints",
+  "early_late_coverage": "80_and100pct_available_and_requested20_slots_with_paired_Jaccard_on_available_when_each_group_at_least3"
+}
