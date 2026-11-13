@@ -324,7 +324,10 @@ def run(binding,spec):
             queries=arrays["queries"]
             increase=np.diff(queries,axis=1)>1e-6
             native_queries=native_values(queries)
-            dynamics_support.append(dict(phase=phase,split=role,arm=unit["arm"],domain=unit["fold"],seed=unit["seed"],
+            scored_domains=sorted(set(arrays["domains"].astype(str).tolist()))
+            dynamics_support.append(dict(phase=phase,split=role,arm=unit["arm"],
+                domain=scored_domains[0] if len(scored_domains)==1 else "MULTI_SOURCE",
+                context=unit["context"],fold=unit["fold"],seed=unit["seed"],
                 cells=len(queries),known_query_edges=increase.size,
                 nonmonotonic_edges=int(increase.sum()),nonmonotonic_fraction=float(increase.mean()),
                 known_queries=int(native_queries.size),negative_native_queries=int((native_queries<0).sum()),
