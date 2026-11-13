@@ -440,6 +440,7 @@ def _unit(binding, spec, unit, device):
     scaler = data.read(private/"data"/unit["context"]/"MANIFEST.json")["feature_scaler"]
     statistics = _training_statistics(train)
     model, metadata = build(unit["arm"], unit["seed"], runtime.initializer(binding, unit["seed"]))
+    metadata = runtime.restore_registered_initialization(binding, model, metadata, unit["arm"], unit["seed"])
     selected = torch.load(selected_path, map_location="cpu", weights_only=False)
     assert selected["unit"] == unit and selected["lock_sha256"] == lock_sha
     model.load_state_dict(selected["model"], strict=True)
