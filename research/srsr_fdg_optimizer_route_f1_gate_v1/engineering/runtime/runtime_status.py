@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import shutil
 import time
 
 
@@ -39,6 +40,12 @@ def snapshot(root):
         gradient_batches_completed_round_lower_bound=sum(row['gradient_equivalents'] for row in last.values()),
         target_receipts=len(list((public / 'evaluations').glob('*.json'))),
         snapshot_unix=time.time(), metadata_only=True)
+    storage = read(private / 'LOCAL_CHECKPOINT_STORAGE.json')
+    if storage:
+        result['checkpoint_storage'] = storage['status']
+        result['local_storage_free_bytes'] = shutil.disk_usage(storage['fast_root']).free
+        result['local_storage_reserve_bytes'] = storage['reserve_bytes']
+        result['local_storage_below_reserve'] = result['local_storage_free_bytes'] < storage['reserve_bytes']
     print(json.dumps(result, separators=(',', ':')), flush=True)
     return result
 
