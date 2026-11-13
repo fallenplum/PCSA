@@ -1,0 +1,40 @@
+# 八卡资源接管wrapper与本地验收
+
+## 范围与实现
+
+新增all_gpu_source_resource_controller.py，读取并验证原107自参考依赖就绪调度helper，复用其ReadyPlanner、ScriptParentReference、storage_adapter及原d05的freeze_snapshot、coordinate、真实退出码与attempt前缀保护。
+
+新wrapper只增加独立运行登记与一次协调器接管入口。GPU固定为[0,1,6,2,4,7,3,5]，每卡4个slot。原90个source训练单元、36个formal和72个评价队列继续使用原锁，输入、初始化、batch、采样、模型、优化器、选模和更新预算保持原合同。
+
+register先核原107运行登记与204份锁内科学代码及3份登记driver，再生成独立ALL_GPU_SOURCE_RESOURCE_RUNTIME_SPEC.json。wrapper SHA与所复用107 SHA分别记录，不改写任何模块的__file__。
+
+adopt在打开上一协调器pidfd和发送任何信号之前，要求latest RESOURCE_MIGRATION已包含上一代真实释放记录，状态为OLD_COORDINATOR_EXIT_CONFIRMED_AFTER_TERM_THEN_CONT且训练worker信号为0。随后明确认证旧协调器脚本为partial_source_resource_controller.py及107完整SHA，在nanosleep窗口暂停旧协调器，保留全部NN运行与原attempt时间记录。旧协调器只在全部adopted worker真实退出码均已观测后TERM/CONT。
+
+旧CONTROLLER与latest migration原字节及SHA保存至新迁移代目录。新的migration.helper_sha为本wrapper真实SHA，delegate_partial_helper_sha为107。原DEPENDENCY_READY_SOURCE_ROWS.json由原ReadyPlanner继续读取，最终原冻结计划逐row验证继续生效。
+
+storage-status与storage-restore显式调用原107工厂，将本wrapper真实路径与SHA用于协调器认证。原48a的暂停、写FD/mmap检查、完整树SHA、排他锁、namespace交换、回滚和最新工件恢复实现继续使用原字节。全部drain后省略进程PID的恢复仍受原完成状态门约束。
+
+## 本地验收
+
+最终字节在WSL通过11项测试，无skip，0次真实服务器访问，0次神经训练更新。
+
+- 原8项调度、源选择逐row等价、真实父子退出码及storage恢复fixture整套重跑通过。
+- 上一代未释放时，在构造新父进程引用和发送信号前拒绝接管。
+- 独立runtime绑定本wrapper真实SHA、原107委托SHA及8卡32slot，错误混用两者SHA时拒绝。相同测试验证现45行ready ledger被新协调器实例逐键继承，pending与source pairs不变。
+- 真实Linux的partial_source_resource_controller.py fixture父在睡眠窗口暂停，两个子进程继续运行并分别真实退出0和3。原attempt及started_unix保留，无重复spawn，无NN信号，旧父最终真实退出码为−15。循环使用8卡×4slot定义。
+
+首次第9项fixture因stub缺少read接口报错，补齐测试接口后通过。随后在第10项增加45行ledger继承断言，最终全部11项重新运行通过。wrapper代码未因这两处测试修订发生改变。
+
+## 最终身份
+
+- wrapper SHA为e1d114a6e839b981f1a4cbf3bfe7f007dab075f7850a344607652d06a4d177ec。
+- test SHA为c239eeb5a30d0f58bff10f31473436698350a422c5268055f2a6f6c462e8f5c3。
+- 原partial helper SHA保持1079934a3bfa864fca64dfa94f9b9bca35317590d088319feecfcd7718e3ef1d。
+- 原resource helper SHA保持d05e3b0198f2fc482ce4370effbb311a4e37467af8bbde9461bbe96109d86a40。
+- 原storage helper SHA保持48a7c1ea995c49af8c3ce75ebbafd580c260978397e4f75604677d2faf21bb2f。
+
+## 执行边界
+
+本文件只确认本地实现与合成验收。父任务需要先完成服务器Conda同字节fixture，再登记runtime，等待上一代真实释放后，针对当时实际旧owner PID运行adopt。本子任务未连接服务器、未部署、未操作真实训练进程。
+
+优势是增加8个独立worker位置且复用原控制循环与科学任务身份。风险是更多并行进程会共享CPU、内存和磁盘，实际加速幅度需根据真实样本访问及墙钟成本记录；并发调度不保证另一运行顺序下checkpoint逐位相同。若新协调器在接管后被外部中断，须依据真实进程、历史快照与ledger恢复，不能直接重复启动旧协调器。
