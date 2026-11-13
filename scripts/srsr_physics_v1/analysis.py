@@ -197,9 +197,14 @@ def compute_costs(fits, attempts):
         observed_names = {row["unit"]["name"] for row in actual}
         elapsed = sum(row["wall_seconds"] for row in actual) if actual else None
         evidence = "COMPLETE_LOGGED_FIT_UNIT_COVERAGE" if expected_names <= observed_names else "PARTIAL_OR_MISSING_PROCESS_LOG"
+        main_visits = sum(row["sample_presentations"] for row in selected)
+        auxiliary_visits = (sum(row["auxiliary_input_presentations"] for row in selected)
+                            if all("auxiliary_input_presentations" in row for row in selected) else None)
         costs.append(dict(phase="P3" if arm.startswith("F") else "P1", arm=arm, completed_fits=len(selected),
             successful_updates=sum(row["successful_updates"] for row in selected),
-            sample_visits=sum(row["sample_presentations"] for row in selected),
+            sample_visits=main_visits, auxiliary_prefix_sample_visits=auxiliary_visits,
+            total_training_prefix_sample_visits=main_visits+auxiliary_visits if auxiliary_visits is not None else None,
+            sample_visit_scope="sample_visits_counts_main_K100_battery_draws;auxiliary_prefixes_separate;validation_excluded",
             wall_hours=elapsed / 3600. if elapsed is not None else None,
             gpu_hours=elapsed / 3600. if elapsed is not None else None,
             process_attempts=len(actual) if actual else None,
