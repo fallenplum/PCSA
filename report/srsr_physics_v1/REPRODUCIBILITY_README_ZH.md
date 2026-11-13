@@ -12,6 +12,7 @@
 - `prefix-features`为本轮冻结的前缀特征NPZ，`nested-contracts`为冻结source内部合同。
 - `flow-bindings`为30条FLOW历史复用绑定，包含原工件SHA。
 - `initialization-archives`含39份已登记完整初值。可以使用`registered_initializations/`相对布局，或包含39个同名文件的平铺目录。
+- `prepared-data-root`为原本轮完整`private/data/`归档。须包含14个context的原始`MANIFEST.json`，以及四个nested context下`train/val/inner`的全部登记NPY。最终私有数据归档应保存整个`private/data/`目录。
 - `private-root`用于新训练、缓存、checkpoint和逐电池结果。`destination`用于独立运行代码和脱敏结果。
 
 公开快照无法单独重现私有电池上的性能。合成验收检验工程和数学接口，实际数据、完整训练、source选模及统一评分仍须完成。
@@ -19,6 +20,8 @@
 ## 重建认证运行目录
 
 根目录旧`scripts/`可能来自其他研究版本。重建器从`research/srsr_physics_v1/source_snapshot/`恢复92个认证依赖文件，并复制`scripts/srsr_physics_v1/`的本轮实现。它逐字节复制SPEC、执行锁、初值恢复修订、P2补充及分析补充。
+
+**完整运行须使用归档的prepared-data。** 原nested manifest的`source_archives`包含当时`existing-root`的绝对路径，主执行锁绑定其完整字节SHA。异地重新生成manifest会改变路径文本及文件SHA。重建器逐字节恢复原manifest和NPY，保留历史路径文本。运行时根据新的私有绑定读取`private-root/data/`中的缓存。
 
 先将下列环境变量设为自己实际拥有的路径，再执行命令。
 
@@ -30,6 +33,7 @@ python "$PCSA_PUBLIC_CHECKOUT/scripts/srsr_physics_v1/reconstruct_runtime.py" \
   --nested-contracts "$PCSA_NESTED_CONTRACTS" \
   --flow-bindings "$PCSA_FLOW_BINDINGS" \
   --initialization-archives "$PCSA_INITIALIZATION_ARCHIVES" \
+  --prepared-data-root "$PCSA_PREPARED_DATA_ROOT" \
   --destination "$PCSA_RUNTIME_DESTINATION"
 ```
 
@@ -37,13 +41,17 @@ python "$PCSA_PUBLIC_CHECKOUT/scripts/srsr_physics_v1/reconstruct_runtime.py" \
 
 验收包括SPEC实际字节SHA、执行锁、runtime工程修订的覆盖SHA、39份完整初值与原PM16三个初值的SHA。原PM16初值继续从`existing-root`中已认证的旧相对路径读取。额外分析模块与重建器记录到附加代码清单，核心锁之外的合法新增模块可以保留。
 
+复制前还会遍历14个context，验证每份manifest与原执行锁的SHA一致。四个nested context的三个source角色逐个核验所有登记NPY的SHA。其余十个LODO context恢复原manifest及其中的feature scaler，原R/N、标签和评分支持继续来自`existing-root`中的认证工件。核验通过后按原字节复制到`private-root/data/`，目标存在不同字节时停止并保留原文件。
+
 成功后生成`RECONSTRUCTION_RECEIPT.json`及`BINDING_PRIVATE.json`。后者包含使用者输入的私有绝对路径，应与数据和权重一起保留在私有位置。重建过程不反序列化电池数组或checkpoint，不构建网络，不进行训练、预测或服务器连接。
+
+若省略`--prepared-data-root`，回执的`reconstruction_mode`为`identity_only_prepared_data_missing`，`training_preparation_commands_available`为false，`next_commands`为空。此时还缺冻结prepared-data归档。取得归档后应使用新的`destination`重新执行包含该参数的完整重建命令。已有identity-only目录中的回执遵循目标冲突检查。
 
 ## 显式启动准备和完整实验
 
 使用训练工件记录的Linux、Python、PyTorch和CUDA环境，并安装NumPy、SciPy、psutil、matplotlib等实际依赖。GPU型号、驱动、库版本和数值差异须随复算记录。
 
-切换至新目录，显式准备source数据。
+先核对重建回执的`prepared_data.restored`为true、`verified_contexts`为14，且`training_preparation_commands_available`为true。切换至新目录，显式准备source数据。该命令会读取前缀工件，并复用已经恢复的14份冻结manifest。
 
 ```bash
 cd "$PCSA_RUNTIME_DESTINATION"
