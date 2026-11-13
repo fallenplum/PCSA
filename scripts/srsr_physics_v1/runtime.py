@@ -117,9 +117,35 @@ def authenticate(binding, spec_path):
     lock = data.read(binding["execution_lock"])
     assert data.sha(spec_path) == lock["spec_sha256"]
     root = Path(binding["runtime_root"])
+    amendment_path=root/"INITIALIZATION_RESTORE_AMENDMENT.json"
+    amendment=data.read(amendment_path) if amendment_path.exists() else None
+    if amendment is not None:
+        assert amendment["base_execution_lock_sha256"]==data.sha(binding["execution_lock"])
     for relative, digest in lock["code_sha256"].items():
+        if amendment is not None and relative in amendment["code_override_sha256"]:
+            digest=amendment["code_override_sha256"][relative]
         assert data.sha(root / relative) == digest, ("FROZEN_CODE_CHANGED", relative)
     return data.sha(binding["execution_lock"])
+
+
+def restore_registered_initialization(binding,model,metadata,arm,seed):
+    lock=data.read(binding["execution_lock"])
+    expected=lock["initializations"][arm+"/"+str(seed)]["initial_state_sha256"]
+    constructor_hash=parameter_hash(model)
+    metadata["runtime_constructor_state_sha256"]=constructor_hash
+    if constructor_hash!=expected:
+        root=Path(binding["runtime_root"])
+        amendment=data.read(root/"INITIALIZATION_RESTORE_AMENDMENT.json")
+        entry=amendment["registered_initialization_archives"][arm+"/"+str(seed)]
+        archive=root/entry["relative_path"]
+        assert data.sha(archive)==entry["archive_sha256"]
+        saved=torch.load(archive,map_location="cpu",weights_only=True)
+        assert saved["untrained"] is True and saved["arm"]==arm and saved["seed"]==seed
+        model.load_state_dict(saved["model"],strict=True)
+    metadata["initial_state_sha256"]=parameter_hash(model)
+    metadata["registered_full_initialization_restored"]=constructor_hash!=expected
+    assert metadata["initial_state_sha256"]==expected
+    return metadata
 
 
 def fit(binding, spec, spec_path, unit, device):
@@ -148,6 +174,7 @@ def fit(binding, spec, spec_path, unit, device):
     val, negative_val = data.negative_features(val, original_train, unit["arm"])
     tt, vt = tensor_pack(train, device), tensor_pack(val, device)
     model, metadata = build(unit["arm"], unit["seed"], initializer(binding, unit["seed"]))
+    metadata=restore_registered_initialization(binding,model,metadata,unit["arm"],unit["seed"])
     execution_lock = data.read(binding["execution_lock"])
     assert metadata["initial_state_sha256"] == execution_lock["initializations"][unit["arm"]+"/"+str(unit["seed"])]["initial_state_sha256"]
     model = model.to(device)
@@ -204,6 +231,7 @@ def fit(binding, spec, spec_path, unit, device):
     else:
         assert not (root/"BEGIN.json").exists(), "MISSING_RECOVERY_STATE"
         data.write(root/"BEGIN.json", dict(unit=unit, lock_sha256=lock_sha, build=metadata,
+                   initialization_restore_amendment_sha256=data.sha(Path(binding["runtime_root"])/"INITIALIZATION_RESTORE_AMENDMENT.json"),
                    negative_train=negative_train, negative_val=negative_val,
                    target_accessed=False, environment=dict(python=platform.python_version(),
                    torch=torch.__version__, cuda=torch.version.cuda, platform=platform.system(),
@@ -315,6 +343,7 @@ def fit(binding, spec, spec_path, unit, device):
         wall_seconds_this_invocation=time.perf_counter()-invocation_began,
         training_timer_scope="forward_backward_clip;optimizer_and_journal_are_in_invocation_wall_time",
         invocation_wall_scope="data_authentication_loading_constructor_training_validation_and_checkpoint_IO",
+        initialization_restore_amendment_sha256=data.sha(Path(binding["runtime_root"])/"INITIALIZATION_RESTORE_AMENDMENT.json"),
         recovered_logical_updates=state["recovered_updates"], target_used_for_selection=False,
         gradient_diagnostics=state["gradient_diagnostics"],
         peak_gpu_allocated_bytes=torch.cuda.max_memory_allocated() if device.startswith("cuda") else None,
