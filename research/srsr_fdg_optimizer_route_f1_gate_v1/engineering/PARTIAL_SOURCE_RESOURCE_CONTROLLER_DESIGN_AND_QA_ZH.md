@@ -1,0 +1,54 @@
+# Source依赖就绪调度扩展与本地验收
+
+## 判定与范围
+
+冻结SPEC只要求按source代理选择超参、每seed使用自身source代理的best round、全部source选模与必要诊断封存后才统一target评价。冻结controller中等待同折两个FedAdam候选完成后才派发其余五个配置，是执行依赖屏障。
+
+每折十个initial tune全部terminal后，原四格平均分已确定共同SGD学习率，原best_candidate已确定Adam学习率。五个非FedAdam配置的2024 proxy receipt已确定各自formal selected_round。这些选择与FedAdam server候选分数之间没有数据依赖。
+
+因此可先运行三折的15个3407 confirm proxy和15个2024 formal。每个3407 proxy完成后，其formal也可以立即派发。FedAdam候选与后续分支继续使用原选择规则。模型总数90、formal36、两条评价track72以及成功更新和样本访问上限均使用原锁。
+
+## 新增实现
+
+- partial_source_resource_controller.py复用原d05资源helper的pidfd、冻结快照、真实退出码观察、attempt前缀保护和coordinate循环。
+- ReadyPlanner先调用冻结source_plan，再添加严格依赖已经具备的五个非FedAdam配置。候选平均、原min、best_candidate、row构造、receipt哈希和best_round均复用冻结定义。
+- DEPENDENCY_READY_SOURCE_ROWS.json记录每个完整row、row SHA及source依赖receipt SHA。相同unit若row或依赖变化则拒绝。当原source_plan屏障解除后逐键验证早派发row与原计划一致。
+- 部分就绪阶段不补写server_lr，不伪写完整source超参选择状态。最终PRIMARY_SOURCE_CHOICES仍由原循环按完整36formal生成。
+- 原attempts保留，活动、完成、失败attempt全部参与去重。接管只暂停旧协调器，训练worker不接收此次接管信号，退出码来自原进程事实。
+- 接管前保存现CONTROLLER与RESOURCE_MIGRATION原字节及SHA。latest RESOURCE_MIGRATION接续新一代旧父进程身份，历史迁移文件保留。
+- register子命令生成独立PARTIAL_SOURCE_RESOURCE_RUNTIME_SPEC.json，绑定新helper、原resource/storage、204科学源码锁、SPEC及三份已注册driver。真实执行前必须登记通过。
+
+## 本地SSD恢复适配
+
+原storage.ProcessReference不仅校验scripts()，还限定协调器文件名。新helper的storage-status和storage-restore子命令显式登记新协调器的真实路径与SHA，并在新加载的独立storage模块中替换协调器身份验证入口。worker、finisher和全部pause/FD/mmap/原子exchange/回滚/哈希/排他锁逻辑继续使用原48a存储代码。
+
+该适配不伪造resource_controller.py文件名或d05哈希。可在全部训练及finisher完成后使用原物理目录回迁门，恢复最新checkpoint整树。
+
+## 验收
+
+本地WSL执行8项测试，全部通过，无skip。正式神经训练更新0，真实服务器访问0。
+
+1. 六个FedAdam候选尚未完成时释放15个confirm和15个formal，同时保持choices为空。
+2. confirm完成即释放对应formal。最终90个unit、36formal和原冻结source_plan的完整row逐键相同。
+3. 同unit改变selected_round或source receipt导致拒绝。
+4. active、成功及失败attempt均排除重复派发。
+5. 分数精确并列时使用原较小学习率规则。
+6. 真实Linux脚本父进程暂停后，两个fixture子进程保持运行并返回真实0、3，原started_unix不变，没有重复spawn，旧父最终退出码为−15。
+7. 旧协调器脚本SHA不符时，在任何信号前拒绝。
+8. 显式新协调器脚本身份下复用原storage迁移和恢复。fixture worker保持同PID/start ticks完成step0至2，最新整树SHA一致，最终fits为普通物理目录。错误协调器SHA在信号前拒绝。
+
+第8项首次执行因测试代码将symlink传给要求物理目录的inventory而失败，测试改为显式读取resolve后的真实目录，随后8项全部通过。原storage和resource实现未改变。
+
+## 身份
+
+- 新helper SHA为1079934a3bfa864fca64dfa94f9b9bca35317590d088319feecfcd7718e3ef1d。
+- 新test SHA为58e6c9a9dffcd14121ca458d992ab89f700dec7acf02951e8e101268da98bfbf。
+- 本地验收JSON SHA为cf80bf4ce3173239ff079e86cbc14eabda1ea388cdfc3407cd961534a6c68cde。
+- 原resource SHA保持d05e3b0198f2fc482ce4370effbb311a4e37467af8bbde9461bbe96109d86a40。
+- 原storage SHA保持48a7c1ea995c49af8c3ce75ebbafd580c260978397e4f75604677d2faf21bb2f。
+
+## 使用顺序与边界
+
+先在服务器Conda中运行同一纯fixture验收，再运行register登记，确认helper与登记SHA一致，最后对当时真实协调器PID执行adopt。GPU列表和slot数按原已授权资源明确传入。科学源码、三份driver和原helper均不修改。
+
+本文件只记录本地代码和fixture验收。真实服务器迁移与训练完成状态须由父任务记录。本轮调度不保证硬件并发下checkpoint逐位等于另一种运行顺序，只保证任务、输入身份、初始化、采样键、优化和source选模规则保持原合同。若commit后新协调器外部崩溃，仍须清点真实进程与ledger再恢复，不能盲目重新运行旧协调器。
