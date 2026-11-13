@@ -301,6 +301,7 @@ def _p1(summary, p2, same_cells):
                   _markdown_table(arm_definitions, ("arm", "definition"), ("配置", "定义")), ""])
     lines.extend(["## 四源域开发的全部配置", "", _source_all_arms(summary, "P1"), "",
                   "source均值为四个固定inner域等权MAPE，每个单元按电池平均。R0、R1–R4与N1/N2均保留。其他指标和窗口见完整风险表。", "",
+                  "N1在各train、validation和inner输入包内部按来源及支持进行记录级错配，同一受体在不同记录可使用不同donor。该负对照涉及多电池前缀访问，破坏对应关系后的风险只在这个访问范围内解释。R2主模型沿用本电池输入。N2从source-train经验边缘分布抽样并保留受体可用性指示，完整联合分布等价仍缺证据。", "",
                   "## Source GO/NO_GO记录", "", _gate_table(summary, "P1"), "",
                   "这些条件只控制结论措辞，全部已授权训练按锁继续。源均值改善与至少3个上下文不恶化属于方向性标准。", ""])
     lines.extend(_routing_evidence(summary))
