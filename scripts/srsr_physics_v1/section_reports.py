@@ -121,9 +121,9 @@ def _risk_table(summary, phase, split, *, per_seed=False):
 
 
 def _source_gate(summary, phase):
-    baseline = "R0" if phase == "P1" else "F0"
+    phase_marker = "R0" if phase == "P1" else "F1"
     for gate in summary.get("source_gate_records", []):
-        if baseline in gate.get("metrics_by_arm", {}):
+        if phase_marker in gate.get("metrics_by_arm", {}):
             return gate
     return {}
 
@@ -132,9 +132,10 @@ def _source_all_arms(summary, phase):
     gate = _source_gate(summary, phase)
     rows = []
     for arm, values in sorted(gate.get("metrics_by_arm", {}).items()):
-        rows.append(dict(arm=arm, domain="四个source-inner域等权", MAPE=values.get("macro_MAPE"), cells=None))
+        displayed_arm = "F0 (=R2)" if phase == "P3" and arm == "R2" else arm
+        rows.append(dict(arm=displayed_arm, domain="四个source-inner域等权", MAPE=values.get("macro_MAPE"), cells=None))
         for context in values.get("contexts", []):
-            rows.append(dict(arm=arm, domain=_domain(context.get("inner_domain")),
+            rows.append(dict(arm=displayed_arm, domain=_domain(context.get("inner_domain")),
                              MAPE=context.get("MAPE"), cells=context.get("cells")))
     return _markdown_table(rows, ("arm", "domain", "MAPE", "cells"), ("模型", "来源范围", "MAPE %", "电池数"))
 
