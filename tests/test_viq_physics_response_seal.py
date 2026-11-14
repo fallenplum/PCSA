@@ -88,4 +88,3 @@ def test_data_inner_requires_seal_before_parent_loading(guarded_stage, monkeypat
     data.write(public / 'ALL_SOURCE_SELECTIONS_SEALED.json', seal)
     with pytest.raises(AssertionError):
         data.load(binding, 'SYNTHETIC_CONTEXT', 'HUST', 'inner')
-
