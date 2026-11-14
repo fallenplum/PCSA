@@ -1,0 +1,1906 @@
+{
+  "status": "COMPLETED_FIXED_SOURCE_NUMERICAL_DIAGNOSTIC",
+  "source_only": true,
+  "context": "outer_HUST__inner_ISU_ILCC",
+  "source_role": "source_train",
+  "source_train_pool_cells": 352,
+  "selected_source_cells": 8,
+  "selection": "first8_by_sha256_ID",
+  "records": [
+    1,
+    5,
+    10,
+    20,
+    40,
+    60,
+    80,
+    100
+  ],
+  "phases": [
+    0,
+    1
+  ],
+  "attempted_sequences": 128,
+  "detailed_comparisons": 2304,
+  "source_train_ID_archive_sha256": "523a345a86499d1804ef1d5c937972ab61faeee8868c52e43e9bfb535cdfac50",
+  "source_subset_order_sha256": "58bf0f37311efcc67d1d806540eac0574ae088b53870cae307140b7f6fab5718",
+  "physical_prefix_archive_sha256": "01068c66a527b339873d67a7d70945f08a345dbd1f8fdb3b9e3dfa7b7840413d",
+  "physical_archive_member_decoded": [
+    "ids",
+    "domains",
+    "physical_viq",
+    "point_mask"
+  ],
+  "unselected_physical_rows_also_decoded_due_to_NPZ_member_storage": true,
+  "physical_archive_cells_decoded": 576,
+  "analyzed_cells": 8,
+  "feature_implementation_sha256": "77d1eeb6703f83868b3e5c6c7b3600957ee6d05c5aa4a27d68f8032f789a1925",
+  "feature_version": "VIQ_PHYSICS_48_V2_GUARDED_20261114",
+  "perturbation_plan": {
+    "seed": 20261114,
+    "voltage_jitter_std_V": 0.0001,
+    "capacity_jitter_fraction_of_span": 0.0001,
+    "methods": [
+      "ma_linear",
+      "pchip_ma",
+      "pchip_sg7"
+    ]
+  },
+  "thresholds": {
+    "minimum_segment_points": 30,
+    "current_cv_max": 0.08,
+    "monotone_fraction": 0.92,
+    "minimum_voltage_span_V": 0.04,
+    "minimum_capacity_span_Ah": 1e-06,
+    "minimum_current_A": 1e-09,
+    "interpolation_points": 81,
+    "moving_average_window": 7,
+    "interior_fraction_low": 0.12,
+    "interior_fraction_high": 0.88,
+    "minimum_relative_prominence": 0.1,
+    "noise_MAD_multiplier": 3.0,
+    "current_jump_relative_max": 0.08,
+    "sg_window": 7,
+    "sg_polyorder": 2,
+    "noise_MAD_definition": "raw_derivative_minus_SG7_poly2_high_frequency_residual"
+  },
+  "default_method": "ma_linear",
+  "default_or_threshold_selection_performed": false,
+  "labels_read": 0,
+  "predictions_read": 0,
+  "optimizer_updates": 0,
+  "numeric_columns": {
+    "ICA": [
+      "relative_V_peak_location",
+      "height_Ah_per_V",
+      "width_V"
+    ],
+    "DVA": [
+      "relative_Q_peak_location",
+      "height_V_per_Ah",
+      "relative_Q_width"
+    ]
+  },
+  "support": [
+    {
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 128,
+      "original_supported": 114,
+      "changed_supported": 114,
+      "same_sequence_supported": 114,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "AVAILABLE": 114,
+        "NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 6
+      }
+    },
+    {
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 114,
+      "changed_supported": 114,
+      "same_sequence_supported": 114,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "AVAILABLE": 114,
+        "NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 6
+      }
+    },
+    {
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 114,
+      "changed_supported": 83,
+      "same_sequence_supported": 83,
+      "lost_support": 31,
+      "gained_support": 0,
+      "failure_reasons": {
+        "AVAILABLE": 83,
+        "NO_QUALIFIED_CC_SEGMENT": 39,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 6
+      }
+    },
+    {
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 128,
+      "original_supported": 0,
+      "changed_supported": 0,
+      "same_sequence_supported": 0,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "NO_INTERIOR_PEAK": 75,
+        "INSUFFICIENT_PEAK_PROMINENCE": 23,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 22,
+        "NO_QUALIFIED_CC_SEGMENT": 8
+      }
+    },
+    {
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 0,
+      "changed_supported": 0,
+      "same_sequence_supported": 0,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "NO_INTERIOR_PEAK": 71,
+        "INSUFFICIENT_PEAK_PROMINENCE": 26,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 23,
+        "NO_QUALIFIED_CC_SEGMENT": 8
+      }
+    },
+    {
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 0,
+      "changed_supported": 0,
+      "same_sequence_supported": 0,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "NO_INTERIOR_PEAK": 43,
+        "INSUFFICIENT_PEAK_PROMINENCE": 23,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 23,
+        "NO_QUALIFIED_CC_SEGMENT": 39
+      }
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 128,
+      "original_supported": 114,
+      "changed_supported": 114,
+      "same_sequence_supported": 114,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "AVAILABLE": 114,
+        "NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 6
+      }
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 114,
+      "changed_supported": 114,
+      "same_sequence_supported": 114,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "AVAILABLE": 114,
+        "NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 6
+      }
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 114,
+      "changed_supported": 83,
+      "same_sequence_supported": 83,
+      "lost_support": 31,
+      "gained_support": 0,
+      "failure_reasons": {
+        "AVAILABLE": 83,
+        "NO_QUALIFIED_CC_SEGMENT": 39,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 6
+      }
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 128,
+      "original_supported": 0,
+      "changed_supported": 0,
+      "same_sequence_supported": 0,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "NO_INTERIOR_PEAK": 75,
+        "INSUFFICIENT_PEAK_PROMINENCE": 23,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 22,
+        "NO_QUALIFIED_CC_SEGMENT": 8
+      }
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 0,
+      "changed_supported": 0,
+      "same_sequence_supported": 0,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "NO_INTERIOR_PEAK": 70,
+        "INSUFFICIENT_PEAK_PROMINENCE": 27,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 23,
+        "NO_QUALIFIED_CC_SEGMENT": 8
+      }
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 0,
+      "changed_supported": 0,
+      "same_sequence_supported": 0,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "NO_INTERIOR_PEAK": 43,
+        "INSUFFICIENT_PEAK_PROMINENCE": 23,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 23,
+        "NO_QUALIFIED_CC_SEGMENT": 39
+      }
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 128,
+      "original_supported": 112,
+      "changed_supported": 112,
+      "same_sequence_supported": 112,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "AVAILABLE": 112,
+        "NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 8
+      }
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 112,
+      "changed_supported": 112,
+      "same_sequence_supported": 112,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "AVAILABLE": 112,
+        "NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 8
+      }
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 112,
+      "changed_supported": 81,
+      "same_sequence_supported": 81,
+      "lost_support": 31,
+      "gained_support": 0,
+      "failure_reasons": {
+        "AVAILABLE": 81,
+        "NO_QUALIFIED_CC_SEGMENT": 39,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 8
+      }
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 128,
+      "original_supported": 1,
+      "changed_supported": 1,
+      "same_sequence_supported": 1,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "INSUFFICIENT_PEAK_PROMINENCE": 27,
+        "NO_INTERIOR_PEAK": 69,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 23,
+        "AVAILABLE": 1,
+        "NO_QUALIFIED_CC_SEGMENT": 8
+      }
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 1,
+      "changed_supported": 1,
+      "same_sequence_supported": 1,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "INSUFFICIENT_PEAK_PROMINENCE": 29,
+        "NO_INTERIOR_PEAK": 67,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 23,
+        "AVAILABLE": 1,
+        "NO_QUALIFIED_CC_SEGMENT": 8
+      }
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 128,
+      "original_supported": 1,
+      "changed_supported": 1,
+      "same_sequence_supported": 1,
+      "lost_support": 0,
+      "gained_support": 0,
+      "failure_reasons": {
+        "INSUFFICIENT_PEAK_PROMINENCE": 27,
+        "NO_INTERIOR_PEAK": 37,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT": 24,
+        "AVAILABLE": 1,
+        "NO_QUALIFIED_CC_SEGMENT": 39
+      }
+    }
+  ],
+  "common_support": [
+    {
+      "feature": "ICA",
+      "case": "original",
+      "all_three_methods_supported": 112,
+      "attempted_sequences": 128
+    },
+    {
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "all_three_methods_supported": 112,
+      "attempted_sequences": 128
+    },
+    {
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "all_three_methods_supported": 81,
+      "attempted_sequences": 128
+    },
+    {
+      "feature": "ICA",
+      "case": "all_cases_and_all_methods",
+      "all_three_methods_supported": 81,
+      "attempted_sequences": 128
+    },
+    {
+      "feature": "DVA",
+      "case": "original",
+      "all_three_methods_supported": 0,
+      "attempted_sequences": 128
+    },
+    {
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "all_three_methods_supported": 0,
+      "attempted_sequences": 128
+    },
+    {
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "all_three_methods_supported": 0,
+      "attempted_sequences": 128
+    },
+    {
+      "feature": "DVA",
+      "case": "all_cases_and_all_methods",
+      "all_three_methods_supported": 0,
+      "attempted_sequences": 128
+    }
+  ],
+  "failure_transitions": [
+    {
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "reason_transitions": {
+        "AVAILABLE -> AVAILABLE": 114,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 6
+      }
+    },
+    {
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "reason_transitions": {
+        "AVAILABLE -> AVAILABLE": 83,
+        "AVAILABLE -> NO_QUALIFIED_CC_SEGMENT": 31,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 6
+      }
+    },
+    {
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "reason_transitions": {
+        "NO_INTERIOR_PEAK -> NO_INTERIOR_PEAK": 71,
+        "INSUFFICIENT_PEAK_PROMINENCE -> INSUFFICIENT_PEAK_PROMINENCE": 23,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 22,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8,
+        "NO_INTERIOR_PEAK -> INSUFFICIENT_PEAK_PROMINENCE": 3,
+        "NO_INTERIOR_PEAK -> PEAK_WIDTH_TOUCHES_ENDPOINT": 1
+      }
+    },
+    {
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "reason_transitions": {
+        "NO_INTERIOR_PEAK -> NO_INTERIOR_PEAK": 43,
+        "INSUFFICIENT_PEAK_PROMINENCE -> INSUFFICIENT_PEAK_PROMINENCE": 23,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 22,
+        "NO_INTERIOR_PEAK -> NO_QUALIFIED_CC_SEGMENT": 31,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8,
+        "NO_INTERIOR_PEAK -> PEAK_WIDTH_TOUCHES_ENDPOINT": 1
+      }
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "reason_transitions": {
+        "AVAILABLE -> AVAILABLE": 114,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 6
+      }
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "reason_transitions": {
+        "AVAILABLE -> AVAILABLE": 83,
+        "AVAILABLE -> NO_QUALIFIED_CC_SEGMENT": 31,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 6
+      }
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "reason_transitions": {
+        "NO_INTERIOR_PEAK -> NO_INTERIOR_PEAK": 70,
+        "INSUFFICIENT_PEAK_PROMINENCE -> INSUFFICIENT_PEAK_PROMINENCE": 23,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 22,
+        "NO_INTERIOR_PEAK -> INSUFFICIENT_PEAK_PROMINENCE": 4,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8,
+        "NO_INTERIOR_PEAK -> PEAK_WIDTH_TOUCHES_ENDPOINT": 1
+      }
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "reason_transitions": {
+        "NO_INTERIOR_PEAK -> NO_INTERIOR_PEAK": 43,
+        "INSUFFICIENT_PEAK_PROMINENCE -> INSUFFICIENT_PEAK_PROMINENCE": 23,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 22,
+        "NO_INTERIOR_PEAK -> NO_QUALIFIED_CC_SEGMENT": 31,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8,
+        "NO_INTERIOR_PEAK -> PEAK_WIDTH_TOUCHES_ENDPOINT": 1
+      }
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "reason_transitions": {
+        "AVAILABLE -> AVAILABLE": 112,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 8
+      }
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "reason_transitions": {
+        "AVAILABLE -> AVAILABLE": 81,
+        "AVAILABLE -> NO_QUALIFIED_CC_SEGMENT": 31,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 8
+      }
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "reason_transitions": {
+        "INSUFFICIENT_PEAK_PROMINENCE -> INSUFFICIENT_PEAK_PROMINENCE": 27,
+        "NO_INTERIOR_PEAK -> NO_INTERIOR_PEAK": 67,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 23,
+        "AVAILABLE -> AVAILABLE": 1,
+        "NO_INTERIOR_PEAK -> INSUFFICIENT_PEAK_PROMINENCE": 2,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8
+      }
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "reason_transitions": {
+        "INSUFFICIENT_PEAK_PROMINENCE -> INSUFFICIENT_PEAK_PROMINENCE": 27,
+        "NO_INTERIOR_PEAK -> NO_INTERIOR_PEAK": 37,
+        "NO_INTERIOR_PEAK -> PEAK_WIDTH_TOUCHES_ENDPOINT": 1,
+        "PEAK_WIDTH_TOUCHES_ENDPOINT -> PEAK_WIDTH_TOUCHES_ENDPOINT": 23,
+        "AVAILABLE -> AVAILABLE": 1,
+        "NO_INTERIOR_PEAK -> NO_QUALIFIED_CC_SEGMENT": 31,
+        "NO_QUALIFIED_CC_SEGMENT -> NO_QUALIFIED_CC_SEGMENT": 8
+      }
+    }
+  ],
+  "paired_perturbation_changes": [
+    {
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 114,
+      "mean_absolute_change": [
+        0.0002192982456142695,
+        0.0009815194463806843,
+        0.00038203168840069806
+      ],
+      "maximum_absolute_change": [
+        0.012500000000000289,
+        0.009296325712770503,
+        0.015379446918680983
+      ]
+    },
+    {
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 83,
+      "mean_absolute_change": [
+        0.0,
+        0.00020937988401035238,
+        0.00018564182591725438
+      ],
+      "maximum_absolute_change": [
+        0.0,
+        0.0017159006187434933,
+        0.012770676612853915
+      ]
+    },
+    {
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 0,
+      "mean_absolute_change": null,
+      "maximum_absolute_change": null
+    },
+    {
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 0,
+      "mean_absolute_change": null,
+      "maximum_absolute_change": null
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 114,
+      "mean_absolute_change": [
+        0.00021929824561426803,
+        0.001021278264636767,
+        0.0004248629770777896
+      ],
+      "maximum_absolute_change": [
+        0.012500000000000289,
+        0.009208519845818941,
+        0.017918387079173037
+      ]
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 83,
+      "mean_absolute_change": [
+        0.0,
+        0.00025071170167374307,
+        0.00021651735506861614
+      ],
+      "maximum_absolute_change": [
+        0.0,
+        0.002053255729439929,
+        0.01797094047069514
+      ]
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 0,
+      "mean_absolute_change": null,
+      "maximum_absolute_change": null
+    },
+    {
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 0,
+      "mean_absolute_change": null,
+      "maximum_absolute_change": null
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 112,
+      "mean_absolute_change": [
+        0.0003348214285716281,
+        0.0013021832917058686,
+        0.00019386563488278465
+      ],
+      "maximum_absolute_change": [
+        0.012500000000000427,
+        0.007315190232641378,
+        0.011390910268539223
+      ]
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 81,
+      "mean_absolute_change": [
+        0.00015432098765431906,
+        0.0003144232033876489,
+        0.0003441575500700231
+      ],
+      "maximum_absolute_change": [
+        0.012499999999999845,
+        0.0023276701945293965,
+        0.01755988895893079
+      ]
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 1,
+      "mean_absolute_change": [
+        0.0,
+        0.00034470907960437724,
+        0.0
+      ],
+      "maximum_absolute_change": [
+        0.0,
+        0.00034470907960437724,
+        0.0
+      ]
+    },
+    {
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "support": "same_sequence_same_method_original_and_perturbed_available",
+      "paired_rows": 1,
+      "mean_absolute_change": [
+        0.0,
+        3.9922254855273565e-06,
+        0.0
+      ],
+      "maximum_absolute_change": [
+        0.0,
+        3.9922254855273565e-06,
+        0.0
+      ]
+    }
+  ],
+  "same_support_method_differences": [
+    {
+      "feature": "ICA",
+      "case": "original",
+      "method": "pchip_ma",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 112,
+      "mean_absolute_change": [
+        0.0,
+        0.0005924441114506003,
+        0.0001604548256312066
+      ],
+      "maximum_absolute_change": [
+        0.0,
+        0.00253011214447163,
+        0.01797094047069514
+      ]
+    },
+    {
+      "feature": "ICA",
+      "case": "original",
+      "method": "pchip_sg7",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 112,
+      "mean_absolute_change": [
+        0.001785714285714261,
+        0.08955341390706664,
+        0.010695993368114717
+      ],
+      "maximum_absolute_change": [
+        0.012500000000000289,
+        0.2576347796023777,
+        0.03532227277755773
+      ]
+    },
+    {
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "method": "pchip_ma",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 112,
+      "mean_absolute_change": [
+        0.0002232142857142874,
+        0.0006227265714511979,
+        0.00028493077457413966
+      ],
+      "maximum_absolute_change": [
+        0.012500000000000122,
+        0.002282221049640043,
+        0.012772932917309632
+      ]
+    },
+    {
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "method": "pchip_sg7",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 112,
+      "mean_absolute_change": [
+        0.0018973214285714283,
+        0.08938379022620939,
+        0.01065847625958096
+      ],
+      "maximum_absolute_change": [
+        0.0125000000000004,
+        0.25756331597578885,
+        0.03531674084160796
+      ]
+    },
+    {
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "method": "pchip_ma",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 81,
+      "mean_absolute_change": [
+        0.0,
+        0.00024369751132881213,
+        0.00019022557470533473
+      ],
+      "maximum_absolute_change": [
+        0.0,
+        0.0019162890666803989,
+        0.012770676612853915
+      ]
+    },
+    {
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "method": "pchip_sg7",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 81,
+      "mean_absolute_change": [
+        0.0010802469135802349,
+        0.05218110414092939,
+        0.012777091323593481
+      ],
+      "maximum_absolute_change": [
+        0.012500000000000067,
+        0.17424100632535522,
+        0.03532227277755773
+      ]
+    },
+    {
+      "feature": "DVA",
+      "case": "original",
+      "method": "pchip_ma",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 0,
+      "mean_absolute_change": null,
+      "maximum_absolute_change": null
+    },
+    {
+      "feature": "DVA",
+      "case": "original",
+      "method": "pchip_sg7",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 0,
+      "mean_absolute_change": null,
+      "maximum_absolute_change": null
+    },
+    {
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "method": "pchip_ma",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 0,
+      "mean_absolute_change": null,
+      "maximum_absolute_change": null
+    },
+    {
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "method": "pchip_sg7",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 0,
+      "mean_absolute_change": null,
+      "maximum_absolute_change": null
+    },
+    {
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "method": "pchip_ma",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 0,
+      "mean_absolute_change": null,
+      "maximum_absolute_change": null
+    },
+    {
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "method": "pchip_sg7",
+      "numeric_reference": "ma_linear_not_physical_ground_truth",
+      "support": "same_sequences_all_three_methods_available",
+      "paired_rows": 0,
+      "mean_absolute_change": null,
+      "maximum_absolute_change": null
+    }
+  ],
+  "domain_phase_support": [
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 1
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 1
+    },
+    {
+      "domain": "CALCE",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 1
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 16
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "CALCE",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 16,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 10
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 10
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 3
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 10
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 10
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 3
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 8
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 8
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 1
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "MATR",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 0,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "ma_linear",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_ma",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "ICA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 24
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "original",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "voltage_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    },
+    {
+      "domain": "Stanford_2",
+      "phase": 1,
+      "method": "pchip_sg7",
+      "feature": "DVA",
+      "case": "capacity_jitter",
+      "attempted_sequences": 24,
+      "supported_sequences": 0
+    }
+  ],
+  "private_detail_sha256": "1cd454a7f92e281f865368767dab4083f86fd699b1829153428db5add427d423",
+  "limitations": [
+    "Fixed source-train sample is small and excludes the nested outer HUST and inner ISU_ILCC.",
+    "A retained peak under moving average is a numerical reference, never a known physical peak truth.",
+    "The source prefix was already resampled to 150 points, so interpolation does not restore original resolution.",
+    "Missing and lost support are retained. No donor, threshold, method, or prediction was selected using target information.",
+    "No independent timing, SOC, electrochemical state or fast-response certification is established."
+  ]
+}
