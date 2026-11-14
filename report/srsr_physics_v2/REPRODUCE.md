@@ -19,7 +19,7 @@ python scripts/srsr_physics_v2/reconstruct_runtime.py \
 
 完整绑定需要显式提供以下内容。
 
-- V1父任务的私有binding、原runtime、private数据目录和原物理前缀归档。
+- V1父任务的私有binding、原runtime、private数据目录、原物理前缀归档及聚合结果目录。
 - 冻结原折数据根目录，保留`.cache/viq_only_10lodo_v1/data/folds`中的原NPZ、证书、scaler和roles。
 - V2私有目录，含薄`PREFIX_FEATURES_V2.npz`、14份数据清单及完整训练/预测工件。
 - 18份V2注册完整初始化和3份原PM16未训练初始化。
@@ -34,6 +34,7 @@ python scripts/srsr_physics_v2/reconstruct_runtime.py \
   --parent-binding /path/to/v1/runtime/BINDING_PRIVATE.json \
   --parent-private-root /path/to/v1/private \
   --parent-runtime-root /path/to/v1/runtime \
+  --parent-public-root /path/to/v1/results \
   --parent-prefix-features /path/to/v1/PREFIX_FEATURES.npz \
   --original-data-root /path/to/original-fold-data-root \
   --private-root /path/to/v2/private \
@@ -43,6 +44,8 @@ python scripts/srsr_physics_v2/reconstruct_runtime.py \
 ```
 
 该命令复制源码与初始化、核验哈希并在新runtime生成私有绑定，优化器更新0。原PM16初始化目录包含`PM16_seed2024.pt`、`PM16_seed31415.pt`和`PM16_seed1234.pt`。重建器保持原manifest和锁原字节，仅将私有路径绑定写到新目录。
+
+`--parent-public-root`为完整绑定的必填参数，映射父任务的聚合结果目录。重建器核验该目录、父`FINAL_SUMMARY.json`的存在，以及父source认证和source封存摘要的登记SHA。父target摘要内容在绑定阶段保持未读取。生成的父私有binding同时保存该显式路径，供后续授权复算使用。
 
 ## 登记执行入口
 
