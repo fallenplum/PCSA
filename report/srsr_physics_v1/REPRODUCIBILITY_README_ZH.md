@@ -82,3 +82,16 @@ study依次完成source训练与选模、P2固定权重诊断、source候选选�
 - 合成验收与真实性能复算分别标明，历史曝光域继续披露研发暴露。
 
 共享时仅提交经过脱敏验收的代码、规格、哈希摘要和聚合报告。私有绑定、原始数组、标签、身份、checkpoint、初值归档及逐电池预测留在私有目录。
+
+## 完成后的独立显示修订
+
+原实际执行的`reporting.py`保留7e4开头的SHA，P2补充锁继续绑定该原文件。`reporting_display.py`提供独立的图题、固定来源配色、种子图例及source上下文说明修订，读取已完成的聚合JSON并重新渲染六张PNG。
+
+```bash
+python -m scripts.srsr_physics_v1.reporting_display \
+  --summary-json results/FINAL_SUMMARY.json \
+  --plotdata-json results/PLOTDATA_AGGREGATE.json \
+  --figdir results/report/figures
+```
+
+该步骤的模型前向、逐电池标签读取、新统计检验和优化器更新均为0。原风险、比较、封存及复算文件的SHA保留在`DISPLAY_ONLY_REPAIR.json`。原完整私有归档保存实际完成时的代码与图像，最终显示修订另随交付补充保留。
