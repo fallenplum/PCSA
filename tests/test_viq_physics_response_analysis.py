@@ -105,7 +105,109 @@ def evaluate(entry,binding,role,domain):
     entry[prefix+'_receipt_path']=str(receipt_path)
 
 
-def test_complete_dynamic_schema_aliases_and_source_context_isolation():
+def synthetic_f0_history(root, binding, spec, parent_path):
+    """Create metadata-only historical stubs, never a real reuse certificate."""
+    previous_root=root/'HISTORICAL_F0_SYNTHETIC_NOT_RESEARCH'
+    old_private,old_public,old_runtime=(previous_root/name for name in ('private','public','runtime'))
+    parent=json.loads(Path(parent_path).read_text(encoding='utf-8'))
+    old_manifests,new_manifests={},{}
+    old_units=[]
+    for context in spec['source_inner_contexts']:
+        parent_manifest=Path(parent['private_root'])/'data'/context['name']/'MANIFEST.json'
+        write(parent_manifest,dict(artifact_type='SYNTHETIC_NOT_RESEARCH',context=context['name'],
+            legal_support_hash=digest('synthetic_support/'+context['name'])))
+        manifest=dict(context=context['name'],source_train_cells=8,source_validation_cells=2,
+            source_train_ID_order_sha256=digest('synthetic_train_order/'+context['name']),
+            parent_data_manifest_sha256=protocol.file_sha256(parent_manifest))
+        old_manifest=old_private/'data'/context['name']/'MANIFEST.json'
+        new_manifest=Path(binding['private_root'])/'data'/context['name']/'MANIFEST.json'
+        write(old_manifest,dict(manifest,feature_dimensions=48))
+        write(new_manifest,dict(manifest,feature_dimensions=26))
+        old_manifests[context['name']]=protocol.file_sha256(old_manifest)
+        new_manifests[context['name']]=protocol.file_sha256(new_manifest)
+        old_units.append(dict(name=f"DEV__{context['outer']}__V1__2024",phase='development',
+            context=context['name'],fold=context['outer'],arm='V1',seed=2024))
+    old_scoring=deepcopy(spec['scoring'])
+    old_scoring.update(bootstrap_seed=20200101,final_target_access='SYNTHETIC_PREVIOUS_DESCRIPTION')
+    old_spec=old_runtime/'SPEC.json'
+    write(old_spec,dict(source_inner_contexts=spec['source_inner_contexts'],
+                        scoring=old_scoring,development_units=old_units))
+    repository=Path(analysis.__file__).resolve().parents[2]
+    relative_files=('scripts/srsr_physics_v1/independent_replay.py',
+                    'scripts/srsr_physics_v1/data.py')
+    old_lock=old_runtime/'EXECUTION_LOCK.json'
+    write(old_lock,dict(status='SYNTHETIC_NOT_RESEARCH',spec_sha256=protocol.file_sha256(old_spec),
+        data_manifest_sha256=old_manifests,
+        code_sha256={relative:protocol.file_sha256(repository/relative) for relative in relative_files}))
+    new_lock=json.loads(Path(binding['execution_lock']).read_text(encoding='utf-8'))
+    new_lock['data_manifest_sha256']=new_manifests
+    write(Path(binding['execution_lock']),new_lock)
+    old_binding_path=old_runtime/'BINDING_PRIVATE.json'
+    write(old_binding_path,dict(private_root=str(old_private),public_root=str(old_public),
+        runtime_root=str(old_runtime),execution_lock=str(old_lock),parent_binding=str(parent_path)))
+    binding['previous_v2_binding']=str(old_binding_path)
+    forwards,replays=[],[]
+    for index,unit in enumerate(old_units):
+        aggregates={}
+        for role,domain in [('val','CALCE'),('inner',spec['source_inner_contexts'][index]['inner'])]:
+            aggregates[role]={}
+            for window in spec['scoring']['windows']:
+                supported=window!='tail'
+                value=.02+.01*index
+                native=dict(cells=2,points=20,MAE=value,RMSE=value+.01,MAPE=100*value) if supported else {}
+                aggregates[role][window]=dict(cells=2 if supported else 0,points=20 if supported else 0,
+                    sources={domain:native} if supported else {},source_count=int(supported),
+                    point_MAPE=100*value+1 if supported else None,
+                    MAE=value if supported else None,RMSE=value+.01 if supported else None,
+                    MAPE=100*value if supported else None)
+        selected=digest('synthetic_F0_selected/'+unit['name'])
+        source_sha=digest('synthetic_F0_source_archive/'+unit['name'])
+        inner_sha=digest('synthetic_F0_inner_archive/'+unit['name'])
+        fit=old_public/'fits'/(unit['name']+'.json')
+        write(fit,dict(status='DONE_WITH_EVIDENCE',unit=unit,target_used_for_selection=False,
+            lock_sha256=protocol.file_sha256(old_lock),selected_checkpoint_sha256=selected,
+            validation_archive_sha256=source_sha,selected_source_validation=aggregates['val'],
+            selected_update=2000,successful_updates=2500,
+            build=dict(parameters=127089,feature_mode='PHYSICS_V2_FUSED',
+                       feature_version='SYNTHETIC_48D_NOT_RESEARCH')))
+        write(old_public/'evaluations'/(unit['name']+'__inner.json'),
+            dict(status='DONE_WITH_EVIDENCE',unit=unit,role='inner',target_used_for_selection=False,
+                lock_sha256=protocol.file_sha256(old_lock),selected_checkpoint_sha256=selected,
+                prediction_archive_sha256=inner_sha,aggregate=aggregates['inner']))
+        forwards.append(dict(status='DONE_WITH_EVIDENCE',unit=unit,bitwise_array_equal=True,
+            registered_tolerance_passed=True,source_fit_receipt_sha256=protocol.file_sha256(fit),
+            selected_checkpoint_sha256=selected,selected_source_archive_sha256=source_sha,
+            source_manifest_sha256=old_manifests[unit['context']]))
+        for split,archive_sha in [('val',source_sha),('inner',inner_sha)]:
+            replays.append(dict(archive_sha256=archive_sha,split=split,arm='V1',seed=2024,
+                                cells=2,status='PASS',mismatch_count=0))
+    forwards.extend(dict(unit=dict(name='SYNTHETIC_UNREFERENCED_'+str(i))) for i in range(80))
+    replays.extend(dict(archive_sha256=digest('SYNTHETIC_UNREFERENCED_'+str(i)),
+                        status='PASS',mismatch_count=0) for i in range(194))
+    write(old_public/'SELECTED_FORWARD_REPLAY.json',dict(artifact_type='SYNTHETIC_STUB_NOT_RESEARCH',
+        status='DONE_WITH_EVIDENCE',accepted_units=84,bitwise_array_equal_units=84,failed_units=0,
+        source_only=True,before_target_evaluation=True,target_array_reads=0,
+        lock_sha256=protocol.file_sha256(old_lock),records=forwards))
+    write(old_public/'INDEPENDENT_ARRAY_REPLAY.json',dict(artifact_type='SYNTHETIC_STUB_NOT_RESEARCH',
+        status='PASS',arrays=202,rows=replays))
+    payload=[]
+    for path in sorted(previous_root.rglob('*')):
+        if path.is_file():
+            payload.append(dict(relative_path=path.relative_to(previous_root).as_posix(),
+                bytes=path.stat().st_size,sha256=protocol.file_sha256(path),mtime_ns=path.stat().st_mtime_ns))
+    artifact_manifest=old_private/'COMPLETED_ARTIFACT_MANIFEST.json'
+    write(artifact_manifest,dict(status='FROZEN_COMPLETED_ARTIFACT_MANIFEST',
+        artifact_type='SYNTHETIC_STUB_NOT_RESEARCH',files=payload,payload_files=len(payload),
+        execution_lock_sha256=protocol.file_sha256(old_lock)))
+    synthetic_archive_sha=digest('SYNTHETIC_ARCHIVE_NO_REAL_PAYLOAD')
+    write(old_private/'COMPLETED_ARCHIVE_RECEIPT.json',dict(status='COMPLETE_VERIFIED_PRIVATE_ARCHIVE',
+        artifact_type='SYNTHETIC_STUB_NOT_RESEARCH',payload_files=len(payload),
+        manifest_sha256=protocol.file_sha256(artifact_manifest),archive_sha256=synthetic_archive_sha))
+    return dict(public_root=old_public,manifest_sha256=protocol.file_sha256(artifact_manifest),
+                archive_sha256=synthetic_archive_sha)
+
+
+def test_complete_dynamic_schema_aliases_and_source_context_isolation(monkeypatch):
     task=Path(__file__).resolve().parents[2]
     fixture=task/'private/SYNTHETIC_ANALYSIS_TEST'/('RUN_'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S_%f'))
     fixture.mkdir(parents=True)
@@ -158,6 +260,10 @@ def test_complete_dynamic_schema_aliases_and_source_context_isolation():
     assert len(confirmation['candidates'])==2 and len(confirmation['aliases'])==1
     conf_spec=deepcopy(spec);conf_spec['confirmation_manifest']=confirmation
     binding,spec_path,binding_path=stage_environment(fixture,'CONFIRMATION',conf_spec,confirmation['fixed_confirmation_units'],parent_path)
+    synthetic_history=synthetic_f0_history(fixture,binding,conf_spec,parent_path)
+    monkeypatch.setattr(analysis,'F0_HISTORY_MANIFEST_SHA',synthetic_history['manifest_sha256'])
+    monkeypatch.setattr(analysis,'F0_HISTORY_ARCHIVE_SHA',synthetic_history['archive_sha256'])
+    write(binding_path,binding)
     for unit in confirmation['fixed_confirmation_units']:
         entry,_=actual_entry(unit,binding,spec_path,binding_path)
         entries.append(entry)
@@ -224,6 +330,13 @@ def test_complete_dynamic_schema_aliases_and_source_context_isolation():
         cost=next(row for row in csv.DictReader(stream) if row['unit']==first['unit']['name'])
     assert float(cost['cumulative_fit_process_wall_seconds'])==23. and int(cost['failed_fit_process_attempts'])==2
     assert summary['historical_R0_recovery']['status']=='EXACT_MACRO_MAE_RMSE_MAPE_RECOVERED'
+    assert summary['historical_F0_reference']['source_reference_units']==4
+    assert counts['historical_F0_new_array_replays']==0
+    assert all(row['candidate_id']!='F0' for row in choices['FEATURES']['authenticated_source_records'])
+    assert summary['historical_F0_reference_certificate_sha256']==protocol.file_sha256(public/'HISTORICAL_F0_REUSE_CERTIFICATE.json')
+    f0_rows=[row for row in summary['risks'] if row['arm']=='F0']
+    assert f0_rows and all(row['eligible_for_stage_selection'] is False for row in f0_rows)
+    assert not any(row['split']=='test' for row in f0_rows)
     assert len({row['effect'] for row in summary['factorial_effects']})==7
     audit=json.loads((public/'FINAL_AUDIT.json').read_text(encoding='utf-8'))
     assert audit['source_context_groups']==134
@@ -249,12 +362,86 @@ def test_complete_dynamic_schema_aliases_and_source_context_isolation():
         source_context_groups=134,unique_primary_rows=1,all_seven_factorial_effects=True,
         source_rows_replay_actual_stage_choices=True,modeled_cost_retry_count=2,model_cost_excludes_evaluation=True,
         historical_private_layout='reused_R0/FLOW__fold__seed/test.npz',
+        historical_F0_source_inner_units=8,historical_F0_new_array_reads=0,
+        historical_F0_excluded_from_stage_selection=True,
         source_context_shared_cell_ID_collision_test_passed=True,within_battery_seed_risk_mean_differs_from_ensemble=True,
         root_relative_to_test=str(fixture.relative_to(task/'private/SYNTHETIC_ANALYSIS_TEST')),
         analysis_code_sha256=protocol.file_sha256(Path(analysis.__file__)),
         scientific_scope='Synthetic stubs exercise schema and counters; they certify no real training or predictive result.')
     write(fixture/'TEST_REPORT_SYNTHETIC_NOT_RESEARCH.json',report)
     write(task/'private/SYNTHETIC_ANALYSIS_TEST/LATEST_TEST_REPORT.json',report)
+
+
+def test_historical_f0_reads_only_aggregate_metadata_and_retains_missing_support(tmp_path,monkeypatch):
+    spec=dict(source_inner_contexts=[dict(name='outer_'+outer+'__inner_'+inner,outer=outer,inner=inner)
+        for outer,inner in [('HUST','ISU_ILCC'),('ISU_ILCC','MATR'),('RWTH','Stanford_2'),('MATR','Tongji')]],
+        folds=['CALCE','HUST','ISU_ILCC','MATR','MICH','RWTH','SNL','Stanford_2','Tongji','UL_PUR'],
+        scoring=dict(query_count=128,dense_size=5000,windows=dict(full=[101,5000],near=[101,200],tail=[1001,5000]),
+                     bootstrap_seed=20261114,final_target_access='CURRENT_SYNTHETIC_DESCRIPTION'))
+    parent_path=tmp_path/'parent.json'
+    write(parent_path,dict(private_root=str(tmp_path/'parent_private')))
+    lock=tmp_path/'current_LOCK.json'
+    write(lock,dict(status='SYNTHETIC_NOT_RESEARCH'))
+    binding=dict(private_root=str(tmp_path/'current_private'),execution_lock=str(lock),parent_binding=str(parent_path))
+    synthetic_history=synthetic_f0_history(tmp_path,binding,spec,parent_path)
+    monkeypatch.setattr(analysis,'F0_HISTORY_MANIFEST_SHA',synthetic_history['manifest_sha256'])
+    monkeypatch.setattr(analysis,'F0_HISTORY_ARCHIVE_SHA',synthetic_history['archive_sha256'])
+    def forbidden(*args,**kwargs):
+        raise AssertionError('F0_MUST_NOT_OPEN_PREDICTION_ARRAYS_OR_REPLAY_THEM')
+    monkeypatch.setattr(analysis,'replay_archive',forbidden)
+    monkeypatch.setattr(analysis.np,'load',forbidden)
+    rows,certificate=analysis.historical_f0_reference(binding,spec,[dict(candidate_id='F1',parameters=106105)])
+    assert certificate['status']=='PASS_CERTIFIED_HISTORICAL_F0_AGGREGATE_REUSE'
+    assert certificate['newly_replayed_prediction_archives']==certificate['target_prediction_archives_opened']==0
+    assert certificate['new_feature_family_builds'][0]['parameters']==106105
+    assert certificate['historical_parameters']==127089 and certificate['exact_effective_capacity_match'] is False
+    assert 'bootstrap_seed' in certificate['scoring_metadata_differences']
+    missing=[row for row in rows if row['window']=='tail']
+    assert missing and all(row['value'] is None and row['n_cells']==row['n_points']==0 for row in missing)
+    macro=next(row for row in rows if row['split']=='inner' and row['domain']=='DOMAIN_MACRO'
+               and row['window']=='full' and row['metric']=='MAPE')
+    assert macro['value']==pytest.approx(3.5) and macro['n_cells']==8
+    assert all(row['arm']=='F0' and row['eligible_for_stage_selection'] is False for row in rows)
+    # Matching the current lock alone cannot substitute for parent-label support.
+    manifest=Path(binding['private_root'])/'data'/spec['source_inner_contexts'][0]['name']/'MANIFEST.json'
+    changed=json.loads(manifest.read_text())
+    changed['parent_data_manifest_sha256']=digest('DIFFERENT_SYNTHETIC_LABEL_SUPPORT')
+    write(manifest,changed)
+    current_lock=json.loads(lock.read_text())
+    current_lock['data_manifest_sha256'][spec['source_inner_contexts'][0]['name']]=protocol.file_sha256(manifest)
+    write(lock,current_lock)
+    with pytest.raises(ValueError,match='PARENT_INPUT_LABEL_SCALER_SPLIT_SUPPORT_DIFFERS'):
+        analysis.historical_f0_reference(binding,spec,[])
+
+
+def test_historical_f0_rejects_inner_aggregate_change_with_unchanged_archive_headers(tmp_path,monkeypatch):
+    spec=dict(source_inner_contexts=[dict(name='outer_'+outer+'__inner_'+inner,outer=outer,inner=inner)
+        for outer,inner in [('HUST','ISU_ILCC'),('ISU_ILCC','MATR'),('RWTH','Stanford_2'),('MATR','Tongji')]],
+        folds=['CALCE','HUST','ISU_ILCC','MATR','MICH','RWTH','SNL','Stanford_2','Tongji','UL_PUR'],
+        scoring=dict(query_count=128,dense_size=5000,windows=dict(full=[101,5000],near=[101,200],tail=[1001,5000])))
+    parent_path=tmp_path/'parent.json'
+    write(parent_path,dict(private_root=str(tmp_path/'parent_private')))
+    lock=tmp_path/'current_LOCK.json'
+    write(lock,dict(status='SYNTHETIC_NOT_RESEARCH'))
+    binding=dict(private_root=str(tmp_path/'current_private'),execution_lock=str(lock),parent_binding=str(parent_path))
+    synthetic_history=synthetic_f0_history(tmp_path,binding,spec,parent_path)
+    monkeypatch.setattr(analysis,'F0_HISTORY_MANIFEST_SHA',synthetic_history['manifest_sha256'])
+    monkeypatch.setattr(analysis,'F0_HISTORY_ARCHIVE_SHA',synthetic_history['archive_sha256'])
+    def forbidden(*args,**kwargs):
+        raise AssertionError('F0_MUST_NOT_READ_PREDICTION_ARRAYS')
+    monkeypatch.setattr(analysis,'replay_archive',forbidden)
+    monkeypatch.setattr(analysis.np,'load',forbidden)
+    _,certificate=analysis.historical_f0_reference(binding,spec,[])
+    assert certificate['reused_inner_aggregate_bytes_authenticated_by_frozen_manifest'] is True
+    inner=synthetic_history['public_root']/'evaluations/DEV__HUST__V1__2024__inner.json'
+    original=json.loads(inner.read_text(encoding='utf-8'))
+    altered=deepcopy(original)
+    altered['aggregate']['full']['sources']['ISU_ILCC']['MAPE']=999.
+    assert all(original[key]==altered[key] for key in
+        ('unit','role','target_used_for_selection','lock_sha256','selected_checkpoint_sha256','prediction_archive_sha256'))
+    write(inner,altered)
+    with pytest.raises(ValueError,match='HISTORICAL_F0_ARCHIVED_METADATA_BYTES_DIFFER_.*inner.json'):
+        analysis.historical_f0_reference(binding,spec,[])
 
 
 def test_unsealed_run_fails_before_prediction_archive_access(monkeypatch):

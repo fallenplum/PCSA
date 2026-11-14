@@ -13,6 +13,8 @@ from . import data, protocol
 
 METRICS = ('MAE', 'RMSE', 'MAPE')
 FINAL_ROLES = ('PHYSICAL_FEATURE_CONTROL', 'RESPONSIBILITY_ROUTE', 'ENCODER_DECODER_PIPELINE')
+F0_HISTORY_MANIFEST_SHA = 'f9e5d41fd12e564ef8f4ed055e4cefa7f685088c4aa508944c0977d43cc66327'
+F0_HISTORY_ARCHIVE_SHA = '7c89393d8dbbd1392ad61fbb33ce7cd368f9ec2ebd349775766911638a83d777'
 EFFECTS = {
     'DELTA': {bits: (1. if bits[0]=='0' else -1.)/4 for bits in protocol.ROUTE_ORDER},
     'B': {bits: (1. if bits[1]=='0' else -1.)/4 for bits in protocol.ROUTE_ORDER},
@@ -219,6 +221,248 @@ def _factorial(means,spec):
                     role='PREREGISTERED_EXPLORATORY_MECHANISM',beneficial_gain_direction='positive',
                     linear_coefficients=json.dumps(coefficients,sort_keys=True),CI_is_execution_gate=False))
     return output
+
+
+def historical_f0_reference(binding, spec, feature_builds):
+    """Export the certified previous V2 fused model as a historical reference.
+
+    Only metadata and existing aggregate receipts are read. The previous four
+    selected source and inner archives retain their original replay certificates.
+    This reference never enters the F1--F4 selection or the new training counters.
+    """
+    if not binding.get('previous_v2_binding'):
+        raise ValueError('HISTORICAL_F0_PREVIOUS_V2_BINDING_REQUIRED')
+    previous = data.read(binding['previous_v2_binding'])
+    old_public = Path(previous['public_root'])
+    previous_root = Path(previous['runtime_root']).resolve().parent
+    manifest_path = Path(previous['private_root'])/'COMPLETED_ARTIFACT_MANIFEST.json'
+    archive_receipt_path = Path(previous['private_root'])/'COMPLETED_ARCHIVE_RECEIPT.json'
+    if data.sha(manifest_path) != F0_HISTORY_MANIFEST_SHA:
+        raise ValueError('HISTORICAL_F0_FROZEN_ARTIFACT_MANIFEST_SHA_DIFFERS')
+    artifact_manifest = data.read(manifest_path)
+    archive_receipt = data.read(archive_receipt_path)
+    artifacts = {row['relative_path']: row for row in artifact_manifest['files']}
+    if (artifact_manifest.get('status') != 'FROZEN_COMPLETED_ARTIFACT_MANIFEST'
+            or len(artifacts) != len(artifact_manifest['files'])
+            or artifact_manifest.get('payload_files') != len(artifacts)
+            or archive_receipt.get('status') != 'COMPLETE_VERIFIED_PRIVATE_ARCHIVE'
+            or archive_receipt.get('manifest_sha256') != F0_HISTORY_MANIFEST_SHA
+            or archive_receipt.get('archive_sha256') != F0_HISTORY_ARCHIVE_SHA
+            or archive_receipt.get('payload_files') != len(artifacts)):
+        raise ValueError('HISTORICAL_F0_COMPLETED_ARCHIVE_IDENTITY_DIFFERS')
+
+    def certify_archived_metadata(path):
+        relative = Path(path).resolve().relative_to(previous_root).as_posix()
+        registered = artifacts.get(relative)
+        if (registered is None or registered['bytes'] != Path(path).stat().st_size
+                or registered['sha256'] != data.sha(path)):
+            raise ValueError('HISTORICAL_F0_ARCHIVED_METADATA_BYTES_DIFFER_' + relative)
+
+    lock_path = Path(previous['execution_lock'])
+    certify_archived_metadata(lock_path)
+    lock = data.read(lock_path)
+    lock_sha = data.sha(lock_path)
+    if artifact_manifest.get('execution_lock_sha256') != lock_sha:
+        raise ValueError('HISTORICAL_F0_ARCHIVE_EXECUTION_LOCK_DIFFERS')
+    old_spec_path = Path(previous['runtime_root'])/'SPEC.json'
+    certify_archived_metadata(old_spec_path)
+    if data.sha(old_spec_path) != lock['spec_sha256']:
+        raise ValueError('HISTORICAL_F0_OLD_SPEC_IDENTITY_DIFFERS')
+    old_spec = data.read(old_spec_path)
+    if old_spec['source_inner_contexts'] != spec['source_inner_contexts']:
+        raise ValueError('HISTORICAL_F0_SOURCE_INNER_CONTEXTS_DIFFER')
+    for field in ('query_count', 'dense_size', 'windows'):
+        if old_spec['scoring'][field] != spec['scoring'][field]:
+            raise ValueError('HISTORICAL_F0_NUMERIC_SCORING_CONTRACT_DIFFERS')
+    # Descriptive scoring strings and bootstrap metadata need not be identical.
+    # The unchanged bottom-level metric implementation authenticates the actual
+    # encoded/native conversion, interpolation and legal-mask accumulation.
+    metric_files = ('scripts/srsr_physics_v1/independent_replay.py',
+                    'scripts/srsr_physics_v1/data.py')
+    repository = Path(__file__).resolve().parents[2]
+    metric_hashes = {}
+    for relative in metric_files:
+        actual = data.sha(repository/relative)
+        if lock['code_sha256'].get(relative) != actual:
+            raise ValueError('HISTORICAL_F0_METRIC_IMPLEMENTATION_DIFFERS')
+        metric_hashes[relative] = actual
+    replay_path = old_public/'INDEPENDENT_ARRAY_REPLAY.json'
+    forward_path = old_public/'SELECTED_FORWARD_REPLAY.json'
+    certify_archived_metadata(replay_path)
+    certify_archived_metadata(forward_path)
+    replay, forward = data.read(replay_path), data.read(forward_path)
+    if (replay.get('status') != 'PASS' or replay.get('arrays') != 202
+            or len(replay.get('rows', [])) != 202
+            or any(row.get('status') != 'PASS' or row.get('mismatch_count') != 0
+                   for row in replay['rows'])):
+        raise ValueError('HISTORICAL_F0_PREVIOUS_202_ARRAY_CERTIFICATE_FAILED')
+    if (forward.get('status') != 'DONE_WITH_EVIDENCE'
+            or forward.get('accepted_units') != 84
+            or forward.get('bitwise_array_equal_units') != 84
+            or forward.get('failed_units') != 0
+            or len(forward.get('records', [])) != 84
+            or forward.get('source_only') is not True
+            or forward.get('before_target_evaluation') is not True
+            or forward.get('target_array_reads') != 0
+            or forward.get('lock_sha256') != lock_sha):
+        raise ValueError('HISTORICAL_F0_PREVIOUS_84_SOURCE_CERTIFICATE_FAILED')
+    previous_parent = data.read(previous['parent_binding'])
+    current_parent = data.parent_binding(binding)
+    current_lock = data.read(binding['execution_lock'])
+    previous_units = {unit['name']: unit for unit in old_spec['development_units']}
+    forward_records = {row['unit']['name']: row for row in forward['records']}
+    if len(forward_records) != 84:
+        raise ValueError('HISTORICAL_F0_DUPLICATE_SOURCE_FORWARD_UNIT')
+    rows, certificates, inner_rows = [], [], []
+    for context in spec['source_inner_contexts']:
+        name = f"DEV__{context['outer']}__V1__2024"
+        fit_path = old_public/'fits'/(name+'.json')
+        inner_path = old_public/'evaluations'/(name+'__inner.json')
+        certify_archived_metadata(fit_path)
+        certify_archived_metadata(inner_path)
+        fit, inner = data.read(fit_path), data.read(inner_path)
+        unit = fit['unit']
+        expected = dict(name=name, phase='development', context=context['name'],
+                        fold=context['outer'], arm='V1', seed=2024)
+        if unit != expected or previous_units.get(name) != unit:
+            raise ValueError('HISTORICAL_F0_REGISTERED_MODEL_IDENTITY_DIFFERS')
+        if (fit.get('status') != 'DONE_WITH_EVIDENCE'
+                or fit.get('target_used_for_selection') is not False
+                or fit.get('lock_sha256') != lock_sha
+                or fit['build'].get('feature_mode') != 'PHYSICS_V2_FUSED'
+                or fit['build'].get('parameters') != 127089):
+            raise ValueError('HISTORICAL_F0_SELECTED_FUSED_FIT_NOT_CERTIFIED')
+        if (inner.get('status') != 'DONE_WITH_EVIDENCE'
+                or inner.get('unit') != unit or inner.get('role') != 'inner'
+                or inner.get('target_used_for_selection') is not False
+                or inner.get('lock_sha256') != lock_sha
+                or inner.get('selected_checkpoint_sha256') != fit['selected_checkpoint_sha256']):
+            raise ValueError('HISTORICAL_F0_INNER_SELECTED_IDENTITY_DIFFERS')
+        record = forward_records.get(name, {})
+        if (record.get('status') != 'DONE_WITH_EVIDENCE'
+                or record.get('bitwise_array_equal') is not True
+                or record.get('registered_tolerance_passed') is not True
+                or record.get('source_fit_receipt_sha256') != data.sha(fit_path)
+                or record.get('selected_checkpoint_sha256') != fit['selected_checkpoint_sha256']
+                or record.get('selected_source_archive_sha256') != fit['validation_archive_sha256']):
+            raise ValueError('HISTORICAL_F0_SELECTED_SOURCE_REPLAY_IDENTITY_DIFFERS')
+        old_manifest_path = Path(previous['private_root'])/'data'/context['name']/'MANIFEST.json'
+        new_manifest_path = Path(binding['private_root'])/'data'/context['name']/'MANIFEST.json'
+        certify_archived_metadata(old_manifest_path)
+        old_manifest, new_manifest = data.read(old_manifest_path), data.read(new_manifest_path)
+        old_manifest_sha = data.sha(old_manifest_path)
+        if (lock['data_manifest_sha256'][context['name']] != old_manifest_sha
+                or record.get('source_manifest_sha256') != old_manifest_sha):
+            raise ValueError('HISTORICAL_F0_OLD_FEATURE_MANIFEST_IDENTITY_DIFFERS')
+        if current_lock['data_manifest_sha256'][context['name']] != data.sha(new_manifest_path):
+            raise ValueError('HISTORICAL_F0_CURRENT_FEATURE_MANIFEST_IDENTITY_DIFFERS')
+        old_parent_manifest = Path(previous_parent['private_root'])/'data'/context['name']/'MANIFEST.json'
+        new_parent_manifest = Path(current_parent['private_root'])/'data'/context['name']/'MANIFEST.json'
+        parent_sha = data.sha(old_parent_manifest)
+        if (data.sha(new_parent_manifest) != parent_sha
+                or old_manifest['parent_data_manifest_sha256'] != parent_sha
+                or new_manifest['parent_data_manifest_sha256'] != parent_sha
+                or old_manifest['source_train_ID_order_sha256'] != new_manifest['source_train_ID_order_sha256']):
+            raise ValueError('HISTORICAL_F0_PARENT_INPUT_LABEL_SCALER_SPLIT_SUPPORT_DIFFERS')
+        if (old_manifest['source_train_cells'] != new_manifest['source_train_cells']
+                or old_manifest['source_validation_cells'] != new_manifest['source_validation_cells']):
+            raise ValueError('HISTORICAL_F0_SOURCE_ROLE_SUPPORT_DIFFERS')
+        source_aggregate = fit['selected_source_validation']
+        if not set(source_aggregate['full']['sources']) <= set(spec['folds'])-{context['outer'], context['inner']}:
+            raise ValueError('HISTORICAL_F0_SOURCE_CONTAINS_EXCLUDED_DOMAIN')
+        if set(inner['aggregate']['full']['sources']) != {context['inner']}:
+            raise ValueError('HISTORICAL_F0_INNER_DOMAIN_DIFFERS')
+        for split, aggregate, archive_sha in (
+                ('val', source_aggregate, fit['validation_archive_sha256']),
+                ('inner', inner['aggregate'], inner['prediction_archive_sha256'])):
+            certified = [row for row in replay['rows'] if row.get('archive_sha256') == archive_sha
+                         and row.get('split') == split and row.get('arm') == 'V1'
+                         and row.get('seed') == 2024 and row.get('cells') == aggregate['full']['cells']]
+            if len(certified) != 1:
+                raise ValueError('HISTORICAL_F0_SOURCE_OR_INNER_ARRAY_CERTIFICATE_MISSING')
+            for window in spec['scoring']['windows']:
+                window_result = aggregate[window]
+                source_context = context['name'] if split == 'val' else ''
+                shared = dict(phase='development', stage='FEATURES', split=split,
+                    source_context=source_context, origin_context=context['name'],
+                    arm='F0', seed='2024', window=window, origin_unit=name,
+                    role='HISTORICAL_REFERENCE_NOT_ELIGIBLE_FOR_SELECTION',
+                    feature_values_and_availability_dimensions=48, parameters=127089,
+                    eligible_for_stage_selection=False, contributes_new_fit_or_replay=False)
+                domains = [context['inner']] if split == 'inner' else list(source_aggregate['full']['sources'])
+                for domain in domains:
+                    result = window_result['sources'].get(domain, {})
+                    supported = bool(result.get('cells', 0))
+                    for metric in METRICS:
+                        row = dict(shared, domain=domain, metric=metric,
+                            value=result.get(metric) if supported else None,
+                            n_cells=int(result.get('cells', 0)), n_points=int(result.get('points', 0)),
+                            status='SUPPORTED' if supported else 'NO_SUPPORTED_BATTERIES',
+                            aggregation='battery_equal_within_single_seed_and_domain')
+                        rows.append(row)
+                        if split == 'inner':
+                            inner_rows.append(row)
+                if split == 'val':
+                    for metric in METRICS:
+                        rows.append(dict(shared, domain='DOMAIN_MACRO', metric=metric,
+                            value=window_result[metric], n_cells=int(window_result['cells']),
+                            n_points=int(window_result['points']), domains_contributing=len(window_result['sources']),
+                            status='SUPPORTED' if window_result['cells'] else 'NO_SUPPORTED_BATTERIES',
+                            aggregation='domain_equal_within_source_context_single_seed'))
+                    rows.append(dict(shared, domain='POINT_WEIGHTED_SOURCE_POOL', metric='MAPE',
+                        value=window_result['point_MAPE'], n_cells=int(window_result['cells']),
+                        n_points=int(window_result['points']),
+                        status='SUPPORTED' if window_result['cells'] else 'NO_SUPPORTED_BATTERIES',
+                        aggregation='native_point_weighted_source_checkpoint_selection'))
+        certificates.append(dict(unit=name, source_context=context['name'], inner_domain=context['inner'],
+            fit_receipt_sha256=data.sha(fit_path), inner_receipt_sha256=data.sha(inner_path),
+            selected_checkpoint_sha256=fit['selected_checkpoint_sha256'],
+            selected_source_archive_sha256=fit['validation_archive_sha256'],
+            inner_prediction_archive_sha256=inner['prediction_archive_sha256'],
+            old_feature_manifest_sha256=old_manifest_sha, new_feature_manifest_sha256=data.sha(new_manifest_path),
+            common_parent_data_manifest_sha256=parent_sha,
+            common_source_train_ID_order_sha256=old_manifest['source_train_ID_order_sha256'],
+            old_parameters=127089, old_feature_mode=fit['build']['feature_mode'],
+            old_feature_version=fit['build'].get('feature_version'),
+            selected_update=fit['selected_update'], historical_successful_updates=fit['successful_updates']))
+    for window in spec['scoring']['windows']:
+        for metric in METRICS:
+            supported = [row for row in inner_rows if row['window'] == window
+                         and row['metric'] == metric and row['value'] is not None]
+            rows.append(dict(phase='development', stage='FEATURES', split='inner', source_context='',
+                origin_context='four_fixed_historical_source_inner_contexts', arm='F0', seed='2024',
+                domain='DOMAIN_MACRO', window=window, metric=metric,
+                value=float(np.mean([row['value'] for row in supported])) if supported else None,
+                n_cells=sum(row['n_cells'] for row in supported), n_points=sum(row['n_points'] for row in supported),
+                domains_contributing=len(supported), status='SUPPORTED' if supported else 'NO_SUPPORTED_BATTERIES',
+                role='HISTORICAL_REFERENCE_NOT_ELIGIBLE_FOR_SELECTION',
+                aggregation='four_inner_domain_equal_single_seed',
+                feature_values_and_availability_dimensions=48, parameters=127089,
+                eligible_for_stage_selection=False, contributes_new_fit_or_replay=False))
+    metadata_differences = {key: dict(previous=old_spec['scoring'].get(key), current=spec['scoring'].get(key))
+        for key in set(old_spec['scoring']) | set(spec['scoring'])
+        if old_spec['scoring'].get(key) != spec['scoring'].get(key)}
+    certificate = dict(status='PASS_CERTIFIED_HISTORICAL_F0_AGGREGATE_REUSE',
+        reference='previous_Physics_V2_V1_fused_48_dimensions',
+        selected_by_current_stage=False, eligible_for_feature_selection=False,
+        previous_execution_lock_sha256=lock_sha, previous_spec_sha256=data.sha(old_spec_path),
+        frozen_previous_artifact_manifest_sha256=F0_HISTORY_MANIFEST_SHA,
+        frozen_previous_archive_sha256=F0_HISTORY_ARCHIVE_SHA,
+        previous_archive_receipt_sha256=data.sha(archive_receipt_path),
+        frozen_archive_payload_files=len(artifacts),
+        reused_inner_aggregate_bytes_authenticated_by_frozen_manifest=True,
+        previous_202_array_replay_certificate_sha256=data.sha(replay_path),
+        previous_84_selected_source_forward_certificate_sha256=data.sha(forward_path),
+        unchanged_metric_implementation_sha256=metric_hashes,
+        scoring_metadata_differences=metadata_differences,
+        source_reference_units=len(certificates), inner_reference_units=len(certificates),
+        newly_replayed_prediction_archives=0, newly_opened_source_or_inner_prediction_arrays=0,
+        target_prediction_archives_opened=0, new_model_forwards=0, new_optimizer_updates=0,
+        historical_parameters=127089, new_feature_family_builds=feature_builds,
+        exact_effective_capacity_match=False,
+        scientific_scope='Historical matched-data reference; feature definitions, adapters and parameter counts differ, so it does not isolate a pure feature causal effect.',
+        units=certificates)
+    return rows, certificate
 
 
 def run(binding,spec,entries,source_seal_path,choices=None,logical_reuses=None):
@@ -454,11 +698,19 @@ def run(binding,spec,entries,source_seal_path,choices=None,logical_reuses=None):
             if len(before)!=1 or len(after)!=1 or abs(before[0]['value']-after[0]['value'])>=1e-12:
                 raise ValueError('HISTORICAL_R0_NATIVE_RISK_REPLAY_DIFFERS')
         history_check=dict(status='EXACT_MACRO_MAE_RMSE_MAPE_RECOVERED',reference_summary_sha256=data.sha(previous_path),array_receipt_replays=len(historical))
+    feature_builds = [dict(source_context=entry['unit']['context'], candidate_id=entry['unit']['candidate_id'],
+                          parameters=receipts[entry['unit']['name']]['build']['parameters'])
+                      for entry in entries if entry['unit']['stage'] == 'FEATURES']
+    f0_rows, f0_certificate = historical_f0_reference(binding, spec, feature_builds)
+    risks.extend(f0_rows)
     outputs={'NATIVE_RISKS.csv':risks,'P1_SOURCE.csv':[r for r in risks if r['split']!='test'],
         'P1_TARGET.csv':[r for r in risks if r['split']=='test'],'PAIRED_COMPARISONS.csv':comparisons,
         'PAIRED_BY_SEED.csv':seed_comparisons,'SAME_CELL_NEAR_TAIL.csv':near_tail,
-        'FACTORIAL_MAIN_INTERACTIONS.csv':factorial,'COMPUTE_COST.csv':costs}
+        'FACTORIAL_MAIN_INTERACTIONS.csv':factorial,'COMPUTE_COST.csv':costs,
+        'HISTORICAL_F0_REFERENCE.csv':f0_rows}
     for filename,values in outputs.items():legacy.csv_write(public/filename,values)
+    data.write(public/'HISTORICAL_F0_REUSE_CERTIFICATE.json', f0_certificate)
+    f0_certificate_sha = data.sha(public/'HISTORICAL_F0_REUSE_CERTIFICATE.json')
     legacy.csv_write(analysis_root/'PAIRED_PER_CELL.csv',private_pairs)
     dev=sum(entry['unit']['phase']=='development' for entry in entries)
     conf=len(entries)-dev
@@ -466,6 +718,9 @@ def run(binding,spec,entries,source_seal_path,choices=None,logical_reuses=None):
         development_logical_units=len(logical),logical_development_reuses=len(logical_reuses),
         unique_new_source_array_replays=len(entries),unique_new_inner_array_replays=dev,
         unique_new_target_array_replays=conf,historical_R0_target_array_replays=len(historical),
+        historical_F0_source_reference_units=f0_certificate['source_reference_units'],
+        historical_F0_inner_reference_units=f0_certificate['inner_reference_units'],
+        historical_F0_new_array_replays=0,
         independent_unique_array_replays=len(replays),logical_confirmation_role_units=3*len(spec['folds'])*len(spec['seeds']),
         distinct_confirmation_configurations=len(manifest['candidates']),
         confirmation_alias_roles=len(manifest.get('aliases',[])),
@@ -486,7 +741,8 @@ def run(binding,spec,entries,source_seal_path,choices=None,logical_reuses=None):
         'Aliases represent the same fitted predictor and add no independent training or evaluation evidence.',
         'Historical first-stage training was nonzero cost and is excluded from the newly incurred cost table.',
         'Source checkpoint selection is point-weighted MAPE; displayed battery/domain-weighted risks are a separate reporting aggregation.',
-        'The feature/model/selection design was registered before the preceding V2 target readout; that preceding negative result is now exposed, and no new blindness is claimed.']
+        'The feature/model/selection design was registered before the preceding V2 target readout; that preceding negative result is now exposed, and no new blindness is claimed.',
+        'Historical F0 is previous V2 fused 48D at 127089 parameters; new feature adapters have different definitions and sizes, so it is excluded from F1-F4 selection and pure-feature causal attribution.']
     selected_bits=choices['ROUTING']['winner']['config']['route_bits']
     selected_components=[name for name,bit in zip(('DELTA','B','C'),selected_bits) if bit=='1']
     mechanism_scope=dict(registered_role='RESPONSIBILITY_ROUTE',actual_route_bits=selected_bits,
@@ -503,6 +759,8 @@ def run(binding,spec,entries,source_seal_path,choices=None,logical_reuses=None):
             beneficial_direction='negative',CI_is_execution_gate=False),
         risks=risks,comparisons=comparisons,factorial_effects=factorial,source_stage_choices=choices,
         confirmation_manifest=manifest,confirmation_role_aliases=role_map,historical_R0_recovery=history_check,
+        historical_F0_reference=f0_certificate,
+        historical_F0_reference_certificate_sha256=f0_certificate_sha,
         mechanism_interpretation_scope=mechanism_scope,
         source_seal_sha256=data.sha(source_seal_path),analysis_code_sha256=data.sha(__file__),
         statistical_scope=dict(bootstrap=10000,seed=20261114,unit='paired_battery_within_fixed_domain_after_seed_risk_mean',
@@ -512,11 +770,14 @@ def run(binding,spec,entries,source_seal_path,choices=None,logical_reuses=None):
         archive_replays=replays,logical_reuse_does_not_add_cost_or_array_replays=True,
         source_context_groups=sum(key[2]=='val' for key in means),source_context_isolation=True,
         confirmation_role_aliases=role_map,historical_R0_recovery=history_check,
+        historical_F0_reference=f0_certificate,
+        historical_F0_reference_certificate_sha256=f0_certificate_sha,
         unique_primary_rows=1,primary_signed_difference='route_minus_shape_fusion;negative_favors_route',
         factorial_effect_count=7,source_choices_exclude_inner_and_target=True,
         arrays_replayed_only_after_total_source_seal=True,models_loaded=0,new_model_forwards=0,new_optimizer_updates=0,
         public_individual_IDs_or_private_paths_included=False,limitations=limits,
-        output_sha256={filename:data.sha(public/filename) for filename in outputs})
+        output_sha256={**{filename:data.sha(public/filename) for filename in outputs},
+                       'HISTORICAL_F0_REUSE_CERTIFICATE.json':f0_certificate_sha})
     data.write(public/'FINAL_SUMMARY.json',summary)
     data.write(public/'FINAL_AUDIT.json',audit)
     return summary
