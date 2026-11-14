@@ -351,7 +351,8 @@ def _aggregate(rows, group_keys):
     grouped = defaultdict(list)
     for row in rows:
         grouped[tuple(row.get(key) for key in group_keys)].append(row)
-    excluded = set(group_keys) | {'battery_id', 'donor_id', 'unit'}
+    excluded = set(group_keys) | {'battery_id', 'donor_id', 'unit', 'true_native_anchor',
+                                  'predicted_native_anchor', 'predicted_native_asymptote'}
     result = []
     for key, values in grouped.items():
         row = dict(zip(group_keys, key))

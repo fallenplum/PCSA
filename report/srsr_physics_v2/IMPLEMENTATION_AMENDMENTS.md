@@ -27,3 +27,11 @@ Linux环境中原有regular scripts包遮蔽新namespace曾导致首次GPU验收
 公开聚合仅含来源、模型、种子、支持数与认证摘要。异常完整trace保存在私有目录，公开失败记录只含类型及SHA。训练成本累计全部fit进程尝试，另列最后成功进程时间，恢复成本继续计入。
 
 V2文件使用与V1相同的限定目录Git字节保留规则，防止自动换行转换改变已绑定P0的提取器SHA和认证工件。规则只作用本轮新增目录及三个测试文件。
+
+## P2执行前的公开导出修订
+
+source模型训练期间、P2实际模型执行数为0时，公开聚合移除了true_native_anchor、predicted_native_anchor和predicted_native_asymptote三个绝对SOH水平字段，避免小来源单电池聚合暴露标签或预测水平。全部私有逐电池值保留。单电池与双电池合成回归确认其余聚合列完全一致、输入记录保持原值。
+
+AST核验确认只有聚合排除字段集合改变，模型、梯度、capture和Flow数学函数保持原定义。原机制源码635c版本、旧GPU验收与训练锁继续保留，413f版本与控制器的SHA在DIAGNOSTICS_PROTOCOL_SUPPLEMENT中封存。该修订的训练更新与标签读取均为0。
+
+同一已训练旧R0 checkpoint的补充全mask检查也已完成。固定8个source输入、标签读取0、优化器更新0。V2的query和anchor逐位恢复原R0，V1保留R＋N普通融合并产生预期的结构差异。这项固定checkpoint检查只验证剩余计算路径。
