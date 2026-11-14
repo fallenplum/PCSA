@@ -24,6 +24,18 @@ def reconstruct(args):
     assert destination != repository and not repository.is_relative_to(destination)
     config = repository/'configs/srsr_physics_v2'
     lock = read(config/'EXECUTION_LOCK.json')
+    required = ('parent_binding','parent_private_root','parent_runtime_root','parent_public_root',
+                'parent_prefix_features','original_data_root','private_root','initializations',
+                'pm16_initializers','public_root')
+    if not args.code_only:
+        assert all(getattr(args,name) for name in required), 'EXPLICIT_PRIVATE_DATA_AND_CHECKPOINT_BINDINGS_REQUIRED'
+        parent_public = Path(args.parent_public_root).resolve()
+        assert parent_public.is_dir(), 'EXPLICIT_PARENT_PUBLIC_ROOT_MISSING'
+        for name in ('FINAL_SUMMARY.json','R0_SOURCE_CERTIFICATION.json','ALL_SOURCE_SELECTIONS_SEALED.json'):
+            assert (parent_public/name).is_file(), 'PARENT_PUBLIC_SUMMARY_MISSING_'+name
+        for name, key in (('R0_SOURCE_CERTIFICATION.json','historical_R0_source_certification_sha256'),
+                          ('ALL_SOURCE_SELECTIONS_SEALED.json','historical_source_seal_sha256')):
+            assert sha(parent_public/name) == lock[key], 'PARENT_SOURCE_SUMMARY_SHA_MISMATCH_'+name
     if destination.exists():
         assert not any(destination.iterdir()), 'USE_AN_EMPTY_RUNTIME_DESTINATION'
     destination.mkdir(parents=True, exist_ok=True)
@@ -58,14 +70,12 @@ def reconstruct(args):
                   arrays_or_checkpoints_decoded=0, optimizer_updates=0)
     if args.code_only:
         return result
-    required = ('parent_binding','parent_private_root','parent_runtime_root','parent_prefix_features',
-                'original_data_root','private_root','initializations','pm16_initializers','public_root')
-    assert all(getattr(args,name) for name in required), 'EXPLICIT_PRIVATE_DATA_AND_CHECKPOINT_BINDINGS_REQUIRED'
     private = Path(args.private_root).resolve()
     original_data = Path(args.original_data_root).resolve()
     parent = read(args.parent_binding)
     parent_runtime = Path(args.parent_runtime_root).resolve()
     parent.update(runtime_root=str(parent_runtime), private_root=str(Path(args.parent_private_root).resolve()),
+                  public_root=str(parent_public),
                   existing_root=str(original_data), prefix_features=str(Path(args.parent_prefix_features).resolve()),
                   execution_lock=str(parent_runtime/'EXECUTION_LOCK.json'),
                   nested_contracts=str(parent_runtime/'NESTED_SOURCE_CONTRACTS.json'))
@@ -100,6 +110,9 @@ def reconstruct(args):
     (destination/'BINDING_PRIVATE.json').write_bytes((json.dumps(binding,indent=2)+'\n').encode('utf-8'))
     result.update(status='REGISTERED_CODE_AND_EXPLICIT_PRIVATE_BINDINGS_VERIFIED',
                   registered_initialization_archives_verified=len(lock['initializations']),
+                  parent_public_root_explicitly_bound=True,
+                  parent_source_summary_hashes_verified=True,
+                  parent_target_summary_contents_read=False,
                   command='python -m scripts.srsr_physics_v2.study --binding BINDING_PRIVATE.json --spec SPEC.json',
                   command_working_directory='the reconstructed runtime directory')
     return result
@@ -110,7 +123,7 @@ if __name__=='__main__':
     parser.add_argument('--repository',default=str(Path(__file__).resolve().parents[2]))
     parser.add_argument('--destination',required=True)
     parser.add_argument('--code-only',action='store_true')
-    for name in ('parent-binding','parent-private-root','parent-runtime-root','parent-prefix-features',
+    for name in ('parent-binding','parent-private-root','parent-runtime-root','parent-public-root','parent-prefix-features',
                  'original-data-root','private-root','initializations','pm16-initializers','public-root'):
         parser.add_argument('--'+name)
     print(json.dumps(reconstruct(parser.parse_args()),indent=2))
