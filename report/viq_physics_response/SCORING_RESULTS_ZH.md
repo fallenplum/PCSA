@@ -1,12 +1,12 @@
 # 已完成评分结果与研究决定
 
-**148次新增训练、326份独立数组复算及90个独立主评价单元已完成。当前职责路由不晋级，保留原R0作为主基线。实际推理成本与私有归档仍在执行，本文交付已完成的评分证据。**
+**148次新增训练、326份独立数组复算及90个去重主评价单元已完成。当前职责路由不晋级，保留原R0作为主基线。实际推理成本测试进行中，主归档等待成本完成，真实轨迹图与E盘验收待后续启动，本文交付已完成的评分证据。**
 
 ## 完成范围与模型定义
 
 完成88次开发训练与60次确认训练，成功更新519900次。训练进程失败尝试0次，调试优化器更新0次。source、开发inner、新target和历史R0数组分别复算148、88、60、30份，总计326份。四个历史F0 source与四个inner仅认证复用元数据，增加0份数组复算。
 
-十域三seed对应90个新逻辑角色单元，其中30个pipeline角色与职责路由完全别名。新独立target预测为60份，历史R0复用30份，形成90个独立主评价单元。加入别名展示后为120个逻辑主角色单元，别名不增加独立证据。
+十域三seed对应90个新逻辑角色单元，其中30个pipeline角色与职责路由完全别名。新增target预测为60份，历史R0复用30份，形成90个去重主评价单元。加入别名展示后为120个逻辑主角色单元，别名不增加独立证据。
 
 | 名称 | 实际含义 |
 | --- | --- |
@@ -178,6 +178,6 @@ source-only是逐context角色边界。某来源可在一个开发context作为s
 
 ## 尚在完成的交付
 
-准确率、source机制和独立数组复算已完成。统一source-only推理成本、实际部署环境结果、固定样本私有轨迹图和私有归档验收仍在运行。最终完整交付结论将在这些工件完成后记录，本文先发布已封存评分。未启动新的模型、种子、阈值搜索或额外训练。
+准确率、source机制和独立数组复算已完成。统一source-only推理成本测试正在运行。主私有归档依赖成本完成后启动，固定样本私有轨迹图与E盘验收待后续依次启动。最终完整交付结论将在这些工件完成后记录，本文先发布已封存评分。未启动新的模型、种子、阈值搜索或额外训练。
 
 [全部风险](../../results/viq_physics_response/NATIVE_RISKS.csv) · [原配对比较](../../results/viq_physics_response/PAIRED_COMPARISONS.csv) · [同电池近尾](../../results/viq_physics_response/SAME_CELL_NEAR_TAIL.csv) · [因素效应](../../results/viq_physics_response/FACTORIAL_MAIN_INTERACTIONS.csv) · [source机制关联](../../results/viq_physics_response/P2_BEHAVIOR_GAIN_REPEATABILITY.csv) · [最终评分验收](../../results/viq_physics_response/FINAL_AUDIT.json) · [前次108训练进度快照](COMPLETED_EXPERIMENTS_SNAPSHOT_ZH.md)
