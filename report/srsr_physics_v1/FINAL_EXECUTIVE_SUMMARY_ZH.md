@@ -77,7 +77,7 @@ P3的source最优为F5，四个开发域等权MAPE 5.857283%。它采用普通�
 
 严格物理100圈、真实老化时轴、真实SOC与SEI/LLI/LAM独立状态标签仍缺认证。上游静态容量阈值phase mask的既有风险继续披露。F2/F4/F5是固定正系数平方根增长族，累计变化为凹函数。它们对加速膝点、容量恢复及SOH非负下界的表达仍有限，通用时间依赖正速度网络尚未检验。
 
-复用R0中20份历史扩展种子的原执行锁字节缺失，数值合同由原训练配置、代码、数据、scaler、初值与source预测逐项重建核对。该provenance缺口保留。十域及种子有历史研发曝光，电池bootstrap区间条件于当前已拟合模型及固定来源，不覆盖完整训练随机性和未知新来源。
+复用R0中20份历史扩展种子的原执行锁字节缺失，数值合同由原训练配置、代码、数据、scaler、初值与source预测逐项重建核对。该provenance缺口保留。十域及种子有历史研发曝光。31415、2024和1234沿用历史多种子研究中确定的名单，这项种子选择暴露也属于本轮条件限制。电池bootstrap区间条件于当前已拟合模型及固定来源，不覆盖完整训练随机性和未知新来源。
 
 ## 优势、风险与最终决定
 
@@ -94,4 +94,4 @@ P3的source最优为F5，四个开发域等权MAPE 5.857283%。它采用普通�
 - [完整风险表](../../results/srsr_physics_v1/NATIVE_RISKS.csv)、[配对比较](../../results/srsr_physics_v1/PAIRED_COMPARISONS.csv)
 - [显示修订记录](../../results/srsr_physics_v1/DISPLAY_ONLY_REPAIR.json)
 
-代码、配置和脱敏聚合结果推送本轮独立分支。私有checkpoint、逐电池预测/标签/mask、scaler、训练历史、初值和哈希保留在私有归档，本地归档验收状态以LOCAL_PRIVATE_EXPORT_COMPLETE为准。
+代码、配置和脱敏聚合结果推送本轮独立分支。4,809,898,477字节私有归档及2,756份清单工件已完成大小和SHA核验，108份新增selected/last权重、30份复用selected权重、90份target预测及全部源域工件已恢复到本地。归档中的原运行快照保留完成时身份，最终显示与解释修订单独封装。详见[本地交付认证](../../results/srsr_physics_v1/LOCAL_EXPORT_CERTIFICATION.json)和[工程恢复记录](../../results/srsr_physics_v1/DELIVERY_RECOVERY.json)。
