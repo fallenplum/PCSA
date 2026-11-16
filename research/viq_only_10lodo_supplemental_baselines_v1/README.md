@@ -1,3 +1,5 @@
+> 2026-11-16整理后入口见 [整理说明](CLEANUP_NOTICE_ZH.md) 和 [有效NORM/FUSE记录](reports/VALIDATED_NORM_FUSE_ROWS.csv)。下文保留原实验范围及审计背景。
+
 # VIQ-only 10LODO supplemental baselines V1
 
 > **2026-11-10 有效性更正。** 80 个新增 native 单元的 source 选模、早停和评分存在单位失配，两个自定义 Mamba2 实现的官方身份归属已更正。以下原报告与原表留作历史记录，综合准确率排名暂停引用。NORM/FUSE 的 60 个回执另行核验通过。请先阅读[完整更正](../srsr_kernel_efficiency_evidence_v1/PRIOR_RESULT_CORRECTION.md)。
@@ -18,9 +20,6 @@ S-Mamba 指论文 *S-Mamba: Is Mamba Effective for Time Series Forecasting?* 的
 
 ## 结果
 
-- [最终报告](reports/VIQ_ONLY_10LODO_SUPPLEMENTAL_BASELINES_FINAL_REPORT.md)
-- [逐单元聚合 JSON](reports/VIQ_ONLY_10LODO_SUPPLEMENTAL_BASELINES_COMBINED_SUMMARY.json)
-- [逐单元聚合 CSV](reports/VIQ_ONLY_10LODO_SUPPLEMENTAL_BASELINES_COMBINED_SUMMARY.csv)
 - 三个新增阶段的 `EXPERIMENT_LOCK.json` 位于 `locks/`。
 
 ## 私有文件边界
