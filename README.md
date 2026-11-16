@@ -1,3 +1,5 @@
+> 本分支记录 `codex/srsr-kernel-efficiency-evidence-v1` 的实验。输入、标签、划分及执行身份由对应配置锁和报告定义。当前仓库目录见 [关键文件索引](https://github.com/fallenplum/PCSA/blob/main/docs/repository/KEY_FILES_ZH.md)。下方原README具有历史协议语境。
+
 # Battery TSFM BDTF Paper
 
 这是论文专用、泄漏安全、可恢复的服务器实验仓库。正式任务固定为：用前 100 个循环预测第 101 个循环至 EOL 的 SOH 轨迹；锂电采用真实数据集身份的 LODO，随机种子固定为 `42, 2024, 3407`。
