@@ -1,49 +1,28 @@
-# Battery TSFM BDTF Paper
+# PCSA 电池寿命研究仓库
 
-这是论文专用、泄漏安全、可恢复的服务器实验仓库。正式任务固定为：用前 100 个循环预测第 101 个循环至 EOL 的 SOH 轨迹；锂电采用真实数据集身份的 LODO，随机种子固定为 `42, 2024, 3407`。
+本仓库按固定实验协议保存电池轨迹预测研究。主分支提供目录和历史PCSA代码，各阶段完整代码、执行锁及正式结果位于对应保留分支。
 
-## 当前锁定范围
+## 查找入口
 
-- 锂电 K=100 合格语料：576 个物理电池，10 个真实数据集。
-- `Tongji1/2/3` 是同一个 Tongji 数据集，必须合并；禁止按文件名前缀当作 3 个独立数据集。
-- 外层 test 数据集不参与训练、验证、归一化、超参数选择或 early stopping。
-- 训练数据集内验证划分由固定哈希种子 `20260908` 生成；三次优化 seed 共用完全相同的 split。
-- 正式 baseline：DLinear、CPMLP、PatchTST、iTransformer、CPTransformer、BatteryMFormer。
-- TimesNet 仅在仓库存在可审计稳定实现时纳入；本次审计未发现，因此锁定为 `IMPLEMENTATION_MISSING_NOT_MANDATORY`。
-- 新实验的论文模型：A0-PM、Full PCSA。Full PCSA 是最终模型。
-- `Final`（Full PCSA + 有界乘法 GRU residual）仅保留为已完成的历史消融；不再调度 Na-ion/Zn-ion 或后续实验，也不进入最终主表。
+- [关键文件与保留分支](docs/repository/KEY_FILES_ZH.md)
+- [全部原分支与固定提交对应表](docs/repository/REF_INDEX.json)
+- [2026-11-16整理报告](docs/repository/CLEANUP_REPORT_ZH.md)
+- [历史工件恢复](docs/repository/RECOVERY_ZH.md)
 
-## 服务器开机后的最短路径
+## 协议与结果
 
-```bash
-python scripts/verify_server_pack.py --archive /root/autodl-tmp/paper_canonical_data_v1.tar.gz
-python scripts/audit_server_hardware.py --output audit/SERVER_HARDWARE.json
-python scripts/preflight_paper_matrix.py --mode server
-python scripts/run_li_lodo_matrix.py --group baselines --resume --gpus auto
-```
+早期PCSA、VIQ-only SRSR及物理响应研究使用各自的数据合同。VIQ-only主线使用前100条provided-record，物理循环坐标审计另有记录。不同版本的标签、种子、选模及评分支持由各自执行锁定义。
 
-只有 preflight 返回 `READY-FOR-LI-LODO` 才允许执行完整矩阵。完整矩阵结束后运行：
+近期物理响应研究的最终结论保留原SR-111参照，候选方案未晋级。基线修复后的结果与旧混合排名分开保存，NORM/FUSE的60条已核验记录保留原数值。
+
+原始数据、模型权重及逐电池预测保存在授权私有工件中。各阶段代码和结果以索引中的固定提交定位。当前研究实验处于用户要求的暂停状态。
+
+## 轻量获取
+
+只获取当前主分支快照可使用以下命令。
 
 ```bash
-python scripts/finalize_li_lodo.py --group all
-python scripts/run_crosschem_matrix.py --group paper --resume --gpus auto --workers-per-gpu 2
-python scripts/finalize_crosschem_paper_group.py
-python scripts/build_pcsa_failure_analysis.py
-python scripts/finalize_paper_tables.py
+git clone --depth 1 --single-branch --branch main https://github.com/fallenplum/PCSA.git
 ```
 
-详细迁移步骤见 `docs/server/AUTODL_RUNBOOK.md`。数据包与权重不进入 Git。
-
-正式评价只以固定 `K=100` 为主指标，即观察前 100 个循环后预测 cycle 101 至 EOL；`K=10/25/50` 仅作辅助切片。禁止把 K=1--100 pooled MAPE 写入主结果表。
-
-## CPTransformer 特征公平性补充实验
-
-为消除 Full PCSA 额外使用 SOH/CE/EE 而普通 CPTransformer 未使用这些信息的混杂，仓库另设独立补充矩阵：`CPTransformer-FM` 与 `CPTransformer-PCSA`。该矩阵不改变原 baseline 配置哈希和 108-cell 完成计数。
-
-```bash
-python scripts/run_cptransformer_pcsa_comparison.py --status
-python scripts/run_cptransformer_pcsa_comparison.py --resume --gpu 0
-python scripts/finalize_cptransformer_pcsa_comparison.py
-```
-
-完整定义、可解释对比和局限见 `report/CPTRANSFORMER_PCSA_COMPARISON_PROTOCOL.md`。
+运行某一阶段时，在关键文件索引中选择对应研究分支，并按该阶段的数据合同准备私有工件。
