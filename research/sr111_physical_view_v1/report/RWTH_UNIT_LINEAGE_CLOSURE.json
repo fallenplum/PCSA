@@ -1,0 +1,77 @@
+{
+  "status": "RWTH_SUPPLIER_Ah_SEMANTICS_SUPPORTED_BY_GENERATOR_AND_AUTHENTICATED_EXISTING_PREFIX_REPLAY",
+  "scope": "targeted_reuse_of_two_existing_raw_prefix_audits_and_current_producer_code;no_new_raw_decode_or_full_data_audit",
+  "source_evidence": [
+    {
+      "name": "BatteryLife/process_scripts/preprocess_RWTH.py",
+      "sha256": "400e90b07acd16ea8a357bc00e94b8639a1caf9ddbb8bddb7f1f356acf206fa3",
+      "lines": [
+        86,
+        98,
+        114,
+        210,
+        218
+      ],
+      "observation": "Q increments use current times Programmdauer increments divided by 3.6e6; cycles then pass through normalize_cycle_times"
+    },
+    {
+      "name": "BatteryLife/process_scripts/time_normalization_utils.py",
+      "sha256": "d9a1b7f816ab532433ef99158cacc58f072d32c35bb774b6a7644013d1a57e93",
+      "lines": [
+        87,
+        121
+      ],
+      "observation": "The explicit RWTH branch divides each time by 1000, converting original millisecond Programmdauer into stored seconds"
+    },
+    {
+      "name": "prior_raw_audit/probe_raw_prefix.py",
+      "sha256": "254b920635d551e0bbe12cd4cc1998ea2beacb088251e2c5300efd7448849359",
+      "lines": [
+        93,
+        115
+      ],
+      "observation": "Prior diagnostic compares delta_Q to abs(I_right)*delta_time_seconds/3600 on finite adjacent same-sign edges"
+    }
+  ],
+  "existing_authenticated_prefix_audits": [
+    {
+      "prior_prefix_audit_sha256": "64dfcddc74f2ddad6a2ef47a2b8306a00cdac91e09a4258aaf085e4498f1651d",
+      "records": 100,
+      "phases": 200,
+      "source_raw_SHA_matches_current_frozen_manifest": true,
+      "all_frozen_C_prefix_members_replay_exact": true,
+      "prior_whole_pickle_deserialized": true,
+      "prior_future_container_materialized": true,
+      "prior_future_waveform_numerical_analysis": 0
+    },
+    {
+      "prior_prefix_audit_sha256": "a5fd6c0d292b9af69d0219421055eca13f0b3a0881adf8b14f2d021bf52f647c",
+      "records": 100,
+      "phases": 200,
+      "source_raw_SHA_matches_current_frozen_manifest": true,
+      "all_frozen_C_prefix_members_replay_exact": true,
+      "prior_whole_pickle_deserialized": true,
+      "prior_future_container_materialized": true,
+      "prior_future_waveform_numerical_analysis": 0
+    }
+  ],
+  "phase_record_diagnostics": 400,
+  "maximum_absolute_median_ratio_minus_one": 4.3143266736933583e-13,
+  "minimum_q05_ratio": 0.9999999999739986,
+  "maximum_q95_ratio": 1.0000000000255957,
+  "lineage_clarification": "The earlier limited producer-code reading stopped before the normalization call, leaving a time-unit question. Existing producer conversion plus authentic PKL-prefix numerical diagnostics now supply the omitted evidence.",
+  "decision": "The observed supplier Q is supported as an Ah cumulative phase coordinate for this cached-input experiment. This evidence supplies no reason to alter original Q values, time, R/N scalers or frozen cohort.",
+  "confidence": {
+    "tested_two_prefixes_unit_and_cache_consistency": "high",
+    "extrapolation_to_all_48_same_producer_RWTH_cells": "medium;producer_semantics_and_frozen_identity_support_the_contract_but_not_an_independent_instrument_recertification_of_every_cell"
+  },
+  "limits": [
+    "Only two previously selected RWTH batteries have this exact raw-prefix numerical verification.",
+    "Producer source and numerical consistency do not authenticate every original CSV header or historical generator commit.",
+    "This does not certify SOC, physical-cycle numbering, whole-phase completeness or electrochemical degradation state.",
+    "The prior audit deserialized whole PKL containers and disclosed future container materialization; its numerical checks used only the first100 records. This continuation performs no new PKL deserialization."
+  ],
+  "new_raw_PKL_decodes": 0,
+  "new_target_SOH_label_decodes": 0,
+  "new_optimizer_updates": 0
+}

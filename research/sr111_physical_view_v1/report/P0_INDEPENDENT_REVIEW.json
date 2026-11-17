@@ -1,0 +1,100 @@
+{
+  "status": "P0_STATIC_AND_METADATA_REVIEW_PASS_RESUME_IDENTITY_GUARDS_ADDED",
+  "scope": "run.py_P0_aggregation_gates_and_target_boundary;io.py_cache_identity;views.py_scaler_and_diagnostic_support;common.py_binding_guard",
+  "independent_of_P0_coverage_result": true,
+  "coverage_values_consulted": false,
+  "raw_or_prefix_cache_array_rescan": false,
+  "training_updates": 0,
+  "SOH_label_array_decodes": 0,
+  "code_sha256": {
+    "run.py": "08124e5373fd3c93d3ee5ceb07a0d94d94c0776d9301c280e1cac2c3ba09044f",
+    "io.py": "48180764cc09266f3a3f940496248077498a3800ddbd2901095a425005014637",
+    "views.py": "6227e0819074ca78f1b4b5935b0919483a816614be0837971afdab84989bd70f",
+    "common.py": "e84ff4be450a87a3ad96e890394f68e13744b3f0a5ad96f50ec2c84e3ea26091"
+  },
+  "actual_ordered_role_identity_checks": {
+    "MATR": {
+      "source_train_order_matches_frozen_split": true,
+      "source_validation_order_matches_frozen_split": true,
+      "target_order_matches_frozen_split": true,
+      "file_sha_matches": true,
+      "source_target_disjoint": true
+    },
+    "HUST": {
+      "source_train_order_matches_frozen_split": true,
+      "source_validation_order_matches_frozen_split": true,
+      "target_order_matches_frozen_split": true,
+      "file_sha_matches": true,
+      "source_target_disjoint": true
+    },
+    "MICH": {
+      "source_train_order_matches_frozen_split": true,
+      "source_validation_order_matches_frozen_split": true,
+      "target_order_matches_frozen_split": true,
+      "file_sha_matches": true,
+      "source_target_disjoint": true
+    },
+    "ISU_ILCC": {
+      "source_train_order_matches_frozen_split": true,
+      "source_validation_order_matches_frozen_split": true,
+      "target_order_matches_frozen_split": true,
+      "file_sha_matches": true,
+      "source_target_disjoint": true
+    }
+  },
+  "checks": {
+    "source_only_physical_and_diagnostic_scaler_fits": true,
+    "all_frozen_source_train_cells_kept_in_coverage_denominator": true,
+    "reference_valid_and_at_least_ten_later_records_required": true,
+    "coverage_threshold_fixed_at_half": true,
+    "four_folds_completed_before_global_gate": true,
+    "diagnostic_pairs_exact_record_offsets_five_ten": true,
+    "diagnostic_activity_per_output_at_least_three_cells_and_thirty_pairs": true,
+    "diagnostic_sigma_population_std_minimum_1e_minus_3_without_target_centering": true,
+    "nonzero_target_requirement_on_active_source_channels": true,
+    "target_accuracy_labels_not_read_by_P0": true,
+    "physical_source_union_full_cohort_disclosed": true,
+    "target_coverage_reporting_after_frozen_physical_definition": true,
+    "private_cache_content_source_and_views_code_bound": true,
+    "unique_bin_weighted_physical_scaler_and_invalid_point_zeroing": true
+  },
+  "blocking_issue_in_current_authenticated_P0": false,
+  "notes": [
+    {
+      "file": "scripts/sr111_physical_view_v1/common.py",
+      "line": 53,
+      "severity": "before_formal_freeze_or_resume_hardening",
+      "issue": "Guard verifies the split file digest but does not compare the in-memory ordered role lists against that file. Current actual lists independently match in all four folds.",
+      "suggestion": "Compare ordered train/val/test lists to the authenticated split JSON and freeze a stable semantic digest of the consumed cell binding and role lists.",
+      "resolution": "IMPLEMENTED_BEFORE_FORMAL_TRAINING"
+    },
+    {
+      "file": "scripts/sr111_physical_view_v1/io.py",
+      "line": 20,
+      "severity": "before_formal_resume_hardening",
+      "issue": "Existing cache branch checks source/code identity metadata but does not verify the archive digest against an existing sealed cache manifest or replay the fresh-cache shape/finiteness/support assertions.",
+      "suggestion": "When a sealed observable manifest exists verify its digest before reuse and retain structural/finiteness/mask checks. First-construction P0 is not invalidated merely by this absent later guard.",
+      "resolution": "IMPLEMENTED_BEFORE_FORMAL_TRAINING"
+    }
+  ],
+  "limitations": [
+    "This review does not certify the physical extractor against raw instrument measurements.",
+    "This review does not inspect current P0 numerical coverage or infer whether training may proceed.",
+    "No formal training loop, loss accumulation, checkpoint selection or target evaluation has been implemented or accepted by this review."
+  ],
+  "previous_review_code_sha256": {
+    "run.py": "08124e5373fd3c93d3ee5ceb07a0d94d94c0776d9301c280e1cac2c3ba09044f",
+    "io.py": "c867f644f08a7c54b66021efd71ab2bd2d8c87fe7090b93d0b4652910c6844df",
+    "views.py": "6227e0819074ca78f1b4b5935b0919483a816614be0837971afdab84989bd70f",
+    "common.py": "d85385f00b5d032fe6289fe9d4a257e386a1019dac95d454e0dedf28c3886732"
+  },
+  "review_amendment": "Ordered split lists, semantic consumed-binding identity, authenticated parent manifests and observable archive digest checks added after the initial independent review. P0 coverage conclusions remain outside this review.",
+  "finite_source_IO_acceptance": {
+    "source_corpus_streaming_exact_old_HUST_train_rows": 480,
+    "old_labels_and_support_fields_array_exact": true,
+    "MATR_source_validation_role_pack_cells": 46,
+    "new_physical_and_diagnostic_fields_shape_dtype_pass": true,
+    "preseal_target_access_fails_closed": true,
+    "new_deep_training_updates": 0
+  }
+}

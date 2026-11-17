@@ -1,0 +1,834 @@
+{
+  "arms": [
+    "O",
+    "F",
+    "R",
+    "O_D",
+    "F_D",
+    "R_D"
+  ],
+  "base_commit": "054db2b6b7ff5e687a9f59369941e2856dc2fc2b",
+  "branch": "codex/sr111-physical-observable-record100-v1",
+  "deployment_inputs": [
+    "VIQ",
+    "point_mask"
+  ],
+  "diagnostic_loss": "Huber_delta1_bin_phase_lag_anchor_cell",
+  "diagnostic_weight": 0.05,
+  "domain_counts": {
+    "CALCE": 5,
+    "HUST": 44,
+    "ISU_ILCC": 142,
+    "MATR": 103,
+    "MICH": 30,
+    "RWTH": 48,
+    "SNL": 32,
+    "Stanford_2": 101,
+    "Tongji": 69,
+    "UL_PUR": 2
+  },
+  "evaluation": {
+    "next_stage_entry": {
+      "all_seed_macro_improves": true,
+      "domain_degradation_maximum": "max(0.25_MAPE_pp,0.05*O_domain_MAPE)",
+      "improved_domains_minimum": 3,
+      "source_standardized_diag_vs_zero_and_OLS_relative": 0.05,
+      "vs_F_D_relative": 0.01,
+      "vs_O_D_relative": 0.01,
+      "vs_O_relative": 0.02,
+      "vs_R_relative": 0.01
+    },
+    "outer_aggregation": "four_fixed_domains_equal_weight",
+    "primary_arm": "R_D",
+    "primary_metric": "native_cell_MAPE_then_domain_then_seed_then_domain_macro",
+    "seed_aggregation": "mean_cell_risk_not_prediction_ensemble",
+    "target_labels_available_only_after_all_72_source_selections_sealed": true,
+    "uncertainty": "seed_standard_deviation_only_no_confidence_interval"
+  },
+  "initializations": "INITIALIZER_AUTHENTICATION.json",
+  "input_coordinate": "provided_record100",
+  "max_new_successful_updates": 288000,
+  "minimum_supported_later_records": 10,
+  "new_training_units": 72,
+  "optimization": {
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "earliest_stop": 2500,
+    "effective_batch": 32,
+    "eps": 1e-08,
+    "learning_rate": 0.0003,
+    "maximum_successful_updates": 4000,
+    "microbatch": 8,
+    "optimizer": "AdamW",
+    "patience": 10,
+    "patience_reset_at": 1500,
+    "precision": "FP32",
+    "update0_eligible": false,
+    "validation_every": 100,
+    "weight_decay": 0.01
+  },
+  "outer_folds": [
+    "MATR",
+    "HUST",
+    "MICH",
+    "ISU_ILCC"
+  ],
+  "physical_binding_sha256": "2867d171fc6c715f3f023411b34366d37759e622283861e3e48732b39073ddc8",
+  "physical_config": {
+    "absolute_current_tolerance_A": 0.001,
+    "diagnostic_anchors": [
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90
+    ],
+    "diagnostic_lags": [
+      5,
+      10
+    ],
+    "maximum_boundary_bracket_span_V": 0.05,
+    "minimum_abs_current_A": 0.001,
+    "minimum_bin_interior_points": 2,
+    "minimum_cc_points": 12,
+    "minimum_diagnostic_cells": 3,
+    "minimum_diagnostic_pairs": 30,
+    "minimum_diagnostic_std": 0.001,
+    "minimum_reference_bins": 3,
+    "minimum_reference_charge_Ah": 1e-08,
+    "minimum_reference_records": 3,
+    "minimum_scaler_std": 1e-06,
+    "minimum_segment_voltage_span_V": 0.3,
+    "records": 100,
+    "reference_records": 20,
+    "relative_current_tolerance": 0.05,
+    "version": "sr111_physical_observable_record100_v1",
+    "voltage_bin_width_V": 0.1,
+    "voltage_max_V": 5.0,
+    "voltage_min_V": 0.0,
+    "voltage_tolerance_V": 1e-08
+  },
+  "physical_coverage_minimum_fraction": 0.5,
+  "primary_arm": "R_D",
+  "query_records": [
+    101,
+    140,
+    178,
+    217,
+    255,
+    294,
+    332,
+    371,
+    410,
+    448,
+    487,
+    525,
+    564,
+    602,
+    641,
+    680,
+    718,
+    757,
+    795,
+    834,
+    872,
+    911,
+    950,
+    988,
+    1027,
+    1065,
+    1104,
+    1143,
+    1181,
+    1220,
+    1258,
+    1297,
+    1335,
+    1374,
+    1413,
+    1451,
+    1490,
+    1528,
+    1567,
+    1605,
+    1644,
+    1683,
+    1721,
+    1760,
+    1798,
+    1837,
+    1875,
+    1914,
+    1953,
+    1991,
+    2030,
+    2068,
+    2107,
+    2145,
+    2184,
+    2223,
+    2261,
+    2300,
+    2338,
+    2377,
+    2415,
+    2454,
+    2493,
+    2531,
+    2570,
+    2608,
+    2647,
+    2686,
+    2724,
+    2763,
+    2801,
+    2840,
+    2878,
+    2917,
+    2956,
+    2994,
+    3033,
+    3071,
+    3110,
+    3148,
+    3187,
+    3226,
+    3264,
+    3303,
+    3341,
+    3380,
+    3418,
+    3457,
+    3496,
+    3534,
+    3573,
+    3611,
+    3650,
+    3688,
+    3727,
+    3766,
+    3804,
+    3843,
+    3881,
+    3920,
+    3958,
+    3997,
+    4036,
+    4074,
+    4113,
+    4151,
+    4190,
+    4229,
+    4267,
+    4306,
+    4344,
+    4383,
+    4421,
+    4460,
+    4499,
+    4537,
+    4576,
+    4614,
+    4653,
+    4691,
+    4730,
+    4769,
+    4807,
+    4846,
+    4884,
+    4923,
+    4961,
+    5000
+  ],
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "signal_manifest_sha256": "0df7371ca38551815bf75c479bf48253d251f196410501853696f7ff052d90ae",
+  "source_only_scalers": true,
+  "source_split_sha256": {
+    "HUST": "34a21b759c927f786484b3fb96aeda7d987759e2402657b8601832e56ab838c6",
+    "ISU_ILCC": "6f4493ab125507730101ccd23d70c28e3ab97f93a05446106441af1b47e59640",
+    "MATR": "603a654838cf6bd1f071e9853a9c7187b2a7913bcb69c34520d15574e82b8089",
+    "MICH": "d024c0e83600857dbb106f78d0a89100af07561c27f94f24dde48b7ae94a9d36"
+  },
+  "stage": "P0_SOURCE_OBSERVABLE_SUPPORT",
+  "status": "FORMAL_EXECUTION_LOCKED",
+  "target_SOH_label_array_decodes": 0,
+  "units": [
+    {
+      "arm": "O",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_O_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "F",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_F_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "R",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_R_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "O_D",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_O_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "F_D",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_F_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "R_D",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_R_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "O",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_O_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "F",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_F_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "R",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_R_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "O_D",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_O_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "F_D",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_F_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "R_D",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_R_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "O",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_O_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "F",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_F_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "R",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_R_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "O_D",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_O_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "F_D",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_F_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "R_D",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_R_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "O",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_O_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "F",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_F_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "R",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_R_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "O_D",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_O_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "F_D",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_F_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "R_D",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_R_D_seed11",
+      "seed": 11
+    },
+    {
+      "arm": "O",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_O_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "F",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_F_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "R",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_R_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "O_D",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_O_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "F_D",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_F_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "R_D",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_R_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "O",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_O_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "F",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_F_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "R",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_R_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "O_D",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_O_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "F_D",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_F_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "R_D",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_R_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "O",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_O_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "F",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_F_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "R",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_R_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "O_D",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_O_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "F_D",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_F_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "R_D",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_R_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "O",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_O_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "F",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_F_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "R",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_R_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "O_D",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_O_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "F_D",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_F_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "R_D",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_R_D_seed22",
+      "seed": 22
+    },
+    {
+      "arm": "O",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_O_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "F",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_F_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "R",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_R_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "O_D",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_O_D_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "F_D",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_F_D_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "R_D",
+      "fold": "MATR",
+      "max_successful_updates": 4000,
+      "name": "MATR_R_D_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "O",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_O_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "F",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_F_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "R",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_R_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "O_D",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_O_D_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "F_D",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_F_D_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "R_D",
+      "fold": "HUST",
+      "max_successful_updates": 4000,
+      "name": "HUST_R_D_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "O",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_O_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "F",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_F_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "R",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_R_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "O_D",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_O_D_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "F_D",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_F_D_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "R_D",
+      "fold": "MICH",
+      "max_successful_updates": 4000,
+      "name": "MICH_R_D_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "O",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_O_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "F",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_F_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "R",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_R_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "O_D",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_O_D_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "F_D",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_F_D_seed33",
+      "seed": 33
+    },
+    {
+      "arm": "R_D",
+      "fold": "ISU_ILCC",
+      "max_successful_updates": 4000,
+      "name": "ISU_ILCC_R_D_seed33",
+      "seed": 33
+    }
+  ],
+  "views_code_sha256": "6227e0819074ca78f1b4b5935b0919483a816614be0837971afdab84989bd70f"
+}
