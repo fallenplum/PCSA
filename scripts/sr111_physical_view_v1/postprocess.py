@@ -444,7 +444,7 @@ def _aggregate_figures(summary, domain_rows, diagnostics, plt):
         ax.invert_yaxis()
         ax.set_xlim(left=0)
         ax.grid(axis="x", alpha=.2)
-    fig.suptitle("Fixed target domains; bars show fitted-seed standard deviation (ddof=1)")
+    fig.suptitle("Fixed target domains\nBars show fitted-seed standard deviation (n=3, ddof=1)")
     _save_public(fig, "TARGET_DOMAIN_MAPE", plt)
 
     fig, axes = plt.subplots(1, 2, figsize=(9.3, 3.2), constrained_layout=True)
@@ -467,8 +467,13 @@ def _aggregate_figures(summary, domain_rows, diagnostics, plt):
             ylabel="MAPE improvement (percentage points)" if metric == "MAPE" else "Native SOH MAE improvement")
         ax.tick_params(axis="x", rotation=35)
         ax.grid(axis="y", alpha=.2)
+        for index, window in enumerate(windows):
+            if summary["arms"]["R_D"][window]["domain_equal_metrics"][metric]["mean"] is None:
+                ax.text(index, .04, "NA", transform=ax.get_xaxis_transform(),
+                        ha="center", va="bottom", fontsize=8, color="#606060")
     axes[0].legend(fontsize=7)
-    fig.suptitle("Registered comparisons across six windows; positive values favour R_D")
+    fig.suptitle("Registered comparisons across six windows, positive values favour R_D\n"
+                 "Bars show fitted-seed SD (n=3, ddof=1), NA marks incomplete four-domain support", fontsize=10)
     _save_public(fig, "SIX_WINDOW_TRADEOFFS", plt)
 
     fig, ax = plt.subplots(figsize=(6.4, 3.4), constrained_layout=True)
@@ -496,7 +501,8 @@ def _aggregate_figures(summary, domain_rows, diagnostics, plt):
     ax.set(xticks=range(3), xticklabels=("Diagnostic head", "Zero change", "Local OLS"),
            ylabel="Source-standardized diagnostic MAE", ylim=(0, None))
     ax.legend()
-    fig.suptitle("Source validation, OLS-common support; overlapping source contexts")
+    fig.suptitle("Source validation with OLS-common support and overlapping contexts\n"
+                 "Bars show fitted-seed standard deviation (n=3, ddof=1)", fontsize=10)
     _save_public(fig, "SOURCE_COMMON_DIAGNOSTIC_MAE", plt)
 
 
@@ -562,20 +568,20 @@ def _private_examples(receipts, plt):
                     for phase in range(2):
                         im = _masked_image(axes[phase, 0], view["bin_values"][:, phase].T,
                             view["bin_valid"][:, phase].T, extent=(.5, 100.5, 0, 5),
-                            title=f"Phase {phase}: supported transfer (Ah)", plt=plt)
+                            title=f"Phase {phase} supported transfer (Ah)", plt=plt)
                         if im is not None:
                             fig.colorbar(im, ax=axes[phase, 0])
                         reference = view["reference"]
                         visible = reference["window"][phase]
                         axes[phase, 1].plot(np.arange(50) * .1 + .05,
                             np.where(visible, reference["c_ref"][phase], np.nan), color=COLORS["R_D"])
-                        axes[phase, 1].set(title=f"Phase {phase}: early reference",
+                        axes[phase, 1].set(title=f"Phase {phase} early reference",
                             xlabel="Voltage-bin centre (V)", ylabel="Transfer (Ah)", xlim=(0, 5))
                         if not visible.any():
                             axes[phase, 1].text(.5, .5, "Unsupported", transform=axes[phase, 1].transAxes, ha="center")
                         im = _masked_image(axes[phase, 2], view["bin_features"][:, phase, :, 1].T,
                             view["bin_valid"][:, phase].T, extent=(.5, 100.5, 0, 5),
-                            title=f"Phase {phase}: self-reference change u2", plt=plt, signed=True)
+                            title=f"Phase {phase} self-reference change u2", plt=plt, signed=True)
                         if im is not None:
                             fig.colorbar(im, ax=axes[phase, 2])
                         for column in (0, 2):
@@ -636,7 +642,7 @@ def _private_examples(receipts, plt):
                             axes[phase, head].set(xlabel="Write patch", ylabel="Read patch")
                             if im is not None:
                                 fig.colorbar(im, ax=axes[phase, head], shrink=.7)
-                    fig.suptitle("Record 100 local SSD K: signed coefficients; grey indicates unsupported causal pairs")
+                    fig.suptitle("Record 100 signed local SSD coefficients\nGrey indicates unsupported causal pairs")
                     path = folder / (prefix + "_local_kernel.png")
                     fig.savefig(path, dpi=180, bbox_inches="tight")
                     plt.close(fig)
