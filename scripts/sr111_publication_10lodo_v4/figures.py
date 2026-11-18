@@ -120,9 +120,12 @@ def trajectories():
             fig, axes = plt.subplots(1, len(truth), figsize=(5*len(truth), 3.75), squeeze=False,
                                      sharey=True, layout="constrained")
             for i, ax in enumerate(axes[0]):
+                first_key = f"{fold}/F_phys/{c.SEEDS[0]}"
                 last = int(np.flatnonzero(mask[i])[-1])+1
                 ax.plot(x[:last], np.where(mask[i,:last], truth[i,:last], np.nan),
                         linewidth=1.6, color="#172025", label="Measured")
+                if a[f"{first_key}/anchor_state"][i] == 1:
+                    ax.scatter(100, a[f"{first_key}/truth_anchor"][i], color="#172025", s=14, zorder=5)
                 for model, color in COLORS.items():
                     keys = [f"{fold}/{model}/{seed}/prediction" for seed in c.SEEDS]
                     if not all(key in a.files for key in keys):
@@ -131,11 +134,13 @@ def trajectories():
                     ax.plot(x[100:last], y[:,100:last].mean(0), linewidth=1.15, color=color, label=model)
                     ax.fill_between(x[100:last], y[:,100:last].min(0), y[:,100:last].max(0),
                                     color=color, alpha=.12, linewidth=0)
+                    start = [a[f"{fold}/{model}/{seed}/anchor"][i] for seed in c.SEEDS]
+                    ax.scatter(100, np.mean(start), color=color, s=12, zorder=4)
                 ax.set(title=f"Hash-order sample {i+1}", xlabel="Provided-record slot")
             axes[0,0].set_ylabel("SOH")
             axes[0,-1].legend(fontsize=8, frameon=False, ncol=2)
             subplot = {"MICH": " · anchor counterexample", "ISU_ILCC": " · tail boundary"}.get(fold, "")
-            fig.suptitle(f"{fold}{subplot} · shade = min–max across fitted seeds")
+            fig.suptitle(f"{fold}{subplot} · dots = anchor · shade = min–max across fitted seeds")
             save(fig, PRIVATE, f"fig3_trajectory_{fold}")
 
 
@@ -164,8 +169,10 @@ def error_decomposition():
         x_value, y_value = float(row["near_MAPE"]), float(row["far_MAPE"])
         ax.scatter(x_value, y_value, s=6*int(row["cells"]), alpha=.55,
                    color="#11644d")
+        offset, alignment = ((-8, 6), "right") if x_value > 0 else ((8, 6), "left")
         ax.annotate(f"{row['domain']} ({row['cells']})", (x_value,y_value),
-                    xytext=(4,4), textcoords="offset points", fontsize=7)
+                    xytext=offset, ha=alignment, textcoords="offset points", fontsize=7)
+    ax.margins(x=.08, y=.1)
     ax.axhline(0, linewidth=.6, color="#777")
     ax.axvline(0, linewidth=.6, color="#777")
     ax.set(title="F0 − F_phys, same batteries", xlabel="Near MAPE improvement (pp)",

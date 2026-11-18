@@ -112,24 +112,56 @@ def report():
         verified = [r for r in entries if r["status"] == "VERIFIED"]
         history_updates = sum(int(r["successful_updates"]) for r in verified)
         text.append(f"| {model} | {len(verified)}/{len(entries)} | {history_updates:,} | 0 |")
-    text += ["", "原训练回执记账随[历史成本表](../../results/sr111_publication_10lodo_v4/HISTORICAL_TRAINING_COST.csv)交付。",
-             "", "## 论文定位", ""]
+    text += ["", "原训练回执记账随[历史成本表](../../results/sr111_publication_10lodo_v4/HISTORICAL_TRAINING_COST.csv)交付。", "",
+             "### 同设备推理", "",
+             "使用HUST折seed31415的认证checkpoint和原源验证顺序中的前8块电池。"
+             "下表测量端到端同步墙钟时间。缓存前向以GPU驻留的标准化输入起算，在线F_phys包含物理VIQ视图构造。"
+             "峰值为进程内PyTorch的allocated统计。共享服务器及单一来源输入限定了延迟比较的适用范围。", "",
+             "| 模型 | 推理范围 | batch | 中位延迟 ms | P95 ms | 峰值 MiB | 重复数 |",
+             "|---|---|---:|---:|---:|---:|---:|"]
+    for model in MODELS:
+        path = p / "timing" / f"{model}.json"
+        if not path.exists():
+            text.append(f"| {model} | 无有效测量 | NA | NA | NA | NA | 0 |")
+            continue
+        timing = c.read(path)
+        assert timing["status"] == "COMPLETE" and timing["arm"] == model
+        for row in timing["timings"]:
+            scope = ("缓存前向" if row["scope"] == "GPU_resident_preprocessed_to_queries"
+                     else "在线物理VIQ输入")
+            text.append(f"| {model} | {scope} | {row['batch']} | {row['median_wall_ms']:.3f} "
+                        f"| {row['p95_wall_ms']:.3f} | {row['peak_allocated_bytes']/2**20:.2f} | {row['repeats']} |")
+    text += ["", "Mamba3-Direct保留官方BF16内核及FP32状态，TimeV2保留逐电池FFT选择。"
+             "参数数量和缓存前向只覆盖部署代价的一部分。", "", "## 论文定位", ""]
     delta = float(main.get("F0",main["F_phys"])["MAPE"]) - f
     text.append(
         f"F_phys相对匹配F0的十域变化为 {delta:+.4f} 个百分点。"
-        + ("可将其表述为固定观测表示在十域宏平均中的经验增量，逐来源、种子与窗口结果限定其适用范围。"
+        + ("该差值描述固定观测表示在十域宏平均中的经验增量，逐来源、种子与窗口结果限定其适用范围。"
            if delta > 0 else "十域结果限制了四域机制增量的推广。论文应将贡献限定为可核验的观测构造和条件性收益，并保留更弱的十域结果。"))
-    text += ["", "本文模型采用观测残差增强的普通FUSE，再接跨记录Mamba和解析Flow。"
+    text += ["", "十域F0比较仅有1234种子同向改善。另六来源宏平均略降。"
+             "按电池等权，支持子集的改善为0.0953个百分点，无支持子集为1.0360个百分点。"
+             "RWTH的48块全部无物理支持，该折相对F0仍改善1.4921个百分点。"
+             "独立训练改变了共享路径，这部分效果无法直接归给物理通道在推理时的作用。",
+             "", "同电池分析揭示近端与尾段交换。HUST的44块同支持电池由近端恶化0.0694转为尾段改善0.8623个百分点。"
+             "HUST的变化量MAE上升，起点与变化误差相互抵消得更多。"
+             "MICH相对F0的平均起点低估扩大0.00529 SOH。"
+             "ISU尾段相对F0有很小的均值收益，但46块中28块恶化，相对Mamba3-Direct仍差9.5634个百分点。",
+             "", "**研究决定**。保留原SR-111作为十域等权主基线。"
+             "论文可写受观测支持约束的表示构造与四域机制增量，并给出十域的泛化边界。"
+             "本轮经验结果的置信度为高，150单元的队列、标签、支持和分数通过复算。"
+             "在未知来源上推广该增量的置信度为低，种子经历史选择且十来源均已有研究曝光。",
+             "", "本文模型采用观测残差增强的普通FUSE，再接跨记录Mamba和解析Flow。"
              "潜状态物理辨识置信度低，现有实验支持的是观测条件、表示选择与预测风险之间的经验关系。",
              "",
              "## 交付", "",
-             "- [中文论文初稿](paper/MANUSCRIPT_ZH.md)及[五模型主表](paper/TABLE2_MAIN.csv)。",
+             "- [中文论文初稿](paper/MANUSCRIPT_ZH.md)、[引用表](paper/REFERENCES_ZH.md)及[五模型主表](paper/TABLE2_MAIN.csv)。",
              "- [参数、源选模与更新](../../results/sr111_publication_10lodo_v4/RUNS.csv)和[历史复用表](../../results/sr111_publication_10lodo_v4/REUSE_TABLE.csv)。",
              "- [逐域逐seed六窗口](../../results/sr111_publication_10lodo_v4/DOMAIN_SEED_WINDOW.csv)、"
              "[同电池近远端](../../results/sr111_publication_10lodo_v4/SAME_CELL_HORIZONS.csv)和"
              "[分解](../../results/sr111_publication_10lodo_v4/ANCHOR_CHANGE.csv)。",
              "- [数据与支持](paper/TABLE1_DATA.csv)、[逐域风险](paper/TABLE3_DOMAINS.csv)和"
-             "[模型图](paper/figures/fig1_architecture.png)。单电池原始观测和轨迹图册随私有工件保留。",
+             "[模型图](paper/figures/fig1_architecture.png)、[误差分解图](paper/figures/fig4_error_components_and_tail.png)。"
+             "图2原始观测及图3的29块固定样本轨迹随私有工件保留。",
              "- [原四域配对控制和OFF](https://github.com/fallenplum/PCSA/blob/12fcf6869bc57b3fbcf1dec96163b8b47dd4222d/research/sr111_physical_value_v3/report/FINAL_REPORT_ZH.md)。",
              ""]
     (c.REPORT / "FINAL_REPORT_ZH.md").write_text("\n".join(text), encoding="utf-8")

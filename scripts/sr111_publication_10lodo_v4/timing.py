@@ -94,12 +94,14 @@ def main():
     if args.arm == "F_phys":
         names.extend(("physical_features", "physical_mask"))
     with np.load(args.pack, allow_pickle=False) as pack:
-        inputs = {name: torch.as_tensor(np.ascontiguousarray(pack[name][:8])).cuda() for name in names}
+        inputs = {name: pack[name][:8] for name in names}
     rows = []
     for batch in (1,8):
-        options = {key: value[:batch] for key, value in inputs.items()}
+        options = {key: torch.as_tensor(np.ascontiguousarray(value[:batch])).cuda()
+                   for key, value in inputs.items()}
         rows.append(dict(batch=batch, scope="GPU_resident_preprocessed_to_queries",
                          **measure(lambda: model(**options))))
+        del options
     if args.arm == "F_phys" and args.physical_pack:
         with np.load(args.physical_pack, allow_pickle=False) as pack:
             raw, mask = pack["physical_viq"], pack["point_mask"]
@@ -107,9 +109,11 @@ def main():
         with torch.inference_mode():
             online = model.forward_physical(raw[:1], mask[:1], scalers["raw"],
                                             scalers["reference"], scalers["physical"])
-            cached = model(**{key: value[:1] for key, value in inputs.items()})
+            cached = model(**{key: torch.as_tensor(np.ascontiguousarray(value[:1])).cuda()
+                              for key, value in inputs.items()})
             for key in ("anchor", "queries"):
                 torch.testing.assert_close(online[key], cached[key], atol=2e-6, rtol=1e-5)
+        del online, cached
         for batch in (1,8):
             rows.append(dict(batch=batch, scope="physical_VIQ_to_queries_with_online_views",
                 **measure(lambda: model.forward_physical(raw[:batch], mask[:batch], scalers["raw"],

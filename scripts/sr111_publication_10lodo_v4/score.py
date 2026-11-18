@@ -156,6 +156,7 @@ def get_units():
         new.append(dict(model="F_phys", fold=unit["fold"], seed=unit["seed"],
                         archive=str(c.PRIVATE / "evaluations" / name / "target.npz"),
                         archive_sha256=receipt["outputs"]["target"]["archive_sha256"],
+                        receipt_scores=receipt["outputs"]["target"]["scoring"],
                         raw_scaler_sha256=io.benchmark_metadata()[unit["fold"], "scaler.json"],
                         disposition="NEW"))
     return new + [row for row in reuse if row["disposition"] == "REUSE"]
@@ -201,6 +202,7 @@ def score_all():
     cohort = io.original_bindings()["cells"]
     identity = {}
     physical_rows = []
+    differences = []
     for unit in units:
         fold, model, seed = (unit[key] for key in ("fold", "model", "seed"))
         expected = sorted(name for name, row in cohort.items() if row["domain"] == fold)
@@ -231,7 +233,14 @@ def score_all():
                     median_valid_bin_records=float(np.median(data["valid_bins"])),
                     median_max_reference_records_phase0=float(np.median(data["reference_records"][:, 0].max(1))),
                     median_max_reference_records_phase1=float(np.median(data["reference_records"][:, 1].max(1)))))
-        _, rows = score_soh(data["prediction"], data["target_encoded"], data["score_mask"], data["domains"], ids)
+        risks, rows = score_soh(data["prediction"], data["target_encoded"], data["score_mask"], data["domains"], ids)
+        if model == "F_phys":
+            for window, risk in risks.items():
+                reference = unit["receipt_scores"][window]
+                assert risk["points"] == reference["points"] and risk["cells"] == reference["cells"]
+                if risk["points"]:
+                    differences.extend(abs(risk["cell_equal"][metric] - reference[metric])
+                                       for metric in METRICS[:3])
         cells.extend(dict(row, model=model, seed=seed) for row in rows)
         target = native_soh(data["target_encoded"])
         error = native_soh(data["prediction"]) - target
@@ -258,6 +267,9 @@ def score_all():
             anchor=native_soh(data["learned_anchor"][ix]), truth_anchor=native_soh(data["anchor_label_encoded"][ix]),
             anchor_state=data["anchor_capacity_state"][ix])
         status.append(dict(model=model, fold=fold, seed=seed, archive_sha256=unit["archive_sha256"]))
+    maximum_difference = max(differences)
+    if maximum_difference > 1e-12:
+        raise ValueError("Independent score replay differs from a target receipt")
     anchor_metrics = tuple(key for key in anchors[0] if key not in (
         "battery_id", "domain", "window", "points", "model", "seed"))
     means = by_cell_across_seeds(cells, METRICS)
@@ -284,6 +296,7 @@ def score_all():
                    for (fold, model, seed), data in examples.items() for key, value in data.items()})
     c.write(c.REPORT / "SCORING_RECEIPT.json", dict(status="COMPLETE" if len(status) == 150 else "INCOMPLETE",
         units=len(status), expected_units=150, archives=status, common_mask_label_query_verified=True,
+        maximum_F_phys_score_replay_difference=maximum_difference,
         bootstrap_draws=0, optimizer_updates=0, tables={name: c.sha(c.PUBLIC / name) for name in tables}))
     print("FIVE_MODEL_SCORE_UNITS", len(status), flush=True)
 
