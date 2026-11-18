@@ -75,6 +75,8 @@ def audit(previous_root):
             raise ValueError("Expected a materialized new publication directory")
         for folder, subdirs, filenames in os.walk(directory, followlinks=False):
             folder = Path(folder)
+            if top == "results" and folder == directory and "progress" in subdirs:
+                subdirs.remove("progress")
             for name in tuple(sorted(subdirs)):
                 entry = folder / name
                 if _reparse(entry):
