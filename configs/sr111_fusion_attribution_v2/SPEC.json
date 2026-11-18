@@ -1,0 +1,114 @@
+{
+  "F0": {
+    "definition": "R + Linear128to64(concat(R,N)); ordinary local Mamba",
+    "deployment_parameters": 108781,
+    "diagnostic_head": false,
+    "fusion_initialization": "pcsa_self_reference_selection_fuse_v1",
+    "physical_adapter": false,
+    "training_parameters": 108781
+  },
+  "S0": {
+    "frozen_F_intervention_tasks": 24,
+    "gradient_batch_order_key": "sr111-fusion-attribution-v2-sourcegrad|",
+    "gradient_batch_size": 32,
+    "neural_optimizer_updates": 0,
+    "source_gradient_models": 36
+  },
+  "branch": "codex/sr111-fusion-attribution-record100-v2",
+  "effects": {
+    "direction": "control_minus_candidate",
+    "physical_package": [
+      "F0",
+      "F"
+    ],
+    "primary": "paired_cell_MAPE_then_seed_then_domain_equal",
+    "structure": [
+      "O",
+      "F0"
+    ],
+    "total": [
+      "O",
+      "F"
+    ],
+    "windows": {
+      "far1000": [
+        501,
+        1000
+      ],
+      "far800": [
+        501,
+        800
+      ],
+      "full": [
+        101,
+        5000
+      ],
+      "mid": [
+        201,
+        500
+      ],
+      "near": [
+        101,
+        200
+      ],
+      "tail": [
+        1001,
+        5000
+      ]
+    }
+  },
+  "existing_target_artifact_S0_allowed_after_matrix_registration": true,
+  "four_target_folds": [
+    "MATR",
+    "HUST",
+    "MICH",
+    "ISU_ILCC"
+  ],
+  "max_successful_updates": 48000,
+  "new_arms": [
+    "F0"
+  ],
+  "new_neural_fits": 12,
+  "no_confidence_intervals_or_significance_tests": true,
+  "original_cohort_cells": 576,
+  "paired_target_cells": 319,
+  "parent_commit": "53d1ec3bee794a6e5de976f9e3a71c561fe02ad9",
+  "parent_initializer_manifest_sha256": "1d84979cc4334f73ed57e76f115b3f31d605bc98226182d76d328ebaa9c1a0a2",
+  "parent_lock_sha256": "15593f25bc00b3520897b8a8bf43b82812005ef745c7bcb225859813c6959fee",
+  "parent_main_candidate_decision": "DO_NOT_EXPAND_REGISTERED_MAIN_CANDIDATE",
+  "parent_source_seal_sha256": "14821a9cbd87e55e7c14dd6585e688f120167512934f8b9b2ebd1971b2d6dc12",
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "target_scoring_requires_complete_new_source_seal": true,
+  "task": "SR-111 fusion attribution record100 v2",
+  "training": {
+    "auxiliary_weight": 0.25,
+    "batch": 32,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "diagnostic_weight": 0.0,
+    "earliest_stop": 2500,
+    "eps": 1e-08,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_updates": 4000,
+    "microbatch": 8,
+    "optimizer": "AdamW",
+    "patience": 10,
+    "precision": "FP32",
+    "selection": "source_full_native_point_MAPE_no_update0",
+    "validation_interval": 100,
+    "warm_step": 1500,
+    "weight_decay": 0.01
+  }
+}
