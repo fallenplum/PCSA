@@ -83,8 +83,11 @@ def audit():
     assert len(rows) == 30 and sum(row["successful_updates"] for row in rows) <= 120000
     path = c.PUBLIC / "RUNS.csv"
     write_csv(path, rows)
+    source_query_max = {fold: int(c.QUERY[query_mask.any(0)].max())
+                        for fold, (query_mask, _) in packs.items()}
     c.write(c.REPORT / "SOURCE_EXECUTION_AUDIT.json", dict(status="PASS", units=len(rows),
         successful_updates=sum(row["successful_updates"] for row in rows), runs_sha256=c.sha(path),
+        source_max_supervised_query=source_query_max,
         selected_checkpoint_rule_replayed=True, original_batch_order_and_denominators_replayed=True,
         source_risk_replayed_from_saved_arrays=True, debug_optimizer_updates=0,
         target_label_decodes=0))

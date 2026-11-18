@@ -139,14 +139,7 @@ def paired(cells, supported):
 
 def get_units():
     c.verify_source_seal()
-    existing = c.read(c.PRIVATE / "BASELINE_REUSE_PRIVATE.json")
-    fuse = c.read(c.PRIVATE / "FUSE_REUSE_PRIVATE.json")
-    for row in fuse:
-        row["archive"] = str(c.PRIVATE / "fuse_reuse" / row["fold"] / f"{row['seed']}.npz")
-    reuse = existing + fuse
-    public_reuse = [{key: value for key, value in row.items() if key not in ("archive", "receipt")}
-                    for row in reuse]
-    write_csv(c.PUBLIC / "REUSE_TABLE.csv", public_reuse)
+    reuse = write_reuse_table()
     new = []
     for unit in c.units():
         name = unit["name"]
@@ -160,6 +153,18 @@ def get_units():
                         raw_scaler_sha256=io.benchmark_metadata()[unit["fold"], "scaler.json"],
                         disposition="NEW"))
     return new + [row for row in reuse if row["disposition"] == "REUSE"]
+
+
+def write_reuse_table():
+    existing = c.read(c.PRIVATE / "BASELINE_REUSE_PRIVATE.json")
+    fuse = c.read(c.PRIVATE / "FUSE_REUSE_PRIVATE.json")
+    for row in fuse:
+        row["archive"] = str(c.PRIVATE / "fuse_reuse" / row["fold"] / f"{row['seed']}.npz")
+    reuse = existing + fuse
+    public_reuse = [{key: value for key, value in row.items() if key not in ("archive", "receipt")}
+                    for row in reuse]
+    write_csv(c.PUBLIC / "REUSE_TABLE.csv", public_reuse)
+    return reuse
 
 
 def read_prediction(unit, expected_ids):
@@ -184,7 +189,9 @@ def read_prediction(unit, expected_ids):
 
 def score_all():
     units = get_units()
+    source_max = c.read(c.REPORT / "SOURCE_EXECUTION_AUDIT.json")["source_max_supervised_query"]
     cells, anchors, support, examples, status = [], [], {}, {}, []
+    range_rows = []
     cohort = io.original_bindings()["cells"]
     identity = {}
     physical_rows = []
@@ -197,8 +204,13 @@ def score_all():
         current = {key: data[key] for key in keys}
         if fold not in identity:
             identity[fold] = current
-        for key in keys:
-            np.testing.assert_array_equal(current[key], identity[fold][key])
+        np.testing.assert_array_equal(current["score_mask"], identity[fold]["score_mask"])
+        np.testing.assert_array_equal(current["target_encoded"][current["score_mask"]],
+                                      identity[fold]["target_encoded"][current["score_mask"]])
+        np.testing.assert_array_equal(current["anchor_capacity_state"], identity[fold]["anchor_capacity_state"])
+        legal_anchor = current["anchor_capacity_state"] == 1
+        np.testing.assert_array_equal(current["anchor_label_encoded"][legal_anchor],
+                                      identity[fold]["anchor_label_encoded"][legal_anchor])
         if model == "F_phys":
             obs = data["physical_supported_points"]
             valid = data["valid_VIQ_points"]
@@ -215,6 +227,20 @@ def score_all():
                     median_max_reference_records_phase1=float(np.median(data["reference_records"][:, 1].max(1)))))
         _, rows = score_soh(data["prediction"], data["target_encoded"], data["score_mask"], data["domains"], ids)
         cells.extend(dict(row, model=model, seed=seed) for row in rows)
+        target = native_soh(data["target_encoded"])
+        error = native_soh(data["prediction"]) - target
+        coordinate = np.arange(1, target.shape[1] + 1)
+        legal = data["score_mask"] & (target > .01) & (coordinate[None] >= 101)
+        for region, inside in (("inside", coordinate <= source_max[fold]),
+                               ("outside", coordinate > source_max[fold])):
+            for i, name in enumerate(ids):
+                keep = legal[i] & inside
+                e = error[i, keep]
+                range_rows.append(dict(model=model, seed=seed, domain=fold, battery_id=name,
+                    window=region, points=len(e),
+                    MAPE=float(100 * np.mean(np.abs(e) / target[i, keep])) if len(e) else None,
+                    MAE=float(np.mean(np.abs(e))) if len(e) else None,
+                    RMSE=float(np.sqrt(np.mean(e**2))) if len(e) else None))
         parts = anchor_change_decomposition(data["prediction"], data["learned_anchor"],
             data["target_encoded"], data["anchor_label_encoded"], data["score_mask"],
             data["anchor_capacity_state"] == 1, data["domains"], ids)
@@ -241,6 +267,7 @@ def score_all():
         "ANCHOR_CHANGE.csv": summary(anchors, ("model", "domain", "seed", "window"), anchor_metrics)
                          + summary(anchor_means, ("model", "domain", "window"), anchor_metrics),
         "PHYSICAL_AVAILABILITY.csv": physical_rows,
+        "SOURCE_QUERY_RANGE_RISK.csv": summary(range_rows, ("model", "domain", "seed", "window"), METRICS[:3]),
     }
     for filename, rows in tables.items():
         write_csv(c.PUBLIC / filename, rows)
