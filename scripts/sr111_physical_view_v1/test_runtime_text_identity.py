@@ -22,6 +22,10 @@ class RuntimeTextIdentityTests(unittest.TestCase):
             "research/sr111_physical_view_v1/report/fixture.md": "标题\r\nline two\nline three\r\nlast".encode(),
             "results/sr111_physical_view_v1/fixture.csv": b"x,y\n1,2\n",
             "results/sr111_physical_view_v1/fixture.txt": b"bare\rvalue\nnext\r\nlast",
+            "research/sr111_physical_view_v1/report/fixture.svg": (
+                b'<?xml version="1.0" encoding="utf-8"?>\r\n'
+                b'<svg xmlns="http://www.w3.org/2000/svg">\r\n'
+                b'<path d="M 0 0 L 1 1"/>\r\n</svg>\r\n'),
             ".gitignore": b".cache/\r\n",
         }
         for relative, value in self.values.items():
@@ -61,6 +65,24 @@ class RuntimeTextIdentityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "UNREGISTERED_CURRENT_TEXT_BYTES"):
             tool.restore(self.root)
         self.assertEqual(before, {relative: (self.root / relative).read_bytes() for relative in self.values})
+
+    def test_svg_crlf_git_lf_restores_exact_runtime_digest(self):
+        tool.generate(self.root)
+        relative = "research/sr111_physical_view_v1/report/fixture.svg"
+        path = self.root / relative
+        expected = self.values[relative]
+        manifest = json.loads((self.root / tool.DEFAULT_MANIFEST).read_bytes())
+        entry = next(row for row in manifest["files"] if row["path"] == relative)
+        self.assertEqual(entry["runtime_sha256"], tool.digest(expected))
+        self.assertEqual(entry["original_eol"]["style"], "CRLF")
+        canonical = expected.replace(b"\r\n", b"\n")
+        self.assertEqual(entry["canonical_lf_sha256"], tool.digest(canonical))
+        path.write_bytes(canonical)
+        self.assertEqual(tool.check(self.root)["restoration_required"], 1)
+        result = tool.restore(self.root)
+        self.assertEqual(result["restored_paths"], [relative])
+        self.assertEqual(path.read_bytes(), expected)
+        self.assertEqual(tool.digest(path.read_bytes()), entry["runtime_sha256"])
 
     def test_path_whitelist_rejects_private_git_traversal_and_binary(self):
         bad = ("../escape.txt", "/escape.txt", "C:/escape.txt", ".git/config",

@@ -266,9 +266,9 @@ O_D、F_D、R_D的每单元BOTH损失均值再平均分别为0.042024、0.033765
 
 完整selected/last checkpoint、optimizer、RNG、训练历史、执行账本、scaler、source/target逐电池预测、标签及mask、36探针系数、独立复算数组及144幅固定案例图均保存在私有缓存。公开分支保存代码、规格、哈希、脱敏聚合表及三幅聚合图。
 
-Git的文本LF规范化与原运行文件字节分开认证。117份训练代码与Git内容逐字节相同，9份公开锁工件、锁JSON及12份Windows source回执需要按登记规则恢复原换行。最终文本清单覆盖本轮公开文本。使用独立运行目录执行显式字节恢复，再以原锁验身份。[文本复算说明](RUNTIME_TEXT_IDENTITY_REPLAY_ZH.md) · [训练代码/锁身份审计](GIT_RUNTIME_CODE_AND_LOCK_TEXT_IDENTITY.json)
+Git的文本LF规范化与原运行文件字节分开认证。117份训练代码与Git内容逐字节相同，9份公开锁工件、锁JSON及12份Windows source回执需要按登记规则恢复原换行。最终文本清单覆盖本轮公开文本，包括SVG。远端逐文件核验识别到SVG的换行规范化，已将其补入恢复工具并通过专用字节/SHA验收。使用独立运行目录执行显式字节恢复，再以原锁验身份。[文本复算说明](RUNTIME_TEXT_IDENTITY_REPLAY_ZH.md) · [训练代码/锁身份审计](GIT_RUNTIME_CODE_AND_LOCK_TEXT_IDENTITY.json)
 
-文本恢复工具的合成验收5项通过，真实符号链接创建因Windows权限跳过1项，祖先reparse拒绝分支另经模拟检查。图形验收包括三幅公开图与六幅固定私有样例的人工检查，以及全部147个PNG和三个SVG的文件校验。原14份指标CSV在显示标注修订前后SHA完全一致。另增的20行相位统计使用已有缓存，新增特征构造、forward、拟合和优化更新均为0。[图形验收](VISUAL_QA.json) · [文本工具验收](RUNTIME_TEXT_IDENTITY_ACCEPTANCE.json)
+文本恢复工具的7项合成验收中6项通过，真实符号链接创建因Windows权限跳过1项，祖先reparse拒绝分支另经模拟检查。图形验收包括三幅公开图与六幅固定私有样例的人工检查，以及全部147个PNG和三个SVG的文件校验。原14份指标CSV在显示标注修订前后SHA完全一致。另增的20行相位统计使用已有缓存，新增特征构造、forward、拟合和优化更新均为0。[图形验收](VISUAL_QA.json) · [文本工具验收](RUNTIME_TEXT_IDENTITY_ACCEPTANCE.json)
 
 ## 12. 优势、风险与后续研究边界
 

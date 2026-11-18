@@ -23,7 +23,7 @@ PUBLIC_DIRECTORIES = (
     "research/sr111_physical_view_v1",
     "results/sr111_physical_view_v1",
 )
-SUFFIXES = frozenset((".json", ".csv", ".md", ".txt", ".py"))
+SUFFIXES = frozenset((".json", ".csv", ".md", ".txt", ".py", ".svg"))
 BLOCKED_COMPONENTS = frozenset(("private", ".git", ".cache", "__pycache__"))
 DEFAULT_MANIFEST = "research/sr111_physical_view_v1/report/RUNTIME_TEXT_BYTE_MANIFEST.json"
 HEX_SHA256 = re.compile(r"^[0-9a-f]{64}$")

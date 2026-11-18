@@ -34,7 +34,7 @@ python scripts/sr111_physical_view_v1/runtime_text_identity.py check --root "运
 
 ## 覆盖范围与限制
 
-覆盖四个公开目录 `scripts/sr111_physical_view_v1`、`configs/sr111_physical_view_v1`、`research/sr111_physical_view_v1`、`results/sr111_physical_view_v1` 中的 JSON、CSV、MD、TXT、PY，以及根目录 `.gitignore`。路径逐项解析并限制在指定运行根目录内，私有目录、Git 管理目录、越界路径和符号链接会被拒绝。
+覆盖四个公开目录 `scripts/sr111_physical_view_v1`、`configs/sr111_physical_view_v1`、`research/sr111_physical_view_v1`、`results/sr111_physical_view_v1` 中的 JSON、CSV、MD、TXT、PY、SVG，以及根目录 `.gitignore`。Matplotlib生成的SVG按文本原字节登记，CRLF经Git转为LF后，可按单文件登记恢复图文件的原SHA256。路径逐项解析并限制在指定运行根目录内，私有目录、Git 管理目录、越界路径和符号链接会被拒绝。
 
 私有数据包、模型权重及原运行私有工件通过认证 raw-byte bundle 提供。该文本工具处理公开文件的换行身份。原117份代码和36份锁工件的历史身份记录保留在 `GIT_RUNTIME_CODE_AND_LOCK_TEXT_IDENTITY.json`。
 
