@@ -143,7 +143,9 @@ def error_decomposition():
     with (c.PUBLIC / "ANCHOR_CHANGE.csv").open(encoding="utf-8-sig", newline="") as stream:
         rows = [r for r in csv.DictReader(stream) if not r["seed"] and r["window"] == "full"]
     with (c.PUBLIC / "SAME_CELL_HORIZONS.csv").open(encoding="utf-8-sig", newline="") as stream:
-        tail = [r for r in csv.DictReader(stream) if r["control"] == "F0" and r["window"] == "tail"]
+        tail = [r for r in csv.DictReader(stream)
+                if r["control"] == "F0" and r["window"] == "tail"
+                and r["physical_support"] == "all" and int(r["cells"])]
     fig, axes = plt.subplots(2, 2, figsize=(12.5, 7), layout="constrained")
     x = np.arange(len(c.FOLDS))
     for ax, metric, title in zip(axes.flat, ("anchor_MAE","change_MAE","MSE_cross_term"),
@@ -159,17 +161,16 @@ def error_decomposition():
     axes[0,0].legend(fontsize=7, frameon=False)
     ax = axes[1,1]
     for row in tail:
-        marker = "o" if row["physical_support"] == "physical_supported" else "^"
         x_value, y_value = float(row["near_MAPE"]), float(row["far_MAPE"])
         ax.scatter(x_value, y_value, s=6*int(row["cells"]), alpha=.55,
-                   marker=marker, color="#11644d")
+                   color="#11644d")
         ax.annotate(f"{row['domain']} ({row['cells']})", (x_value,y_value),
                     xytext=(4,4), textcoords="offset points", fontsize=7)
     ax.axhline(0, linewidth=.6, color="#777")
     ax.axvline(0, linewidth=.6, color="#777")
     ax.set(title="F0 − F_phys, same batteries", xlabel="Near MAPE improvement (pp)",
            ylabel="Tail MAPE improvement (pp)")
-    save(fig, PRIVATE, "fig4_error_components_and_tail")
+    save(fig, PUBLIC, "fig4_error_components_and_tail")
 
 
 if __name__ == "__main__":

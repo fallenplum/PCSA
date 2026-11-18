@@ -127,8 +127,14 @@ def paired(cells, supported):
                                  ("tied", lambda x: x == 0)):
                 row[f"{metric}_{suffix}"] = sum(rule(r[metric]) for r in rows)
         result.append(row)
+    combined_horizons = horizons + [dict(row, physical_support="all") for row in horizons]
+    horizon_groups = group(combined_horizons, ("control", "domain", "window", "physical_support"))
+    for model in MODELS[1:]:
+        for fold in c.FOLDS:
+            for window in ("far1000", "tail"):
+                horizon_groups.setdefault((model, fold, window, "all"), [])
     horizon_summary = []
-    for key, rows in group(horizons, ("control", "domain", "window", "physical_support")).items():
+    for key, rows in horizon_groups.items():
         horizon_summary.append(dict(zip(("control", "domain", "window", "physical_support"), key),
             cells=len(rows), near_points=sum(r["near_points"] for r in rows),
             far_points=sum(r["points"] for r in rows),
