@@ -1,0 +1,230 @@
+{
+  "backbone": "controlled causal toy; actual VoltageStateMamba,StateRollout and voltage modules imported",
+  "checkpoint_reads": 0,
+  "checks": {
+    "all_cutoffs_ignore_later_records": {
+      "cutoffs": {
+        "100": {
+          "arms": {
+            "Direct": 0.0,
+            "FreeVoltage": 0.0,
+            "Shared": 0.0,
+            "Unlinked": 0.0
+          },
+          "maximum_input_difference": 0.0
+        },
+        "40": {
+          "arms": {
+            "Direct": 0.0,
+            "FreeVoltage": 0.0,
+            "Shared": 0.0,
+            "Unlinked": 0.0
+          },
+          "maximum_input_difference": 0.0
+        },
+        "60": {
+          "arms": {
+            "Direct": 0.0,
+            "FreeVoltage": 0.0,
+            "Shared": 0.0,
+            "Unlinked": 0.0
+          },
+          "maximum_input_difference": 0.0
+        },
+        "80": {
+          "arms": {
+            "Direct": 0.0,
+            "FreeVoltage": 0.0,
+            "Shared": 0.0,
+            "Unlinked": 0.0
+          },
+          "maximum_input_difference": 0.0
+        }
+      },
+      "passed": true,
+      "scope": "100-slot physical cache and controlled causal history, upstream cache creation outside test scope"
+    },
+    "all_four_arms_finite": {
+      "arms": {
+        "Direct": true,
+        "FreeVoltage": true,
+        "Shared": true,
+        "Unlinked": true
+      },
+      "passed": true
+    },
+    "all_missing_voltage_finite_and_unsupported": {
+      "passed": true,
+      "supported_points": 0
+    },
+    "bounded_observation_deviation": {
+      "initial_max_abs": 0.0,
+      "maximum_absolute": 0.04,
+      "passed": true,
+      "registered_bound": 0.04
+    },
+    "hidden_voltage_no_model_input_leakage": {
+      "max_abs": 0.0,
+      "passed": true
+    },
+    "initial_health_not_cancelled": {
+      "derivative_max_abs": 0.0,
+      "finite_change_max_abs": 6.938893903907228e-17,
+      "native_change_max_abs": 6.938893903907228e-17,
+      "passed": true
+    },
+    "shared_loss_gradient_paths": {
+      "declared_partition": "anchor supervises health, voltage supervises a/r; all registered losses reach shared history",
+      "passed": true,
+      "paths": {
+        "anchor": {
+          "historical_health": {
+            "connected": true,
+            "finite": true,
+            "norm": 5.6820197105407715
+          },
+          "observation_state": {
+            "connected": false,
+            "finite": true,
+            "norm": null
+          },
+          "shared_history_weight": {
+            "connected": true,
+            "finite": true,
+            "norm": 0.07915838062763214
+          }
+        },
+        "forecast": {
+          "historical_health": {
+            "connected": true,
+            "finite": true,
+            "norm": 2.6185038089752197
+          },
+          "observation_state": {
+            "connected": true,
+            "finite": true,
+            "norm": 0.009953856468200684
+          },
+          "shared_history_weight": {
+            "connected": true,
+            "finite": true,
+            "norm": 0.0365186370909214
+          }
+        },
+        "regularity": {
+          "historical_health": {
+            "connected": false,
+            "finite": true,
+            "norm": null
+          },
+          "observation_state": {
+            "connected": true,
+            "finite": true,
+            "norm": 0.12320098280906677
+          },
+          "shared_history_weight": {
+            "connected": true,
+            "finite": true,
+            "norm": 0.007834726944565773
+          }
+        },
+        "voltage": {
+          "historical_health": {
+            "connected": false,
+            "finite": true,
+            "norm": null
+          },
+          "observation_state": {
+            "connected": true,
+            "finite": true,
+            "norm": 0.0003324538702145219
+          },
+          "shared_history_weight": {
+            "connected": true,
+            "finite": true,
+            "norm": 3.19311220664531e-05
+          }
+        }
+      }
+    },
+    "state_groups_affect_future": {
+      "effects": {
+        "a": {
+          "encoded_curve_max_abs": 0.003775954246520996,
+          "future_health_max_abs": 0.0007363557815551758,
+          "hazard_max_abs": 0.0007716268301010132
+        },
+        "r0_rp": {
+          "encoded_curve_max_abs": 0.002408325672149658,
+          "future_health_max_abs": 0.0005280375480651855,
+          "hazard_max_abs": 0.0005509480834007263
+        }
+      },
+      "interpretation": "fixed-weight computational sensitivity only",
+      "passed": true
+    },
+    "unequal_query_interval_rule": {
+      "elapsed": [
+        0.0,
+        0.02,
+        0.09,
+        0.24
+      ],
+      "interval_widths": [
+        0.0,
+        0.02,
+        0.06999999999999999,
+        0.15
+      ],
+      "max_abs": 0.0,
+      "passed": true
+    },
+    "unlinked_independent_state_branches": {
+      "passed": true,
+      "paths": {
+        "future_to_forecast_slow": {
+          "connected": true,
+          "finite": true,
+          "norm": 0.05819975212216377
+        },
+        "future_to_observation_slow": {
+          "connected": false,
+          "finite": true,
+          "norm": null
+        },
+        "voltage_to_forecast_slow": {
+          "connected": false,
+          "finite": true,
+          "norm": null
+        },
+        "voltage_to_observation_slow": {
+          "connected": true,
+          "finite": true,
+          "norm": 0.0034061891492456198
+        }
+      },
+      "shared_history_remains_shared": true
+    }
+  },
+  "code_sha256": {
+    "checks.py": "04e356875eb56dc88904d704ef9aa7e0a1fe377bd9923fb82e1b130cf5434f5b",
+    "model.py": "1acef816c9ca106b9c5b68869107778b2d7ed667cfd405c6ee97b619e7fe1e0f",
+    "voltage.py": "fb63e46774e03cd955cc7e21de28bddfb2c08e369c6435820ca9812e01d4b7f1"
+  },
+  "environment": {
+    "device": "CPU",
+    "numpy": "1.26.4",
+    "precision": "FP32 heads/voltage; FP64 isolated formula checks",
+    "torch": "2.4.1+cu121"
+  },
+  "optimizer_constructions": 0,
+  "optimizer_updates": 0,
+  "query_count": 128,
+  "query_records_max": 5000,
+  "query_records_min": 101,
+  "query_records_sha256": "2dc0523ad857eef62a34c668b57e905e3f9ffe8b7d670a5c2423447802b5c74a",
+  "source_label_reads": 0,
+  "status": "PASS",
+  "target_label_reads": 0,
+  "wall_seconds": 0.6325533390045166
+}
