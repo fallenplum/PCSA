@@ -1,0 +1,89 @@
+{
+  "G": "F@(F+I)^-1 with nuisance-projected J, mean per observed point, 10mV floor",
+  "alpha_candidates": [
+    0.0,
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "calibration_seed": 2026112101,
+  "charge_polarity": "probe discharge-positive: V=Up-Un-I*R0-I*Rp*(1-exp(-t/tau))",
+  "code_sha256": "6f1ee3f2d47548e5cc8bb233c10140cb7620038adbd07dadf343592abf08952b",
+  "engineering_revision": {
+    "cause": "strict OCP guard stopped at 8.99e-9 stoichiometry boundary violation",
+    "previous_code_sha256": "4a3403f3071bb3abc5b660cf78b3923643e5ddffcf915473bdaf928e6168b6d7",
+    "previous_protocol_sha256": "6f366d961e5cef10ccabc2e47f35d4ba9fe30cf0863b422d50f17181225040a7",
+    "rule": "only final violation<=1e-7 projected in parameter space onto same OCP support; larger violations fail",
+    "scientific_windows_noise_state_gate_and_controls_unchanged": true
+  },
+  "evaluation_seed": 2026112102,
+  "fit_single_start": "young reference, never true aged state",
+  "fixed_response_tau_seconds": 21.275848605129585,
+  "limitations": [
+    "OCP and calibration are known simulator priors",
+    "Old frozen probes vary Li but do not vary active-material capacities",
+    "Synthetic candidates use the same observation model; not independent physical validation",
+    "Same-spectrum rotation is a direction control, not a trained universal neural gate",
+    "Synthetic state filtering does not establish downstream SOH forecasting gains"
+  ],
+  "methods": [
+    "Direct",
+    "FullF",
+    "DiagF",
+    "RotatedF",
+    "GlobalShrink"
+  ],
+  "no_new_neural_training": true,
+  "noise_sigma_floor_V": 0.01,
+  "nuisance": [
+    "negative_start_theta",
+    "voltage_bias",
+    "R0",
+    "Rp"
+  ],
+  "observation": "certified Mohtat2020 SPMe frozen-health probes; fixed OCP table PCHIP; no extrapolation",
+  "old_probe_bulk_fits": 6,
+  "old_probe_two_source_held_load_fits": 18,
+  "physical_state_order": [
+    "Cp",
+    "Cn",
+    "Li_particles_equivalent_Ah"
+  ],
+  "primary_grid_points": 201,
+  "probe_max_nfev": 600,
+  "real_future_target_label_reads": 0,
+  "rotation_seed": 20261121,
+  "source_npz_sha256": "e8e3c7b7a3bfa5089c0a595764c8b77dfe0cf75f87625d680cd91467f7a49be6",
+  "state_scale": "log(state/young_state)/0.1",
+  "synthetic_grid_points_per_current": 61,
+  "synthetic_max_nfev": 200,
+  "synthetic_noise_sigma_V": 0.01,
+  "synthetic_records": 24,
+  "synthetic_regimes": [
+    "narrow",
+    "alternating"
+  ],
+  "synthetic_scenarios": [
+    "LLI",
+    "LAMn",
+    "LAMp",
+    "mixed"
+  ],
+  "synthetic_source_currents_A": [
+    1.75,
+    4.0
+  ],
+  "windows_Ah": {
+    "narrow": [
+      0.06711409240961075,
+      1.0604026317596436
+    ],
+    "wide": [
+      0.06711409240961075,
+      1.9999999999999167
+    ]
+  }
+}
