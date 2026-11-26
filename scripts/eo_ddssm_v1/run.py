@@ -106,30 +106,34 @@ class EOModel(nn.Module):
         self.register_buffer("spectrum",torch.tensor(SPECTRUM))
         self.mode_logits=nn.Parameter(torch.zeros(2,5))
     def encode(self,x,valid,physical=None,qref=None,hold_v=False,point_mask=None):
-        tok=self.point(x); vprior=None
+        tok=self.point(x); prefix=tok.shape[1]; vprior=None
         if self.arm in ("M10","M11"):
             c=tok[:,:20].masked_fill(~valid[:,:20,None],0).sum(1)/valid[:,:20].sum(1).clamp_min(1)[:,None]
             pars=self.obs_gen(c)
             tau=torch.exp(-2.5+torch.sigmoid(pars[:,0])*5.0)
             R=torch.sigmoid(pars[:,1:3]); G=torch.sigmoid(pars[:,3:5])
             if physical is not None and qref is not None:
-                # A vectorized record-level realization of the same observer
-                # contract. Point-level helper is retained in observer.py for
-                # acceptance and future replacement, while this path keeps
-                # the 16-fit run tractable on the local 4060.
                 pm=point_mask.bool() & torch.isfinite(physical).all(-1)
                 vv=pm
                 if hold_v:
                     pos=torch.arange(physical.shape[-2],device=x.device)[None,None,None,:]
                     vv=vv & ~(((pos+torch.arange(physical.shape[1],device=x.device)[None,:,None,None])%16)<5)
-                u=physical[...,1]/qref[:,None,None,None].clamp_min(1e-8); qv=physical[...,2]
-                cnt=vv.sum(-1).clamp_min(1); urec=(torch.where(vv,u,torch.zeros_like(u)).sum(-1)/cnt); vrec=(torch.where(vv,physical[...,0],torch.zeros_like(physical[...,0])).sum(-1)/cnt)
-                qlo=torch.where(pm,qv,torch.inf).amin(-1); qhi=torch.where(pm,qv,torch.full_like(qv,float('-inf'))).amax(-1); dt=((qhi-qlo)/urec.abs().clamp_min(1e-4)).where(urec.abs()>=1e-4,torch.zeros_like(urec)); C=G[:,:,None]*torch.softmax(self.mode_logits,-1)[None]
-                ref=vrec[:,0]; states=[]; pri=[]; zc=torch.zeros((len(x),2,5),device=x.device)
-                for k in range(tok.shape[1]):
-                    d=torch.exp(-self.spectrum[None,None]*dt[:,k,:,None]/tau[:,None,None]); drive=-torch.expm1(-self.spectrum[None,None]*dt[:,k,:,None]/tau[:,None,None])*urec[:,k,:,None]
-                    zp=d*zc+drive; vp=ref+R*urec[:,k]+(C*zp).sum(-1); e=torch.where(vv[:,k].any(-1),vrec[:,k]-vp,torch.zeros_like(vp)); gain=.25*C/(C.square().sum(-1,keepdim=True)+.0025); zc=zp+gain*e[...,None]; states.append(zp.mean(1)); pri.append(vp)
-                st=torch.stack(states,1); vprior=torch.stack(pri,1)
+                geom=build_q_u_dt(physical,point_mask,qref,cutoff=prefix,voltage_visible=vv)
+                ref_lookup_parts=[]
+                for ph in range(2):
+                    rmask=vv[:,0,ph]; rq=physical[:,0,ph,:,2]/qref[:,None].clamp_min(1e-8); rv=physical[:,0,ph,:,0]
+                    order=torch.argsort(torch.where(rmask,rq,torch.full_like(rq,float('inf'))),dim=-1)
+                    sq=rq.gather(-1,order); sv=rv.gather(-1,order); sm=rmask.gather(-1,order); count=sm.sum(-1).clamp_min(2)
+                    lo=sq.gather(-1,torch.zeros_like(count[...,None])).squeeze(-1); hi=sq.gather(-1,(count-1).clamp_max(149)[...,None]).squeeze(-1); grid=lo[...,None]+(hi-lo)[...,None]*torch.linspace(0.,1.,64,device=x.device)[None]
+                    right=torch.searchsorted(torch.where(sm,sq,torch.full_like(sq,float('inf'))),grid,right=False).clamp(1,149); left=right-1; frac=(grid-sq.gather(-1,left))/(sq.gather(-1,right)-sq.gather(-1,left)).clamp_min(1e-8); gv=torch.lerp(sv.gather(-1,left),sv.gather(-1,right),frac)
+                    curq=(physical[:,:,ph,:,2]/qref[:,None,None]).clamp_min(-10); grid_exp=grid[:,None,:].expand(-1,physical.shape[1],-1); ridx=torch.searchsorted(grid_exp,curq.contiguous(),right=True).clamp(1,63)-1; gl=grid_exp.gather(-1,ridx); gr=grid_exp.gather(-1,ridx+1); frac2=(curq-gl)/(gr-gl).clamp_min(1e-8); vl=gv[:,None,:].expand(-1,physical.shape[1],-1).gather(-1,ridx); vr=gv[:,None,:].expand(-1,physical.shape[1],-1).gather(-1,ridx+1); lookup=torch.lerp(vl,vr,frac2)
+                    lookup=torch.where((curq>=lo[:,None,None])&(curq<=hi[:,None,None]),lookup,torch.zeros_like(lookup)); ref_lookup_parts.append(lookup)
+                ref_lookup=torch.stack(ref_lookup_parts,2)
+                geom["voltage"]=torch.where(vv,physical[...,0],torch.full_like(physical[...,0],float("nan")))
+                C=G[:,:,None]*torch.softmax(self.mode_logits,-1)[None]; gain=.25*C/(C.square().sum(-1,keepdim=True)+.0025)
+                if ref_lookup.shape != geom["q"].shape: raise RuntimeError(f"reference shape {tuple(ref_lookup.shape)} q {tuple(geom['q'].shape)}")
+                op=voltage_prior(geom,ref_lookup,tau[:,None]/self.spectrum[None],R.mean(-1),C,feedback_gain=gain,closed=True)
+                st=op["z_prior"].mean((2,3))[:,:prefix]; vprior=op["voltage_prior"][:,:prefix]
             else:
                 z=torch.zeros((len(x),5),device=x.device,dtype=x.dtype); states=[]
                 for k in range(tok.shape[1]):
@@ -139,7 +143,7 @@ class EOModel(nn.Module):
             tok=tok+self.obs_proj(torch.cat((st,torch.diff(st,dim=1,prepend=st[:,:1,:])),dim=-1))
         return tok,vprior
     def forward(self,x,valid,cutoff=100,physical=None,qref=None,hold_v=False,point_mask=None):
-        x=x[:,:cutoff]; valid=valid[:,:cutoff]; physical=physical[:,:cutoff] if physical is not None else None; point_mask=point_mask[:,:cutoff] if point_mask is not None else None; tok,vprior=self.encode(x,valid,physical,qref,hold_v,point_mask)
+        x=x[:,:cutoff]; valid=valid[:,:cutoff]; tok,vprior=self.encode(x,valid,physical,qref,hold_v,point_mask)
         inp=torch.tanh(self.cross_in(tok)); aa=torch.sigmoid(self.cross_delta(inp)); bb=torch.tanh(self.cross_out(inp))
         if self.arm in ("M01","M11"):
             rec=affine_scan(aa[:,:,:32].transpose(1,2),((1-aa[:,:,:32])*bb[:,:,:32]).transpose(1,2)).transpose(1,2)
@@ -156,7 +160,8 @@ class EOModel(nn.Module):
         residual=self.query(inp).squeeze(-1); queries=anchor[:,None]+(residual-residual[:,:1])
         vpred=self.voltage_head(self.point(x)).reshape(len(x),cutoff,2,16)
         if vprior is not None:
-            vpred=vprior.unsqueeze(-1).expand(-1,-1,-1,16)
+            bins=(torch.arange(vprior.shape[-1],device=x.device)*16)//vprior.shape[-1]
+            vpred=torch.stack([vprior[:,:,:,bins==j].mean(-1) for j in range(16)],-1)
         return dict(anchor=anchor,queries=queries,voltage=vpred,states=H)
 
 def native(y):return (.8+.2*np.asarray(y,np.float32)).astype(np.float64)
@@ -210,7 +215,7 @@ def fit_unit(unit,lock,device):
         a=torch.tensor(tr["atarget"][idx],device=device); am=torch.tensor(tr["amask"][idx],device=device)
         loss=((out["queries"]-y).where(mask,torch.zeros_like(y)).square().sum()/max(int(mask.sum()),1)
               +(out["anchor"]-a).where(am,torch.zeros_like(a)).square().sum()/max(int(am.sum()),1))
-        k=CUTOFFS[(step-1)%3]; tx=torch.tensor(ftr[idx],device=device); vm=torch.tensor(mtr[idx],device=device); aux=model(tx,vm,k,torch.tensor(train["physical"][idx,:k],device=device),torch.tensor(qtrain[idx],device=device),True,torch.tensor(train["point_mask"][idx,:k],device=device))
+        k=CUTOFFS[(step-1)%3]; tx=torch.tensor(ftr[idx],device=device); vm=torch.tensor(mtr[idx],device=device); aux_phys=torch.zeros_like(torch.tensor(train["physical"][idx],device=device)); aux_mask=torch.zeros_like(torch.tensor(train["point_mask"][idx],device=device)); aux_phys[:,:k]=torch.tensor(train["physical"][idx,:k],device=device); aux_mask[:,:k]=torch.tensor(train["point_mask"][idx,:k],device=device); aux=model(tx,vm,k,aux_phys,torch.tensor(qtrain[idx],device=device),True,aux_mask)
         yy=torch.tensor(tr["qtargets"][idx],device=device); mm=torch.tensor(tr["qmask"][idx],device=device)
         loss=loss+.25*((aux["queries"]-yy).where(mm,torch.zeros_like(yy)).square().sum()/max(int(mm.sum()),1))
         vv=torch.tensor(vtr[idx],device=device); vvm=torch.tensor(vmtr[idx],device=device)
