@@ -1,0 +1,129 @@
+{
+  "exposure_rule": "edge_valid & previous_edge_valid (zero-padded at j=0 within each record/phase)",
+  "feedback_classification": {
+    "dynamic_feedback_mask": "feedback_mask & edge_valid",
+    "init_feedback_mask": "feedback_mask & segment_start",
+    "innovation_dynamic": "where(dynamic_feedback_mask, innovation, 0)"
+  },
+  "fick_mu": [
+    4.493409,
+    7.725252,
+    10.904122,
+    14.066194,
+    17.220755
+  ],
+  "fick_r": [
+    1.0,
+    2.95578885,
+    5.88883638,
+    9.79944134,
+    14.68765545
+  ],
+  "forward_allowlist": [
+    "calib_V_norm",
+    "calib_u",
+    "calib_mask",
+    "ref_available",
+    "ref_common_mask",
+    "ref_record_idx",
+    "ref_record_valid",
+    "ref_interp_idx",
+    "ref_interp_weight",
+    "ref_curve_V",
+    "ref_curve_u",
+    "ref_curve_mask",
+    "lookup_idx",
+    "lookup_weight",
+    "lookup_mask",
+    "feedback_mask",
+    "q",
+    "u",
+    "w",
+    "u_bar",
+    "dq",
+    "dt_h",
+    "edge_valid",
+    "segment_start",
+    "iq_valid",
+    "visible_v_mask",
+    "V_visible",
+    "S_chg",
+    "S_dis",
+    "S_chg_valid",
+    "S_dis_valid",
+    "integrated_dq",
+    "integrated_dq_valid"
+  ],
+  "param_generator": {
+    "architecture": "Linear(100, 32) -> SiLU -> Linear(32, 5)",
+    "init": {
+      "fc2_bias": "tau=0.0 (midpoint log[tau_min, tau_max]); R/G=logit(0.1)",
+      "fc2_weight_std": 0.001,
+      "gamma_logit": "logit(0.25) per phase",
+      "mode_logits": "zeros(2, 5)",
+      "seed": 2024
+    },
+    "input_dim": 100,
+    "outputs": [
+      "tau (h)",
+      "R_chg (V*h)",
+      "R_dis (V*h)",
+      "G_chg (V)",
+      "G_dis (V)"
+    ],
+    "per_phase_order": [
+      "calib_V_norm[16]",
+      "calib_u[16]",
+      "calib_mask[16]",
+      "ref_common_mask.mean(-1)[1]",
+      "ref_available[1]"
+    ]
+  },
+  "r1_commit": "b64690b4f06121dd66861060cddd336db4287341",
+  "r1_schema_version": "eo_ddssm_v1_r1_static_cache_v1",
+  "r3_pending_todos_NOT_RUN": {
+    "items": [
+      "Four-arm M00/M10/M01/M11 integration with 64-dim record tokens and 2-layer 64-dim cross-record SSM (32+32).",
+      "Single K100 Module 1 forward sliced to [:40], [:60], [:80] for joint multi-prefix loss without detach.",
+      "Stratified descriptive voltage-supervision audit (fold/role/source dataset, charge/discharge, q quartiles, block storage length, 0.25V bins) on source batches.",
+      "Per-arm masked voltage MAE/RMSE and 0.1*L_V vs main-SOH loss gradient norms at effective batch=32 / microbatch=8."
+    ],
+    "status": "NOT_RUN"
+  },
+  "record_axis_keys": [
+    "lookup_idx",
+    "lookup_weight",
+    "lookup_mask",
+    "feedback_mask",
+    "q",
+    "u",
+    "w",
+    "u_bar",
+    "dq",
+    "dt_h",
+    "edge_valid",
+    "segment_start",
+    "iq_valid",
+    "visible_v_mask",
+    "V_visible",
+    "S_chg",
+    "S_dis",
+    "S_chg_valid",
+    "S_dis_valid",
+    "integrated_dq",
+    "integrated_dq_valid"
+  ],
+  "spec_version": "eo_ddssm_v1_r2_rev3",
+  "status": "READY_FOR_R3_INTEGRATION",
+  "trainable_parameters": {
+    "by_tensor": {
+      "gamma_logit": 2,
+      "mode_logits": 10,
+      "param_fc1.bias": 32,
+      "param_fc1.weight": 3200,
+      "param_fc2.bias": 5,
+      "param_fc2.weight": 160
+    },
+    "total": 3409
+  }
+}
