@@ -1,0 +1,548 @@
+{
+  "branch": "codex/eo-ddssm-p1a-p2a-rev2",
+  "code_sha256": {
+    "scripts/eo_ddssm_p1a_p2a/common.py": "b2dfd8d6eae2c704b232f486eceee8e9b7c832988167da716d99a66704f98ab9",
+    "scripts/eo_ddssm_p1a_p2a/p1_preflight.py": "8da128ca2642b8d697e879c06bfcaed57777d12071186de1f3cb6a7aee4f0c4e",
+    "scripts/eo_ddssm_p1a_p2a/p1_runner.py": "80d5bae537fb6a1e3d039cce5b19fe3dff016e1c1ee7b548a3389b2a9e190716",
+    "scripts/eo_ddssm_p1a_p2a/p2_features.py": "19e4fbd61493a3e3b50f3f1babead4f1bd89f7c16d4038365d99d54d0dac3099",
+    "scripts/eo_ddssm_p1a_p2a/p2_runner.py": "8ebadb831eeb4d619822fd74b49dd54b0962d0559942169662796fb0373a68e3",
+    "scripts/eo_ddssm_v1/geometry.py": "f8624465621cd6c4faf1705682da431e6432f239d0180c218e789931d1b3c135",
+    "scripts/eo_ddssm_v1/model_r3.py": "58abe3c96bf11306b5f86c70ed1afa7012afeb040616d852111cf52be0046edd",
+    "scripts/eo_ddssm_v1/observer_r2.py": "201287155c18856b8ca4aa33391f0bdf49ce31f8f20ba757f6bdf090a3faeb16",
+    "scripts/eo_ddssm_v1/training_r3.py": "3a008eb9e4d41f9484351a823977e6b427ec4caae2c4e4a3dcab4d832a0718f9",
+    "scripts/signal_only_4lodo_epo/metrics.py": "1b9613456328199fff0d99458b7df7a189a3e91a34ddec0320db91dfb7f1dcdc"
+  },
+  "head_commit": "ce464090950406da22fc5d7ef0cec59c0b463d1e",
+  "input_provenance_sha256": "fc1551e5b4e140bc56db8d62e00635ded0481ac3e3ec618a9815f27aa57a39e7",
+  "p0_base_commit": "ce464090950406da22fc5d7ef0cec59c0b463d1e",
+  "p1_arms": [
+    {
+      "D": 1,
+      "V": 1,
+      "arm": "M10-Control",
+      "base_r3_arm": "M10",
+      "description": "Original R4 M10 full implementation (D=1, V=1).",
+      "reuse_eligible_from_r4": true,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 1,
+      "arm": "M10-NoFeedbackReadout",
+      "base_r3_arm": "M10",
+      "description": "Feedback readout zeroed in SOH path (delta_z_read[5], innovation_dynamic/sV[1], log1p(E_total)[10]); closed-loop V_prior and 0.1*L_V preserved (D=0, V=1).",
+      "reuse_eligible_from_r4": false,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 0,
+      "arm": "M10-NoVoltageLoss",
+      "base_r3_arm": "M10",
+      "description": "Full closed-loop feedback readout retained; weighted L_V strictly zero / excluded from backward (D=1, V=0).",
+      "reuse_eligible_from_r4": false,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 0,
+      "arm": "M10-DoubleOff",
+      "base_r3_arm": "M10",
+      "description": "Joint ablation: feedback readout zeroed and L_V excluded from backward; z_open and shared fields preserved (D=0, V=0).",
+      "reuse_eligible_from_r4": false,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": true
+    }
+  ],
+  "p1_gradient_expectations": {
+    "M10-Control": {
+      "L_Q100": {
+        "RG_fc2_1to4": "active",
+        "mode_gamma": "active",
+        "pe_fb_cols": "active",
+        "rp_e_cols": "active",
+        "tau_fc1_fc2_0": "active"
+      },
+      "L_SOH": {
+        "RG_fc2_1to4": "active",
+        "mode_gamma": "active",
+        "pe_fb_cols": "active",
+        "rp_e_cols": "active",
+        "tau_fc1_fc2_0": "active"
+      },
+      "L_aux_V": {
+        "RG_fc2_1to4": "active",
+        "mode_gamma": "active",
+        "soh_downstream": "zero_or_none",
+        "tau_fc1_fc2_0": "active"
+      }
+    },
+    "M10-DoubleOff": {
+      "L_Q100": {
+        "RG_fc2_1to4": "zero_or_none",
+        "mode_gamma": "zero_or_none",
+        "pe_fb_cols": "zero_or_none",
+        "rp_e_cols": "zero_or_none",
+        "tau_fc1_fc2_0": "active"
+      },
+      "L_SOH": {
+        "RG_fc2_1to4": "zero_or_none",
+        "mode_gamma": "zero_or_none",
+        "pe_fb_cols": "zero_or_none",
+        "rp_e_cols": "zero_or_none",
+        "tau_fc1_fc2_0": "active"
+      },
+      "L_aux_V": {
+        "RG_fc2_1to4": "zero_or_none",
+        "mode_gamma": "zero_or_none",
+        "soh_downstream": "zero_or_none",
+        "tau_fc1_fc2_0": "zero_or_none"
+      }
+    },
+    "M10-NoFeedbackReadout": {
+      "L_Q100": {
+        "RG_fc2_1to4": "zero_or_none",
+        "mode_gamma": "zero_or_none",
+        "pe_fb_cols": "zero_or_none",
+        "rp_e_cols": "zero_or_none",
+        "tau_fc1_fc2_0": "active"
+      },
+      "L_SOH": {
+        "RG_fc2_1to4": "zero_or_none",
+        "mode_gamma": "zero_or_none",
+        "pe_fb_cols": "zero_or_none",
+        "rp_e_cols": "zero_or_none",
+        "tau_fc1_fc2_0": "active"
+      },
+      "L_aux_V": {
+        "RG_fc2_1to4": "active",
+        "mode_gamma": "active",
+        "soh_downstream": "zero_or_none",
+        "tau_fc1_fc2_0": "active"
+      }
+    },
+    "M10-NoVoltageLoss": {
+      "L_Q100": {
+        "RG_fc2_1to4": "active",
+        "mode_gamma": "active",
+        "pe_fb_cols": "active",
+        "rp_e_cols": "active",
+        "tau_fc1_fc2_0": "active"
+      },
+      "L_SOH": {
+        "RG_fc2_1to4": "active",
+        "mode_gamma": "active",
+        "pe_fb_cols": "active",
+        "rp_e_cols": "active",
+        "tau_fc1_fc2_0": "active"
+      },
+      "L_aux_V": {
+        "RG_fc2_1to4": "zero_or_none",
+        "mode_gamma": "zero_or_none",
+        "soh_downstream": "zero_or_none",
+        "tau_fc1_fc2_0": "zero_or_none"
+      }
+    }
+  },
+  "p1_init_state_sha256": {
+    "ISU_ILCC__M10-Control__1234": "e8379d0e0efe1a1982bbc6e345825ec6669dd9cc67fc4d17e0803b8f8720f1dd",
+    "ISU_ILCC__M10-Control__2024": "25082cc62bed0844c0ce1e31d4f7f55c08daec8986ed75338f972ec1d129c392",
+    "ISU_ILCC__M10-DoubleOff__1234": "e8379d0e0efe1a1982bbc6e345825ec6669dd9cc67fc4d17e0803b8f8720f1dd",
+    "ISU_ILCC__M10-DoubleOff__2024": "25082cc62bed0844c0ce1e31d4f7f55c08daec8986ed75338f972ec1d129c392",
+    "ISU_ILCC__M10-NoFeedbackReadout__1234": "e8379d0e0efe1a1982bbc6e345825ec6669dd9cc67fc4d17e0803b8f8720f1dd",
+    "ISU_ILCC__M10-NoFeedbackReadout__2024": "25082cc62bed0844c0ce1e31d4f7f55c08daec8986ed75338f972ec1d129c392",
+    "ISU_ILCC__M10-NoVoltageLoss__1234": "e8379d0e0efe1a1982bbc6e345825ec6669dd9cc67fc4d17e0803b8f8720f1dd",
+    "ISU_ILCC__M10-NoVoltageLoss__2024": "25082cc62bed0844c0ce1e31d4f7f55c08daec8986ed75338f972ec1d129c392",
+    "MATR__M10-Control__1234": "51dadfb335b140734ca161f32b905b546b19f2225a2af28a13742268f23fb3aa",
+    "MATR__M10-Control__2024": "00a0a239b4374a350e8d710ab38063510bc04dc135ae69a881f4a52f60d3d423",
+    "MATR__M10-DoubleOff__1234": "51dadfb335b140734ca161f32b905b546b19f2225a2af28a13742268f23fb3aa",
+    "MATR__M10-DoubleOff__2024": "00a0a239b4374a350e8d710ab38063510bc04dc135ae69a881f4a52f60d3d423",
+    "MATR__M10-NoFeedbackReadout__1234": "51dadfb335b140734ca161f32b905b546b19f2225a2af28a13742268f23fb3aa",
+    "MATR__M10-NoFeedbackReadout__2024": "00a0a239b4374a350e8d710ab38063510bc04dc135ae69a881f4a52f60d3d423",
+    "MATR__M10-NoVoltageLoss__1234": "51dadfb335b140734ca161f32b905b546b19f2225a2af28a13742268f23fb3aa",
+    "MATR__M10-NoVoltageLoss__2024": "00a0a239b4374a350e8d710ab38063510bc04dc135ae69a881f4a52f60d3d423"
+  },
+  "p1_parameter_counts": {
+    "M10-Control": 101459,
+    "M10-DoubleOff": 101459,
+    "M10-NoFeedbackReadout": 101459,
+    "M10-NoVoltageLoss": 101459
+  },
+  "p1_reuse_r4_control": true,
+  "p1_training_contract": {
+    "aux_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "aux_weight": 0.25,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "early_stop_min_step": 2500,
+    "early_stop_patience": 10,
+    "early_stop_start": 1500,
+    "effective_batch": 32,
+    "eps": 1e-08,
+    "exclude_update_0": true,
+    "fair_seed_salt": 20261030,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_steps": 4000,
+    "microbatch": 8,
+    "optimizer": "AdamW",
+    "precision": "FP32_TF32_OFF",
+    "selection_metric": "full_K100_native_point_weighted_MAPE",
+    "tie_tol": 1e-12,
+    "validate_every": 100,
+    "voltage_scale": 0.2,
+    "voltage_weight_when_V1": 0.1,
+    "weight_decay": 0.01
+  },
+  "p1_units_all": [
+    {
+      "D": 1,
+      "V": 1,
+      "arm": "M10-Control",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-Control__2024",
+      "reuse_from_r4": true,
+      "seed": 2024,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 1,
+      "arm": "M10-NoFeedbackReadout",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-NoFeedbackReadout__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 0,
+      "arm": "M10-NoVoltageLoss",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-NoVoltageLoss__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 0,
+      "arm": "M10-DoubleOff",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-DoubleOff__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 1,
+      "arm": "M10-Control",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-Control__1234",
+      "reuse_from_r4": true,
+      "seed": 1234,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 1,
+      "arm": "M10-NoFeedbackReadout",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-NoFeedbackReadout__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 0,
+      "arm": "M10-NoVoltageLoss",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-NoVoltageLoss__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 0,
+      "arm": "M10-DoubleOff",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-DoubleOff__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 1,
+      "arm": "M10-Control",
+      "fold": "MATR",
+      "name": "MATR__M10-Control__2024",
+      "reuse_from_r4": true,
+      "seed": 2024,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 1,
+      "arm": "M10-NoFeedbackReadout",
+      "fold": "MATR",
+      "name": "MATR__M10-NoFeedbackReadout__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 0,
+      "arm": "M10-NoVoltageLoss",
+      "fold": "MATR",
+      "name": "MATR__M10-NoVoltageLoss__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 0,
+      "arm": "M10-DoubleOff",
+      "fold": "MATR",
+      "name": "MATR__M10-DoubleOff__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 1,
+      "arm": "M10-Control",
+      "fold": "MATR",
+      "name": "MATR__M10-Control__1234",
+      "reuse_from_r4": true,
+      "seed": 1234,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 1,
+      "arm": "M10-NoFeedbackReadout",
+      "fold": "MATR",
+      "name": "MATR__M10-NoFeedbackReadout__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 0,
+      "arm": "M10-NoVoltageLoss",
+      "fold": "MATR",
+      "name": "MATR__M10-NoVoltageLoss__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 0,
+      "arm": "M10-DoubleOff",
+      "fold": "MATR",
+      "name": "MATR__M10-DoubleOff__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": true
+    }
+  ],
+  "p1_units_new_train": [
+    {
+      "D": 0,
+      "V": 1,
+      "arm": "M10-NoFeedbackReadout",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-NoFeedbackReadout__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 0,
+      "arm": "M10-NoVoltageLoss",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-NoVoltageLoss__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 0,
+      "arm": "M10-DoubleOff",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-DoubleOff__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 0,
+      "V": 1,
+      "arm": "M10-NoFeedbackReadout",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-NoFeedbackReadout__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 0,
+      "arm": "M10-NoVoltageLoss",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-NoVoltageLoss__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 0,
+      "arm": "M10-DoubleOff",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10-DoubleOff__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 0,
+      "V": 1,
+      "arm": "M10-NoFeedbackReadout",
+      "fold": "MATR",
+      "name": "MATR__M10-NoFeedbackReadout__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 0,
+      "arm": "M10-NoVoltageLoss",
+      "fold": "MATR",
+      "name": "MATR__M10-NoVoltageLoss__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 0,
+      "arm": "M10-DoubleOff",
+      "fold": "MATR",
+      "name": "MATR__M10-DoubleOff__2024",
+      "reuse_from_r4": false,
+      "seed": 2024,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 0,
+      "V": 1,
+      "arm": "M10-NoFeedbackReadout",
+      "fold": "MATR",
+      "name": "MATR__M10-NoFeedbackReadout__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": true,
+      "zero_feedback_channels": true
+    },
+    {
+      "D": 1,
+      "V": 0,
+      "arm": "M10-NoVoltageLoss",
+      "fold": "MATR",
+      "name": "MATR__M10-NoVoltageLoss__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": false
+    },
+    {
+      "D": 0,
+      "V": 0,
+      "arm": "M10-DoubleOff",
+      "fold": "MATR",
+      "name": "MATR__M10-DoubleOff__1234",
+      "reuse_from_r4": false,
+      "seed": 1234,
+      "use_voltage_loss": false,
+      "zero_feedback_channels": true
+    }
+  ],
+  "p2_contract": {
+    "asymmetric_decision_rule": "rev2_section_4_6_B_primary_A_auxiliary_no_veto_of_B_by_A",
+    "bootstrap_resamples": 2000,
+    "bootstrap_seed": 20261128,
+    "inner_grouping": "by_source_domain_strict_inner_LODO",
+    "mlp_activation": "SiLU",
+    "mlp_hidden": 32,
+    "mlp_lr": 0.0003,
+    "mlp_seeds": [
+      2024,
+      1234
+    ],
+    "mlp_updates": 300,
+    "mlp_weight_decay": 0.01,
+    "outer_folds": [
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "practical_mae_threshold": 0.002,
+    "ridge_alpha": 0.01,
+    "ridge_intercept_unpenalized": true,
+    "source_only_outer_role": "train",
+    "target_reads_allowed": 0,
+    "val_tuning_allowed": false
+  },
+  "private_binding_audit_sha256": "33b57cf70045f0775753159f6fe92fc774ef8bd0976523fbf6b4e72325e2ec39",
+  "protocol_rev2_sha256": "a97e06874d6c6ed208742c0adf177d668d252eed3d36acf54d963f97093a2243",
+  "r4_base_commit": "588552d7546384c6edc05df6ec38b87cc15bd9b8",
+  "spec_version": "eo_ddssm_p1a_p2a_rev2",
+  "target_gate_policy": "Target scoring strictly requires BOTH P1_SOURCE_SELECTIONS_SEALED.json (16 units COMPLETE) AND P2_SOURCE_ONLY_RECEIPT.json + P2_DECISION.json COMPLETE; target_optimizer_updates=0."
+}
