@@ -1,0 +1,318 @@
+{
+  "arms": {
+    "M00": {
+      "intra": "OrdinaryIntraRecordEncoder (32-dim selective ZOH SSM + causal V_prior)",
+      "module2": "CrossRecordSSM (64-dim all dissipative)"
+    },
+    "M01": {
+      "intra": "OrdinaryIntraRecordEncoder (32-dim selective ZOH SSM + causal V_prior)",
+      "module2": "CrossRecordSSM (64-dim: 32 dissipative + 32 non-negative age, a_age=1)"
+    },
+    "M10": {
+      "intra": "PhysicalIntraRecordEncoder (R2 ElectrochemicalObserver + 20->32->32)",
+      "module2": "CrossRecordSSM (64-dim all dissipative)"
+    },
+    "M11": {
+      "intra": "PhysicalIntraRecordEncoder (R2 ElectrochemicalObserver + 20->32->32)",
+      "module2": "CrossRecordSSM (64-dim: 32 dissipative + 32 non-negative age, a_age=1)"
+    }
+  },
+  "forward_allowlists": {
+    "ordinary_M00_M01": [
+      "calib_V_norm",
+      "calib_u",
+      "calib_mask",
+      "ref_available",
+      "ref_common_mask",
+      "V_ref_raw",
+      "u_ref_raw",
+      "lookup_idx",
+      "lookup_weight",
+      "lookup_mask",
+      "feedback_mask",
+      "q",
+      "u",
+      "u_bar",
+      "dq",
+      "dt_h",
+      "edge_valid",
+      "segment_start",
+      "iq_valid",
+      "visible_v_mask",
+      "V_visible",
+      "S_chg",
+      "S_dis",
+      "S_chg_valid",
+      "S_dis_valid",
+      "integrated_dq",
+      "integrated_dq_valid"
+    ],
+    "physical_M10_M11": [
+      "calib_V_norm",
+      "calib_u",
+      "calib_mask",
+      "ref_available",
+      "ref_common_mask",
+      "ref_record_idx",
+      "ref_record_valid",
+      "ref_interp_idx",
+      "ref_interp_weight",
+      "ref_curve_V",
+      "ref_curve_u",
+      "ref_curve_mask",
+      "lookup_idx",
+      "lookup_weight",
+      "lookup_mask",
+      "feedback_mask",
+      "q",
+      "u",
+      "w",
+      "u_bar",
+      "dq",
+      "dt_h",
+      "edge_valid",
+      "segment_start",
+      "iq_valid",
+      "visible_v_mask",
+      "V_visible",
+      "S_chg",
+      "S_dis",
+      "S_chg_valid",
+      "S_dis_valid",
+      "integrated_dq",
+      "integrated_dq_valid"
+    ]
+  },
+  "future_readout_head": {
+    "anchor": "MLP(128 -> 64 -> 1, SiLU)",
+    "query": "MLP(135 -> 64 -> 32 -> 1, SiLU); output = anchor + f(t) - f(0) with f(0) evaluated at true t=0",
+    "summary": "128-dim (layer2 masked mean [64] + true last_valid [64])"
+  },
+  "module2_spec": {
+    "dual_dynamics_age_formula": "a_age=1, b_age = softplus(raw_B_age) * sigmoid(raw_delta_age) * softplus(age_gain_raw) / 100",
+    "layers": 2,
+    "missing_record_rule": "Set (a=1, b=0) before affine scan so hidden state carries across gaps; mask output y=0 after readout",
+    "width": 64
+  },
+  "no_bypass_audit": {
+    "delta_z_read_only_at_point_entry": true,
+    "direct_raw_or_calib_to_module2_or_head": false,
+    "observer_delta_z_and_E_total_unmodified": true,
+    "physical_point_encoder_raw_viq_shortcut": false,
+    "physical_point_encoder_strict_20d_module": true,
+    "shared_20d_capacity_coverage_retained": true
+  },
+  "parameter_counts": {
+    "M00": {
+      "arm": "M00",
+      "by_module": {
+        "head_anchor": 8321,
+        "head_query": 10817,
+        "intra_ctx": 1616,
+        "intra_ssm": 5312,
+        "intra_v_head": 2049,
+        "module2_layer0": 20864,
+        "module2_layer1": 20864,
+        "record_proj": 34816
+      },
+      "head_total": 19138,
+      "module1_total": 43793,
+      "module2_total": 41728,
+      "total": 104659
+    },
+    "M01": {
+      "arm": "M01",
+      "by_module": {
+        "head_anchor": 8321,
+        "head_query": 10817,
+        "intra_ctx": 1616,
+        "intra_ssm": 5312,
+        "intra_v_head": 2049,
+        "module2_layer0": 20864,
+        "module2_layer1": 20864,
+        "record_proj": 34816
+      },
+      "head_total": 19138,
+      "module1_total": 43793,
+      "module2_total": 41728,
+      "total": 104659
+    },
+    "M10": {
+      "arm": "M10",
+      "by_module": {
+        "head_anchor": 8321,
+        "head_query": 10817,
+        "module2_layer0": 20864,
+        "module2_layer1": 20864,
+        "observer": 3409,
+        "point_encoder": 1728,
+        "record_proj": 35456
+      },
+      "head_total": 19138,
+      "module1_total": 40593,
+      "module2_total": 41728,
+      "total": 101459
+    },
+    "M11": {
+      "arm": "M11",
+      "by_module": {
+        "head_anchor": 8321,
+        "head_query": 10817,
+        "module2_layer0": 20864,
+        "module2_layer1": 20864,
+        "observer": 3409,
+        "point_encoder": 1728,
+        "record_proj": 35456
+      },
+      "head_total": 19138,
+      "module1_total": 40593,
+      "module2_total": 41728,
+      "total": 101459
+    }
+  },
+  "parameter_matching": {
+    "allowed_cap": 0.15,
+    "max_over_min_minus_1": 0.03153983382450054,
+    "max_params": 104659,
+    "min_params": 101459,
+    "target_threshold": 0.1,
+    "totals_by_arm": {
+      "M00": 104659,
+      "M01": 104659,
+      "M10": 101459,
+      "M11": 101459
+    },
+    "within_cap": true,
+    "within_target": true
+  },
+  "physical_point_encoder_20d_inputs": [
+    {
+      "dims": 5,
+      "name": "z_open",
+      "source": "observer.z_open"
+    },
+    {
+      "dims": 5,
+      "name": "delta_z_read",
+      "source": "where(edge_valid, observer.delta_z, 0)"
+    },
+    {
+      "dims": 1,
+      "name": "innovation_dynamic_norm",
+      "source": "observer.innovation_dynamic / sV"
+    },
+    {
+      "dims": 1,
+      "name": "iq_valid",
+      "source": "forward_inputs.iq_valid"
+    },
+    {
+      "dims": 1,
+      "name": "edge_valid",
+      "source": "forward_inputs.edge_valid"
+    },
+    {
+      "dims": 1,
+      "name": "segment_start",
+      "source": "forward_inputs.segment_start"
+    },
+    {
+      "dims": 1,
+      "name": "visible_v_mask",
+      "source": "forward_inputs.visible_v_mask"
+    },
+    {
+      "dims": 1,
+      "name": "lookup_mask",
+      "source": "forward_inputs.lookup_mask"
+    },
+    {
+      "dims": 1,
+      "name": "feedback_mask",
+      "source": "forward_inputs.feedback_mask"
+    },
+    {
+      "dims": 1,
+      "name": "init_feedback_mask",
+      "source": "observer.init_feedback_mask"
+    },
+    {
+      "dims": 1,
+      "name": "dynamic_feedback_mask",
+      "source": "observer.dynamic_feedback_mask"
+    },
+    {
+      "dims": 1,
+      "name": "phase_sign",
+      "source": "where(iq_valid, [+1, -1], 0)"
+    }
+  ],
+  "r1_commit": "b64690b4f06121dd66861060cddd336db4287341",
+  "r2_commit": "cbf839f172a8313332ba41e96f8fa337044be46d",
+  "record_token_projection": {
+    "ordinary_input_dim": 478,
+    "ordinary_layout": [
+      "ordered_phase_pooling[458]",
+      "shared_record_fields[20]"
+    ],
+    "output_dim": 64,
+    "physical_input_dim": 488,
+    "physical_layout": [
+      "ordered_phase_pooling[458]",
+      "shared_record_fields[20]",
+      "log1p_E_total[10]"
+    ]
+  },
+  "schema_version": "eo_ddssm_v1_r3_rev2",
+  "shared_20d_record_fields": [
+    {
+      "dims": 1,
+      "name": "S_chg"
+    },
+    {
+      "dims": 1,
+      "name": "S_dis"
+    },
+    {
+      "dims": 1,
+      "name": "S_chg_valid"
+    },
+    {
+      "dims": 1,
+      "name": "S_dis_valid"
+    },
+    {
+      "dims": 2,
+      "name": "integrated_dq"
+    },
+    {
+      "dims": 2,
+      "name": "integrated_dq_valid"
+    },
+    {
+      "dims": 2,
+      "name": "exposure_dq"
+    },
+    {
+      "dims": 2,
+      "name": "E_valid"
+    },
+    {
+      "dims": 2,
+      "name": "ref_lookup_ratio"
+    },
+    {
+      "dims": 2,
+      "name": "ref_lookup_ratio_valid"
+    },
+    {
+      "dims": 2,
+      "name": "feedback_ratio"
+    },
+    {
+      "dims": 2,
+      "name": "feedback_ratio_valid"
+    }
+  ],
+  "stage": "R3_rev2"
+}

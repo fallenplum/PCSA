@@ -1,0 +1,182 @@
+{
+  "arms": [
+    "M00",
+    "M10",
+    "M01",
+    "M11"
+  ],
+  "batching": {
+    "aux_cutoff_schedule": "CUTOFFS=(40, 60, 80)[(successful_update - 1) % 3]",
+    "effective_batch": 32,
+    "fair_order": "np.random.default_rng(np.random.SeedSequence([seed, epoch, 20261030])).permutation(n)",
+    "microbatch": 8,
+    "tail_batch_preserved": true
+  },
+  "budget_and_selection": {
+    "early_stop_min_update": 2500,
+    "early_stop_patience": 10,
+    "early_stop_patience_start": 1500,
+    "max_successful_updates": 4000,
+    "selection_metric": "clean K100 full native point_MAPE (min, tie-break earlier within 1e-12; update 0 excluded)",
+    "validate_every_updates": 100
+  },
+  "folds": [
+    "ISU_ILCC",
+    "MATR"
+  ],
+  "formal_training_allowed": false,
+  "formal_training_units": 0,
+  "legacy_prototype_run_blocked": true,
+  "loss": {
+    "aux_weight": 0.25,
+    "denominator_rule": "Full effective batch denominators computed on CPU before microbatch loop; each microbatch divides sum by max(den, 1) and accumulates via .backward()",
+    "error_if_nonfinite": true,
+    "formula": "L_Q100 + L_A100 + 0.25*(L_QK + L_AK) + 0.1*L_V",
+    "grad_clip_norm": 1.0,
+    "voltage_scale_V": 0.2,
+    "voltage_weight": 0.1
+  },
+  "optimizer": {
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "lr": 0.0003,
+    "name": "AdamW",
+    "weight_decay": 0.01
+  },
+  "precision": {
+    "dtype": "float32",
+    "tf32_enabled": false
+  },
+  "resume_schema": {
+    "fields": [
+      "lock_sha256",
+      "arm",
+      "seed",
+      "successful_update",
+      "samples_seen",
+      "voltage_targets_seen",
+      "best_score",
+      "best_update",
+      "no_improve_count",
+      "intervals",
+      "train_seconds",
+      "model",
+      "optimizer",
+      "cpu_rng",
+      "gpu_rng"
+    ],
+    "schema_version": "eo_ddssm_v1_r4_resume_v1"
+  },
+  "scheduled_units": [
+    {
+      "arm": "M00",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M00__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M10",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M01",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M01__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M11",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M11__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M00",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M00__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M10",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M10__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M01",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M01__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M11",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M11__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M00",
+      "fold": "MATR",
+      "name": "MATR__M00__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M10",
+      "fold": "MATR",
+      "name": "MATR__M10__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M01",
+      "fold": "MATR",
+      "name": "MATR__M01__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M11",
+      "fold": "MATR",
+      "name": "MATR__M11__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M00",
+      "fold": "MATR",
+      "name": "MATR__M00__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M10",
+      "fold": "MATR",
+      "name": "MATR__M10__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M01",
+      "fold": "MATR",
+      "name": "MATR__M01__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M11",
+      "fold": "MATR",
+      "name": "MATR__M11__1234",
+      "seed": 1234
+    }
+  ],
+  "schema_version": "eo_ddssm_v1_r3_rev2",
+  "seeds": [
+    2024,
+    1234
+  ],
+  "source_selection_sealed": false,
+  "stage": "R3_rev2",
+  "target_reads": 0,
+  "target_scoring": 0,
+  "training_view": "Single K=100 Masked Module 1 forward per microbatch; sliced [:40]/[:60]/[:80] without detach",
+  "validation_view": "Clean K=100 only"
+}
