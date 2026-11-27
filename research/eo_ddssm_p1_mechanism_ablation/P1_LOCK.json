@@ -1,0 +1,121 @@
+{
+  "spec_version": "eo_ddssm_p1_mechanism_ablation_v1",
+  "status": "DESIGN_ONLY_NO_TRAINING",
+  "base": {
+    "p0_branch": "codex/eo-ddssm-p0-baseline-audit",
+    "p0_commit": "ce464090950406da22fc5d7ef0cec59c0b463d1e",
+    "r4_commit": "588552d7546384c6edc05df6ec38b87cc15bd9b8"
+  },
+  "folds": [
+    "ISU_ILCC",
+    "MATR"
+  ],
+  "source_domains_per_fold": 9,
+  "seeds": [
+    2024,
+    1234
+  ],
+  "variants": [
+    {
+      "name": "M10-Open",
+      "from_scratch": true,
+      "zero_feedback_channels": [
+        "delta_z_read",
+        "innovation_dynamic_over_sV",
+        "log1p_E_total"
+      ],
+      "retain_voltage_loss": true,
+      "retain_observer_voltage_prior": true
+    },
+    {
+      "name": "M10-NoVoltageLoss",
+      "from_scratch": true,
+      "zero_feedback_channels": [],
+      "voltage_weight": 0,
+      "retain_closed_loop_readout": true
+    },
+    {
+      "name": "M10-FreeSpectrum",
+      "from_scratch": true,
+      "zero_feedback_channels": [],
+      "voltage_weight": 0.1,
+      "ordered_spectrum": true,
+      "spectrum_initialization": "FICK_MU",
+      "spectrum_shared_across_phases": true
+    }
+  ],
+  "control": {
+    "name": "M10-R4-Control",
+    "reuse_r4_checkpoint_preferred": true,
+    "fallback_rerun_if_code_hash_changes": true
+  },
+  "training": {
+    "effective_batch": 32,
+    "microbatch": 8,
+    "optimizer": "AdamW",
+    "lr": 0.0003,
+    "weight_decay": 0.01,
+    "max_updates": 4000,
+    "validate_every": 100,
+    "early_stop_start": 1500,
+    "early_stop_min_step": 2500,
+    "early_stop_patience": 10,
+    "aux_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "aux_weight": 0.25,
+    "voltage_weight_control": 0.1,
+    "precision": "FP32",
+    "tf32": false,
+    "grad_clip": 1
+  },
+  "target_gate": {
+    "target_reads_before_source_seal": 0,
+    "target_optimizer_updates": 0,
+    "target_tuning": false,
+    "target_selection": false
+  },
+  "metrics": {
+    "primary": [
+      "equal_domain_full_MAPE",
+      "equal_domain_anchor_MAE",
+      "equal_domain_change_full_MAE"
+    ],
+    "secondary": [
+      "near",
+      "mid",
+      "far800",
+      "far1000",
+      "tail",
+      "outside_source_query_range",
+      "anchor_bias",
+      "change_bias",
+      "cross_term"
+    ],
+    "mse_identity_tolerance": 1e-10,
+    "aggregation": "cell_then_domain_then_seed_then_equal_domain"
+  },
+  "source_query_support": {
+    "ISU_ILCC": {
+      "max_supported_query": 3187
+    },
+    "MATR": {
+      "max_supported_query": 4884
+    }
+  },
+  "forbidden": [
+    "real_soh_history_at_inference",
+    "nominal_capacity_at_inference",
+    "target_domain_tuning",
+    "target_domain_gate",
+    "seed_picking",
+    "ten_domain_expansion_before_p1",
+    "postfit_zero_as_causal_open_loop_evidence"
+  ],
+  "r4_integrity": {
+    "modify_r1_r4_locks": false,
+    "modify_r4_results": false
+  }
+}
