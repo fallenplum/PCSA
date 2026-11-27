@@ -1,0 +1,686 @@
+{
+  "batch_axis": "leading B axis per fold/role/view file",
+  "cache_bindings": {
+    "ISU_ILCC__train__clean": {
+      "cache_sha256": "51b0b838f36b1e95615351a6f812fe6da6da16aa9dc852285b72ce2abdecdf67",
+      "relative_cache_path": ".cache/eo_ddssm_v1_repair/static_cache/ISU_ILCC_train_clean.npz",
+      "source_role_archive_sha256": "63353921a1b2043f3414fe0d53dc3745d4a45525b3a75a52239d6215a2f4c9ae"
+    },
+    "ISU_ILCC__train__masked": {
+      "cache_sha256": "4511b8889314e93d0a2136a3e1b4c24e2d39846c2f66d5e360c37c33a3aac3d2",
+      "relative_cache_path": ".cache/eo_ddssm_v1_repair/static_cache/ISU_ILCC_train_masked.npz",
+      "source_role_archive_sha256": "63353921a1b2043f3414fe0d53dc3745d4a45525b3a75a52239d6215a2f4c9ae"
+    },
+    "ISU_ILCC__val__clean": {
+      "cache_sha256": "4417c2f492f60791a7a53ff32aeb91de876e2148406ad280b9e996df7b28d9a4",
+      "relative_cache_path": ".cache/eo_ddssm_v1_repair/static_cache/ISU_ILCC_val_clean.npz",
+      "source_role_archive_sha256": "17a829fe897f77f22b6fc678a54417ce44fda2c5e5c5989181465babc6a1d913"
+    },
+    "ISU_ILCC__val__masked": {
+      "cache_sha256": "b55a51617e9291e6263783f72b6f2916d40a09ee3c7b4f6acb861fc2d66806d7",
+      "relative_cache_path": ".cache/eo_ddssm_v1_repair/static_cache/ISU_ILCC_val_masked.npz",
+      "source_role_archive_sha256": "17a829fe897f77f22b6fc678a54417ce44fda2c5e5c5989181465babc6a1d913"
+    },
+    "MATR__train__clean": {
+      "cache_sha256": "a87104ea5f99a78269e7956df30e1881c2432294cd1fac5cb9b617c136f6883e",
+      "relative_cache_path": ".cache/eo_ddssm_v1_repair/static_cache/MATR_train_clean.npz",
+      "source_role_archive_sha256": "f6e0df4bce5c6e6dfb5fdb29904e1f2ee7e6a62a8126838c4142ee948abae2f8"
+    },
+    "MATR__train__masked": {
+      "cache_sha256": "cd0ba3f1f34d6ad02cb16b5c637d5f052ec3c359788bcf2bde5dbf27407f6f1d",
+      "relative_cache_path": ".cache/eo_ddssm_v1_repair/static_cache/MATR_train_masked.npz",
+      "source_role_archive_sha256": "f6e0df4bce5c6e6dfb5fdb29904e1f2ee7e6a62a8126838c4142ee948abae2f8"
+    },
+    "MATR__val__clean": {
+      "cache_sha256": "001ef610984978d7bf35e8aadd4fafd357de20981969c6abb5d9358f8b5e3b74",
+      "relative_cache_path": ".cache/eo_ddssm_v1_repair/static_cache/MATR_val_clean.npz",
+      "source_role_archive_sha256": "916f072926b9461884163c95758ca1f7f116dfcdfd1ade2e821120ae98f2fc15"
+    },
+    "MATR__val__masked": {
+      "cache_sha256": "bbcdb342c0f1888be8286033f9984b1d846e06eb49028fd6be246f065b3ae9c9",
+      "relative_cache_path": ".cache/eo_ddssm_v1_repair/static_cache/MATR_val_masked.npz",
+      "source_role_archive_sha256": "916f072926b9461884163c95758ca1f7f116dfcdfd1ade2e821120ae98f2fc15"
+    }
+  },
+  "constants": {
+    "CALIB_KNOTS": 16,
+    "CURRENT_EPS_H_INV": 0.0001,
+    "MAX_REF_CURVES": 5,
+    "MIN_REF_CURVES": 3,
+    "MIN_REF_UNIQUE_Q": 4,
+    "MIN_REF_VISIBLE_POINTS": 16,
+    "PHASES": 2,
+    "POINTS": 150,
+    "RECORDS": 100,
+    "REFERENCE_RECORDS": 20,
+    "REF_KNOTS": 64
+  },
+  "deterministic_tie_and_segment_rules": {
+    "candidate_selection": "Earliest up to 5 records in 0..19 per phase with >=16 visible V points, >=4 unique q values, and positive q span.",
+    "exact_hit_and_repeated_q": "Earliest storage index j0 in chosen segment where q == q_g; stored as idx=(j0, j0), weight=(1.0, 0.0).",
+    "interval_support": "Adjacent knots form a valid per-curve interval only when both knots belong to the same continuous segment; >=3 curves must support an interval for ref_common_interval_mask.",
+    "overlapping_segments_at_knot": "Earliest continuous segment covering q_g (smallest start storage index).",
+    "segment_partition": "Contiguous storage positions with visible V, same nonzero current sign, and non-decreasing q (breaks at mask gaps, hidden V, sign flips, and Q resets)."
+  },
+  "dynamic_quantities_excluded": [
+    "U_ref",
+    "z_open",
+    "z_closed",
+    "delta_z",
+    "tau_i",
+    "R_i_chg",
+    "R_i_dis",
+    "G_i_chg",
+    "G_i_dis",
+    "record_tokens"
+  ],
+  "fields": [
+    {
+      "dtype": "int64",
+      "group": "static_reference",
+      "meaning": "Selected reference record indices in 0..19; invalid slots filled with safe index 0",
+      "name": "ref_record_idx",
+      "shape": [
+        "B",
+        2,
+        5
+      ],
+      "unit": "index"
+    },
+    {
+      "dtype": "bool",
+      "group": "static_reference",
+      "meaning": "Whether each reference slot holds a qualified early record",
+      "name": "ref_record_valid",
+      "shape": [
+        "B",
+        2,
+        5
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "float32",
+      "group": "static_reference",
+      "meaning": "Fixed 64-knot q grid spanning >=3-curve common support; 0 if phase unavailable",
+      "name": "ref_grid_q",
+      "shape": [
+        "B",
+        2,
+        64
+      ],
+      "unit": "dimensionless"
+    },
+    {
+      "dtype": "int64",
+      "group": "static_reference",
+      "meaning": "Left/right original storage positions (0..149) for each curve and 64-knot node; 0 if invalid",
+      "name": "ref_interp_idx",
+      "shape": [
+        "B",
+        2,
+        5,
+        64,
+        2
+      ],
+      "unit": "index"
+    },
+    {
+      "dtype": "float32",
+      "group": "static_reference",
+      "meaning": "Linear weights in [0,1] summing to 1 within one continuous visible segment; 0 if invalid",
+      "name": "ref_interp_weight",
+      "shape": [
+        "B",
+        2,
+        5,
+        64,
+        2
+      ],
+      "unit": "dimensionless"
+    },
+    {
+      "dtype": "float32",
+      "group": "static_reference",
+      "meaning": "Per-curve interpolated visible voltage at 64 knots; 0 if unsupported",
+      "name": "ref_curve_V",
+      "shape": [
+        "B",
+        2,
+        5,
+        64
+      ],
+      "unit": "V"
+    },
+    {
+      "dtype": "float32",
+      "group": "static_reference",
+      "meaning": "Per-curve interpolated normalized current u=I/Qref at 64 knots; 0 if unsupported",
+      "name": "ref_curve_u",
+      "shape": [
+        "B",
+        2,
+        5,
+        64
+      ],
+      "unit": "h^-1"
+    },
+    {
+      "dtype": "bool",
+      "group": "static_reference",
+      "meaning": "Per-slot per-knot valid support (includes ref_record_valid)",
+      "name": "ref_curve_mask",
+      "shape": [
+        "B",
+        2,
+        5,
+        64
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "static_reference",
+      "meaning": "Adjacent 64-knot pair covered by the same continuous visible segment of that curve",
+      "name": "ref_curve_interval_mask",
+      "shape": [
+        "B",
+        2,
+        5,
+        63
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "int64",
+      "group": "static_reference",
+      "meaning": "Number of valid supporting curves per knot (0..5)",
+      "name": "ref_support_count",
+      "shape": [
+        "B",
+        2,
+        64
+      ],
+      "unit": "count"
+    },
+    {
+      "dtype": "bool",
+      "group": "static_reference",
+      "meaning": "ref_support_count >= 3",
+      "name": "ref_common_mask",
+      "shape": [
+        "B",
+        2,
+        64
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "static_reference",
+      "meaning": "At least 3 curves individually cover the full interval within one continuous segment",
+      "name": "ref_common_interval_mask",
+      "shape": [
+        "B",
+        2,
+        63
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "float32",
+      "group": "static_reference",
+      "meaning": "Static raw visible-voltage median over supported curves; 0 if unsupported",
+      "name": "V_ref_raw",
+      "shape": [
+        "B",
+        2,
+        64
+      ],
+      "unit": "V"
+    },
+    {
+      "dtype": "float32",
+      "group": "static_reference",
+      "meaning": "Static raw normalized-current median over supported curves; 0 if unsupported",
+      "name": "u_ref_raw",
+      "shape": [
+        "B",
+        2,
+        64
+      ],
+      "unit": "h^-1"
+    },
+    {
+      "dtype": "float32",
+      "group": "static_reference",
+      "meaning": "16-knot q grid for 5-parameter generator input; 0 if phase unavailable",
+      "name": "calib_grid_q",
+      "shape": [
+        "B",
+        2,
+        16
+      ],
+      "unit": "dimensionless"
+    },
+    {
+      "dtype": "float32",
+      "group": "static_reference",
+      "meaning": "Physical raw reference voltage median on 16-knot calibration grid; 0 if unsupported",
+      "name": "calib_V",
+      "shape": [
+        "B",
+        2,
+        16
+      ],
+      "unit": "V"
+    },
+    {
+      "dtype": "float32",
+      "group": "static_reference",
+      "meaning": "16-knot calibration voltage standardized by fold source-train clean stats; 0 if unsupported",
+      "name": "calib_V_norm",
+      "shape": [
+        "B",
+        2,
+        16
+      ],
+      "unit": "normalized"
+    },
+    {
+      "dtype": "float32",
+      "group": "static_reference",
+      "meaning": "16-knot normalized current median; 0 if unsupported",
+      "name": "calib_u",
+      "shape": [
+        "B",
+        2,
+        16
+      ],
+      "unit": "h^-1"
+    },
+    {
+      "dtype": "bool",
+      "group": "static_reference",
+      "meaning": "16-knot common support (>=3 curves)",
+      "name": "calib_mask",
+      "shape": [
+        "B",
+        2,
+        16
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "static_reference",
+      "meaning": "Whether the phase has at least one >=3-curve supported 64-knot node",
+      "name": "ref_available",
+      "shape": [
+        "B",
+        2
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "int64",
+      "group": "static_reference",
+      "meaning": "64-knot grid indices (0..63) for querying reference at each point; 0 if unsupported",
+      "name": "lookup_idx",
+      "shape": [
+        "B",
+        100,
+        2,
+        150,
+        2
+      ],
+      "unit": "index"
+    },
+    {
+      "dtype": "float32",
+      "group": "static_reference",
+      "meaning": "Linear lookup weights in [0,1] summing to 1; 0 if unsupported",
+      "name": "lookup_weight",
+      "shape": [
+        "B",
+        100,
+        2,
+        150,
+        2
+      ],
+      "unit": "dimensionless"
+    },
+    {
+      "dtype": "bool",
+      "group": "static_reference",
+      "meaning": "I/Q geometry + common reference lookup support (independent of current V visibility)",
+      "name": "lookup_mask",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "static_reference",
+      "meaning": "lookup_mask & visible_v_mask; closed-loop innovation correction gate",
+      "name": "feedback_mask",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "static_reference",
+      "meaning": "Masked view: orig_v_valid & held_v_mask & lookup_mask; clean view: all False",
+      "name": "voltage_loss_mask",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "float32",
+      "group": "geometry",
+      "meaning": "(Q - Q_first_valid_in_phase) / Qref; 0 where ~iq_valid",
+      "name": "q",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "dimensionless"
+    },
+    {
+      "dtype": "float32",
+      "group": "geometry",
+      "meaning": "I / Qref; 0 where ~iq_valid",
+      "name": "u",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "h^-1"
+    },
+    {
+      "dtype": "float32",
+      "group": "geometry",
+      "meaning": "u / (1 h^-1); 0 where ~iq_valid",
+      "name": "w",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "dimensionless"
+    },
+    {
+      "dtype": "float32",
+      "group": "geometry",
+      "meaning": "0.5*(u[j]+u[j-1]) on legal edges; 0 otherwise",
+      "name": "u_bar",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "h^-1"
+    },
+    {
+      "dtype": "float32",
+      "group": "geometry",
+      "meaning": "q[j]-q[j-1] on legal edges; 0 otherwise",
+      "name": "dq",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "dimensionless"
+    },
+    {
+      "dtype": "float32",
+      "group": "geometry",
+      "meaning": "dq / abs(u_bar) on legal edges; 0 otherwise",
+      "name": "dt_h",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "h"
+    },
+    {
+      "dtype": "bool",
+      "group": "geometry",
+      "meaning": "Legal time-integration edge mask",
+      "name": "edge_valid",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "geometry",
+      "meaning": "iq_valid & ~edge_valid",
+      "name": "segment_start",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "geometry",
+      "meaning": "Original point_mask (after cutoff if applied)",
+      "name": "point_mask",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "geometry",
+      "meaning": "point_mask & isfinite(I) & isfinite(Q)",
+      "name": "iq_valid",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "geometry",
+      "meaning": "iq_valid & isfinite(V)",
+      "name": "orig_v_valid",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "geometry",
+      "meaning": "Actively held continuous V-block mask (all False for clean view)",
+      "name": "held_v_mask",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "geometry",
+      "meaning": "orig_v_valid & ~held_v_mask",
+      "name": "visible_v_mask",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "float32",
+      "group": "geometry",
+      "meaning": "Visible physical voltage; 0 where ~visible_v_mask",
+      "name": "V_visible",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "V"
+    },
+    {
+      "dtype": "float32",
+      "group": "supervision_only",
+      "meaning": "Original physical voltage for masked loss supervision only; 0 where ~orig_v_valid",
+      "name": "V_target",
+      "shape": [
+        "B",
+        100,
+        2,
+        150
+      ],
+      "unit": "V"
+    },
+    {
+      "dtype": "float32",
+      "group": "geometry",
+      "meaning": "Fixed per-battery discharge-span reference scale (with source-train fallback)",
+      "name": "Qref",
+      "shape": [
+        "B"
+      ],
+      "unit": "Ah"
+    },
+    {
+      "dtype": "bool",
+      "group": "geometry",
+      "meaning": "Whether Qref used fold source-train fallback",
+      "name": "Qref_fallback",
+      "shape": [
+        "B"
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "float32",
+      "group": "geometry",
+      "meaning": "Charge relative span max(q)-min(q); 0 where ~S_chg_valid",
+      "name": "S_chg",
+      "shape": [
+        "B",
+        100
+      ],
+      "unit": "dimensionless"
+    },
+    {
+      "dtype": "float32",
+      "group": "geometry",
+      "meaning": "Discharge relative span max(q)-min(q); 0 where ~S_dis_valid",
+      "name": "S_dis",
+      "shape": [
+        "B",
+        100
+      ],
+      "unit": "dimensionless"
+    },
+    {
+      "dtype": "bool",
+      "group": "geometry",
+      "meaning": "Charge span validity (>=2 points and positive span)",
+      "name": "S_chg_valid",
+      "shape": [
+        "B",
+        100
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "bool",
+      "group": "geometry",
+      "meaning": "Discharge span validity (>=2 points and positive span)",
+      "name": "S_dis_valid",
+      "shape": [
+        "B",
+        100
+      ],
+      "unit": "bool"
+    },
+    {
+      "dtype": "float32",
+      "group": "geometry",
+      "meaning": "Sum of legal-edge dq per record/phase; 0 where ~integrated_dq_valid",
+      "name": "integrated_dq",
+      "shape": [
+        "B",
+        100,
+        2
+      ],
+      "unit": "dimensionless"
+    },
+    {
+      "dtype": "bool",
+      "group": "geometry",
+      "meaning": "Whether any legal edge exists in that record/phase",
+      "name": "integrated_dq_valid",
+      "shape": [
+        "B",
+        100,
+        2
+      ],
+      "unit": "bool"
+    }
+  ],
+  "generated_by": "scripts/eo_ddssm_v1/r1_pipeline.py",
+  "phase_convention": {
+    "0": "charge (positive A)",
+    "1": "discharge (negative A)"
+  },
+  "schema_version": "eo_ddssm_v1_r1_static_cache_v1",
+  "views": {
+    "clean": "block_mode='full', no V holdout, voltage_loss_mask=all False",
+    "masked": "train uses block_mode='train_blocks' (0.19 base), val uses block_mode='evaluation_blocks' (0.32 base)"
+  }
+}

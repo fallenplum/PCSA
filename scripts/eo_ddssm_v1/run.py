@@ -200,7 +200,10 @@ def targets(pack):
                 atarget=pack["anchor_label_encoded"], amask=pack["anchor_capacity_state"]==1)
 
 def fit_unit(unit,lock,device):
-    fold,arm,seed=unit["fold"],unit["arm"],unit["seed"]; roles={r:load_pack(fold,r,True) for r in ("train","val")}
+    raise RuntimeError(
+        "BLOCKED: Legacy EO-DDSSM V1 prototype fit_unit is disabled under R1 repair. "
+        "Old prototype artifacts are non-formal and must not be reused."
+    )
     train,valid=roles["train"],roles["val"]
     train,valid,ftr,mtr,fva,mva,vtr,vmtr,vva,vmva,_,_,qtrain,qval,_,_=prepare_fold(fold)
     model=EOModel(arm,seed).to(device); d=PRIVATE/"fits"/unit["name"]; d.mkdir(parents=True,exist_ok=True)
@@ -249,7 +252,11 @@ def fit_unit(unit,lock,device):
     return dict(unit=unit,best_update=best_step,source_native_point_MAPE=best,steps=step)
 
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument("phase",choices=("check","source","target","all")); args=ap.parse_args()
+    raise RuntimeError(
+        "BLOCKED: Legacy EO-DDSSM V1 prototype entrypoint (check/source/target/all) "
+        "is disabled under R1 repair. Old PASS receipts and prototype fits are non-formal "
+        "and cannot generate a source selection seal or open target evaluation."
+    )
     torch.set_num_threads(2); device=torch.device("cuda")
     if args.phase=="check":
         REPORT.mkdir(parents=True,exist_ok=True); PUBLIC.mkdir(parents=True,exist_ok=True)
