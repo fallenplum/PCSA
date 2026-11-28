@@ -49,3 +49,19 @@ def test_p1b1_schedule_and_target_seal_gate(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(p1b1, "SEAL_PATH", tmp_path / "missing_seal.json")
     with pytest.raises(PermissionError):
         p1b1._verify_p1b1_seal()
+
+
+def test_p1b2_basis_chain_rule_and_cka_invariants() -> None:
+    import numpy as np
+    from scripts.eo_ddssm_p1b import p1b2_diagnosis as p1b2
+
+    cal = obs_r2.load_fold_calibration("ISU_ILCC")
+    m = r_mod.P1BAsymmetricModel("Route-10", cal, seed=2024)
+    m.eval()
+    h = np.random.default_rng(7).normal(size=(4, 128)).astype(np.float32)
+    a = np.random.default_rng(8).normal(size=(4,)).astype(np.float32)
+    dyn = p1b2._compute_time_dynamics_for_views(m.core.head, h, a, (100, 200, 1000, 3187, 5000), torch.device("cpu"))
+    assert dyn["chain_rule_max_err"] < 1e-6
+    assert dyn["fd_d1_max_err"] < 1e-4
+    assert dyn["fd_d2_max_err"] < 1e-3
+    assert abs(p1b2._linear_cka(h, h) - 1.0) < 1e-12
