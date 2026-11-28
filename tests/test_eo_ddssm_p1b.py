@@ -32,3 +32,20 @@ def test_p1b_head_delta_at_zero_is_exact_zero() -> None:
     with torch.no_grad():
         d0 = r_mod.head_delta_at_t(m.core.head, h, a, t0)
     assert float(d0.abs().max().item()) == 0.0
+
+
+def test_p1b1_schedule_and_target_seal_gate(tmp_path, monkeypatch) -> None:
+    import pytest
+    from scripts.eo_ddssm_p1b import p1b1_runner as p1b1
+
+    all_u = p1b1.scheduled_p1b1_units(include_reused=True)
+    new_u = p1b1.scheduled_p1b1_units(include_reused=False)
+    assert len(all_u) == 16
+    assert len(new_u) == 8
+    assert sum(1 for u in all_u if u["reuse_from_p1a"]) == 8
+    assert {u["arm"] for u in new_u} == {"Route-10", "Route-01"}
+
+    monkeypatch.setattr(p1b1, "LOCK_PATH", tmp_path / "missing_lock.json")
+    monkeypatch.setattr(p1b1, "SEAL_PATH", tmp_path / "missing_seal.json")
+    with pytest.raises(PermissionError):
+        p1b1._verify_p1b1_seal()
