@@ -164,7 +164,7 @@ class KRHNoKneeDynamics(nn.Module):
         u = (tb / tau_r).clamp(min=0.0, max=1.0)
         r_prime = 2.0 * (1.0 - u) / tau_r
         # Once t >= tau_r, R(t) is constant and its derivative is exactly zero.
-        r_prime = torch.where(tb >= tau_r, torch.zeros_like(r_prime), r_prime)
+        r_prime = torch.where((tb <= 0.0) | (tb >= tau_r), torch.zeros_like(r_prime), r_prime)
         return b.unsqueeze(-1) * r_prime - r_d.unsqueeze(-1) / torch.sqrt(1.0 + tb / tau_d) - r_l.unsqueeze(-1)
 
     def encoded_derivative(self, h0: torch.Tensor, a0_encoded: torch.Tensor, t_vals: torch.Tensor) -> torch.Tensor:
