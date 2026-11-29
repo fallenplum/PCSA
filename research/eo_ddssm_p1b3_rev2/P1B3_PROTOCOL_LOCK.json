@@ -1,0 +1,194 @@
+{
+  "arms": [
+    {
+      "arm": "B3-C0",
+      "description": "Original Route-10 (anchor_view=1, change_view=0, lambda_delta=0, lambda_V=0)",
+      "lambda_delta": 0.0,
+      "route_arm": "Route-10"
+    },
+    {
+      "arm": "B3-C1",
+      "description": "Route-10 + Direct Degradation Supervision (lambda_delta=1, lambda_V=0)",
+      "lambda_delta": 1.0,
+      "route_arm": "Route-10"
+    }
+  ],
+  "base_commit": "096ef42ba1401e13e1001dd2e8d51d7c51881b88",
+  "branch": "codex/eo-ddssm-p1b3-rev2",
+  "code_sha256": {
+    "scripts/eo_ddssm_p1b/router.py": "4b7cdd767e0dea73ccdca6c665e06814aa707c13589b8c54fc66f0a9d44dc587",
+    "scripts/eo_ddssm_p1b3/core.py": "b9c65e19b6eab24149bbb97d3aba27ab77bb34ea15ef65075b29d3f393a92402",
+    "scripts/eo_ddssm_p1b3/preflight.py": "5e0a81ed7c95743a4c99b71ab7cfcce21b97dd50f66df14b74d147bad37f7638",
+    "scripts/eo_ddssm_p1b3/runner.py": "fbc8280c947d3170ddcf15617dec5c78ab9ea03d5fdeb0517264fd01df467d90",
+    "scripts/eo_ddssm_v1/model_r3.py": "58abe3c96bf11306b5f86c70ed1afa7012afeb040616d852111cf52be0046edd",
+    "scripts/eo_ddssm_v1/training_r3.py": "3a008eb9e4d41f9484351a823977e6b427ec4caae2c4e4a3dcab4d832a0718f9",
+    "scripts/signal_only_4lodo_epo/metrics.py": "1b9613456328199fff0d99458b7df7a189a3e91a34ddec0320db91dfb7f1dcdc"
+  },
+  "expected_trainable_params": 101459,
+  "inner_split_manifest_sha256": "b65a0d9d8fb8fb9b65e6aa294d0df626d30df88e6be510e0a1af238085827185",
+  "label_scale_compatibility": {
+    "ISU_ILCC": {
+      "delta_formula": "delta_encoded = q_encoded - anchor_encoded = (SOH_q - SOH_K) / 0.2",
+      "encoded_formula": "encoded = (native_SOH - 0.8) / 0.2; native_SOH = 0.8 + 0.2 * encoded",
+      "valid_anchor_vs_target_encoded_max_diff": 0.0,
+      "valid_query_vs_target_encoded_max_diff": 0.0
+    },
+    "MATR": {
+      "delta_formula": "delta_encoded = q_encoded - anchor_encoded = (SOH_q - SOH_K) / 0.2",
+      "encoded_formula": "encoded = (native_SOH - 0.8) / 0.2; native_SOH = 0.8 + 0.2 * encoded",
+      "valid_anchor_vs_target_encoded_max_diff": 0.0,
+      "valid_query_vs_target_encoded_max_diff": 0.0
+    }
+  },
+  "lambda_V": 0.0,
+  "locked_truncation_bounds": {
+    "ISU_ILCC": {
+      "c_cut_abs_cycle": 988,
+      "fallback_triggered": false,
+      "max_t_head_K100": 0.888,
+      "max_t_head_all_K_at_K40": 0.948,
+      "selected_quantile_pct": 80.0,
+      "strict_outside_min_abs_cycle_at_K100": 1049
+    },
+    "MATR": {
+      "c_cut_abs_cycle": 1335,
+      "fallback_triggered": false,
+      "max_t_head_K100": 1.235,
+      "max_t_head_all_K_at_K40": 1.295,
+      "selected_quantile_pct": 80.0,
+      "strict_outside_min_abs_cycle_at_K100": 1396
+    }
+  },
+  "p1b1_commit": "b6008c4833d2ca6e6ace184c3c558606bd64e03d",
+  "p1b2_commit": "096ef42ba1401e13e1001dd2e8d51d7c51881b88",
+  "promotion_criteria": {
+    "max_relative_degradation_anchor_MAE": 0.05,
+    "max_relative_degradation_inside_support_MAPE": 0.05,
+    "primary_endpoint": "strict_outside_rel_time_MAPE_improves_on_both_folds_paired_seed_mean",
+    "representation_scale_recovery_is_diagnostic_only": true
+  },
+  "source_val_reads_during_lock": 0,
+  "spec_version": "eo_ddssm_p1b3_rev2_v1",
+  "support_truncation_audit_csv_sha256": "249bb2add67b504b5be3fbf9f5d4ec596279c08f3ffd008761e201b8c465d21b",
+  "target_reads": 0,
+  "training_contract": {
+    "aux_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "aux_weight": 0.25,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "early_stop_min_step": 2500,
+    "early_stop_patience": 10,
+    "early_stop_start": 1500,
+    "effective_batch": 32,
+    "eps": 1e-08,
+    "evaluation_split": "original_source_val_held_out_until_all_8_sealed",
+    "fair_seed_salt": 20261030,
+    "forbidden_modifications": [
+      "KRH",
+      "LayerNorm",
+      "Adapter",
+      "detach",
+      "view_consistency_loss",
+      "lambda_delta_tuning"
+    ],
+    "formal_init_only_no_full_traj_checkpoints": true,
+    "grad_clip": 1.0,
+    "lr": 0.0003,
+    "max_steps": 4000,
+    "microbatch": 8,
+    "optimizer": "AdamW",
+    "precision": "FP32_TF32_OFF",
+    "selection_metric": "truncated_in_support_K100_native_point_weighted_MAPE",
+    "selection_split": "inner_select_truncated_to_c_cut",
+    "validate_every": 100,
+    "weight_decay": 0.01
+  },
+  "units_all_8": [
+    {
+      "anchor_view": 1,
+      "arm": "B3-C0",
+      "change_view": 0,
+      "fold": "ISU_ILCC",
+      "lambda_delta": 0.0,
+      "name": "ISU_ILCC__B3-C0__2024",
+      "route_arm": "Route-10",
+      "seed": 2024
+    },
+    {
+      "anchor_view": 1,
+      "arm": "B3-C1",
+      "change_view": 0,
+      "fold": "ISU_ILCC",
+      "lambda_delta": 1.0,
+      "name": "ISU_ILCC__B3-C1__2024",
+      "route_arm": "Route-10",
+      "seed": 2024
+    },
+    {
+      "anchor_view": 1,
+      "arm": "B3-C0",
+      "change_view": 0,
+      "fold": "ISU_ILCC",
+      "lambda_delta": 0.0,
+      "name": "ISU_ILCC__B3-C0__1234",
+      "route_arm": "Route-10",
+      "seed": 1234
+    },
+    {
+      "anchor_view": 1,
+      "arm": "B3-C1",
+      "change_view": 0,
+      "fold": "ISU_ILCC",
+      "lambda_delta": 1.0,
+      "name": "ISU_ILCC__B3-C1__1234",
+      "route_arm": "Route-10",
+      "seed": 1234
+    },
+    {
+      "anchor_view": 1,
+      "arm": "B3-C0",
+      "change_view": 0,
+      "fold": "MATR",
+      "lambda_delta": 0.0,
+      "name": "MATR__B3-C0__2024",
+      "route_arm": "Route-10",
+      "seed": 2024
+    },
+    {
+      "anchor_view": 1,
+      "arm": "B3-C1",
+      "change_view": 0,
+      "fold": "MATR",
+      "lambda_delta": 1.0,
+      "name": "MATR__B3-C1__2024",
+      "route_arm": "Route-10",
+      "seed": 2024
+    },
+    {
+      "anchor_view": 1,
+      "arm": "B3-C0",
+      "change_view": 0,
+      "fold": "MATR",
+      "lambda_delta": 0.0,
+      "name": "MATR__B3-C0__1234",
+      "route_arm": "Route-10",
+      "seed": 1234
+    },
+    {
+      "anchor_view": 1,
+      "arm": "B3-C1",
+      "change_view": 0,
+      "fold": "MATR",
+      "lambda_delta": 1.0,
+      "name": "MATR__B3-C1__1234",
+      "route_arm": "Route-10",
+      "seed": 1234
+    }
+  ]
+}
