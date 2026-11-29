@@ -181,7 +181,12 @@ def query_time_grid(head: m_r3.FutureReadoutHead, cutoff: int, dtype: torch.dtyp
 
 
 class P1BAsymmetricModel(nn.Module):
-    """Four-arm asymmetric feedback router sharing 100% of M10 parameters (exact 101,459 params, lambda_V=0)."""
+    """Asymmetric feedback router.
+
+    The historical Route-* modes contain exactly 101,459 trainable core
+    parameters.  B4-C2 adds the explicit KRH-NoKnee controller (8,515
+    parameters) while retaining the same core and lambda_V=0 protocol.
+    """
 
     def __init__(
         self,
