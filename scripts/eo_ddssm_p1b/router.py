@@ -5,6 +5,7 @@ from typing import Any, Dict, Mapping, Tuple
 
 import torch
 from torch import nn
+import torch.nn.functional as F
 
 from scripts.eo_ddssm_v1 import model_r3 as m_r3
 from scripts.eo_ddssm_v1 import training_r3 as t_r3
@@ -63,6 +64,8 @@ def head_delta_at_t(
     summary: torch.Tensor,
     anchor: torch.Tensor,
     t_vals: torch.Tensor,
+    *,
+    time_mode: str = "original",
 ) -> torch.Tensor:
     """Evaluate exact ``D(H, a, t) = f(H, a, t) - f(H, a, 0)`` preserving full autograd through ``H`` and ``a``."""
     if t_vals.ndim == 1:
@@ -72,6 +75,11 @@ def head_delta_at_t(
     else:
         raise ValueError(f"t_vals must be 1D or 2D, got {tuple(t_vals.shape)}")
     tf = head.build_time_features(t_b)
+    if time_mode == "no_sin":
+        tf = tf.clone()
+        tf[..., 2] = 0.0
+    elif time_mode != "original":
+        raise ValueError(f"unknown time_mode={time_mode!r}")
     n_q = t_b.shape[1]
     inp = torch.cat(
         (
@@ -90,6 +98,82 @@ def head_delta_at_t(
     return f_t - f_0
 
 
+class KRHNoKneeDynamics(nn.Module):
+    """Native-SOH kinetic readout without a free knee term.
+
+    The controller reads the feedback-off H0 and endogenous encoded a0.  Its
+    output is interpreted in native SOH units, then converted to encoded
+    query deltas before being added to the encoded anchor.  The transition is
+    D_native(0)=0 by construction.  r_d and r_l are non-negative through
+    softplus, while b is signed.
+    """
+
+    def __init__(self, *, init_seed: int = 2024) -> None:
+        super().__init__()
+        self.controller = nn.Sequential(
+            nn.Linear(m_r3.FutureReadoutHead.SUMMARY_DIM + 1, 64),
+            nn.SiLU(),
+            nn.Linear(64, 3),
+        )
+        m_r3._init_sequential(self.controller, init_seed, "krh_no_knee_controller")
+        self.register_buffer("tau_r", torch.tensor(0.15, dtype=torch.float32), persistent=True)
+        self.register_buffer("tau_d", torch.tensor(0.5, dtype=torch.float32), persistent=True)
+
+    NATIVE_OFFSET = 0.8
+    NATIVE_SCALE = 0.2
+
+    def raw_parameters(self, h0: torch.Tensor, a0_encoded: torch.Tensor) -> torch.Tensor:
+        return self.controller(torch.cat((h0, a0_encoded.unsqueeze(-1)), dim=-1))
+
+    def native_parameters(self, h0: torch.Tensor, a0_encoded: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        raw = self.raw_parameters(h0, a0_encoded)
+        b = raw[..., 0]
+        r_d = F.softplus(raw[..., 1])
+        r_l = F.softplus(raw[..., 2])
+        return b, r_d, r_l
+
+    def native_delta(self, h0: torch.Tensor, a0_encoded: torch.Tensor, t_vals: torch.Tensor) -> torch.Tensor:
+        if t_vals.ndim == 1:
+            tb = t_vals.unsqueeze(0).expand(h0.shape[0], -1)
+        elif t_vals.ndim == 2:
+            tb = t_vals
+        else:
+            raise ValueError("t_vals must be 1D or 2D")
+        b, r_d, r_l = self.native_parameters(h0, a0_encoded)
+        tau_r = self.tau_r.to(dtype=h0.dtype, device=h0.device)
+        tau_d = self.tau_d.to(dtype=h0.dtype, device=h0.device)
+        tr = (1.0 - (1.0 - (tb / tau_r).clamp(min=0.0, max=1.0)).square())
+        td = -2.0 * r_d.unsqueeze(-1) * tau_d * (torch.sqrt(1.0 + tb / tau_d) - 1.0)
+        tl = -r_l.unsqueeze(-1) * tb
+        return b.unsqueeze(-1) * tr + td + tl
+
+    def encoded_delta(self, h0: torch.Tensor, a0_encoded: torch.Tensor, t_vals: torch.Tensor) -> torch.Tensor:
+        return self.native_delta(h0, a0_encoded, t_vals) / torch.tensor(self.NATIVE_SCALE, dtype=h0.dtype, device=h0.device)
+
+    def native_derivative(self, h0: torch.Tensor, a0_encoded: torch.Tensor, t_vals: torch.Tensor) -> torch.Tensor:
+        """Analytic dD_native/dt in the registered thousand-cycle coordinate."""
+        if t_vals.ndim == 1:
+            tb = t_vals.unsqueeze(0).expand(h0.shape[0], -1)
+        elif t_vals.ndim == 2:
+            tb = t_vals
+        else:
+            raise ValueError("t_vals must be 1D or 2D")
+        b, r_d, r_l = self.native_parameters(h0, a0_encoded)
+        tau_r = self.tau_r.to(dtype=h0.dtype, device=h0.device)
+        tau_d = self.tau_d.to(dtype=h0.dtype, device=h0.device)
+        u = (tb / tau_r).clamp(min=0.0, max=1.0)
+        r_prime = 2.0 * (1.0 - u) / tau_r
+        # Once t >= tau_r, R(t) is constant and its derivative is exactly zero.
+        r_prime = torch.where(tb >= tau_r, torch.zeros_like(r_prime), r_prime)
+        return b.unsqueeze(-1) * r_prime - r_d.unsqueeze(-1) / torch.sqrt(1.0 + tb / tau_d) - r_l.unsqueeze(-1)
+
+    def encoded_derivative(self, h0: torch.Tensor, a0_encoded: torch.Tensor, t_vals: torch.Tensor) -> torch.Tensor:
+        return self.native_derivative(h0, a0_encoded, t_vals) / torch.tensor(self.NATIVE_SCALE, dtype=h0.dtype, device=h0.device)
+
+    def forward(self, h0: torch.Tensor, a0_encoded: torch.Tensor, t_vals: torch.Tensor) -> torch.Tensor:
+        return self.encoded_delta(h0, a0_encoded, t_vals)
+
+
 def query_time_grid(head: m_r3.FutureReadoutHead, cutoff: int, dtype: torch.dtype) -> torch.Tensor:
     if cutoff not in m_r3.VALID_CUTOFFS:
         raise ValueError(f"cutoff must be one of {m_r3.VALID_CUTOFFS}, got {cutoff}")
@@ -99,7 +183,15 @@ def query_time_grid(head: m_r3.FutureReadoutHead, cutoff: int, dtype: torch.dtyp
 class P1BAsymmetricModel(nn.Module):
     """Four-arm asymmetric feedback router sharing 100% of M10 parameters (exact 101,459 params, lambda_V=0)."""
 
-    def __init__(self, arm_name: str, calibration: Mapping[str, Any], *, seed: int = 2024) -> None:
+    def __init__(
+        self,
+        arm_name: str,
+        calibration: Mapping[str, Any],
+        *,
+        seed: int = 2024,
+        time_mode: str = "original",
+        dynamics_mode: str = "query",
+    ) -> None:
         super().__init__()
         if arm_name not in P1B_ARM_BY_NAME:
             raise ValueError(f"Unknown P1-B arm {arm_name!r}; expected one of {P1B_ARM_NAMES}")
@@ -112,7 +204,16 @@ class P1BAsymmetricModel(nn.Module):
         self.is_dual_view = self.needs_h0 and self.needs_h1
         self.use_voltage_loss = False  # Hard-locked lambda_V = 0
         self.seed = int(seed)
+        if time_mode not in ("original", "no_sin"):
+            raise ValueError(f"unknown time_mode={time_mode!r}")
+        if dynamics_mode not in ("query", "krh_no_knee"):
+            raise ValueError(f"unknown dynamics_mode={dynamics_mode!r}")
+        if (time_mode != "original" or dynamics_mode != "query") and self.route_arm != "Route-10":
+            raise ValueError("B4 variants are defined only for Route-10")
+        self.time_mode = time_mode
+        self.dynamics_mode = dynamics_mode
         self.core = m_r3.EODDSSMModel("M10", calibration, seed=self.seed)
+        self.krh = KRHNoKneeDynamics(init_seed=self.seed) if dynamics_mode == "krh_no_knee" else None
 
         self._p1b_counters: Dict[str, int] = {}
         self._register_fine_hooks()
@@ -161,6 +262,12 @@ class P1BAsymmetricModel(nn.Module):
         bd["route_arm"] = self.route_arm
         bd["anchor_view"] = self.anchor_view
         bd["change_view"] = self.change_view
+        if self.krh is not None:
+            krh_count = sum(p.numel() for p in self.krh.parameters() if p.requires_grad)
+            bd["krh_no_knee"] = int(krh_count)
+            bd["by_module"] = dict(bd["by_module"], krh_no_knee=int(krh_count))
+            bd["head_total"] = int(bd["head_total"] + krh_count)
+            bd["total"] = int(sum(p.numel() for p in self.parameters() if p.requires_grad))
         return bd
 
     def _encode_from_shared_observer(
@@ -299,7 +406,11 @@ class P1BAsymmetricModel(nn.Module):
 
         if self.anchor_view == 1 and self.change_view == 0:
             # Route-10: y_10(t) = a1 + D0(t), where D0(t) = f(H0, a0, t) - f(H0, a0, 0)
-            delta = head_delta_at_t(head, h0, a0, t_grid)
+            if self.dynamics_mode == "krh_no_knee":
+                assert self.krh is not None
+                delta = self.krh(h0, a0, t_grid)
+            else:
+                delta = head_delta_at_t(head, h0, a0, t_grid, time_mode=self.time_mode)
             anchor = a1
             queries = a1.unsqueeze(-1) + delta
         elif self.anchor_view == 0 and self.change_view == 1:
