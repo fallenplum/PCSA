@@ -9,7 +9,7 @@ from scripts.voltage_state_mamba import source_data
 from scripts.eo_ddssm_p1b3 import core
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "research" / "eo_ddssm_p1b4_pre_audit"
+OUT = ROOT / "research" / "eo_ddssm_p1b4"
 SPLIT_SEED = 20261129
 FOLDS = ("ISU_ILCC", "MATR")
 
@@ -82,8 +82,8 @@ def main():
             "eval_strict_out_cells": support(train, ev, boundary)[0],
             "eval_strict_out_query_points": support(train, ev, boundary)[1],
             "eval_strict_domains": sum(int(support(train, ev[dom[ev] == d], boundary)[0] > 0) for d in sorted(set(dom[ev]))),
-            "source_val_strict_out_cells": support(val, np.arange(len(val), dtype=np.int64), boundary)[0],
-            "source_val_strict_out_query_points": support(val, np.arange(len(val), dtype=np.int64), boundary)[1],
+            "source_val_strict_out_cells": support(val, np.arange(len(val["domains"]), dtype=np.int64), boundary)[0],
+            "source_val_strict_out_query_points": support(val, np.arange(len(val["domains"]), dtype=np.int64), boundary)[1],
             "source_val_strict_domains": sum(int(support(val, np.where(np.asarray(val["domains"], dtype=str) == d)[0], boundary)[0] > 0) for d in sorted(set(np.asarray(val["domains"], dtype=str)))),
             "fit_select_eval_disjoint": len(set(fit.tolist()) & set(sel.tolist()) | set(fit.tolist()) & set(ev.tolist()) | set(sel.tolist()) & set(ev.tolist())) == 0,
             "operating_group_count": "NA",
@@ -91,7 +91,9 @@ def main():
             "source_only": True, "target_reads": 0,
         })
         # Per-domain rows for all source roles and internal split subsets.
-        role_indices = {"train_all": np.arange(len(train), dtype=np.int64), "fit": fit, "select": sel, "eval": ev}
+        # ``train`` is a dict-like pack; use the battery row count from ``dom``,
+        # never ``len(train)`` which is the dict key count.
+        role_indices = {"train_all": np.arange(len(dom), dtype=np.int64), "fit": fit, "select": sel, "eval": ev}
         for role, ix in role_indices.items():
             for d in sorted(set(dom)):
                 di = ix[dom[ix] == d]
