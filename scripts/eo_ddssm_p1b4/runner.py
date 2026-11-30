@@ -125,12 +125,37 @@ def postseal_eval_metrics(model: r_mod.P1BAsymmetricModel, clean: Mapping[str, n
             return {"cells": 0.0, "points": 0.0, "MAPE_point": float("nan"), "MAPE_cell": float("nan"), "MAE_cell": float("nan"), "RMSE_cell": float("nan"), "change_MAE_cell": float("nan"), "change_bias_cell": float("nan")}
         return {"cells": float(len(cell_abs)), "points": float(mask.sum()), "MAPE_point": float(rel[mask].mean()), "MAPE_cell": float(np.mean(cell_mape)), "MAE_cell": float(np.mean(cell_abs)), "RMSE_cell": float(np.sqrt(np.mean(cell_sq))), "change_MAE_cell": float(np.mean(change_abs)), "change_bias_cell": float(np.mean(change_bias))}
 
-    out: dict[str, float] = {}
+    cell_rows: list[dict[str, Any]] = []
+    err = native_pred - native_true
+    rel = np.abs(err) / np.maximum(np.abs(native_true), 1e-8) * 100.0
+    for i in range(base.shape[0]):
+        row: dict[str, Any] = {"cell_index": int(i)}
+        for label, mask in (("inside", inside), ("strict_outside", outside)):
+            mi = mask[i]
+            if mi.any():
+                row[f"{label}_MAPE"] = float(rel[i, mi].mean())
+                row[f"{label}_MAE"] = float(np.abs(err[i, mi]).mean())
+                ce = (native_pred[i, mi] - anchor_pred[i]) - (native_true[i, mi] - anchor_true[i])
+                row[f"{label}_change_MAE"] = float(np.abs(ce).mean())
+                row[f"{label}_change_bias"] = float(ce.mean())
+                row[f"{label}_points"] = int(mi.sum())
+            else:
+                row[f"{label}_MAPE"] = float("nan")
+                row[f"{label}_MAE"] = float("nan")
+                row[f"{label}_change_MAE"] = float("nan")
+                row[f"{label}_change_bias"] = float("nan")
+                row[f"{label}_points"] = 0
+        row["anchor_MAE"] = float(abs(anchor_pred[i] - anchor_true[i])) if anchor_valid[i] else float("nan")
+        row["anchor_bias"] = float(anchor_pred[i] - anchor_true[i]) if anchor_valid[i] else float("nan")
+        cell_rows.append(row)
+
+    out: dict[str, Any] = {}
     for label, mask in (("inside", inside), ("strict_outside", outside)):
         for key, value in aggregate(mask).items():
             out[f"{label}_{key}"] = value
     out["anchor_MAE_native"] = float(np.mean(np.abs(anchor_pred[anchor_valid] - anchor_true[anchor_valid]))) if anchor_valid.any() else float("nan")
     out["anchor_bias_native"] = float(np.mean(anchor_pred[anchor_valid] - anchor_true[anchor_valid])) if anchor_valid.any() else float("nan")
+    out["_cell_rows"] = cell_rows
     return out
 
 
@@ -409,6 +434,7 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
     r4_lock = read(p1a_c.R4_RESEARCH_DIR / "R4_SOURCE_EXECUTION_LOCK.json")
     device = torch.device(args.device if args.device == "cpu" or torch.cuda.is_available() else "cpu")
     rows: list[dict[str, Any]] = []
+    cell_rows: list[dict[str, Any]] = []
     for fold in FOLDS:
         cal = obs_r2.load_fold_calibration(fold)
         sp = manifest["folds"][fold]
@@ -424,10 +450,14 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
             selected = torch.load(FITS_DIR / unit["name"] / "selected.pt", map_location=device, weights_only=False)
             model.load_state_dict(selected["model"], strict=True)
             metric = postseal_eval_metrics(model, eval_clean, eval_pack, int(sp["c_cut_abs_cycle"]), int(sp["strict_outside_min_abs_cycle_at_K100"] - 1), device)
+            for cr in metric.pop("_cell_rows"):
+                cr.update({"unit": unit["name"], "fold": fold, "arm": unit["arm"], "seed": unit["seed"], "id": str(eval_pack["ids"][int(cr["cell_index"])]), "target_reads": 0})
+                cell_rows.append(cr)
             rows.append({"unit": unit["name"], "fold": fold, "arm": unit["arm"], "seed": unit["seed"], "strict_outside_MAPE_point": metric["strict_outside_MAPE_point"], "strict_outside_MAPE_cell": metric["strict_outside_MAPE_cell"], "strict_outside_MAE_cell": metric["strict_outside_MAE_cell"], "strict_outside_RMSE_cell": metric["strict_outside_RMSE_cell"], "strict_outside_cells": metric["strict_outside_cells"], "strict_outside_points": metric["strict_outside_points"], "strict_outside_change_MAE": metric["strict_outside_change_MAE_cell"], "strict_outside_change_bias": metric["strict_outside_change_bias_cell"], "inside_MAPE_point": metric["inside_MAPE_point"], "inside_MAPE_cell": metric["inside_MAPE_cell"], "inside_MAE_cell": metric["inside_MAE_cell"], "inside_RMSE_cell": metric["inside_RMSE_cell"], "anchor_MAE_native": metric["anchor_MAE_native"], "anchor_bias_native": metric["anchor_bias_native"], "target_reads": 0})
         del raw, clean, eval_pack, eval_clean
         gc.collect()
     p1a_c.write_csv(RESEARCH_DIR / "P1B4_INTERNAL_EVAL.csv", list(rows[0]), rows)
+    p1a_c.write_csv(RESEARCH_DIR / "P1B4_INTERNAL_EVAL_CELL.csv", list(cell_rows[0]), cell_rows)
     # Equal-fold aggregate and conservative decision record. The file remains a
     # source-train internal evaluation, not a blind target result.
     by_arm: dict[str, list[float]] = {arm: [] for arm in ARMS}
@@ -438,6 +468,29 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
     summary = {"arm_mean_strict_outside_MAPE": means, "C0": c0, "target_reads": 0}
     for arm in ("B4-C1", "B4-C2"):
         summary[f"{arm}_improves_vs_C0"] = bool(means[arm] < c0)
+    # Paired battery bootstrap: average the two registered seeds per battery
+    # first, then average fold means. This remains an internal source-train
+    # eval and does not treat time points as independent samples.
+    import pandas as pd
+    cell_df = pd.DataFrame(cell_rows)
+    boot_rng = np.random.default_rng(20261129)
+    boot: dict[str, dict[str, float]] = {}
+    for arm in ("B4-C1", "B4-C2"):
+        diffs_by_fold: dict[str, np.ndarray] = {}
+        for fold in FOLDS:
+            c0f = cell_df[(cell_df.fold == fold) & (cell_df.arm == "B4-C0")].groupby("id")["strict_outside_MAPE"].mean()
+            cf = cell_df[(cell_df.fold == fold) & (cell_df.arm == arm)].groupby("id")["strict_outside_MAPE"].mean()
+            paired = pd.concat([c0f.rename("c0"), cf.rename("cand")], axis=1).dropna()
+            diffs_by_fold[fold] = (paired["cand"] - paired["c0"]).to_numpy(dtype=float)
+        reps = np.empty(10000, dtype=float)
+        for b in range(len(reps)):
+            fold_means = []
+            for fold in FOLDS:
+                x = diffs_by_fold[fold]
+                fold_means.append(float(x[boot_rng.integers(0, len(x), size=len(x))].mean()) if len(x) else float("nan"))
+            reps[b] = float(np.nanmean(fold_means))
+        boot[arm] = {"difference_candidate_minus_C0": float(np.nanmean(reps)), "ci95_low": float(np.nanpercentile(reps, 2.5)), "ci95_high": float(np.nanpercentile(reps, 97.5)), "paired_batteries_ISU": int(len(diffs_by_fold["ISU_ILCC"])), "paired_batteries_MATR": int(len(diffs_by_fold["MATR"]))}
+    summary["paired_battery_bootstrap_10000_seed_20261129"] = boot
     write(RESEARCH_DIR / "P1B4_INTERNAL_EVAL_SUMMARY.json", summary)
     print(json.dumps(summary, indent=2), flush=True)
 
