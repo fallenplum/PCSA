@@ -9,6 +9,7 @@ from typing import Any, Dict, Mapping, Sequence, Tuple
 import numpy as np
 import torch
 from torch import nn
+import torch.nn.functional as F
 
 from .median_ops import supported_median_curve_axis
 
@@ -23,6 +24,7 @@ CALIB_KNOTS = 16
 MAX_REF_CURVES = 5
 VALID_CUTOFFS = (40, 60, 80, 100)
 FICK_MU = (4.493409, 7.725252, 10.904122, 14.066194, 17.220755)
+SPECTRUM_EPS = 1e-6
 PARAM_GEN_DIM = 100
 
 FORWARD_ALLOWLIST: Tuple[str, ...] = (
@@ -174,7 +176,13 @@ def _diagonal_affine_scan(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
 class ElectrochemicalObserver(nn.Module):
     """Differentiable Fick-spectrum closed-loop observer and dynamic U_ref module."""
 
-    def __init__(self, calibration: Mapping[str, Any], *, init_seed: int = 2024) -> None:
+    def __init__(
+        self,
+        calibration: Mapping[str, Any],
+        *,
+        init_seed: int = 2024,
+        learnable_spectrum: bool = False,
+    ) -> None:
         super().__init__()
         tau_min = float(calibration["tau_min_h"])
         tau_max = float(calibration["tau_max_h"])
@@ -197,6 +205,17 @@ class ElectrochemicalObserver(nn.Module):
         self.register_buffer("sV", torch.tensor(s_v, dtype=torch.float32))
         self.register_buffer("eps", torch.tensor(eps, dtype=torch.float32))
         self.register_buffer("fick_r", torch.tensor(r_spec, dtype=torch.float32))
+        self.learnable_spectrum = bool(learnable_spectrum)
+        if self.learnable_spectrum:
+            # Keep the fixed buffer for checkpoint compatibility.  The four
+            # deltas are shared by both phases and initialized to the exact
+            # ordered Fick spectrum within SPECTRUM_EPS.
+            gaps = [
+                float(FICK_MU[i] - FICK_MU[i - 1] - SPECTRUM_EPS)
+                for i in range(1, len(FICK_MU))
+            ]
+            init_delta = [math.log(math.expm1(gap)) for gap in gaps]
+            self.spectrum_delta = nn.Parameter(torch.tensor(init_delta, dtype=torch.float32))
 
         self.init_seed = int(init_seed)
         self.param_fc1 = nn.Linear(PARAM_GEN_DIM, 32)
@@ -290,6 +309,18 @@ class ElectrochemicalObserver(nn.Module):
         L = gamma.view(1, PHASES, 1) * C / denom                # [B, 2, 5]
         return {"tau": tau, "R": R, "G": G, "C": C, "gamma": gamma, "L": L}
 
+    def spectrum_mu_and_r(self, *, dtype: torch.dtype, device: torch.device) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Return the positive ordered spectrum used by the open-loop rollout."""
+        if not self.learnable_spectrum:
+            r = self.fick_r.to(dtype=dtype, device=device)
+            mu = torch.as_tensor(FICK_MU, dtype=dtype, device=device)
+            return mu, r
+        gaps = F.softplus(self.spectrum_delta.to(dtype=dtype, device=device)) + SPECTRUM_EPS
+        mu0 = torch.as_tensor(FICK_MU[0], dtype=dtype, device=device)
+        mu = torch.cat((mu0.view(1), mu0 + torch.cumsum(gaps, dim=0)), dim=0)
+        r = (mu / mu[0]).square()
+        return mu, r
+
     def forward(self, batch_inputs: Mapping[str, torch.Tensor]) -> Dict[str, torch.Tensor]:
         b, k, dtype, device = self._validate_inputs(batch_inputs)
 
@@ -322,7 +353,8 @@ class ElectrochemicalObserver(nn.Module):
         dt_n = dt_h.reshape(n, POINTS, 1)
         ev_n = edge_valid.reshape(n, POINTS, 1)
         ubar_n = u_bar.reshape(n, POINTS, 1)
-        r_vec = self.fick_r.to(dtype=dtype).view(1, 1, 5)
+        _, r_spectrum = self.spectrum_mu_and_r(dtype=dtype, device=device)
+        r_vec = r_spectrum.view(1, 1, 5)
 
         exp_arg = torch.where(ev_n, -dt_n * r_vec / tau_n, torch.zeros_like(dt_n))
         D = torch.where(ev_n, torch.exp(exp_arg), torch.zeros_like(exp_arg))

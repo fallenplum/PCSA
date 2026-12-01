@@ -534,9 +534,19 @@ class PhysicalPointEncoder(nn.Module):
 class PhysicalIntraRecordEncoder(nn.Module):
     """Physical intra-record module wrapping R2 ElectrochemicalObserver + strict 20-dim readout."""
 
-    def __init__(self, calibration: Mapping[str, Any], *, init_seed: int = 2024) -> None:
+    def __init__(
+        self,
+        calibration: Mapping[str, Any],
+        *,
+        init_seed: int = 2024,
+        learnable_spectrum: bool = False,
+    ) -> None:
         super().__init__()
-        self.observer = obs_r2.ElectrochemicalObserver(calibration, init_seed=init_seed)
+        self.observer = obs_r2.ElectrochemicalObserver(
+            calibration,
+            init_seed=init_seed,
+            learnable_spectrum=learnable_spectrum,
+        )
         self.point_encoder = PhysicalPointEncoder(init_seed=init_seed)
 
     def forward(
@@ -799,7 +809,14 @@ class FutureReadoutHead(nn.Module):
 class EODDSSMModel(nn.Module):
     """Integrated four-arm EO-DDSSM V1 model with explicit Module 1/Module 2/Head interfaces."""
 
-    def __init__(self, arm: str, calibration: Mapping[str, Any], *, seed: int = 2024) -> None:
+    def __init__(
+        self,
+        arm: str,
+        calibration: Mapping[str, Any],
+        *,
+        seed: int = 2024,
+        learnable_spectrum: bool = False,
+    ) -> None:
         super().__init__()
         if arm not in ARMS:
             raise ValueError(f"Unknown arm {arm!r}; expected one of {ARMS}")
@@ -809,7 +826,11 @@ class EODDSSMModel(nn.Module):
         self.is_dual_dynamics = arm in DUAL_DYNAMICS_ARMS
 
         if self.is_physical:
-            self.intra_encoder: nn.Module = PhysicalIntraRecordEncoder(calibration, init_seed=self.seed)
+            self.intra_encoder: nn.Module = PhysicalIntraRecordEncoder(
+                calibration,
+                init_seed=self.seed,
+                learnable_spectrum=learnable_spectrum,
+            )
             rec_in_dim = 488
             rec_tag = "physical_record_proj"
         else:

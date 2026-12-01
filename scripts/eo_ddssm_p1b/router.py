@@ -196,6 +196,7 @@ class P1BAsymmetricModel(nn.Module):
         seed: int = 2024,
         time_mode: str = "original",
         dynamics_mode: str = "query",
+        learnable_spectrum: bool = False,
     ) -> None:
         super().__init__()
         if arm_name not in P1B_ARM_BY_NAME:
@@ -209,6 +210,7 @@ class P1BAsymmetricModel(nn.Module):
         self.is_dual_view = self.needs_h0 and self.needs_h1
         self.use_voltage_loss = False  # Hard-locked lambda_V = 0
         self.seed = int(seed)
+        self.learnable_spectrum = bool(learnable_spectrum)
         if time_mode not in ("original", "no_sin"):
             raise ValueError(f"unknown time_mode={time_mode!r}")
         if dynamics_mode not in ("query", "krh_no_knee"):
@@ -217,7 +219,12 @@ class P1BAsymmetricModel(nn.Module):
             raise ValueError("B4 variants are defined only for Route-10")
         self.time_mode = time_mode
         self.dynamics_mode = dynamics_mode
-        self.core = m_r3.EODDSSMModel("M10", calibration, seed=self.seed)
+        self.core = m_r3.EODDSSMModel(
+            "M10",
+            calibration,
+            seed=self.seed,
+            learnable_spectrum=self.learnable_spectrum,
+        )
         self.krh = KRHNoKneeDynamics(init_seed=self.seed) if dynamics_mode == "krh_no_knee" else None
 
         self._p1b_counters: Dict[str, int] = {}
@@ -267,6 +274,14 @@ class P1BAsymmetricModel(nn.Module):
         bd["route_arm"] = self.route_arm
         bd["anchor_view"] = self.anchor_view
         bd["change_view"] = self.change_view
+        bd["learnable_spectrum"] = self.learnable_spectrum
+        bd["spectrum_delta"] = int(
+            sum(
+                p.numel()
+                for name, p in self.named_parameters()
+                if name.endswith("observer.spectrum_delta") and p.requires_grad
+            )
+        )
         if self.krh is not None:
             krh_count = sum(p.numel() for p in self.krh.parameters() if p.requires_grad)
             bd["krh_no_knee"] = int(krh_count)

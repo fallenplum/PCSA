@@ -337,14 +337,33 @@ def train_p1b1_unit(
         raise RuntimeError(f"BLOCKED: existing fit.json for {uname} failed integrity check.")
 
     t_r3.configure_fp32_precision(device)
-    model = r_mod.P1BAsymmetricModel(arm, cal, seed=seed).to(device=device, dtype=torch.float32)
-    if model.parameter_count() != r_mod.P1B_EXPECTED_PARAMS:
-        raise RuntimeError(f"Param count mismatch for {uname}: {model.parameter_count()} != {r_mod.P1B_EXPECTED_PARAMS}")
-    # Verify exact same-host 4-arm init equality against Route-11 (M10-NoVoltageLoss)
+    learnable_spectrum = bool(unit.get("learnable_spectrum", False))
+    model = r_mod.P1BAsymmetricModel(
+        arm,
+        cal,
+        seed=seed,
+        learnable_spectrum=learnable_spectrum,
+    ).to(device=device, dtype=torch.float32)
+    expected_params = r_mod.P1B_EXPECTED_PARAMS + (4 if learnable_spectrum else 0)
+    if model.parameter_count() != expected_params:
+        raise RuntimeError(f"Param count mismatch for {uname}: {model.parameter_count()} != {expected_params}")
+    # Verify exact same-host initialization against the fixed Route-11 control.
+    # FreeSpectrum has four additional, analytically initialized parameters, so
+    # compare the common state keys only.
     init_sha = p1a_c.model_state_sha256(model.core)
-    ctrl_sha = p1a_c.model_state_sha256(r_mod.P1BAsymmetricModel("Route-11", cal, seed=seed).core)
-    if init_sha != ctrl_sha:
-        raise RuntimeError(f"Init state SHA mismatch vs Route-11 for {uname}: {init_sha} != {ctrl_sha}")
+    ctrl_model = r_mod.P1BAsymmetricModel("Route-11", cal, seed=seed)
+    if learnable_spectrum:
+        common_names = sorted(set(model.core.state_dict()) & set(ctrl_model.core.state_dict()))
+        max_diff = max(
+            float(torch.max(torch.abs(model.core.state_dict()[name] - ctrl_model.core.state_dict()[name])).item())
+            for name in common_names
+        )
+        if max_diff != 0.0:
+            raise RuntimeError(f"FreeSpectrum common init mismatch vs Route-11 for {uname}: {max_diff}")
+    else:
+        ctrl_sha = p1a_c.model_state_sha256(ctrl_model.core)
+        if init_sha != ctrl_sha:
+            raise RuntimeError(f"Init state SHA mismatch vs Route-11 for {uname}: {init_sha} != {ctrl_sha}")
 
     optimizer = t_r3.build_optimizer(model)
     torch.manual_seed(seed)
