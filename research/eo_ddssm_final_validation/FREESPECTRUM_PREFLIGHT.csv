@@ -1,8 +1,13 @@
-check,value,expected,pass
-fixed_parameter_count,101459,101459,True
-free_parameter_count,101463,101463,True
-free_delta_initialization,0.0,1e-06,True
-initial_common_state_equivalence,0.0,0.0,True
-spectrum_positive_ordered,True,True,True
-initial_forward_equivalence,1.7695128917694092e-08,1e-07,True
-spectrum_gradient_finite_nonzero,1.4094282407839387e-09,>0,True
+gate,check,value,expected,pass,details
+Gate1_FixedControlReplay,p1b1_fixed_controls_4units_replay,0.000e+00,<=1e-10,True,approved=4/4
+Gate3_ParamsAndInit,fixed_parameter_count,101459,101459,True,
+Gate3_ParamsAndInit,free_parameter_count,101463,101463,True,
+Gate3_ParamsAndInit,extra_param_keys,core.intra_encoder.observer.spectrum_delta,core.intra_encoder.observer.spectrum_delta,True,
+Gate3_ParamsAndInit,reverse_init_delta_err,0.000e+00,<=1e-6,True,
+Gate3_ParamsAndInit,common_state_max_diff,0.000e+00,==0.0,True,
+Gate4_SpectrumOrdered,positive_finite_ordered_init_and_extremes,init_mu_err=0.00e+00;init_r_err=1.91e-06;extreme_ok=True,"mu0=fixed,strictly_increasing,finite",True,
+Gate2_ForwardEquivalence,real_source_val_max_diff,3.353e-08,<=1e-6,True,"q=3.35e-08,a=3.73e-09,H0=2.98e-08,H1=1.49e-08"
+Gate5_LegalSOHGradient,spectrum_delta_soh_grad_norm_lambdaV0,7.444161e-07,finite_and_>0,True,"per_dim=[7.24137e-07, 1.30442e-07, -9.3387e-08, -6.36e-08]"
+Gate6_FeedbackIsolation,h0_change_zero_sensitivity_to_feedback,"H0=0.00e+00,a0=0.00e+00,delta=0.00e+00,H1=3.27e-04","H0=a0=delta=0.0, H1>0",True,
+Gate7_PrefixAndD0,prefix_reuse_no_leak_and_D0_eq_0,max_diff=2.89e-08;D0=0.00e+00,diff<=1e-6;D0=0.0,True,
+Gate8_CudaSmoke5Steps,cuda_5step_smoke_no_nan_oom,mean_ms=3001.1;peak_mb=562.3;delta_disp=1.362e-03,"finite,0_OOM,delta_disp>0",True,gpu=NVIDIA GeForce RTX 4060 Laptop GPU

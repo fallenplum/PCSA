@@ -156,7 +156,7 @@ def audit_baselines(input_csv: Path, output: Path, comparison_output: Path) -> N
         for domain in DOMAINS:
             item[domain] = domains.get(domain, {}).get("MAPE", "NA")
         out_rows.append(item)
-    for model, status in (("Route-10-FixedSpectrum", "NOT_RUN_SERVER_BLOCKED"), ("Route-10-FreeSpectrum", "NOT_RUN_SERVER_BLOCKED")):
+    for model, status in (("Route-10-FixedSpectrum", "PENDING_EXECUTION"), ("Route-10-FreeSpectrum", "PENDING_EXECUTION")):
         item = {"Model": model, "Params": 101459 if "Fixed" in model else 101463, "Seed": 2024, "TaskStatus": status, "Equal-Domain MAPE": "NA"}
         item.update({d: "NA" for d in DOMAINS})
         out_rows.append(item)

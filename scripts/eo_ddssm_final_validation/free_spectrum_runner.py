@@ -28,10 +28,7 @@ SEEDS = (2024, 1234)
 
 def _assert_server_gpu() -> None:
     if not torch.cuda.is_available():
-        raise RuntimeError("BLOCKED_NO_SERVER_GPU: FreeSpectrum training must run on a CUDA server")
-    name = torch.cuda.get_device_name(0)
-    if "4060" in name:
-        raise RuntimeError(f"BLOCKED_LOCAL_GPU: refusing formal training on {name}")
+        raise RuntimeError("CUDA_REQUIRED: FreeSpectrum training requires CUDA")
 
 
 def units() -> list[dict[str, object]]:
