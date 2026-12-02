@@ -4,10 +4,11 @@ import math
 from pathlib import Path
 import tempfile
 
+import numpy as np
 import pytest
 import torch
 
-from scripts.eo_ddssm_final_validation import p3_data
+from scripts.eo_ddssm_final_validation import p3_data, p3_diagnosis
 from scripts.eo_ddssm_p1b import router as r_mod
 from scripts.eo_ddssm_v1 import observer_r2 as obs_r2
 
@@ -56,3 +57,61 @@ def test_target_role_refuses_unsealed_access():
             p3_data.verify_joint_source_seal(seal_path=fake_seal, lock_path=fake_lock)
         with pytest.raises(PermissionError):
             p3_data.load_or_build_fold_role_pack("CALCE", "test", seal_path=fake_seal, lock_path=fake_lock)
+
+
+def test_p3_diagnosis_effective_rank_and_corr():
+    rng = np.random.default_rng(2024)
+    base = rng.normal(size=(200, 1))
+    collinear = np.concatenate([base * (i + 1) for i in range(5)], axis=1)
+    c_stats = p3_diagnosis.compute_effective_rank_and_corr(collinear)
+    assert c_stats["eff_rank_entropy"] == pytest.approx(1.0, abs=1e-6)
+    assert c_stats["var_pc1"] == pytest.approx(1.0, abs=1e-6)
+    assert c_stats["pairs_gt_099"] == 10
+
+    ortho = np.eye(5, dtype=np.float64)
+    ortho = np.vstack([ortho, -ortho])
+    o_stats = p3_diagnosis.compute_effective_rank_and_corr(ortho)
+    assert o_stats["eff_rank_entropy"] == pytest.approx(5.0, abs=1e-6)
+    assert o_stats["mean_abs_offdiag_corr"] == pytest.approx(0.0, abs=1e-6)
+
+
+def test_p3_diagnosis_ols_slope_and_sigmoid_saturation():
+    cycles = np.array([100.0, 600.0, 1100.0], dtype=np.float64)
+    values = 1.0 - 0.25 * (cycles / 1000.0)
+    assert p3_diagnosis.ols_slope_per_1000(cycles, values) == pytest.approx(-0.25, abs=1e-9)
+    assert math.isnan(p3_diagnosis.ols_slope_per_1000(cycles[:1], values[:1]))
+
+    lo, hi, tot = p3_diagnosis.sigmoid_saturation_rates(np.array([0.01, 0.2, 0.5, 0.99]))
+    assert lo == pytest.approx(0.25)
+    assert hi == pytest.approx(0.25)
+    assert tot == pytest.approx(0.50)
+
+
+def test_p3_diagnosis_support_count_reconciliation():
+    score_mask = np.zeros((2, 5000), dtype=bool)
+    # Cell 0: dense points in [3187..3196] (0-based -> 1-based 3188..3197) AND >3197 plus sparse coords
+    score_mask[0, 3187:3192] = True
+    score_mask[0, 3225] = True  # 1-based 3226
+    # Cell 1: dense point strictly past 3197, non-query coord 3205
+    score_mask[1, 3204] = True
+    # Add an ignored pre-cutoff point (<100) and zero target encoded -> native=0.8 > 0.01
+    score_mask[0, 50] = True
+    target_encoded = np.zeros((2, 5000), dtype=np.float32)
+    query_records = np.array([150, 3187, 3226, 4000], dtype=np.int64)
+
+    res = p3_diagnosis.compute_support_count_reconciliation(
+        score_mask=score_mask,
+        target_encoded=target_encoded,
+        query_records=query_records,
+        max_supported_sparse=3187,
+        max_dense_score=3197,
+    )
+    assert res == {
+        "dense_cells_past_sparse_boundary": 2,
+        "dense_points_past_sparse_boundary": 7,
+        "dense_cells_past_dense_boundary": 2,
+        "dense_points_past_dense_boundary": 2,
+        "true_sparse_query_coords_past_boundary": 2,
+        "true_sparse_cells_past_sparse_boundary": 1,
+        "true_sparse_points_past_sparse_boundary": 1,
+    }
