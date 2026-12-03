@@ -1,0 +1,285 @@
+{
+  "H1_physics_ssm": {
+    "PASS": false,
+    "checks": {
+      "1_two_domain_equal_full_MAPE_decreased": false,
+      "2_each_fold_full_MAPE_rel_worsen_le_5pct": false,
+      "3_each_fold_anchor_MAE_rel_worsen_le_5pct": false,
+      "4_source_val_sig_early_decay_improved": true,
+      "5_no_structural_validation_error": true
+    },
+    "source_val_sig_decay": {
+      "c0_cmae": 0.019816809889520764,
+      "c0_sbias_abs": 0.12601153028150155,
+      "c1_cmae": 0.01636781237794509,
+      "c1_sbias_abs": 0.07391249331786565
+    }
+  },
+  "H2_damage_feedback": {
+    "PASS": false,
+    "c2_a0_intervention_full_MAPE_delta": 0.9597201737267236,
+    "c2_feedback_active": true,
+    "checks": {
+      "1_isu_outside_support_MAPE_and_change_MAE_improved": false,
+      "2_equal_domain_full_MAPE_not_materially_degraded_le_2pct_rel": false,
+      "3_each_fold_anchor_MAE_rel_worsen_le_5pct": true,
+      "4_no_increased_overshoot": true,
+      "5_feedback_active_and_intervention_effect": true
+    }
+  },
+  "caveats": [
+    "Two-fold dev benchmark only; ISU_ILCC & MATR have prior dev exposure (not blind unseen).",
+    "8 extended domains (including RWTH) were strictly untouched in this Idea Validation.",
+    "C1 vs C0 alters observer, cross-record SSM, and ODE readout simultaneously (bundled comparison); C2 vs C1 isolates bounded damage feedback.",
+    "No reversible capacity recovery branch is included in V2."
+  ],
+  "overall_decision": "STOP_V2_ROUTE_NO_IMPROVEMENT_OVER_C0",
+  "paired_common_cell_stats": {
+    "C1_vs_C0": {
+      "contexts": {
+        "ISU_ILCC__1234": {
+          "common_cells": 130,
+          "mean_diff_MAPE_pp": 2.7400645641534127,
+          "median_diff_MAPE_pp": 1.5694361178882361,
+          "new_win_frac": 0.4076923076923077
+        },
+        "ISU_ILCC__2024": {
+          "common_cells": 130,
+          "mean_diff_MAPE_pp": 1.0128898831075666,
+          "median_diff_MAPE_pp": 1.1497950421704641,
+          "new_win_frac": 0.43846153846153846
+        },
+        "MATR__1234": {
+          "common_cells": 103,
+          "mean_diff_MAPE_pp": 1.0832422296269164,
+          "median_diff_MAPE_pp": 1.2875363099180577,
+          "new_win_frac": 0.34951456310679613
+        },
+        "MATR__2024": {
+          "common_cells": 103,
+          "mean_diff_MAPE_pp": 3.850573442078208,
+          "median_diff_MAPE_pp": 4.194744349739302,
+          "new_win_frac": 0.14563106796116504
+        }
+      },
+      "seed_context_wins_out_of_4": 0
+    },
+    "C2_vs_C0": {
+      "contexts": {
+        "ISU_ILCC__1234": {
+          "common_cells": 130,
+          "mean_diff_MAPE_pp": 3.887829197408351,
+          "median_diff_MAPE_pp": 1.7717965690799042,
+          "new_win_frac": 0.3769230769230769
+        },
+        "ISU_ILCC__2024": {
+          "common_cells": 130,
+          "mean_diff_MAPE_pp": 2.1314840500760988,
+          "median_diff_MAPE_pp": 0.6214251667406641,
+          "new_win_frac": 0.4461538461538462
+        },
+        "MATR__1234": {
+          "common_cells": 103,
+          "mean_diff_MAPE_pp": 1.9109196537716435,
+          "median_diff_MAPE_pp": 2.44571831134221,
+          "new_win_frac": 0.2621359223300971
+        },
+        "MATR__2024": {
+          "common_cells": 103,
+          "mean_diff_MAPE_pp": 3.230332505383735,
+          "median_diff_MAPE_pp": 3.5294063049430653,
+          "new_win_frac": 0.18446601941747573
+        }
+      },
+      "seed_context_wins_out_of_4": 0
+    },
+    "C2_vs_C1": {
+      "contexts": {
+        "ISU_ILCC__1234": {
+          "common_cells": 130,
+          "mean_diff_MAPE_pp": 1.1477646332549387,
+          "median_diff_MAPE_pp": 0.3309597281675307,
+          "new_win_frac": 0.27692307692307694
+        },
+        "ISU_ILCC__2024": {
+          "common_cells": 130,
+          "mean_diff_MAPE_pp": 1.118594166968532,
+          "median_diff_MAPE_pp": -0.02073948697355099,
+          "new_win_frac": 0.5076923076923077
+        },
+        "MATR__1234": {
+          "common_cells": 103,
+          "mean_diff_MAPE_pp": 0.8276774241447274,
+          "median_diff_MAPE_pp": 1.0279051034547573,
+          "new_win_frac": 0.0970873786407767
+        },
+        "MATR__2024": {
+          "common_cells": 103,
+          "mean_diff_MAPE_pp": -0.620240936694474,
+          "median_diff_MAPE_pp": -0.6461800882632893,
+          "new_win_frac": 0.912621359223301
+        }
+      },
+      "seed_context_wins_out_of_4": 1
+    }
+  },
+  "pairwise_comparisons": {
+    "C1_minus_C0_full_MAPE_pp": 2.2038987915315875,
+    "C1_vs_C0_rel_pct": 36.47172762955553,
+    "C2_minus_C0_full_MAPE_pp": 2.792543856304638,
+    "C2_minus_C1_full_MAPE_pp": 0.5886450647730506,
+    "C2_vs_C0_rel_pct": 46.21305629463687,
+    "C2_vs_C1_rel_pct": 7.137982961220804
+  },
+  "promote_to_10_domain_formal": false,
+  "spec_version": "sr_psm_v2_idea_validation_v1",
+  "summary_metrics": {
+    "V2-C0": {
+      "by_fold": {
+        "ISU_ILCC": {
+          "anchor_MAE": 0.0495134745652859,
+          "change_MAE": 0.04272398660765319,
+          "full_MAPE": 7.269537787925107,
+          "seeds": {
+            "1234": 6.619296917110243,
+            "2024": 7.919778658739971
+          },
+          "slope_bias": 0.10187776450395844
+        },
+        "MATR": {
+          "anchor_MAE": 0.03928215729380117,
+          "change_MAE": 0.03352888217490778,
+          "full_MAPE": 4.815981241590881,
+          "seeds": {
+            "1234": 5.389991996301884,
+            "2024": 4.241970486879878
+          },
+          "slope_bias": 0.07236208216545595
+        }
+      },
+      "overall": {
+        "active_params": 101459,
+        "arm": "V2-C0",
+        "comparison_type": "controlled_benchmark_summary",
+        "fold": "2FOLD_EQUAL",
+        "outside_dense_past_sparse_MAPE": 16.269733269865974,
+        "outside_dense_past_sparse_change_MAE": 0.156950232261106,
+        "outside_true_sparse_MAPE": 16.099213380215595,
+        "peak_vram_mb": 561.65,
+        "seed": "ALL",
+        "source_val_point_MAPE": 3.0086335537497297,
+        "target_anchor_MAE": 0.04439781592954353,
+        "target_anchor_bias": 0.011678968169646446,
+        "target_change_MAE": 0.03812643439128048,
+        "target_change_bias": -0.008408849019344002,
+        "target_cross_term": -0.0008651950863423109,
+        "target_full_MAE": 0.05475868415514619,
+        "target_full_MAPE": 6.042759514757995,
+        "target_full_RMSE": 0.059870742787389075,
+        "target_full_point_MAPE": 7.108258094825592,
+        "target_slope_bias": 0.0871199233347072,
+        "total_params": 101459,
+        "total_seconds": 2683.355,
+        "unit": "SUMMARY__V2-C0__2FOLD_EQUAL_DOMAIN"
+      }
+    },
+    "V2-C1": {
+      "by_fold": {
+        "ISU_ILCC": {
+          "anchor_MAE": 0.059219836730223435,
+          "change_MAE": 0.0693520101979065,
+          "full_MAPE": 9.21042753513572,
+          "seeds": {
+            "1234": 9.313994459385643,
+            "2024": 9.106860610885796
+          },
+          "slope_bias": 0.009595378858447873
+        },
+        "MATR": {
+          "anchor_MAE": 0.06455247755189544,
+          "change_MAE": 0.02319199557774108,
+          "full_MAPE": 7.282889077443443,
+          "seeds": {
+            "1234": 6.473234225928799,
+            "2024": 8.092543928958086
+          },
+          "slope_bias": 0.09111887611482533
+        }
+      },
+      "overall": {
+        "active_params": 73021,
+        "arm": "V2-C1",
+        "comparison_type": "controlled_benchmark_summary",
+        "fold": "2FOLD_EQUAL",
+        "outside_dense_past_sparse_MAPE": 52.94006005969841,
+        "outside_dense_past_sparse_change_MAE": 0.5153643833209841,
+        "outside_true_sparse_MAPE": 52.56471138825391,
+        "peak_vram_mb": 295.0,
+        "seed": "ALL",
+        "source_val_point_MAPE": 2.307886545907755,
+        "target_anchor_MAE": 0.06188615714105944,
+        "target_anchor_bias": 0.02202383280245558,
+        "target_change_MAE": 0.04627200288782379,
+        "target_change_bias": -0.022969981853334973,
+        "target_cross_term": -0.003810064964181405,
+        "target_full_MAE": 0.07518683525450542,
+        "target_full_MAPE": 8.246658306289582,
+        "target_full_RMSE": 0.08161887086150305,
+        "target_full_point_MAPE": 11.63395786017794,
+        "target_slope_bias": 0.0503571274866366,
+        "total_params": 74256,
+        "total_seconds": 3891.0275,
+        "unit": "SUMMARY__V2-C1__2FOLD_EQUAL_DOMAIN"
+      }
+    },
+    "V2-C2": {
+      "by_fold": {
+        "ISU_ILCC": {
+          "anchor_MAE": 0.05822070103425246,
+          "change_MAE": 0.07990919326099835,
+          "full_MAPE": 10.283999420956695,
+          "seeds": {
+            "1234": 10.417091763699347,
+            "2024": 10.150907078214043
+          },
+          "slope_bias": -0.004864471383532375
+        },
+        "MATR": {
+          "anchor_MAE": 0.0657875008374742,
+          "change_MAE": 0.024574776847856257,
+          "full_MAPE": 7.3866073211685706,
+          "seeds": {
+            "1234": 7.300911650073529,
+            "2024": 7.472302992263612
+          },
+          "slope_bias": 0.09068699272400528
+        }
+      },
+      "overall": {
+        "active_params": 74256,
+        "arm": "V2-C2",
+        "comparison_type": "controlled_benchmark_summary",
+        "fold": "2FOLD_EQUAL",
+        "outside_dense_past_sparse_MAPE": 71.81651278695227,
+        "outside_dense_past_sparse_change_MAE": 0.6727416038384146,
+        "outside_true_sparse_MAPE": 71.35284851526171,
+        "peak_vram_mb": 295.0,
+        "seed": "ALL",
+        "source_val_point_MAPE": 2.346103358078091,
+        "target_anchor_MAE": 0.06200410093586333,
+        "target_anchor_bias": 0.02277109180483202,
+        "target_change_MAE": 0.0522419850544273,
+        "target_change_bias": -0.02860703489227186,
+        "target_cross_term": -0.00419517684790491,
+        "target_full_MAE": 0.08036738903110555,
+        "target_full_MAPE": 8.835303371062633,
+        "target_full_RMSE": 0.0883645012234355,
+        "target_full_point_MAPE": 13.51299600699028,
+        "target_slope_bias": 0.042911260670236456,
+        "total_params": 74256,
+        "total_seconds": 3944.07,
+        "unit": "SUMMARY__V2-C2__2FOLD_EQUAL_DOMAIN"
+      }
+    }
+  }
+}

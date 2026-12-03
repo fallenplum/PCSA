@@ -1,0 +1,19 @@
+# Historical Evidence & Negative-Result Inheritance Audit
+
+This audit records how `SR-PSM V2` inherits positive and negative empirical evidence from prior EO-DDSSM V1 investigations without altering any historical artifacts or protocols.
+
+## 1. Inherited Scientific Evidence
+
+| Evidence ID | Source Artifact(s) | Empirical Finding | Design Consequence in SR-PSM V2 |
+|---|---|---|---|
+| **Evidence A: 5D Fick Spectrum Redundancy** | `research/eo_ddssm_final_validation/FREESPECTRUM_REPORT_ZH.md`, `P3_DIAGNOSIS_REPORT_ZH.md`, `PHYSICAL_PRIOR_DIAGNOSTICS.csv` | Top-2 PCs of the 5D Fick observer state explain `99.38%–99.64%` of variance (Shannon effective rank `1.275–1.336`); `FreeSpectrum` and `FixedSpectrum` achieve virtually identical error (`6.0685%` vs `6.0428%` 2-fold equal-domain MAPE). | Replaced unidentifiable 5D diffusive spectrum with a single 1st-order lumped polarization state `p_j` + controlled `m=16` neural memory `z_k`. |
+| **Evidence B: Voltage Loss Conflict** | `research/eo_ddssm_p1a_p2a/FINAL_REPORT_ZH.md` | Removing auxiliary voltage reconstruction loss improved 2-fold equal-domain MAPE from `6.9602%` (`M10-Control`) to `6.3256%` (`M10-NoVoltageLoss`). | Strictly locks `lambda_V = 0.0`. Voltage signals enter self-referenced observer features and selective transitions/gates without reconstruction loss. |
+| **Evidence C: Asymmetric Early Decay Structure** | `research/eo_ddssm_final_validation/P3_DIAGNOSIS_REPORT_ZH.md`, `RWTH_FROZEN_INTERVENTIONS.csv` | On RWTH (`12.9434%` MAPE in Route-10), trajectory failure came from Change slope underestimation (`-0.0306` vs true `-0.1859` per 1000 cycles) plus positive Anchor-Change cross-term; switching Change to H1 reduced slope underestimation (`-0.1028`, MAPE `9.2436%`). | Directly feeds comparable relative discharge capacity `l_k = -log(Q_obs,k / Q_ref)` into macroscopic state `[d_k, r_k]` via `C_Q = [1, 0, ..., 0]` and selective gain `K_Q,k`, separated from voltage quality `m_V,k`. |
+| **Evidence D: Historical Extrapolation Failures** | `research/eo_ddssm_p1b3_rev2/P1B3_REV2_REPORT_ZH.md`, `research/eo_ddssm_p1b4/P1B4_FINAL_REPORT_ZH.md`, `P1B2_DIAGNOSIS_REPORT_ZH.md` | (1) `P1-B3 rev2` DDS did not clear promotion gates; (2) `P1-B4` `KRH-NoKnee` failed strict outside-support evaluation with overshoot and hidden-scale sensitivity; (3) free query-MLP time basis heads fail catastrophically outside training time support. | Forbidden DDS, KRH, Anchor transfer, monotonicity/orthogonality auxiliary losses; replaced free time-query MLP with bounded autonomous ODE `dD/ds = r`, `dr/ds = gamma [R(D,z) - r]`, `SOH = Anchor * exp(-D)`. |
+
+## 2. Protocol & Artifact Integrity Checks
+
+1. **P1-B1 Training Contract Fidelity**: Preserved `K100` main + rotating `0.25 * {K40, K60, K80}` auxiliary supervision, `lambda_V = 0`, FP32 TF32-off, effective batch `32` (`microbatch = 8`), `AdamW(lr=3e-4, wd=0.01)`, `grad_clip=1.0`, `MAX_STEPS=4000`, `VALIDATE_EVERY=100`, `EARLY_STOP_START=1500`, `EARLY_STOP_MIN_STEP=2500`, `EARLY_STOP_PATIENCE=10`, `FAIR_SEED_SALT=20261030`.
+2. **Outside-Support Accounting (`P3_PROTOCOL_CORRECTION.md`)**: Preserved the distinction between `ISU_ILCC` sparse support boundary (`3187`), dense support boundary (`3197`), dense-past-sparse (`11` cells / `6566` points), dense-past-dense (`11` cells / `6459` points), and true sparse queries (`10` cells / `164` points); `MATR` has `0` outside-support target points and is marked `NA`.
+3. **V2-C0 Reuse Verification**: All 4 historical `Route-10` units verified against `research/eo_ddssm_p1b/P1B1_SOURCE_SELECTIONS_SEALED.json` (`checkpoint_sha256` and `source_predictions_sha256` exact match, independent source replay `< 6e-6` cross-host FP32 rounding).
+4. **No Contamination**: Zero historical files under `research/eo_ddssm_*` or `.cache/eo_ddssm_*` were modified or deleted; the 8 extended domains (including `RWTH`) remain strictly untouched in `SR-PSM V2`.

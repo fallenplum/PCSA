@@ -1,0 +1,306 @@
+{
+  "branch": "codex/sr-psm-v2-idea-validation",
+  "code_sha256": {
+    "scripts/signal_only_4lodo_epo/metrics.py": "1b9613456328199fff0d99458b7df7a189a3e91a34ddec0320db91dfb7f1dcdc",
+    "scripts/sr_psm_v2/__init__.py": "bc9777e2b439f65096dc7257c95e548b57feab70060eea5f8e5cdfab181e2af0",
+    "scripts/sr_psm_v2/common.py": "bccf56686e9ddcc77606bfaa380ee72ade4a6f78b444b488ff21183c60a6a3c0",
+    "scripts/sr_psm_v2/dynamics.py": "5e356087d726d2a8374c5160bf387bf86472a4ad6d9dec203399fbbfd36f06d2",
+    "scripts/sr_psm_v2/model.py": "92ad81cf9b9e8b4b6077c13bc3040526ab8406b0d4b31084ac9fba1ea10c9d88",
+    "scripts/sr_psm_v2/observer.py": "ba0163b05aa623d9066709d2908878ae39782a22bb498212e237280cc83ecbb7",
+    "scripts/sr_psm_v2/preflight.py": "711d83f4c593904875be796ed1e8b4c8a3043a41b54e8105624f05823551acb7",
+    "scripts/sr_psm_v2/ssm.py": "dc01be4290552c712fc44014922044dab3c899b8c0942b59cce82ade122ad669"
+  },
+  "compute_environment": {
+    "device": "cuda",
+    "gpu_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "remote_server_note": "Remote GPU server unavailable/unconfigured; all 8 new formal training units executed locally on RTX 4060 Laptop GPU under strict FP32 TF32-off."
+  },
+  "head_commit": "ac93a44b0cf587c0e204c76e62b5b9336024a765",
+  "locked_architecture": {
+    "V2-C1_params": {
+      "active_trainable_params": 73021,
+      "arm": "V2-C1",
+      "by_module": {
+        "anchor_head": 10753,
+        "module1_observer": 3430,
+        "module1_point_mlp": 1600,
+        "module1_record_proj": 35584,
+        "module2_ssm": 11076,
+        "module3_dynamics": 11813
+      },
+      "disconnected_desc": "dynamics.param_mlp.2 rows [a, D_c, w, beta[0..15]] (19 * 65 = 1235 scalars structurally unused because a=0)",
+      "disconnected_params": 1235,
+      "total_params": 74256
+    },
+    "V2-C2_params": {
+      "active_trainable_params": 74256,
+      "arm": "V2-C2",
+      "by_module": {
+        "anchor_head": 10753,
+        "module1_observer": 3430,
+        "module1_point_mlp": 1600,
+        "module1_record_proj": 35584,
+        "module2_ssm": 11076,
+        "module3_dynamics": 11813
+      },
+      "disconnected_desc": "none (all output heads active)",
+      "disconnected_params": 0,
+      "total_params": 74256
+    },
+    "cycle_step_delta": 0.001,
+    "max_substep_cycles": 10,
+    "total_state_dim": 18,
+    "z_dim": 16
+  },
+  "locked_bounds": {
+    "dynamics": {
+      "D_c_range": [
+        0.02,
+        0.45
+      ],
+      "Lambda_range": [
+        0.1,
+        5.0
+      ],
+      "a_c1": 0.0,
+      "a_max_c2": 1.2,
+      "beta_max": 2.0,
+      "gamma_range": [
+        0.2,
+        8.0
+      ],
+      "r0_max": 1.2,
+      "r0_softplus_beta": 20.0,
+      "r_b_max": 0.8,
+      "w_range": [
+        0.02,
+        0.25
+      ]
+    },
+    "source_basis": "ISU_ILCC & MATR source-train distributions only (zero target reads)",
+    "ssm": {
+      "K_r_max": 50.0,
+      "K_z_max": 5.0,
+      "b_r_max": 1.0,
+      "b_z_max": 4.0,
+      "gamma_range": [
+        0.2,
+        8.0
+      ],
+      "lam_z_range": [
+        0.5,
+        20.0
+      ],
+      "w_max": 1.0
+    }
+  },
+  "locked_regime_thresholds": {
+    "activation_dl_lt": 0.0,
+    "definition": "dl = median(-log(S_dis[81..100])) - median(-log(S_dis[1..20])) over discharge-comparable m_Q records; dataset-agnostic thresholds locked prior to target access.",
+    "min_valid_coverage": 0.5,
+    "significant_decay_dl_ge": 0.02
+  },
+  "matrix": {
+    "folds": [
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "new_training_units": [
+      {
+        "arm": "V2-C1",
+        "fold": "ISU_ILCC",
+        "name": "ISU_ILCC__V2-C1__2024",
+        "p1b1_unit_name": null,
+        "reused_from_p1b1": false,
+        "seed": 2024
+      },
+      {
+        "arm": "V2-C1",
+        "fold": "ISU_ILCC",
+        "name": "ISU_ILCC__V2-C1__1234",
+        "p1b1_unit_name": null,
+        "reused_from_p1b1": false,
+        "seed": 1234
+      },
+      {
+        "arm": "V2-C1",
+        "fold": "MATR",
+        "name": "MATR__V2-C1__2024",
+        "p1b1_unit_name": null,
+        "reused_from_p1b1": false,
+        "seed": 2024
+      },
+      {
+        "arm": "V2-C1",
+        "fold": "MATR",
+        "name": "MATR__V2-C1__1234",
+        "p1b1_unit_name": null,
+        "reused_from_p1b1": false,
+        "seed": 1234
+      },
+      {
+        "arm": "V2-C2",
+        "fold": "ISU_ILCC",
+        "name": "ISU_ILCC__V2-C2__2024",
+        "p1b1_unit_name": null,
+        "reused_from_p1b1": false,
+        "seed": 2024
+      },
+      {
+        "arm": "V2-C2",
+        "fold": "ISU_ILCC",
+        "name": "ISU_ILCC__V2-C2__1234",
+        "p1b1_unit_name": null,
+        "reused_from_p1b1": false,
+        "seed": 1234
+      },
+      {
+        "arm": "V2-C2",
+        "fold": "MATR",
+        "name": "MATR__V2-C2__2024",
+        "p1b1_unit_name": null,
+        "reused_from_p1b1": false,
+        "seed": 2024
+      },
+      {
+        "arm": "V2-C2",
+        "fold": "MATR",
+        "name": "MATR__V2-C2__1234",
+        "p1b1_unit_name": null,
+        "reused_from_p1b1": false,
+        "seed": 1234
+      }
+    ],
+    "reused_c0_units": [
+      {
+        "arm": "V2-C0",
+        "fold": "ISU_ILCC",
+        "name": "ISU_ILCC__V2-C0__2024",
+        "p1b1_unit_name": "ISU_ILCC__Route-10__2024",
+        "reused_from_p1b1": true,
+        "seed": 2024
+      },
+      {
+        "arm": "V2-C0",
+        "fold": "ISU_ILCC",
+        "name": "ISU_ILCC__V2-C0__1234",
+        "p1b1_unit_name": "ISU_ILCC__Route-10__1234",
+        "reused_from_p1b1": true,
+        "seed": 1234
+      },
+      {
+        "arm": "V2-C0",
+        "fold": "MATR",
+        "name": "MATR__V2-C0__2024",
+        "p1b1_unit_name": "MATR__Route-10__2024",
+        "reused_from_p1b1": true,
+        "seed": 2024
+      },
+      {
+        "arm": "V2-C0",
+        "fold": "MATR",
+        "name": "MATR__V2-C0__1234",
+        "p1b1_unit_name": "MATR__Route-10__1234",
+        "reused_from_p1b1": true,
+        "seed": 1234
+      }
+    ],
+    "seeds": [
+      2024,
+      1234
+    ],
+    "total_comparison_units": 12,
+    "total_new_training_units": 8
+  },
+  "preflight_gates": {
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G4": true,
+    "G5": true
+  },
+  "spec_version": "sr_psm_v2_idea_validation_v1",
+  "target_reads_during_preflight_and_lock": 0,
+  "training_contract": {
+    "aux_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "aux_weight": 0.25,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "cutoffs": [
+      40,
+      60,
+      80,
+      100
+    ],
+    "early_stop_min_step": 2500,
+    "early_stop_patience": 10,
+    "early_stop_start": 1500,
+    "effective_batch": 32,
+    "eps": 1e-08,
+    "exclude_update_0": true,
+    "fair_seed_salt": 20261030,
+    "grad_clip": 1.0,
+    "lambda_V": 0.0,
+    "lr": 0.0003,
+    "max_steps": 4000,
+    "microbatch": 8,
+    "optimizer": "AdamW",
+    "precision": "FP32_TF32_OFF",
+    "scorer_sha256": "1b9613456328199fff0d99458b7df7a189a3e91a34ddec0320db91dfb7f1dcdc",
+    "selection_metric": "full_K100_native_point_weighted_MAPE",
+    "tie_tol": 1e-12,
+    "validate_every": 100,
+    "weight_decay": 0.01
+  },
+  "v2_c0_reuse_audit": {
+    "PASS": true,
+    "units": {
+      "ISU_ILCC__Route-10__1234": {
+        "PASS": true,
+        "best_update": 3900,
+        "checkpoint_sha_match": true,
+        "historical_target_pred_exists": true,
+        "source_predictions_sha_match": true,
+        "source_replay_max_diff": 5.602836608886719e-06,
+        "source_val_mape_diff": 7.295240749272125e-07,
+        "source_val_point_MAPE": 2.402115418189958
+      },
+      "ISU_ILCC__Route-10__2024": {
+        "PASS": true,
+        "best_update": 1200,
+        "checkpoint_sha_match": true,
+        "historical_target_pred_exists": true,
+        "source_predictions_sha_match": true,
+        "source_replay_max_diff": 1.5497207641601562e-06,
+        "source_val_mape_diff": 4.072938928345593e-07,
+        "source_val_point_MAPE": 2.406618505143482
+      },
+      "MATR__Route-10__1234": {
+        "PASS": true,
+        "best_update": 1200,
+        "checkpoint_sha_match": true,
+        "historical_target_pred_exists": true,
+        "source_predictions_sha_match": true,
+        "source_replay_max_diff": 7.152557373046875e-07,
+        "source_val_mape_diff": 4.554069734652444e-07,
+        "source_val_point_MAPE": 3.6015428716087965
+      },
+      "MATR__Route-10__2024": {
+        "PASS": true,
+        "best_update": 1400,
+        "checkpoint_sha_match": true,
+        "historical_target_pred_exists": true,
+        "source_predictions_sha_match": true,
+        "source_replay_max_diff": 7.152557373046875e-07,
+        "source_val_mape_diff": 1.317550996304817e-06,
+        "source_val_point_MAPE": 3.6242559693288934
+      }
+    }
+  }
+}
