@@ -1,0 +1,119 @@
+{
+  "code_sha256": {
+    "scripts/oc_mamba_v3/__init__.py": "b602a4022c5f2fc9db38d91e99f2a370a9c075b8312bf27826e262c586aec748",
+    "scripts/oc_mamba_v3/common.py": "936e195581362bc941c19628b687b5816ca10db6f6766649065d1e25514fcb26",
+    "scripts/oc_mamba_v3/model.py": "defb4cb3f95d8f13b1473593bb4f229683cf3e186aba67fc6faa56c5962dfe23",
+    "scripts/oc_mamba_v3/preflight.py": "ec0d5a043b9a3070e62ae268d0f2cd86c5191807d7347db67da63d66390924f2",
+    "scripts/oc_mamba_v3/ssm.py": "431149f0158af47075ffc7248dc251b1c7ce82b96b65d9de2b2b6746dfbfb681"
+  },
+  "decision_rules": {
+    "layer1_A2_vs_A1_criteria": [
+      "equal_domain_change_MAE_decreased",
+      "equal_domain_change_MSE_decreased",
+      "at_least_3_of_4_units_change_MAE_improved",
+      "source_val_significant_early_decay_abs_slope_err_improved",
+      "physical_fidelity_and_intervention_no_bypass_passed",
+      "no_catastrophic_isu_outside_support_collapse"
+    ],
+    "layer2_A2_vs_A0_reference": "OVERALL_MODEL_COMPETITIVE evaluated separately alongside Change MAE/MSE/Cross-Term"
+  },
+  "device_observed": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "git_branch": "codex/oc-mamba-v3-mechanism-validation",
+  "git_head_at_lock": "d6233a9388161bcc1d309a9abeefde7ffa0c1ede",
+  "locked_architecture": {
+    "arms": [
+      "V3-A0",
+      "V3-A1",
+      "V3-A2"
+    ],
+    "cycle_step_delta": 0.001,
+    "early_ref_records": 20,
+    "folds": [
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "frozen_anchor_param_count": 101459,
+    "kd_bounds": [
+      0.05,
+      0.95
+    ],
+    "kr_bounds": [
+      0.0,
+      50.0
+    ],
+    "kz_zero": true,
+    "new_arms": [
+      "V3-A1",
+      "V3-A2"
+    ],
+    "seeds": [
+      2024,
+      1234
+    ],
+    "ssm_br_max": 1.0,
+    "ssm_bz_max": 4.0,
+    "ssm_gamma_bounds": [
+      0.2,
+      8.0
+    ],
+    "ssm_lam_bounds": [
+      0.5,
+      20.0
+    ],
+    "ssm_w_max": 1.0,
+    "state_total_dim": 18,
+    "state_z_dim": 16,
+    "trainable_param_count": 25780
+  },
+  "preflight_summary": {
+    "G1_max_anchor_diff": 1.1920928955078125e-07,
+    "G1_max_future_leak": 0.0,
+    "G1_pass": true,
+    "G2_pass": true,
+    "G2_trainable_params": 25780,
+    "G3_A2_kd_range": [
+      0.5451330542564392,
+      0.5478125214576721
+    ],
+    "G3_A2_scan_fwd_diff": 1.430511474609375e-06,
+    "G3_pass": true,
+    "G4_pass": true,
+    "G5_A2_live_vs_bundle_grad_diff": 3.725290298461914e-09,
+    "G5_pass": true
+  },
+  "rwth_and_extended_domains_forbidden": true,
+  "scorer_sha256": "1b9613456328199fff0d99458b7df7a189a3e91a34ddec0320db91dfb7f1dcdc",
+  "spec_version": "oc_mamba_v3_mechanism_validation_v1",
+  "target_reads_during_preflight_and_lock": 0,
+  "training_contract": {
+    "adamw": {
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "eps": 1e-08,
+      "lr": 0.0003,
+      "weight_decay": 0.01
+    },
+    "aux_cutoffs": [
+      40,
+      60,
+      80
+    ],
+    "aux_weight": 0.25,
+    "early_stop_min_step": 2500,
+    "early_stop_patience": 10,
+    "early_stop_start": 1500,
+    "effective_batch": 32,
+    "fair_seed_salt": 20261030,
+    "fp32_strict_tf32_off": true,
+    "grad_clip": 1.0,
+    "lambda_V": 0.0,
+    "max_steps": 4000,
+    "microbatch": 8,
+    "secondary_logged_metric": "source_val_macro_domain_MAPE",
+    "selection_metric": "full_K100_native_point_weighted_MAPE",
+    "source_tie_tol": 1e-12,
+    "validate_every": 100
+  }
+}
