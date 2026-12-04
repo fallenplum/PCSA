@@ -1,0 +1,157 @@
+{
+  "code_sha256": {
+    "scripts/sr_psm_v2_diagnosis/__init__.py": "9f7d31a52cd2e48e20c7ae24d4d9695cde55a387abc80f3990b7e70856a44aa1",
+    "scripts/sr_psm_v2_diagnosis/audit_and_lock.py": "c2e740c0b753cf2f25645a2f3f9c473affb64d895dd4d9fc354edcc481a68ff4",
+    "scripts/sr_psm_v2_diagnosis/common.py": "9f023fbf490457bf5f2001c17ac1469a608d1d17e9dbffec785cda71977302d9"
+  },
+  "d1_cross_replacement": {
+    "additive_arms": {
+      "D1-00": "a0 + (H0 - a0)",
+      "D1-01": "a0 + (H1 - a1)",
+      "D1-10": "a1 + (H0 - a0)",
+      "D1-11": "a1 + (H1 - a1)"
+    },
+    "cohorts": [
+      "full_cohort",
+      "valid_anchor_intersection"
+    ],
+    "folds": [
+      "ISU_ILCC",
+      "MATR"
+    ],
+    "isu_outside_support_definitions": [
+      "dense_past_sparse_gt3187",
+      "dense_past_dense_gt3197",
+      "true_sparse_query_gt3187"
+    ],
+    "multiplicative_sensitivity_arm": {
+      "D1-01-Mul": "a0 * (H1 / a1) on legal a1 > 1e-4, cross-checked against a0 * exp(-D1)"
+    },
+    "paired_bootstrap": {
+      "resamples": 2000,
+      "seed": 20261204,
+      "unit_of_resampling": "cell within single (fold, seed); never pool seeds"
+    },
+    "regimes": [
+      "significant_early_decay",
+      "plateau_or_weak",
+      "activation_or_incomparable",
+      "recovery_gt_0005"
+    ],
+    "seeds": [
+      2024,
+      1234
+    ],
+    "source_arms": [
+      "V2-C0",
+      "V2-C1"
+    ],
+    "windows": {
+      "far1000": [
+        501,
+        1000
+      ],
+      "far800": [
+        501,
+        800
+      ],
+      "full": [
+        101,
+        5000
+      ],
+      "mid": [
+        201,
+        500
+      ],
+      "near": [
+        101,
+        200
+      ],
+      "tail": [
+        1001,
+        5000
+      ]
+    }
+  },
+  "d2_frozen_interventions": {
+    "counterfactual_only_no_orig_label_accuracy": true,
+    "pathway_modes": [
+      "original",
+      "anchor_state_mean",
+      "anchor_summary_mean",
+      "dyn_all_state_mean",
+      "dyn_all_summary_mean",
+      "dyn_rb_only_state_mean",
+      "dyn_rb_only_summary_mean"
+    ],
+    "scale_factors": [
+      0.8,
+      1.25
+    ]
+  },
+  "d2_probes": {
+    "anchor_ridge": {
+      "alpha": 10.0,
+      "evaluations": [
+        "B1_source_train_to_source_val",
+        "B2_inner_leave_one_source_dataset_out"
+      ],
+      "features": [
+        "P0-H1",
+        "P1-Summary",
+        "P1-State",
+        "P1-AnchorInput"
+      ],
+      "fit_intercept": true,
+      "scaler": "StandardScaler fit strictly on probe-fit split"
+    },
+    "clean_view_for_train_val_test": true,
+    "domain_logreg": {
+      "C": 1.0,
+      "eval_metric_disclosure": "Report balanced_accuracy and macro_f1 explicitly on the 7 classes present in source_val (CALCE & UL_PUR have n_val=0)",
+      "features": [
+        "P0-H1",
+        "P0-H0",
+        "P1-Summary",
+        "P1-State",
+        "P1-AnchorInput",
+        "P1-DynamicsInput"
+      ],
+      "max_iter": 2000,
+      "penalty": "l2",
+      "random_state": 2024,
+      "solver": "lbfgs"
+    },
+    "target_used_during_fit": false
+  },
+  "d2_rates_and_sensitivity": {
+    "relative_perturbation_pct": 10.0,
+    "sensitivity_horizons_cycles": [
+      500,
+      1000,
+      3000,
+      4900
+    ],
+    "windows_for_true_log_rate": [
+      "full",
+      "near",
+      "mid",
+      "far800",
+      "far1000",
+      "tail"
+    ]
+  },
+  "execution_guardrails": {
+    "all_target_diagnostics_post_hoc": true,
+    "checkpoints_modified": false,
+    "historical_score_masks_modified": false,
+    "new_deep_model_training_units": 0,
+    "optimizer_steps_on_existing_models": 0,
+    "rwth_or_extended_domains_touched": false,
+    "target_driven_probe_tuning": false
+  },
+  "git_branch": "codex/sr-psm-v2-diagnosis",
+  "git_head": "be62d3bd7d3ad04394ced597e88a3756a8e4a3f8",
+  "input_audit_sha256": "54475e9e6f3d013ae26da5cd79e21f5036e08dc41791c43d502123a510cb9f19",
+  "spec_version": "sr_psm_v2_diagnosis_v1"
+}
