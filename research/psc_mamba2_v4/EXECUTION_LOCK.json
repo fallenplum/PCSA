@@ -1,0 +1,245 @@
+{
+  "code_sha256": {
+    "scripts/psc_mamba2_v4/common.py": "f0d696dad42df80f6b1927f34505cfc5304b788f23028bcbd987dd3497037eca",
+    "scripts/psc_mamba2_v4/model.py": "694467fa9c1ba66443dfdee6abaa175a407a7421a2c2b4a5db13da9c62e5d146",
+    "scripts/psc_mamba2_v4/observations.py": "a4662c59a6fe1d1a3ff593ce25453793082a74264513728011b1ac324e2fd26e",
+    "scripts/psc_mamba2_v4/ssm.py": "419ca1d88cf33d0cb7e1dfebb28f246cc8b8d4ece35c073c593fa3c0cd96780d",
+    "scripts/psc_mamba2_v4/trainer.py": "69d592c9d2c3735c4d288989358d48eea9e1fa14f6cca7cd77c7c733fc142704"
+  },
+  "decision_gates": {
+    "gate_A": {
+      "max_domain_2seed_change_mae_worsening": 0.05,
+      "min_mean_change_mae_rel_gain_vs_const": 0.03,
+      "min_mean_change_mae_rel_gain_vs_learned": 0.03,
+      "min_unit_wins_of_4": 3,
+      "require_non_worsening_mean_change_mse": true
+    },
+    "gate_B": {
+      "max_domain_2seed_full_mape_worsening_vs_m0": 0.05,
+      "min_mean_full_mape_rel_gain_vs_const": 0.03,
+      "min_mean_full_mape_rel_gain_vs_learned": 0.03,
+      "min_mean_full_mape_rel_gain_vs_m0": 0.05,
+      "min_mean_full_mape_rel_gain_vs_m1g": 0.03
+    }
+  },
+  "initial_models": {
+    "M0/1234": {
+      "initial_state_sha256": "029cdc5e353c2c2fea9089e17bd0753d972fd7c05478f4cb38a9e1c2e28916cb",
+      "parameters": 100525,
+      "trainable_parameters": 100525
+    },
+    "M0/2024": {
+      "initial_state_sha256": "08ae649137fe05362473631fcfe54f824df6e6631631c55718b7c794b2561dd9",
+      "parameters": 100525,
+      "trainable_parameters": 100525
+    },
+    "M1-G/1234": {
+      "initial_state_sha256": "aab406420012dcdedd72f57650ca7f037b1e81a146b80a890f11583e764e0bd8",
+      "parameters": 103181,
+      "trainable_parameters": 103181
+    },
+    "M1-G/2024": {
+      "initial_state_sha256": "095cbcce3204308eec1064713c1321d1136f93ffc9d587cf959eac369ef7c778",
+      "parameters": 103181,
+      "trainable_parameters": 103181
+    },
+    "M2-Const/1234": {
+      "initial_state_sha256": "8a786b3c27971ffbdd586eccdc788ae3c0cd4ce2bf9ddbf0a18143a73860d6e0",
+      "parameters": 102125,
+      "trainable_parameters": 102125
+    },
+    "M2-Const/2024": {
+      "initial_state_sha256": "e6fa557b3ad92ce043163ff75f3a587bc8a5e29a473c919b1d9c17115933996f",
+      "parameters": 102125,
+      "trainable_parameters": 102125
+    },
+    "M2-Learned/1234": {
+      "initial_state_sha256": "c43c5879c233f859f49e2256f677b02abcaebd091be9a95cd6f9a3412255dd41",
+      "parameters": 102702,
+      "trainable_parameters": 102702
+    },
+    "M2-Learned/2024": {
+      "initial_state_sha256": "19e333c653e6fe96ef3d3b32a4946b55b20a3962819c5f6c4f57d07d81a69e43",
+      "parameters": 102702,
+      "trainable_parameters": 102702
+    },
+    "M2-Physics/1234": {
+      "initial_state_sha256": "8a786b3c27971ffbdd586eccdc788ae3c0cd4ce2bf9ddbf0a18143a73860d6e0",
+      "parameters": 102125,
+      "trainable_parameters": 102125
+    },
+    "M2-Physics/2024": {
+      "initial_state_sha256": "e6fa557b3ad92ce043163ff75f3a587bc8a5e29a473c919b1d9c17115933996f",
+      "parameters": 102125,
+      "trainable_parameters": 102125
+    }
+  },
+  "preflight_summary_sha256": "9b8db47a2c5d720578ff2dce9cd7eb9144753eb6954af238cdfe54cb8820a792",
+  "required_gpu_model": "NVIDIA RTX A6000",
+  "scorer_sha256": "1b9613456328199fff0d99458b7df7a189a3e91a34ddec0320db91dfb7f1dcdc",
+  "source_obs_cache_sha256": {
+    "ISU_ILCC/train": "5b7fc4e5a4e5372b6522825da6b92d0a6344882b77da065cc9258b69508014f8",
+    "ISU_ILCC/val": "937c6f06294958fe94a9df256c2008accb753c3c70076855df1d4acbe7779108",
+    "MATR/train": "12a4614408fcc2d718795b62607d0f1e05d719238c9feedc0590fc999461bdf1",
+    "MATR/val": "30e600f83d37b122eef2ed2f4250259f2c4c552f0f3439410674554ed5f0a9bf"
+  },
+  "source_scales_sha256": {
+    "ISU_ILCC": "372cd7596c3ecb5166576c35ef0fb2aa8d3e3f70a39446ea54d7d30c5f57c4f0",
+    "MATR": "ddf8c1d0add5184dfd44c24c0bcca99a78e4c7f0b166cd52332d5b8431ff8871"
+  },
+  "spec_version": "psc_mamba2_v4_decisive_validation_v1",
+  "status": "LOCKED_FOR_FORMAL_SOURCE_TRAINING",
+  "subgroups_source_val": {
+    "RWTH": "domain == 'RWTH'",
+    "capacity_recovery": "anchor_SOH_100 > 1.02",
+    "early_decay_risk_threshold_vs_m0": 0.05,
+    "plateau": "0.96 <= anchor_SOH_100 <= 1.02",
+    "sample_sufficiency_min_cells": 10,
+    "significant_early_decay": "anchor_SOH_100 < 0.96"
+  },
+  "target_reads_during_preflight_and_lock": 0,
+  "training_contract": {
+    "batch_size": 32,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "checkpoint_tie_tolerance": 1e-12,
+    "eps": 1e-08,
+    "gradient_clip": 1.0,
+    "learning_rate": 0.0003,
+    "max_successful_updates": 4000,
+    "microbatch": 8,
+    "minimum_successful_updates": 1500,
+    "optimizer": "AdamW",
+    "patience_validations": 10,
+    "precision": "FP32",
+    "shuffle_seed_tag": 20261030,
+    "source_selection": "full_K100_native_point_weighted_MAPE",
+    "tf32_allowed": false,
+    "validation_every_successful_updates": 100,
+    "weight_decay": 0.01
+  },
+  "units": [
+    {
+      "arm": "M0",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M0__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M0",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M0__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M0",
+      "fold": "MATR",
+      "name": "MATR__M0__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M0",
+      "fold": "MATR",
+      "name": "MATR__M0__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M1-G",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M1-G__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M1-G",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M1-G__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M1-G",
+      "fold": "MATR",
+      "name": "MATR__M1-G__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M1-G",
+      "fold": "MATR",
+      "name": "MATR__M1-G__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M2-Const",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M2-Const__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M2-Const",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M2-Const__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M2-Const",
+      "fold": "MATR",
+      "name": "MATR__M2-Const__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M2-Const",
+      "fold": "MATR",
+      "name": "MATR__M2-Const__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M2-Learned",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M2-Learned__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M2-Learned",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M2-Learned__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M2-Learned",
+      "fold": "MATR",
+      "name": "MATR__M2-Learned__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M2-Learned",
+      "fold": "MATR",
+      "name": "MATR__M2-Learned__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M2-Physics",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M2-Physics__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M2-Physics",
+      "fold": "ISU_ILCC",
+      "name": "ISU_ILCC__M2-Physics__1234",
+      "seed": 1234
+    },
+    {
+      "arm": "M2-Physics",
+      "fold": "MATR",
+      "name": "MATR__M2-Physics__2024",
+      "seed": 2024
+    },
+    {
+      "arm": "M2-Physics",
+      "fold": "MATR",
+      "name": "MATR__M2-Physics__1234",
+      "seed": 1234
+    }
+  ]
+}
