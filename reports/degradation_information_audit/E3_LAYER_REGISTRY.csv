@@ -1,0 +1,17 @@
+layer_id,probe_group,description,raw_feature_dim,s1_pooled_dim,s2_pooled_dim,pca_16_eligible,pca_32_eligible
+Probe0_RawVIQ_E2,Probe0_RawObservations,Pre-registered E2 physical observation families P0..P11,,,,False,False
+L1_h_chg,Probe1_IntraCycle,Intra-cycle charge pooled embedding h_chg,64,128,258,True,True
+L1_h_dis,Probe1_IntraCycle,Intra-cycle discharge pooled embedding h_dis,64,128,258,True,True
+L1_h_concat,Probe1_IntraCycle,"Concatenation [h_chg, h_dis]",128,256,514,True,True
+L1_ml_aux,Probe1_IntraCycle,"Directional mask & path length auxiliary [m_chg, m_dis, l_chg, l_dis]",4,8,18,False,False
+L2_pre_proj_132,Probe2_CycleFusion,"132D pre-projection input [h_chg, h_dis, m, l]",132,264,530,True,True
+L2_post_proj_64,Probe2_CycleFusion,64D post-cycle_projection e_k (pre-pos),64,128,258,True,True
+L2_post_pos_64,Probe2_CycleFusion,64D e_k + sinusoidal record_position,64,128,258,True,True
+L3_mamba_blk1,Probe3_CrossCycle,Cross-cycle Mamba2 block 0 output,64,128,258,True,True
+L3_mamba_blk2,Probe3_CrossCycle,Cross-cycle Mamba2 block 1 output,64,128,258,True,True
+L3_cond_norm,Probe3_CrossCycle,Final condition_norm output,64,128,258,True,True
+L4_summary_128,Probe4_GlobalFlow,"Global [mean, last] 128D summary",128,128,128,True,True
+L4_condition_16,Probe4_GlobalFlow,16D condition vector c,16,16,16,True,False
+L4_state_16,Probe4_GlobalFlow,16D tanh initial state z0,16,16,16,True,False
+L4_cond_state_32,Probe4_GlobalFlow,"32D [condition, state]",32,32,32,True,True
+L4_flow_params_32,Probe4_GlobalFlow,"32D Future Flow [rate, mean] (diag)",32,32,32,True,True
