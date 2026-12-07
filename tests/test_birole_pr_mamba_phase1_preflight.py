@@ -67,3 +67,55 @@ def test_phase1_outputs_and_sealed_test() -> None:
     assert cache_path.is_file()
     cache = torch.load(cache_path, map_location="cpu", weights_only=False)
     assert cache["test_accessed"] is False
+
+
+def test_phase1_closure_audit_invariants() -> None:
+    from scripts.birole_pr_mamba_phase1.closure_audit import (
+        shuffle_d_cycles_joint,
+        shuffle_d_soc_circshift,
+        shuffle_e_cycles_joint,
+    )
+
+    out_dir = REPO_ROOT / "reports" / "birole_pr_mamba_phase1_fastcheck"
+    expected_files = (
+        "phase1_closure_audit.md",
+        "closure_ref_voltage_diff.csv",
+        "closure_ref_inference_effect.csv",
+        "closure_mse_decomp_exact.csv",
+        "closure_prefix_buckets.csv",
+        "closure_shuffle_diagnostics.csv",
+        "closure_delta_telemetry.csv",
+    )
+    for fname in expected_files:
+        assert (out_dir / fname).is_file(), f"Missing closure deliverable: {fname}"
+
+    with (out_dir / "closure_mse_decomp_exact.csv").open("r", encoding="utf-8", newline="") as f:
+        exact_rows = list(csv.DictReader(f))
+    assert len(exact_rows) == 10
+    for r in exact_rows:
+        assert float(r["identity_abs_err"]) < 1e-10
+
+    cache_path = REPO_ROOT / ".cache" / "birole_phase1_v10_cache.pt"
+    cache = torch.load(cache_path, map_location="cpu", weights_only=False)
+    assert cache["test_accessed"] is False
+
+    # Verify joint full-vector E shuffle preserves exact E_mask, row multiset, and cross-feature correlation
+    E_orig = cache["val"]["E"][:16]
+    Em_orig = cache["val"]["E_mask"][:16]
+    E_joint = shuffle_e_cycles_joint(E_orig, Em_orig, torch.Generator().manual_seed(201))
+    assert not bool(E_joint[~Em_orig].any())
+    assert torch.allclose(E_orig.sum(dim=1), E_joint.sum(dim=1), atol=1e-4)
+    all8 = Em_orig.all(dim=-1)
+    xo, xj = E_orig[all8].double(), E_joint[all8].double()
+    co = torch.corrcoef(xo.T)
+    cj = torch.corrcoef(xj.T)
+    assert float((co - cj).abs().max().item()) < 1e-6
+
+    # Verify smoothness-preserving d shuffles preserve mask & zero out-of-mask entries
+    d_orig = cache["val"]["R"][:8, :, :, 0, :]
+    dm_orig = cache["val"]["R_mask"][:8]
+    d_cs = shuffle_d_soc_circshift(d_orig, dm_orig, torch.Generator().manual_seed(101))
+    d_cj = shuffle_d_cycles_joint(d_orig, dm_orig, torch.Generator().manual_seed(101))
+    assert not bool(d_cs[~dm_orig].any())
+    assert not bool(d_cj[~dm_orig].any())
+    assert torch.allclose(d_orig.sum(dim=-1), d_cs.sum(dim=-1), atol=1e-3)
