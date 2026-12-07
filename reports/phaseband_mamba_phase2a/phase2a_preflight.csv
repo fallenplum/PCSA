@@ -1,0 +1,11 @@
+gate,status,measured_value,threshold,detail
+G1_cache_and_sealed_test,PASS,"train=578,val=183,test_accessed=False","578/183,test_accessed=False,train_only_scalers",V10 reconstructed cohort & train-only median v_ref scalers verified
+G2_zero_E_and_causal_future_tamper,PASS,"no_E=True,max_diff=0.000e+00","no_E=True,max_diff==0.0","All 4 arms immune to >S observations, future labels, and EOL tampering"
+G3_native_mamba2_only,PASS,forbidden_count=0,0,Bi-Role Delta routing and E pathways strictly absent from A1/A2/A3
+G4_parameter_parity_and_a3_compact,PASS,"A0=24422675,A1=842670,A2=842670,A3=202283,tot_diff=0.000%,enc_diff=0.000%",A1vsA2<=1% tot & <=2% enc; A3<=A1,Symmetric pre-vs-post band SSM without dummy params; compact 64-knot A3 head
+G5_band_isolation_pre_fusion,PASS,"local_b012_diff=0.000e+00,A2_b012_diff=0.000e+00,A2_b3_diff=4.142e+00","other==0.0,perturbed>1e-4",Perturbing Band 3 changes Band 3 only; Bands 0/1/2 invariant before fusion
+G6_missing_band_cycle_state_lock,PASS,"junk_leak_diff=0.000e+00,invalid_out_max=0.000e+00",0.0 / 0.0,Unmasked junk in missing bands/cycles causes zero change; invalid states remain 0.0
+G7_calibrated_anchor_fallback_and_grad,PASS,"obs_calib_dev=0.04320,miss_anchor=0.8456,anc_grad=2.982e-06","obs_dev<=0.05,miss_in_[0.75,1.25],grad>0","Bounded 0.05*tanh calibration, no 0.0 fallback cliff, active anchor supervision grad"
+G8_analytic_integral_quad_and_extreme_grads,PASS,"D0_np=0.0e+00,D0_t=0.0e+00,max_quad_err=7.105e-15,finite_grads=True","D(0)==0,quad_err<1e-10,finite_grads=True",Exact agreement with FP64 numerical quadrature; extreme lam=1e-12/kap=5000 grads finite
+G9_a3_residual_bounds_and_detached_budget,PASS,"eps_inf=0.00004,l2_margin=-2.085e+01,analytic_leak_grad=0.0e+00","eps_inf<=0.01,margin<=1e-5,leak_grad==0.0",t in [1..1000] budget strictly detached from analytic_mlp (zero cheating gradient)
+G10_unified_dual_metrics_and_decomp,PASS,max_decomp_identity_err=6.939e-18,<1e-10,Unified multi-prefix point MAPE + fixed-100 macro MAPE + exact MSE decomposition verified across A0..A3
