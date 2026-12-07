@@ -1,0 +1,8 @@
+gate,status,measured_value,threshold,detail
+PF1_frozen_bundles_and_sealed_test,PASS,"train=578,val=183,seeds=(42, 2024),test_accessed=False","exact_sha256_match,requires_grad=False,eval_lock=True","s42_enc=a8d57948dcec,s2024_enc=b09645a60a35"
+PF2_feature_cache_causality_and_parity,PASS,"tamper_diff=0.0e+00,feat_dim=131","tamper_diff==0.0,dim==131","Cached 131-dim prefix features strictly immune to >S observations, future labels, and EOL"
+PF3_param_parity_and_knot_alignment,PASS,"B1=B2=661896,B3=B4=21540,diff=0.000%","B1==B2,B3_vs_B4<=1%,32_aligned_knots","B3=LOCAL_KNOTS_32+(500, 1000, 2000, 5000) | B4=K4+LOCAL_KNOTS_32(0@>=500)"
+PF4_h0_continuity_and_b4_h500_zero_residual,PASS,"origin_err=0.0e+00,g100=1.0,g500=0.0,eps_h>=500=0.0e+00,eps_max=0.00241","origin==0,eps_h>=500==0,eps_max<=R_cap(0.04654)","All 4 arms satisfy pred[:,S-1]==hat_a_S; B4 residual strictly 0 for h>=500 & disabled=0.0e+00"
+PF5_b4_strict_monotonicity_h_ge_500,PASS,max_diff_h>=500=-3.588e-05,<=0.0,Strict structural monotonicity verified across h=500..5000 on 64x extreme 10-sigma random inputs
+PF6_softreg_ratio_and_finite_grads,PASS,"softreg_pct=7.21%,min_param_grad=1.859e-05","softreg_pct in [5%,10%],all_grads_finite_nonzero","LAMBDA_MONO=0.6,LAMBDA_SMOOTH=0.15 -> 7.21% of traj_init=1.624e-04"
+PF7_k4_basis_norm_and_train_only_rcap,PASS,"H_train_max=4999,norm_err=0.00e+00,R_cap=0.04654","Phi(0)==0,Phi_norm(H_max)==1,R_cap_train_99pct","Train-only S=100 h<=400 NNLS |resid| p99=0.04654 (n=208911 pts, p95=0.02112)"
