@@ -1,0 +1,7 @@
+gate,status,measured_value,threshold,detail
+P1_b0_protocol_and_sealed_test,PASS,"epochs=300,patience=30,bs=128,test_accessed=False","300/30/128,test_accessed=False",Official BatteryMFormer Li_ion seed2024 protocol restored; test split sealed
+P2_fast_median_vref_equivalence_zero_E,PASS,"d_diff=0.0e+00,mask_eq=True,no_E=True",0.0 / True / True,Precomputed causal nanmedian lookup matches exact slicer identically with zero E features
+P3_a3_physical_init_scale_and_grads,PASS,"r0=9.99e-05,re=1.96e-05,rk=1.00e-04,lam=0.0100,kap=1000.8,D100=0.0112,D1k=0.1088,min_b_grad=6.82e-06","matches_inits,min_b_grad>0",Inverse-sigmoid bias initializes physically scaled trajectory & non-zero gradients on all 5 params
+P4_a3_multihorizon_budget_and_detached_grad,PASS,"eps_inf=0.00144,max_H_margin=0.00e+00,leak_grad=0.0e+00,res_off=0.0e+00","inf<=0.01,margin<=1e-5,leak==0.0","L2<=20% strictly enforced at H=100,500,1000,5000 simultaneously with zero budget grad leak"
+P5_param_parity_band_isolation_native_ssm,PASS,"A1=842670,A2=842670,A3=202283,diff=0.000%,b012=0.0e+00","A1vsA2<=1%,A3<=A1,b012==0.0","Strict parameter parity, isolated M=4 bands, Native Mamba2 untouched"
+P6_origin_anchor_causality_and_quad,PASS,"origin_err=0.0e+00,tamper_diff=0.0e+00,quad_err=1.39e-17",0.0 / 0.0 / <1e-10,"Exact pred[:, origin_cn-1]==hat_a_S continuity, zero future leak, exact analytic quadrature"
