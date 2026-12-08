@@ -52,27 +52,44 @@ DEFAULT_BUNDLE_PATH = Path(
 )
 
 
-def _index_raw_pkls(root: Path) -> Dict[str, str]:
-    return {p.name: str(p) for p in root.rglob("*.pkl")}
+VRCSS_SCHEMES: Tuple[str, ...] = ("scheme_a_spec_open", "scheme_b_causal_obs_open")
 
 
-def determine_causal_voltage_bounds(
-    bdata: Dict[str, Any],
+def load_train_val_whitelist(
+    manifest_path: Path = MANIFEST_PATH,
+    local_v10_root: Path = LOCAL_V10_ROOT,
+) -> Dict[Tuple[str, str], Dict[str, Any]]:
+    """Resolve raw V10 .pkl paths strictly from train/val eligible_for_phase1=True whitelist (zero test access)."""
+    wl: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    with Path(manifest_path).open("r", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            sp = row.get("split", "").strip()
+            if sp not in ("train", "val"):
+                continue
+            if row.get("eligible_for_phase1", "").strip() != "True":
+                continue
+            fn = row["file_name"].strip()
+            rel = row["pkl_rel_path"].strip()
+            if not rel:
+                raise ValueError(f"Empty pkl_rel_path in whitelist for {sp} cell {fn}")
+            pkl_path = Path(local_v10_root) / rel
+            if not pkl_path.is_file():
+                raise FileNotFoundError(f"Missing whitelisted .pkl for {sp} cell {fn}: {pkl_path}")
+            wl[(sp, fn)] = {
+                "file_name": fn,
+                "split": sp,
+                "dataset": row["dataset"].strip(),
+                "aging_condition_id": int(row["aging_condition_id"]),
+                "pkl_sha256": row["pkl_sha256"].strip(),
+                "pkl_path": str(pkl_path),
+            }
+    return wl
+
+
+def _extract_cycles_1to3_v_window(
     ordered_cycles: List[Dict[str, Any]],
-) -> Tuple[float, float, str]:
-    """Determine fixed [V_low, V_high] strictly from legal specs or cycles 1..3 ONLY."""
-    vmin_raw = bdata.get("min_voltage_limit_in_V")
-    vmax_raw = bdata.get("max_voltage_limit_in_V")
-    try:
-        vmin = float(vmin_raw) if vmin_raw is not None else float("nan")
-        vmax = float(vmax_raw) if vmax_raw is not None else float("nan")
-    except (TypeError, ValueError):
-        vmin, vmax = float("nan"), float("nan")
-
-    if math.isfinite(vmin) and math.isfinite(vmax) and (vmax - vmin) > 0.1 and 1.0 <= vmin <= 5.0 and 1.5 <= vmax <= 5.5:
-        return vmin, vmax, "metadata_limits"
-
-    # Strictly causal fallback: cycles with cycle_number <= 3 ONLY
+) -> Optional[Tuple[float, float]]:
+    """Strictly causal cycles 1..3 discharge voltage operating window [q01, q99]."""
     vs: List[np.ndarray] = []
     for cyc in ordered_cycles:
         cn = int(cyc.get("cycle_number", 0) or 0)
@@ -93,8 +110,60 @@ def determine_causal_voltage_bounds(
         v_lo = float(np.percentile(cat, 1.0))
         v_hi = float(np.percentile(cat, 99.0))
         if math.isfinite(v_lo) and math.isfinite(v_hi) and (v_hi - v_lo) > 0.1:
-            return v_lo, v_hi, "cycles_1to3_obs"
+            return v_lo, v_hi
+    return None
+
+
+def _parse_spec_v_limits(bdata: Dict[str, Any]) -> Optional[Tuple[float, float]]:
+    vmin_raw = bdata.get("min_voltage_limit_in_V")
+    vmax_raw = bdata.get("max_voltage_limit_in_V")
+    try:
+        vmin = float(vmin_raw) if vmin_raw is not None else float("nan")
+        vmax = float(vmax_raw) if vmax_raw is not None else float("nan")
+    except (TypeError, ValueError):
+        return None
+    if math.isfinite(vmin) and math.isfinite(vmax) and (vmax - vmin) > 0.1 and 1.0 <= vmin <= 5.0 and 1.5 <= vmax <= 5.5:
+        return vmin, vmax
+    return None
+
+
+def determine_causal_voltage_bounds_scheme_a(
+    bdata: Dict[str, Any],
+    ordered_cycles: List[Dict[str, Any]],
+) -> Tuple[float, float, str]:
+    """Scheme A: Legal metadata voltage limits (fallback cycles 1..3 [q01, q99]) + open boundary bins."""
+    spec = _parse_spec_v_limits(bdata)
+    if spec is not None:
+        return spec[0], spec[1], "metadata_limits"
+    obs = _extract_cycles_1to3_v_window(ordered_cycles)
+    if obs is not None:
+        return obs[0], obs[1], "cycles_1to3_obs"
     return 2.5, 4.2, "fallback_default"
+
+
+def determine_causal_voltage_bounds_scheme_b(
+    bdata: Dict[str, Any],
+    ordered_cycles: List[Dict[str, Any]],
+) -> Tuple[float, float, str]:
+    """Scheme B: Causal cycles 1..3 [q01, q99] operating voltage window (fallback metadata limits) + open boundary bins."""
+    obs = _extract_cycles_1to3_v_window(ordered_cycles)
+    if obs is not None:
+        return obs[0], obs[1], "cycles_1to3_obs"
+    spec = _parse_spec_v_limits(bdata)
+    if spec is not None:
+        return spec[0], spec[1], "metadata_limits"
+    return 2.5, 4.2, "fallback_default"
+
+
+def determine_causal_voltage_bounds(
+    bdata: Dict[str, Any],
+    ordered_cycles: List[Dict[str, Any]],
+    scheme: str = "scheme_a_spec_open",
+) -> Tuple[float, float, str]:
+    """Determine fixed [V_low, V_high] strictly from legal specs or cycles 1..3 ONLY."""
+    if scheme == "scheme_b_causal_obs_open":
+        return determine_causal_voltage_bounds_scheme_b(bdata, ordered_cycles)
+    return determine_causal_voltage_bounds_scheme_a(bdata, ordered_cycles)
 
 
 def extract_cycle_vrcss(
@@ -255,13 +324,14 @@ def extract_cycle_vrcss(
 def _process_single_cell(task: Dict[str, Any]) -> Dict[str, Any]:
     fn = task["file_name"]
     split = task["split"]
+    scheme = task.get("scheme", "scheme_a_spec_open")
     assert split in ("train", "val"), f"Refusing non-train/val cell: {fn} ({split})"
     with open(task["pkl_path"], "rb") as f:
         bdata = pickle.load(f)
 
-    _, _, _, _, _, q_label = compute_denominator(fn, bdata)
+    _, _, _, _, dod, q_label = compute_denominator(fn, bdata)
     ordered = sorted(bdata["cycle_data"], key=lambda c: int(c["cycle_number"]))
-    v_lo, v_hi, bound_src = determine_causal_voltage_bounds(bdata, ordered)
+    v_lo, v_hi, bound_src = determine_causal_voltage_bounds(bdata, ordered, scheme=scheme)
     edges = np.linspace(v_lo, v_hi, K_BINS + 1, dtype=np.float64)
 
     q_all = np.zeros((MAX_TARGET_LEN, K_BINS), dtype=np.float32)
@@ -273,6 +343,10 @@ def _process_single_cell(task: Dict[str, Any]) -> Dict[str, Any]:
     active_reset = np.zeros((MAX_TARGET_LEN,), dtype=bool)
     missing_flag = np.zeros((MAX_TARGET_LEN,), dtype=bool)
     partial_flag = np.zeros((MAX_TARGET_LEN,), dtype=bool)
+    q_drop_flag = np.zeros((MAX_TARGET_LEN,), dtype=bool)
+    v_span_low_flag = np.zeros((MAX_TARGET_LEN,), dtype=bool)
+    legal_partial_dod_flag = np.zeros((MAX_TARGET_LEN,), dtype=bool)
+    true_abnormal_trunc_flag = np.zeros((MAX_TARGET_LEN,), dtype=bool)
 
     in_range_list: List[float] = []
     under_list: List[float] = []
@@ -319,8 +393,14 @@ def _process_single_cell(task: Dict[str, Any]) -> Dict[str, Any]:
         active_bins_list.append(int(np.sum(qb > 1e-4)))
 
         ref_q = float(np.median(recent_qs[-10:])) if recent_qs else s_q
-        if (ref_q > 0.05 and s_q < 0.85 * ref_q) or res["v_span_ratio"] < 0.45:
-            partial_flag[slot] = True
+        qd_hit = bool(ref_q > 0.05 and s_q < 0.85 * ref_q)
+        vs_hit = bool(res["v_span_ratio"] < 0.45)
+        is_partial_dod = bool(dod < 0.90)
+        q_drop_flag[slot] = qd_hit
+        v_span_low_flag[slot] = vs_hit
+        legal_partial_dod_flag[slot] = vs_hit and (not qd_hit) and is_partial_dod
+        true_abnormal_trunc_flag[slot] = qd_hit or (vs_hit and (not is_partial_dod))
+        partial_flag[slot] = qd_hit or vs_hit
         if consistent:
             recent_qs.append(s_q)
 
@@ -330,6 +410,7 @@ def _process_single_cell(task: Dict[str, Any]) -> Dict[str, Any]:
         "split": split,
         "dataset": task["dataset"],
         "file_name": fn,
+        "dod": float(dod),
         "v_lo": v_lo,
         "v_hi": v_hi,
         "bound_src": bound_src,
@@ -342,6 +423,10 @@ def _process_single_cell(task: Dict[str, Any]) -> Dict[str, Any]:
         "active_reset": active_reset,
         "missing_flag": missing_flag,
         "partial_flag": partial_flag,
+        "q_drop_flag": q_drop_flag,
+        "v_span_low_flag": v_span_low_flag,
+        "legal_partial_dod_flag": legal_partial_dod_flag,
+        "true_abnormal_trunc_flag": true_abnormal_trunc_flag,
         "in_range_frac_mean": float(np.mean(in_range_list)) if in_range_list else float("nan"),
         "underflow_frac_mean": float(np.mean(under_list)) if under_list else float("nan"),
         "overflow_frac_mean": float(np.mean(over_list)) if over_list else float("nan"),
@@ -354,6 +439,7 @@ def run_vrcss_preflight(
     out_dir: Optional[Path] = None,
     bundle_path: Optional[Path] = None,
     max_workers: int = 8,
+    scheme: str = "scheme_a_spec_open",
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
     dest_dir = out_dir or OUT_DIR
@@ -367,14 +453,8 @@ def run_vrcss_preflight(
     assert DEFAULT_SEQ_NPZ.exists(), f"Missing Phase 5-0 seq cache: {DEFAULT_SEQ_NPZ}"
     seq_npz = np.load(DEFAULT_SEQ_NPZ, allow_pickle=True)
 
-    # Load aging_condition_id strictly from manifest (no future info)
-    aging_map: Dict[Tuple[str, str], int] = {}
-    with MANIFEST_PATH.open("r", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            if r["split"] in ("train", "val"):
-                aging_map[(r["split"], r["file_name"])] = int(r["aging_condition_id"])
-
-    raw_index = _index_raw_pkls(LOCAL_V10_ROOT)
+    # Load train/val whitelist strictly from split_manifest.csv (zero test access)
+    whitelist = load_train_val_whitelist(MANIFEST_PATH, LOCAL_V10_ROOT)
 
     split_results: Dict[str, Dict[str, Any]] = {}
     all_dataset_rows: List[Dict[str, Any]] = []
@@ -385,15 +465,15 @@ def run_vrcss_preflight(
         fns: List[str] = list(sd["file_name"])
         dss: List[str] = list(sd["dataset"])
         n = len(fns)
-        aging_ids = np.array([aging_map[(sp, fn)] for fn in fns], dtype=np.int64)
+        aging_ids = np.array([whitelist[(sp, fn)]["aging_condition_id"] for fn in fns], dtype=np.int64)
         soh_target = sd["soh_target"].numpy().astype(np.float32)
         soh_valid = sd["soh_label_valid"].numpy().astype(bool)
 
         tasks = []
         for idx, (fn, ds) in enumerate(zip(fns, dss)):
-            if fn not in raw_index:
-                raise FileNotFoundError(f"Raw pkl missing for {sp} cell {fn}")
-            tasks.append({"index": idx, "split": sp, "dataset": ds, "file_name": fn, "pkl_path": raw_index[fn]})
+            if (sp, fn) not in whitelist:
+                raise FileNotFoundError(f"Whitelisted raw pkl missing for {sp} cell {fn}")
+            tasks.append({"index": idx, "split": sp, "dataset": ds, "file_name": fn, "pkl_path": whitelist[(sp, fn)]["pkl_path"], "scheme": scheme})
 
         with ProcessPoolExecutor(max_workers=max_workers) as ex:
             outs = list(ex.map(_process_single_cell, tasks, chunksize=8))
@@ -413,12 +493,13 @@ def run_vrcss_preflight(
         q_prefix = q_fp16[:, :PREFIX_LEN, :].astype(np.float32)
         q_prefix_valid = obs_present[:, :PREFIX_LEN] & sum_consistent[:, :PREFIX_LEN] & np.all(np.isfinite(q_prefix) & (q_prefix >= 0.0), axis=-1)
 
-        # Future VRCSS supervision mask (only for future target supervision c > S)
-        # Requires soh_label_valid, sum_consistent vs raw Qd, and raw-vs-spikehold diff <= 0.03 (without forced rescaling!)
+        # Future VRCSS supervision mask: keep legal partial-DoD cycles; exclude only true abnormal truncation
+        true_abn_trunc = np.stack([o["true_abnormal_trunc_flag"] for o in outs], axis=0)
         raw_vs_soh = np.abs(q_sum - soh_target)
         vrcss_future_valid = (
             soh_valid
             & sum_consistent
+            & (~true_abn_trunc)
             & np.all(np.isfinite(q_fp16.astype(np.float32)) & (q_fp16.astype(np.float32) >= 0.0), axis=-1)
             & (raw_vs_soh <= 0.03)
         )

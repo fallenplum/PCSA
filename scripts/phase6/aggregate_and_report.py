@@ -51,6 +51,7 @@ from scripts.phase6.common import (
     load_phase6_bundle,
     measure_flops_torch_module,
     summarize_dataset_equal,
+    validate_cached_prediction_npz,
 )
 from scripts.phase6.run_external_baselines import EXTERNAL_ARMS, _measure_baseline_flops
 
@@ -158,6 +159,11 @@ def _load_arm_preds(
         if not npz_p.exists():
             raise FileNotFoundError(f"Missing prediction artifact: {npz_p}")
         z = np.load(npz_p)
+        if "is_complete" in z.files:
+            exp_n = 10 if split_prefix == "lodo" else 1
+            ok_c, reason = validate_cached_prediction_npz(npz_p, expected_n_folds=exp_n, require_complete=True)
+            if not ok_c:
+                raise RuntimeError(f"Incomplete/invalid cached prediction artifact {npz_p}: {reason}")
         preds[sd] = {S: z[f"delta_{S}"].astype(np.float64) for S in PREFIX_GRID}
         if "vrcss_bin_mse" in z.files:
             vrcss_stats.append({

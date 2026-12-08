@@ -6,6 +6,9 @@ Strictly enforces sealed test set (test_accessed == False).
 """
 from __future__ import annotations
 
+import csv
+import hashlib
+import json
 import math
 import sys
 from pathlib import Path
@@ -79,6 +82,174 @@ class C2SeqPoolNet(nn.Module):
 def set_strict_fp32_determinism() -> None:
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
+
+
+def resolve_and_verify_device(
+    device_str: str,
+    *,
+    require_gpu: bool = False,
+    expected_gpu_substr: Optional[str] = None,
+) -> torch.device:
+    """Resolve torch.device with strict GPU enforcement (never silently fallback when GPU is requested/required)."""
+    dstr = str(device_str or "").strip()
+    wants_cuda = require_gpu or dstr.lower().startswith("cuda")
+    if wants_cuda:
+        if not torch.cuda.is_available():
+            raise RuntimeError(
+                f"GPU requested/required (device={dstr!r}, require_gpu={require_gpu}), "
+                "but torch.cuda.is_available() is False!"
+            )
+        if not dstr.lower().startswith("cuda"):
+            dstr = "cuda:0"
+        idx = 0 if ":" not in dstr else int(dstr.split(":")[1])
+        n_dev = torch.cuda.device_count()
+        if idx < 0 or idx >= n_dev:
+            raise RuntimeError(f"Requested CUDA device index {idx} out of range (device_count={n_dev})")
+        dev_name = torch.cuda.get_device_name(idx)
+        if expected_gpu_substr and expected_gpu_substr.lower() not in dev_name.lower():
+            raise RuntimeError(
+                f"Designated server GPU mismatch: expected substring {expected_gpu_substr!r}, got {dev_name!r} on cuda:{idx}"
+            )
+        return torch.device(f"cuda:{idx}")
+    return torch.device(dstr or "cpu")
+
+
+def sanitize_for_json(obj: Any) -> Any:
+    """Recursively replace non-finite floats with None and convert numpy/path values for strict JSON."""
+    if isinstance(obj, bool):
+        return obj
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, (np.floating,)):
+        v = float(obj)
+        return v if math.isfinite(v) else None
+    if isinstance(obj, (np.integer,)):
+        return int(obj)
+    if isinstance(obj, (np.bool_,)):
+        return bool(obj)
+    if isinstance(obj, np.ndarray):
+        return sanitize_for_json(obj.tolist())
+    if isinstance(obj, Path):
+        return str(obj)
+    if isinstance(obj, dict):
+        return {str(k): sanitize_for_json(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [sanitize_for_json(v) for v in obj]
+    return obj
+
+
+def safe_json_dumps(obj: Any, *, indent: Optional[int] = 2, sort_keys: bool = False) -> str:
+    return json.dumps(sanitize_for_json(obj), indent=indent, sort_keys=sort_keys, allow_nan=False)
+
+
+def write_strict_json(path: Path, obj: Any, *, indent: int = 2) -> None:
+    path.write_text(safe_json_dumps(obj, indent=indent), encoding="utf-8")
+
+
+def compute_ordered_id_sha256(file_names: Sequence[str]) -> str:
+    h = hashlib.sha256()
+    h.update("\n".join(str(x) for x in file_names).encode("utf-8"))
+    return h.hexdigest()
+
+
+def compute_data_version_hash(manifest_path: Path) -> str:
+    """SHA256 over canonical train/val eligible_for_phase1=True rows in split_manifest.csv (zero test access)."""
+    rows: List[str] = []
+    with Path(manifest_path).open("r", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            sp = r.get("split", "").strip()
+            if sp in ("train", "val") and r.get("eligible_for_phase1", "").strip() == "True":
+                rows.append(f"{sp},{r['file_name'].strip()},{r['dataset'].strip()},{r['pkl_sha256'].strip()}")
+    rows.sort()
+    h = hashlib.sha256()
+    h.update("\n".join(rows).encode("utf-8"))
+    return h.hexdigest()
+
+
+def compute_preprocess_version_hash(repo_root: Path = REPO_ROOT) -> str:
+    """SHA256 over normalized source bytes of core preprocessing pipelines."""
+    rel_paths = (
+        "scripts/birole_pr_mamba_phase0r/v10_causal_pipeline.py",
+        "scripts/phase5_0/causal_seq_models.py",
+        "scripts/phase6/vrcss_preflight.py",
+        "scripts/phase6/common.py",
+    )
+    h = hashlib.sha256()
+    for rel in rel_paths:
+        p = Path(repo_root) / rel
+        h.update(rel.encode("utf-8"))
+        h.update(p.read_text(encoding="utf-8").replace("\r\n", "\n").encode("utf-8"))
+    return h.hexdigest()
+
+
+def compute_run_config_hash(config: Dict[str, Any]) -> str:
+    return hashlib.sha256(safe_json_dumps(config, indent=None, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def save_verified_prediction_npz(
+    path: Path,
+    arrays: Dict[str, Any],
+    *,
+    config_hash: str,
+    covered_folds: Sequence[int],
+    expected_n_folds: int,
+    ordered_id_sha256: str,
+    data_version_hash: str,
+    preprocess_version_hash: str,
+) -> None:
+    folds_sorted = sorted(set(int(x) for x in covered_folds))
+    is_complete = bool(
+        len(folds_sorted) == int(expected_n_folds)
+        and folds_sorted == list(range(int(expected_n_folds)))
+    )
+    payload = dict(arrays)
+    payload.update({
+        "config_hash": np.asarray(str(config_hash)),
+        "covered_folds": np.asarray(folds_sorted, dtype=np.int64),
+        "expected_n_folds": np.asarray(int(expected_n_folds), dtype=np.int64),
+        "is_complete": np.asarray(is_complete, dtype=bool),
+        "ordered_id_sha256": np.asarray(str(ordered_id_sha256)),
+        "data_version_hash": np.asarray(str(data_version_hash)),
+        "preprocess_version_hash": np.asarray(str(preprocess_version_hash)),
+    })
+    np.savez_compressed(path, **payload)
+
+
+def validate_cached_prediction_npz(
+    path: Path,
+    *,
+    expected_config_hash: Optional[str] = None,
+    expected_n_folds: Optional[int] = None,
+    expected_ordered_id_sha256: Optional[str] = None,
+    require_complete: bool = True,
+) -> Tuple[bool, str]:
+    if not path.exists():
+        return False, "missing"
+    try:
+        z = np.load(path, allow_pickle=False)
+    except Exception as exc:
+        return False, f"load_error:{exc}"
+    required = ("config_hash", "covered_folds", "expected_n_folds", "is_complete", "ordered_id_sha256")
+    for k in required:
+        if k not in z.files:
+            return False, f"missing_meta:{k}"
+    if require_complete and not bool(z["is_complete"].item()):
+        return False, "incomplete_folds"
+    cov = [int(x) for x in z["covered_folds"].tolist()]
+    exp_n = int(z["expected_n_folds"].item())
+    if expected_n_folds is not None and exp_n != int(expected_n_folds):
+        return False, f"expected_n_folds_mismatch:{exp_n}!={expected_n_folds}"
+    if require_complete and cov != list(range(exp_n)):
+        return False, f"fold_coverage_mismatch:{cov}"
+    if expected_config_hash is not None:
+        got_h = str(z["config_hash"].item())
+        if got_h != str(expected_config_hash):
+            return False, f"config_hash_mismatch:{got_h[:8]}!={expected_config_hash[:8]}"
+    if expected_ordered_id_sha256 is not None:
+        got_id = str(z["ordered_id_sha256"].item())
+        if got_id != str(expected_ordered_id_sha256):
+            return False, "ordered_id_sha256_mismatch"
+    return True, "OK"
 
 
 def load_phase6_bundle(bundle_path: Optional[Path] = None) -> Dict[str, Any]:
@@ -375,6 +546,9 @@ def prepare_fold_calibration_tensors(
         "vrcss_valid_tr": tr_sp["vrcss_future_valid"][tr_sel].clone(),
         "dataset_tr": [tr_sp["dataset"][i] for i in tr_sel.tolist()],
         "aging_id_tr": tr_sp["aging_condition_id"].numpy()[tr_sel],
+        "raw_tr_sp": raw_tr_sp,
+        "V_seq_tr_raw": V_seq_tr_raw,
+        "V_val_tr_raw": V_val_tr_raw,
     }
 
 

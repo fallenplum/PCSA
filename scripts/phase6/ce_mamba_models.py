@@ -31,7 +31,7 @@ from torch import nn
 from torch.nn import functional as F
 
 from scripts.birole_pr_mamba_phase1.data_cache import MAX_TARGET_LEN, PREFIX_LEN
-from scripts.birole_pr_mamba_phase1.models import DeltaResidualBlock
+from scripts.birole_pr_mamba_phase1.models import DeltaModulatedMamba2
 from scripts.phase6.common import (
     C2SeqPoolNet,
     D_SEQ,
@@ -39,6 +39,8 @@ from scripts.phase6.common import (
     HORIZON_BUCKETS,
     K_BINS,
     PREFIX_GRID,
+    fit_transform_r_base_local,
+    fit_transform_seq_v3_100_local,
 )
 from src.models.battery_mamba_prefix_future.model import isolated_cpu_seed, sinusoid
 
@@ -58,13 +60,15 @@ LAMBDA_CENTER = 0.05
 LAMBDA_BIN = 4.0
 
 CAL_STEPS = 400
-CAL_LR = 2e-3
-CAL_WD = 1e-4
+CAL_LR = 3e-3
+CAL_WD = 1.0
+CAL_PROP_LR = 2e-3
+CAL_PROP_WD = 1e-4
 
 EVO_EPOCHS = 65
 EVO_BATCH = 64
 EVO_LR = 1e-3
-EVO_WD = 1e-4
+EVO_WD = 0.05
 
 
 # ---------------------------------------------------------------------------
@@ -168,12 +172,15 @@ def _build_supervision_masks(
     tgt_q = torch.zeros((N, 4, MAX_TARGET_LEN, K_BINS), dtype=torch.float32, device=dev)
     mask_q = torch.zeros((N, 4, MAX_TARGET_LEN), dtype=torch.bool, device=dev)
 
+    q_sum = q_future.sum(dim=-1, keepdim=True).clamp_min(1e-6)
+    p_true = q_future / q_sum
     for si, S in enumerate(PREFIX_GRID):
         H_len = MAX_TARGET_LEN - S
         tgt_soh[:, si, :H_len] = soh_target[:, S:]
         tgt_delta[:, si, :H_len] = soh_target[:, S:] - a_anchor[:, si : si + 1]
         mask_soh[:, si, :H_len] = soh_valid[:, S:]
-        tgt_q[:, si, :H_len, :] = q_future[:, S:, :]
+        # Enforce x_target label consistency: sum_k tgt_q[..., k] == soh_target on vrcss_future_valid points
+        tgt_q[:, si, :H_len, :] = p_true[:, S:, :] * soh_target[:, S:].unsqueeze(-1)
         mask_q[:, si, :H_len] = vrcss_valid[:, S:]
     return tgt_delta, tgt_soh, mask_soh, (tgt_q, mask_q)
 
@@ -192,6 +199,8 @@ def train_calibration_stream(
     *,
     seed: int = 42,
     steps: int = CAL_STEPS,
+    lr: float = CAL_LR,
+    weight_decay: float = CAL_WD,
 ) -> CalibrationStream:
     """Train CalibrationStream (exact C2-EndpointRepeat scalar head + detached VRCSS bin-proportion head)."""
     dev = X_r3.device
@@ -218,9 +227,9 @@ def train_calibration_stream(
     r_all = torch.stack(r_list, dim=1)  # [N, 4, 36]
     scale = 1.0 / max(float(total_pts), 1.0)
 
-    # Stage A: Scalar calibration head (exact parity with C2-EndpointRepeat)
+    # Stage A: Scalar calibration head (exact parity with C2-EndpointRepeat: lr=3e-3, WD=1.0)
     scalar_params = list(net.core.parameters())
-    opt1 = torch.optim.AdamW(scalar_params, lr=CAL_LR, weight_decay=CAL_WD)
+    opt1 = torch.optim.AdamW(scalar_params, lr=float(lr), weight_decay=float(weight_decay))
     sched1 = torch.optim.lr_scheduler.CosineAnnealingLR(opt1, T_max=steps, eta_min=1e-4)
     net.train()
     for _ in range(steps):
@@ -249,7 +258,7 @@ def train_calibration_stream(
     p_true_full = q_future / v_sum  # [N, 5000, 8]
     # Subsample 256 horizon knots/steps? No, [N, 4, 5000, 8] -> train over mini-batches of 64 cells!
     prop_params = list(net.vrcss_prop_head.parameters())
-    opt2 = torch.optim.AdamW(prop_params, lr=CAL_LR, weight_decay=1e-4)
+    opt2 = torch.optim.AdamW(prop_params, lr=CAL_PROP_LR, weight_decay=CAL_PROP_WD)
     v_steps = max(80, steps // 2)
     sched2 = torch.optim.lr_scheduler.CosineAnnealingLR(opt2, T_max=v_steps, eta_min=1e-4)
     gen = torch.Generator(device="cpu").manual_seed(int(seed) + 777)
@@ -320,16 +329,45 @@ def compute_oof_calibration_predictions(
     soh_cal_oof = torch.zeros((n_tr, 4, MAX_TARGET_LEN), dtype=torch.float32, device=device)
     q_cal_oof = torch.zeros((n_tr, 4, MAX_TARGET_LEN, K_BINS), dtype=torch.float32, device=device)
 
+    has_raw_inner = all(k in fold_data for k in ("tr_sel", "raw_tr_sp", "V_seq_tr_raw", "V_val_tr_raw"))
+
     for k_fold, (tr_k, va_k) in enumerate(gkf.split(np.arange(n_tr), groups=groups)):
         tk = torch.as_tensor(tr_k, dtype=torch.long, device=device)
         vk = torch.as_tensor(va_k, dtype=torch.long, device=device)
+        if has_raw_inner:
+            tr_sel = fold_data["tr_sel"]
+            in_tr_sel = tr_sel[tr_k]
+            in_va_sel = tr_sel[va_k]
+            nt_k = len(in_tr_sel)
+            xr3_in_tr_st, xr3_in_va_by_S = fit_transform_r_base_local(
+                fold_data["raw_tr_sp"], fold_data["raw_tr_sp"],
+                tr_idx=in_tr_sel, ev_idx=in_va_sel,
+            )
+            xseq_in_tr_np, mseq_in_tr_np, xseq_in_va_np, mseq_in_va_np = fit_transform_seq_v3_100_local(
+                fold_data["V_seq_tr_raw"], fold_data["V_val_tr_raw"],
+                fold_data["V_seq_tr_raw"], fold_data["V_val_tr_raw"],
+                tr_idx=in_tr_sel, ev_idx=in_va_sel,
+            )
+            xr3_in_tr_np = np.stack([xr3_in_tr_st[s * nt_k : (s + 1) * nt_k] for s in range(len(PREFIX_GRID))], axis=1)
+            xr3_in_va_np = np.stack([xr3_in_va_by_S[S] for S in PREFIX_GRID], axis=1)
+            X_r3_tr_k = torch.from_numpy(xr3_in_tr_np.astype(np.float32)).to(device)
+            X_r3_va_k = torch.from_numpy(xr3_in_va_np.astype(np.float32)).to(device)
+            X_seq_tr_k = torch.from_numpy(xseq_in_tr_np.astype(np.float32)).to(device)
+            m_seq_tr_k = torch.from_numpy(mseq_in_tr_np).to(device)
+            X_seq_va_k = torch.from_numpy(xseq_in_va_np.astype(np.float32)).to(device)
+            m_seq_va_k = torch.from_numpy(mseq_in_va_np).to(device)
+        else:
+            X_r3_tr_k, X_r3_va_k = X_r3[tk], X_r3[vk]
+            X_seq_tr_k, m_seq_tr_k = X_seq[tk], m_seq[tk]
+            X_seq_va_k, m_seq_va_k = X_seq[vk], m_seq[vk]
+
         cal_k = train_calibration_stream(
-            X_r3[tk], X_seq[tk], m_seq[tk], a_tr[tk], p_obs[tk],
+            X_r3_tr_k, X_seq_tr_k, m_seq_tr_k, a_tr[tk], p_obs[tk],
             soh_t[tk], soh_v[tk], q_fut[tk], vv[tk], M_B3_dev,
             seed=seed + 13 * (k_fold + 1), steps=steps,
         )
         _, s_oof, q_oof = _eval_calibration_outputs(
-            cal_k, X_r3[vk], X_seq[vk], m_seq[vk], a_tr[vk], p_obs[vk], M_B3_dev,
+            cal_k, X_r3_va_k, X_seq_va_k, m_seq_va_k, a_tr[vk], p_obs[vk], M_B3_dev,
         )
         soh_cal_oof[vk] = s_oof
         q_cal_oof[vk] = q_oof
@@ -355,14 +393,40 @@ def compute_oof_calibration_predictions(
 # 2. Evolution Stream (CE1..CE4, CE4-Pool, CE4-NoPhysics)
 # ---------------------------------------------------------------------------
 
+class SlimMambaResidualBlock(nn.Module):
+    """Lightweight pre-norm residual wrapper around unmodified DeltaModulatedMamba2."""
+
+    def __init__(
+        self,
+        d_model: int = 24,
+        d_state: int = 8,
+        expand: int = 2,
+        headdim: int = 8,
+        dropout: float = 0.1,
+    ) -> None:
+        super().__init__()
+        self.norm = nn.LayerNorm(d_model)
+        self.mixer = DeltaModulatedMamba2(
+            d_model=d_model, d_state=d_state, expand=expand, headdim=headdim
+        )
+        self.dropout = nn.Dropout(dropout)
+
+    def forward(
+        self, value: torch.Tensor, valid: torch.Tensor, dt_inject: Optional[torch.Tensor] = None
+    ) -> torch.Tensor:
+        value = torch.where(valid[..., None], value, 0.0)
+        res = self.mixer(self.norm(value), valid, dt_inject=dt_inject)
+        return torch.where(valid[..., None], value + self.dropout(res), 0.0)
+
+
 class EvolutionStream(nn.Module):
-    """Intra-cycle S1-FUSE R encoder + Cross-cycle Mamba2 (or Pool) + Constrained Residual / VRCSS Head."""
+    """Slim (15k-25k params) Intra-cycle R encoder + Cross-cycle Mamba2 (or perm-invariant Pool) + Zero-Init Residual Head."""
 
     def __init__(
         self,
         arm: str,
         *,
-        d_model: int = 64,
+        d_model: int = 24,
         k_knots: int = 36,
         k_bins: int = K_BINS,
     ) -> None:
@@ -379,26 +443,25 @@ class EvolutionStream(nn.Module):
         self.use_bound_and_gate = arm in ("CE3", "CE4", "CE4-Pool", "CE4-NoPhysics")
         self.use_mamba = arm != "CE4-Pool"
 
-        # 1. Intra-cycle S1-FUSE R encoder (kernel=11, stride=10 -> 10 patches * 33 -> d_model)
+        # 1. Intra-cycle S1-FUSE R encoder (kernel=11, stride=10 -> 10 patches * 33 -> d_model=24)
         self.r_patch = nn.Sequential(nn.Linear(33, d_model), nn.GELU(), nn.LayerNorm(d_model))
         self.phase_embed = nn.Parameter(torch.empty(2, d_model).normal_(std=0.02))
         self.register_buffer("patch_pos", sinusoid(10, d_model))
-        self.local_block = DeltaResidualBlock(d_state=4, expand=1, headdim=16, dropout=0.1)
+        self.local_block = SlimMambaResidualBlock(d_model=d_model, d_state=4, expand=1, headdim=8, dropout=0.1)
 
         # 2. Per-cycle legal scalar + VRCSS fusion
         d_cyc_scalar = 14 if self.use_vrcss_inputs else 5
         self.cycle_proj = nn.Linear(2 * d_model + d_cyc_scalar, d_model)
         self.register_buffer("cycle_pos", sinusoid(PREFIX_LEN, d_model))
 
-        # 3. Cross-cycle temporal encoder: native unmodified Mamba2 vs param-matched unordered Pool
+        # 3. Cross-cycle temporal encoder: slim native Mamba2 vs strictly permutation-invariant Pool
         if self.use_mamba:
             self.history_blocks = nn.ModuleList([
-                DeltaResidualBlock(d_state=16, expand=2, headdim=16, dropout=0.1) for _ in range(2)
+                SlimMambaResidualBlock(d_model=d_model, d_state=8, expand=2, headdim=8, dropout=0.1) for _ in range(2)
             ])
         else:
-            # Param-matched unordered per-cycle Residual MLP (zero cross-cycle token interaction!)
-            # Two blocks of 64->H_pool->64 matching 2 x DeltaResidualBlock (~75,008 params vs ~77,568)
-            h_pool = 233
+            # Param-matched unordered per-cycle Residual MLP (~22.68k total vs CE4 22.64k)
+            h_pool = 95
             self.pool_blocks = nn.ModuleList([
                 nn.Sequential(
                     nn.LayerNorm(d_model),
@@ -414,36 +477,33 @@ class EvolutionStream(nn.Module):
         self.history_norm = nn.LayerNorm(d_model)
         self.pool_proj = nn.Linear(2 * d_model if self.use_mamba else d_model, d_model)
 
-        # 4. Residual Readout Heads (strictly matched params between CE4 and CE4-NoPhysics!)
-        # Combine sequence repr (64) + normalized prefix scalar (S / 100) + index one-hot (4) -> 69
+        # 4. Zero-initialized residual readout heads (17.7k for CE1..3; ~22.6k for CE4/Pool/NoPhysics)
         d_head_in = d_model + 5
         if self.use_vrcss_physics:
-            # 69 -> 64 -> 36 * 8 = 288 knots
             self.resid_head = nn.Sequential(
-                nn.Linear(d_head_in, 64),
+                nn.Linear(d_head_in, 24),
                 nn.GELU(),
-                nn.Linear(64, k_knots * k_bins),
+                nn.Linear(24, k_knots * k_bins),
             )
         elif arm == "CE4-NoPhysics":
-            # Wider scalar head (69 -> 219 -> 36) matching CE4 head param count (~23.2k)!
             self.resid_head = nn.Sequential(
-                nn.Linear(d_head_in, 219),
+                nn.Linear(d_head_in, 119),
                 nn.GELU(),
-                nn.Linear(219, k_knots),
+                nn.Linear(119, k_knots),
             )
         else:
-            # CE1, CE2, CE3 scalar head: 69 -> 64 -> 36
             self.resid_head = nn.Sequential(
-                nn.Linear(d_head_in, 64),
+                nn.Linear(d_head_in, 48),
                 nn.GELU(),
-                nn.Linear(64, k_knots),
+                nn.Linear(48, k_knots),
             )
+        # Strict zero-init prevents step-0 variance E[r^2] from polluting strengthened CE0
         with torch.no_grad():
-            nn.init.normal_(self.resid_head[-1].weight, std=1e-2)
+            self.resid_head[-1].weight.zero_()
             self.resid_head[-1].bias.zero_()
 
         # 5. Low-DOF prefix-conditioned gate beta(S) = sigmoid(gate_logits)
-        self.gate_logits = nn.Parameter(torch.zeros(len(PREFIX_GRID)))  # init 0.0 -> beta=0.50
+        self.gate_logits = nn.Parameter(torch.zeros(len(PREFIX_GRID)))
 
     def encode_cycle_tokens(
         self,
@@ -464,15 +524,23 @@ class EvolutionStream(nn.Module):
         flat_out = self.local_block(r_tok.reshape(B * L, BR * 10, self.d_model), local_valid.reshape(B * L, BR * 10), dt_inject=None)
         tok_out = flat_out.reshape(B, L, BR, 10, self.d_model)
         lv_f = local_valid.to(tok_out.dtype).unsqueeze(-1)
-        br_pool = (tok_out * lv_f).sum(dim=3) / lv_f.sum(dim=3).clamp_min(1.0)  # [B, L, 2, 64]
+        br_pool = (tok_out * lv_f).sum(dim=3) / lv_f.sum(dim=3).clamp_min(1.0)
 
-        c_in = torch.cat([br_pool.reshape(B, L, 2 * self.d_model), cyc_feat], dim=-1)
-        c_tok = self.cycle_proj(c_in) + self.cycle_pos[None, :L, :]
+        if self.use_mamba:
+            cf_use = cyc_feat
+            c_in = torch.cat([br_pool.reshape(B, L, 2 * self.d_model), cf_use], dim=-1)
+            c_tok = self.cycle_proj(c_in) + self.cycle_pos[None, :L, :]
+        else:
+            # Strict order-invariance for CE4-Pool: zero normalized cycle-index col 4 and omit cycle_pos
+            cf_use = cyc_feat.clone()
+            cf_use[:, :, 4] = 0.0
+            c_in = torch.cat([br_pool.reshape(B, L, 2 * self.d_model), cf_use], dim=-1)
+            c_tok = self.cycle_proj(c_in)
         return torch.where(cyc_valid[..., None], c_tok, 0.0)
 
     def forward_from_cycle_tokens(
         self,
-        cyc_tok_S: torch.Tensor,   # [B, S, 64]
+        cyc_tok_S: torch.Tensor,   # [B, S, d_model]
         cyc_valid_S: torch.Tensor, # [B, S]
         si: int,
         S: int,
@@ -487,7 +555,6 @@ class EvolutionStream(nn.Module):
             h = self.history_norm(h)
             vm = cyc_valid_S.to(h.dtype).unsqueeze(-1)
             h_mean = (h * vm).sum(dim=1) / vm.sum(dim=1).clamp_min(1.0)
-            # Last valid token per batch item
             pos_idx = torch.arange(S, device=h.device)[None, :].expand(B, S)
             last_pos = torch.where(cyc_valid_S, pos_idx, torch.zeros_like(pos_idx)).max(dim=1).values
             h_last = h.gather(1, last_pos[:, None, None].expand(B, 1, self.d_model)).squeeze(1)
@@ -507,9 +574,17 @@ class EvolutionStream(nn.Module):
         if self.use_vrcss_physics:
             knots_b = knots.view(B, self.k_knots, self.k_bins)
             raw_res = torch.einsum("nkb,kh->nhb", knots_b, M_B3_dev)  # [B, 5000, 8]
-            t_val = torch.tanh(raw_res / R_BIN_MAX)
-            bounded_res = R_BIN_MAX * t_val
-            sat = (t_val.abs() > 0.9).float().mean()
+            t_bin = torch.tanh(raw_res / R_BIN_MAX)
+            r_bin = R_BIN_MAX * t_bin
+            # Effective total SOH residual bound: ||r_bin||_1 <= R_SCALAR_MAX smoothly
+            l1 = r_bin.abs().sum(dim=-1, keepdim=True)
+            l1_scale = torch.where(
+                l1 > 1e-6,
+                (R_SCALAR_MAX * torch.tanh(l1 / R_SCALAR_MAX)) / l1.clamp_min(1e-6),
+                torch.ones_like(l1),
+            )
+            bounded_res = r_bin * l1_scale
+            sat = ((t_bin.abs() > 0.9) | (torch.tanh(l1 / R_SCALAR_MAX) > 0.9).expand_as(t_bin)).float().mean()
             return raw_res, bounded_res, sat
 
         raw_res = knots @ M_B3_dev  # [B, 5000]
@@ -533,7 +608,7 @@ def _dataset_prefix_horizon_centering_loss(
     mask_soh: torch.Tensor,   # [B, 4, 5000] bool
     ds_batch: Sequence[str],
 ) -> torch.Tensor:
-    """Soft zero-mean regularizer grouped by Dataset x Prefix x Horizon (penalizes bias only, not cell variance!)."""
+    """Soft zero-mean regularizer per Domain x Prefix x Horizon-Step t (zero cross-horizon sign cancellation)."""
     dev = resid.device
     loss_acc = resid.new_tensor(0.0)
     total_w = 0.0
@@ -547,19 +622,15 @@ def _dataset_prefix_horizon_centering_loss(
         idx_t = torch.as_tensor(idx, dtype=torch.long, device=dev)
         r_d = resid[idx_t]      # [Nd, 4, 5000]
         m_d = mask_soh[idx_t]   # [Nd, 4, 5000]
-        for _, lo_h, hi_h in HORIZON_BUCKETS:
-            r_b = r_d[:, :, lo_h - 1 : hi_h]
-            m_b = m_d[:, :, lo_h - 1 : hi_h]
-            # Per-prefix mean over cells x valid horizons in this dataset
-            cnt_s = m_b.sum(dim=(0, 2))  # [4]
-            valid_s = cnt_s > 0
-            if not bool(valid_s.any()):
-                continue
-            sum_s = (torch.where(m_b, r_b, 0.0)).sum(dim=(0, 2))
-            mean_s = sum_s[valid_s] / cnt_s[valid_s].float()
-            w_s = cnt_s[valid_s].float()
-            loss_acc = loss_acc + (w_s * mean_s.square()).sum()
-            total_w += float(w_s.sum().item())
+        cnt_st = m_d.sum(dim=0) # [4, 5000]
+        valid_st = cnt_st > 0
+        if not bool(valid_st.any()):
+            continue
+        sum_st = torch.where(m_d, r_d, 0.0).sum(dim=0)
+        mean_st = sum_st[valid_st] / cnt_st[valid_st].float()
+        w_st = cnt_st[valid_st].float()
+        loss_acc = loss_acc + (w_st * mean_st.square()).sum()
+        total_w += float(w_st.sum().item())
 
     return loss_acc / max(total_w, 1.0)
 
@@ -577,8 +648,12 @@ def train_and_eval_evolution_arm(
     seed: int = 42,
     epochs: int = EVO_EPOCHS,
     batch_size: int = EVO_BATCH,
+    lr: float = EVO_LR,
+    weight_decay: float = EVO_WD,
 ) -> Dict[str, Any]:
     """Train one EvolutionStream arm against stop-grad OOF residuals and evaluate on ev."""
+    if float(weight_decay) < 1e-3:
+        raise ValueError(f"EvolutionStream requires explicit regularization weight_decay >= 1e-3, got {weight_decay}")
     with isolated_cpu_seed(seed):
         evo = EvolutionStream(arm=arm)
     evo = evo.to(device)
@@ -602,7 +677,7 @@ def train_and_eval_evolution_arm(
     N_tr = R_tr.shape[0]
     steps_per_epoch = max(1, math.ceil(N_tr / batch_size))
     total_steps = epochs * steps_per_epoch
-    opt = torch.optim.AdamW(evo.parameters(), lr=EVO_LR, weight_decay=EVO_WD)
+    opt = torch.optim.AdamW(evo.parameters(), lr=float(lr), weight_decay=float(weight_decay))
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=total_steps, eta_min=1e-4)
 
     gen = torch.Generator(device="cpu").manual_seed(int(seed) + 101)

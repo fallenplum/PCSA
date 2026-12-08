@@ -29,10 +29,14 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts.birole_pr_mamba_phase1.data_cache import MAX_TARGET_LEN
 from scripts.phase6.ce_mamba_models import (
+    CAL_LR,
     CAL_STEPS,
+    CAL_WD,
     CE_ARMS,
     EVO_BATCH,
     EVO_EPOCHS,
+    EVO_LR,
+    EVO_WD,
     CalibrationStream,
     EvolutionStream,
     compute_oof_calibration_predictions,
@@ -42,10 +46,16 @@ from scripts.phase6.common import (
     K_BINS,
     PREFIX_GRID,
     build_raw_r3_and_seq,
+    compute_ordered_id_sha256,
+    compute_run_config_hash,
     load_phase6_bundle,
     measure_flops_torch_module,
     prepare_fold_calibration_tensors,
+    resolve_and_verify_device,
+    save_verified_prediction_npz,
     set_strict_fp32_determinism,
+    validate_cached_prediction_npz,
+    write_strict_json,
 )
 
 
@@ -130,15 +140,20 @@ def main() -> None:
     parser.add_argument("--seeds", type=str, default="42,2024")
     parser.add_argument("--folds", type=str, default="all", help="Comma list of LODO fold indices 0..9 or 'all'")
     parser.add_argument("--device", type=str, default="cuda:0" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--require-gpu", action="store_true", help="Fail if CUDA is unavailable (never fall back to CPU)")
+    parser.add_argument("--expected-gpu", type=str, default=None, help="Required substring in CUDA device name (e.g. A6000)")
     parser.add_argument("--cal-steps", type=int, default=CAL_STEPS)
     parser.add_argument("--evo-epochs", type=int, default=EVO_EPOCHS)
+    parser.add_argument("--evo-wd", type=float, default=EVO_WD)
     parser.add_argument("--batch-size", type=int, default=EVO_BATCH)
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--smoke", action="store_true", help="Quick 1-fold, 1-seed, 10-epoch smoke test")
     args = parser.parse_args()
 
     set_strict_fp32_determinism()
-    dev = torch.device(args.device)
+    dev = resolve_and_verify_device(
+        args.device, require_gpu=args.require_gpu, expected_gpu_substr=args.expected_gpu
+    )
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     preds_dir = out_dir / "ce_mamba"
@@ -159,6 +174,11 @@ def main() -> None:
     va_sp = bundle["val"]
     M_B3 = pre["M_B3"]
     M_B3_dev = torch.from_numpy(M_B3.astype(np.float32)).to(dev)
+    tr_id_sha = str(bundle.get("train_ordered_id_sha256") or compute_ordered_id_sha256(tr_sp["file_name"]))
+    va_id_sha = str(bundle.get("val_ordered_id_sha256") or compute_ordered_id_sha256(va_sp["file_name"]))
+    data_ver_h = str(bundle.get("data_version_hash") or "")
+    prep_ver_h = str(bundle.get("preprocess_version_hash") or "")
+    vrcss_scheme = str(bundle.get("vrcss_scheme") or "scheme_a_spec_open")
 
     if args.smoke:
         seeds = [42]
@@ -168,6 +188,28 @@ def main() -> None:
         fold_ids = list(range(len(pre["lodo_folds"])))
     else:
         fold_ids = [int(x.strip()) for x in args.folds.split(",") if x.strip()]
+
+    expected_n_folds = len(pre["lodo_folds"])
+    is_full_lodo = (sorted(set(fold_ids)) == list(range(expected_n_folds)))
+
+    def _arm_cfg_hash(arm: str, split_lbl: str, sd: int) -> str:
+        return compute_run_config_hash({
+            "arm": arm,
+            "split": split_lbl,
+            "seed": int(sd),
+            "cal_lr": CAL_LR,
+            "cal_wd": CAL_WD,
+            "cal_steps": int(cal_steps),
+            "evo_lr": EVO_LR,
+            "evo_wd": float(args.evo_wd),
+            "evo_epochs": int(evo_epochs),
+            "batch_size": int(args.batch_size),
+            "vrcss_scheme": vrcss_scheme,
+            "data_version_hash": data_ver_h,
+            "preprocess_version_hash": prep_ver_h,
+            "ordered_id_sha256": tr_id_sha if split_lbl == "lodo" else va_id_sha,
+            "smoke": bool(args.smoke),
+        })
 
     # Log param counts & FLOPs once
     cost_rows: List[Dict[str, Any]] = []
@@ -180,13 +222,24 @@ def main() -> None:
     if "lodo" in splits:
         n_tr = len(tr_sp["file_name"])
         for sd in seeds:
-            tag = "_smoke" if args.smoke else ""
-            pending_arms = [
-                a for a in arms
-                if args.overwrite or args.smoke or not (preds_dir / f"lodo_{a}_seed{sd}{tag}.npz").exists()
-            ]
+            tag = "_smoke" if args.smoke else ("" if is_full_lodo else f"_partial_{'_'.join(str(x) for x in fold_ids)}")
+            pending_arms: List[str] = []
+            for a in arms:
+                npz_c = preds_dir / f"lodo_{a}_seed{sd}{tag}.npz"
+                if args.overwrite or args.smoke or not is_full_lodo:
+                    pending_arms.append(a)
+                else:
+                    ok_c, _ = validate_cached_prediction_npz(
+                        npz_c,
+                        expected_config_hash=_arm_cfg_hash(a, "lodo", sd),
+                        expected_n_folds=expected_n_folds,
+                        expected_ordered_id_sha256=tr_id_sha,
+                        require_complete=True,
+                    )
+                    if not ok_c:
+                        pending_arms.append(a)
             if not pending_arms:
-                print(f"[LODO seed={sd}] All requested arms already cached, skipping.", flush=True)
+                print(f"[LODO seed={sd}] All requested arms verified in cache, skipping.", flush=True)
                 continue
             # Per-arm OOF accumulators across selected folds
             arm_oof_delta = {
@@ -238,7 +291,7 @@ def main() -> None:
                         continue
                     out = train_and_eval_evolution_arm(
                         arm, fold_data, soh_oof, q_oof, soh_cal_ev, q_cal_ev, M_B3_dev, dev,
-                        seed=sd, epochs=evo_epochs, batch_size=args.batch_size,
+                        seed=sd, epochs=evo_epochs, batch_size=args.batch_size, weight_decay=args.evo_wd,
                     )
                     for S in PREFIX_GRID:
                         arm_oof_delta[arm][S][va_idx] = out["delta_ev"][S]
@@ -262,10 +315,18 @@ def main() -> None:
                 save_dict = {f"delta_{S}": arm_oof_delta[arm][S] for S in PREFIX_GRID}
                 if arm in arm_oof_q:
                     save_dict.update(_compute_vrcss_eval_metrics(arm_oof_q[arm][covered_idx], tr_sp, np.asarray(covered_idx)))
-                np.savez_compressed(npz_path, **save_dict)
-                (preds_dir / f"lodo_{arm}_seed{sd}{tag}_telemetry.json").write_text(
-                    json.dumps({"arm": arm, "seed": sd, "folds": arm_fold_telem[arm]}, indent=2),
-                    encoding="utf-8",
+                save_verified_prediction_npz(
+                    npz_path, save_dict,
+                    config_hash=_arm_cfg_hash(arm, "lodo", sd),
+                    covered_folds=fold_ids,
+                    expected_n_folds=expected_n_folds,
+                    ordered_id_sha256=tr_id_sha,
+                    data_version_hash=data_ver_h,
+                    preprocess_version_hash=prep_ver_h,
+                )
+                write_strict_json(
+                    preds_dir / f"lodo_{arm}_seed{sd}{tag}_telemetry.json",
+                    {"arm": arm, "seed": sd, "is_complete": is_full_lodo, "folds": arm_fold_telem[arm]},
                 )
 
     # Run VAL_183
@@ -274,12 +335,23 @@ def main() -> None:
         va_idx_all = np.arange(n_va, dtype=np.int64)
         for sd in seeds:
             tag = "_smoke" if args.smoke else ""
-            pending_arms = [
-                a for a in arms
-                if args.overwrite or args.smoke or not (preds_dir / f"val_{a}_seed{sd}{tag}.npz").exists()
-            ]
+            pending_arms = []
+            for a in arms:
+                npz_c = preds_dir / f"val_{a}_seed{sd}{tag}.npz"
+                if args.overwrite or args.smoke:
+                    pending_arms.append(a)
+                else:
+                    ok_c, _ = validate_cached_prediction_npz(
+                        npz_c,
+                        expected_config_hash=_arm_cfg_hash(a, "val", sd),
+                        expected_n_folds=1,
+                        expected_ordered_id_sha256=va_id_sha,
+                        require_complete=True,
+                    )
+                    if not ok_c:
+                        pending_arms.append(a)
             if not pending_arms:
-                print(f"[VAL_183 seed={sd}] All requested arms already cached, skipping.", flush=True)
+                print(f"[VAL_183 seed={sd}] All requested arms verified in cache, skipping.", flush=True)
                 continue
             print(f"[VAL_183 seed={sd}] Training on 578 train -> evaluating 183 val", flush=True)
             fold_data = prepare_fold_calibration_tensors(
@@ -299,10 +371,16 @@ def main() -> None:
                 soh_np = soh_cal_ev.cpu().numpy().astype(np.float64)
                 d_ce0 = {f"delta_{S}": soh_np[:, si, :] - a_ev_np[:, si : si + 1] for si, S in enumerate(PREFIX_GRID)}
                 v_m = _compute_vrcss_eval_metrics(q_cal_ev.cpu().numpy(), va_sp, va_idx_all)
-                np.savez_compressed(preds_dir / f"val_CE0_seed{sd}{tag}.npz", **d_ce0, **v_m)
-                (preds_dir / f"val_CE0_seed{sd}{tag}_telemetry.json").write_text(
-                    json.dumps({"arm": "CE0", "seed": sd, "train_time_s": cal_t, **v_m}, indent=2),
-                    encoding="utf-8",
+                save_verified_prediction_npz(
+                    preds_dir / f"val_CE0_seed{sd}{tag}.npz", {**d_ce0, **v_m},
+                    config_hash=_arm_cfg_hash("CE0", "val", sd),
+                    covered_folds=[0], expected_n_folds=1,
+                    ordered_id_sha256=va_id_sha,
+                    data_version_hash=data_ver_h, preprocess_version_hash=prep_ver_h,
+                )
+                write_strict_json(
+                    preds_dir / f"val_CE0_seed{sd}{tag}_telemetry.json",
+                    {"arm": "CE0", "seed": sd, "train_time_s": cal_t, **v_m},
                 )
 
             for arm in pending_arms:
@@ -310,7 +388,7 @@ def main() -> None:
                     continue
                 out = train_and_eval_evolution_arm(
                     arm, fold_data, soh_oof, q_oof, soh_cal_ev, q_cal_ev, M_B3_dev, dev,
-                    seed=sd, epochs=evo_epochs, batch_size=args.batch_size,
+                    seed=sd, epochs=evo_epochs, batch_size=args.batch_size, weight_decay=args.evo_wd,
                 )
                 save_dict = {f"delta_{S}": out["delta_ev"][S] for S in PREFIX_GRID}
                 telem = dict(out["telemetry"])
@@ -318,10 +396,16 @@ def main() -> None:
                     v_m = _compute_vrcss_eval_metrics(out["q_pred_ev"], va_sp, va_idx_all)
                     telem.update(v_m)
                     save_dict.update(v_m)
-                np.savez_compressed(preds_dir / f"val_{arm}_seed{sd}{tag}.npz", **save_dict)
-                (preds_dir / f"val_{arm}_seed{sd}{tag}_telemetry.json").write_text(
-                    json.dumps({"arm": arm, "seed": sd, **telem}, indent=2),
-                    encoding="utf-8",
+                save_verified_prediction_npz(
+                    preds_dir / f"val_{arm}_seed{sd}{tag}.npz", save_dict,
+                    config_hash=_arm_cfg_hash(arm, "val", sd),
+                    covered_folds=[0], expected_n_folds=1,
+                    ordered_id_sha256=va_id_sha,
+                    data_version_hash=data_ver_h, preprocess_version_hash=prep_ver_h,
+                )
+                write_strict_json(
+                    preds_dir / f"val_{arm}_seed{sd}{tag}_telemetry.json",
+                    {"arm": arm, "seed": sd, **telem},
                 )
                 print(
                     f"  VAL {arm:14s} time={telem['train_time_s']:.2f}s betas=[{telem['beta_10']:.3f},{telem['beta_25']:.3f},{telem['beta_50']:.3f},{telem['beta_100']:.3f}] "

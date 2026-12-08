@@ -48,9 +48,15 @@ from scripts.birole_pr_mamba_phase1.data_cache import MAX_TARGET_LEN, PREFIX_LEN
 from scripts.phase6.common import (
     PREFIX_GRID,
     build_raw_r3_and_seq,
+    compute_ordered_id_sha256,
+    compute_run_config_hash,
     load_phase6_bundle,
     measure_flops_torch_module,
+    resolve_and_verify_device,
+    save_verified_prediction_npz,
     set_strict_fp32_determinism,
+    validate_cached_prediction_npz,
+    write_strict_json,
 )
 from src.models.battery_mamba_prefix_future.model import isolated_cpu_seed
 
@@ -493,6 +499,8 @@ def main() -> None:
     parser.add_argument("--seeds", type=str, default="42,2024")
     parser.add_argument("--folds", type=str, default="all")
     parser.add_argument("--device", type=str, default="cuda:0" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--require-gpu", action="store_true", help="Fail if CUDA is unavailable (never fall back to CPU)")
+    parser.add_argument("--expected-gpu", type=str, default=None, help="Required substring in CUDA device name (e.g. A6000)")
     parser.add_argument("--epochs", type=int, default=80)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--overwrite", action="store_true")
@@ -500,7 +508,9 @@ def main() -> None:
     args = parser.parse_args()
 
     set_strict_fp32_determinism()
-    dev = torch.device(args.device)
+    dev = resolve_and_verify_device(
+        args.device, require_gpu=args.require_gpu, expected_gpu_substr=args.expected_gpu
+    )
     out_dir = Path(args.out_dir) / "external_baselines"
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -515,6 +525,10 @@ def main() -> None:
     pre = build_raw_r3_and_seq(bundle)
     tr_sp = bundle["train"]
     va_sp = bundle["val"]
+    tr_id_sha = str(bundle.get("train_ordered_id_sha256") or compute_ordered_id_sha256(tr_sp["file_name"]))
+    va_id_sha = str(bundle.get("val_ordered_id_sha256") or compute_ordered_id_sha256(va_sp["file_name"]))
+    data_ver_h = str(bundle.get("data_version_hash") or "")
+    prep_ver_h = str(bundle.get("preprocess_version_hash") or "")
 
     if args.smoke:
         seeds = [42]
@@ -524,6 +538,22 @@ def main() -> None:
         fold_ids = list(range(len(pre["lodo_folds"])))
     else:
         fold_ids = [int(x.strip()) for x in args.folds.split(",") if x.strip()]
+
+    expected_n_folds = len(pre["lodo_folds"])
+    is_full_lodo = (sorted(set(fold_ids)) == list(range(expected_n_folds)))
+
+    def _ext_cfg_hash(arm: str, split_lbl: str, sd: int) -> str:
+        return compute_run_config_hash({
+            "arm": arm,
+            "split": split_lbl,
+            "seed": int(sd),
+            "epochs": int(epochs),
+            "batch_size": int(args.batch_size),
+            "data_version_hash": data_ver_h,
+            "preprocess_version_hash": prep_ver_h,
+            "ordered_id_sha256": tr_id_sha if split_lbl == "lodo" else va_id_sha,
+            "smoke": bool(args.smoke),
+        })
 
     spec_rows = []
     for arm in arms:
@@ -535,13 +565,23 @@ def main() -> None:
 
     if "lodo" in splits:
         n_tr = len(tr_sp["file_name"])
+        lodo_tag = tag if is_full_lodo else f"{tag}_partial_{'_'.join(str(x) for x in fold_ids)}"
         for arm in arms:
             safe_name = arm.replace("++", "PP")
             for sd in seeds:
-                out_npz = out_dir / f"lodo_{safe_name}_seed{sd}{tag}.npz"
-                if not args.overwrite and not args.smoke and out_npz.exists():
-                    print(f"[LODO {arm:18s} seed={sd}] Already cached, skipping.", flush=True)
-                    continue
+                out_npz = out_dir / f"lodo_{safe_name}_seed{sd}{lodo_tag}.npz"
+                cfg_h = _ext_cfg_hash(arm, "lodo", sd)
+                if not args.overwrite and not args.smoke and is_full_lodo:
+                    ok_c, _ = validate_cached_prediction_npz(
+                        out_npz,
+                        expected_config_hash=cfg_h,
+                        expected_n_folds=expected_n_folds,
+                        expected_ordered_id_sha256=tr_id_sha,
+                        require_complete=True,
+                    )
+                    if ok_c:
+                        print(f"[LODO {arm:18s} seed={sd}] Verified in cache, skipping.", flush=True)
+                        continue
                 oof_delta = {S: np.zeros((n_tr, MAX_TARGET_LEN), dtype=np.float64) for S in PREFIX_GRID}
                 fold_telem: List[Dict[str, Any]] = []
                 for fi in fold_ids:
@@ -557,10 +597,14 @@ def main() -> None:
                     fold_telem.append({"fold": fd_info["fold_name"], "n_ev": len(va_idx), **out["telemetry"]})
                     print(f"[LODO {arm:18s} seed={sd} fold={fi} ({fd_info['fold_name']})] {out['telemetry']['train_time_s']:.2f}s", flush=True)
 
-                np.savez_compressed(out_npz, **{f"delta_{S}": oof_delta[S] for S in PREFIX_GRID})
-                (out_dir / f"lodo_{safe_name}_seed{sd}{tag}_telemetry.json").write_text(
-                    json.dumps({"arm": arm, "seed": sd, "folds": fold_telem}, indent=2),
-                    encoding="utf-8",
+                save_verified_prediction_npz(
+                    out_npz, {f"delta_{S}": oof_delta[S] for S in PREFIX_GRID},
+                    config_hash=cfg_h, covered_folds=fold_ids, expected_n_folds=expected_n_folds,
+                    ordered_id_sha256=tr_id_sha, data_version_hash=data_ver_h, preprocess_version_hash=prep_ver_h,
+                )
+                write_strict_json(
+                    out_dir / f"lodo_{safe_name}_seed{sd}{lodo_tag}_telemetry.json",
+                    {"arm": arm, "seed": sd, "is_complete": is_full_lodo, "folds": fold_telem},
                 )
 
     if "val" in splits:
@@ -568,18 +612,31 @@ def main() -> None:
             safe_name = arm.replace("++", "PP")
             for sd in seeds:
                 out_npz = out_dir / f"val_{safe_name}_seed{sd}{tag}.npz"
-                if not args.overwrite and not args.smoke and out_npz.exists():
-                    print(f"[VAL {arm:18s} seed={sd}] Already cached, skipping.", flush=True)
-                    continue
+                cfg_h = _ext_cfg_hash(arm, "val", sd)
+                if not args.overwrite and not args.smoke:
+                    ok_c, _ = validate_cached_prediction_npz(
+                        out_npz,
+                        expected_config_hash=cfg_h,
+                        expected_n_folds=1,
+                        expected_ordered_id_sha256=va_id_sha,
+                        require_complete=True,
+                    )
+                    if ok_c:
+                        print(f"[VAL {arm:18s} seed={sd}] Verified in cache, skipping.", flush=True)
+                        continue
                 fold_d = prepare_baseline_fold_tensors(tr_sp, va_sp, None, None)
                 a_ev_S = {S: pre["raw_va"][S]["a_S"].astype(np.float64) for S in PREFIX_GRID}
                 out = train_and_eval_external_baseline(
                     arm, fold_d, a_ev_S, dev, seed=sd, epochs=epochs, batch_size=args.batch_size,
                 )
-                np.savez_compressed(out_npz, **{f"delta_{S}": out["delta_ev"][S] for S in PREFIX_GRID})
-                (out_dir / f"val_{safe_name}_seed{sd}{tag}_telemetry.json").write_text(
-                    json.dumps({"arm": arm, "seed": sd, **out["telemetry"]}, indent=2),
-                    encoding="utf-8",
+                save_verified_prediction_npz(
+                    out_npz, {f"delta_{S}": out["delta_ev"][S] for S in PREFIX_GRID},
+                    config_hash=cfg_h, covered_folds=[0], expected_n_folds=1,
+                    ordered_id_sha256=va_id_sha, data_version_hash=data_ver_h, preprocess_version_hash=prep_ver_h,
+                )
+                write_strict_json(
+                    out_dir / f"val_{safe_name}_seed{sd}{tag}_telemetry.json",
+                    {"arm": arm, "seed": sd, **out["telemetry"]},
                 )
                 print(f"[VAL {arm:18s} seed={sd}] {out['telemetry']['train_time_s']:.2f}s", flush=True)
 
