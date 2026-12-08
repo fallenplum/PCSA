@@ -350,8 +350,7 @@ def fit_single_cell_oracle(
         pred_grid = basis_matrix(u_grid) @ w0
         # Variable projection: drop = pred_drop - a * phi => residual r = pred_drop - drop
         r_grid = pred_grid - drop[None, :]
-        # y_hat = y0 - pred_drop + a*phi => y_hat - y = drop - pred_drop + a*phi
-        a_grid = np.clip(((-r_grid) @ phi) / phi_norm2, -A_TRANS_MAX, A_TRANS_MAX)
+        a_grid = np.clip((r_grid @ phi) / phi_norm2, -A_TRANS_MAX, A_TRANS_MAX)
         mse_grid = np.mean((r_grid - a_grid[:, None] * phi[None, :]) ** 2, axis=1)
         best_idx = int(np.argmin(mse_grid))
         lo = grid_lv[max(0, best_idx - 2)]
@@ -940,8 +939,14 @@ def main() -> None:
         mses: np.ndarray,
         fits: Optional[List[Dict[str, Any]]],
         diags: Optional[List[Dict[str, Any]]] = None,
+        log_v0_override: Optional[np.ndarray] = None,
     ) -> None:
-        lvs = np.array([f["log_v"] for f in fits]) if fits is not None else tpl_all["log_v0_all"]
+        if fits is not None:
+            lvs = np.array([f["log_v"] for f in fits])
+        elif log_v0_override is not None:
+            lvs = np.asarray(log_v0_override, dtype=np.float64)
+        else:
+            lvs = tpl_all["log_v0_all"]
         kps = np.array([f["kappa"] for f in fits]) if fits is not None else np.zeros(n)
         ats = np.array([f["a_trans"] for f in fits]) if fits is not None else np.zeros(n)
 
@@ -992,6 +997,7 @@ def main() -> None:
     # 1B. LODO-Template Oracle + Cache Per-Fold Templates & Source-Domain Oracle Fits for Task 2!
     lodo_fold_cache: Dict[str, Dict[str, Any]] = {}
     lodo_mses = {m: np.zeros(n, dtype=np.float64) for m in ("O0", "O1", "O1_Trans", "O2", "O3")}
+    lodo_o0_logv = np.zeros(n, dtype=np.float64)
     lodo_target_fits: Dict[str, List[Optional[Dict[str, Any]]]] = {m: [None] * n for m in ("O1", "O1_Trans", "O2", "O3")}
 
     for ds in DATASET_ORDER:
@@ -1000,6 +1006,7 @@ def main() -> None:
         Z_std_f, _, _, _ = standardize_fit_transform(Z_raw, tr_mask)
         tpl_f = fit_o0_static_template(Z_std_f, cells, tr_mask)
         lodo_mses["O0"][te_mask] = eval_o0_predictions(cells, tpl_f, te_mask)
+        lodo_o0_logv[te_mask] = tpl_f["log_v0_all"][te_mask]
 
         # Fit Oracle parameters on BOTH source (for Task 2 supervised targets) and held-out target (for Task 1 LODO Oracle eval)
         src_fits: Dict[str, Dict[int, Dict[str, Any]]] = {m: {} for m in ("O1", "O1_Trans", "O2", "O3")}
@@ -1021,7 +1028,7 @@ def main() -> None:
         }
         print(f"  [LODO Fold {ds:10s}] O0 MSE={np.mean(lodo_mses['O0'][te_mask]):.6f} -> O1={np.mean(lodo_mses['O1'][te_mask]):.6f} -> O1_Trans={np.mean(lodo_mses['O1_Trans'][te_mask]):.6f} -> O2={np.mean(lodo_mses['O2'][te_mask]):.6f} -> O3={np.mean(lodo_mses['O3'][te_mask]):.6f}")
 
-    _summarize_oracle_rows("lodo_template", "O0", lodo_mses["O0"], None)
+    _summarize_oracle_rows("lodo_template", "O0", lodo_mses["O0"], None, log_v0_override=lodo_o0_logv)
     for mname in ("O1", "O1_Trans", "O2", "O3"):
         _summarize_oracle_rows("lodo_template", mname, lodo_mses[mname], lodo_target_fits[mname])  # type: ignore[arg-type]
 
