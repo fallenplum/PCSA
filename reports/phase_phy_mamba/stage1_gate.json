@@ -1,0 +1,54 @@
+{
+  "status": "STAGE1_GPU_GATE_PASS",
+  "param_counts": {
+    "M0": 147574,
+    "M1": 160016,
+    "M2": 151883,
+    "M3": 164303,
+    "M4": 164331
+  },
+  "q2d_param_count": 147574,
+  "rel_diff_M3_M4_pct": 0.017,
+  "voltage_jac_fd_max_err": 6.335199032037053e-10,
+  "m3_native_mamba2_equiv_max_diff": 0.0,
+  "step0_equiv_max_diffs": {
+    "M0_vs_Q2D": 0.0,
+    "M1_vs_M0": 0.0,
+    "M2_vs_M0": 0.0,
+    "M3_vs_M0": 0.0,
+    "M4_vs_M0": 0.0
+  },
+  "joint_right_pad_max_diff": 0.0,
+  "prefix_causal_knots_max_diff": 0.0,
+  "prefix_causal_lphys_max_diff": 0.0,
+  "lambda_phys_frozen": 0.00015332986468886395,
+  "calib_g_main_cnn": 0.002495,
+  "calib_g_aux_cnn": 1.626991,
+  "calib_grad_ratio": 0.1,
+  "calib_grad_cos": 0.147855,
+  "two_step_grads": {
+    "step1_phys_head": 0.00013867,
+    "step1_local_cnn": 4.1242e-05,
+    "step1_delta_fuse": 0.00049104,
+    "step2_mamba_A_log": 1.8054e-08,
+    "step2_mamba_in_proj": 2.1103e-05,
+    "step2_mamba_out_proj": 7.3532e-06,
+    "step2_phys_dt": 3.785e-08,
+    "step2_phys_agg": 4.4142e-06,
+    "step2_joint_reg_proj": 0.0001224
+  },
+  "profiler_mamba2_kernels": [
+    "MambaSplitConv1dScanCombinedFn",
+    "DaoAILab::_causal_conv1d_fwd_cpp",
+    "void causal_conv1d_fwd_kernel<Causal_conv1d_fwd_kernel_traits<128, 4, true, float, float> >(ConvParamsBase)",
+    "_chunk_state_fwd_kernel",
+    "_bmm_chunk_fwd_kernel",
+    "_chunk_scan_fwd_kernel",
+    "autograd::engine::evaluate_function: MambaSplitConv1dScanCombinedFnBackward",
+    "MambaSplitConv1dScanCombinedFnBackward",
+    "_chunk_scan_bwd_dstates_kernel",
+    "_chunk_scan_chunk_state_bwd_dx_kernel",
+    "_chunk_state_bwd_db_kernel",
+    "_chunk_scan_bwd_dc_kernel"
+  ]
+}
