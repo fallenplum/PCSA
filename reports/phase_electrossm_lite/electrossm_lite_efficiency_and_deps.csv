@@ -1,0 +1,5 @@
+variant,display_name,train_params,infer_params,train_sec_mean,train_peak_vram_mb,val_infer_total_ms,val_infer_ms_per_pair,val_infer_peak_vram_mb,needs_192pt_waveform_uinit,needs_41d_bypass_q2_phy_caches,needs_22d_soh_dyn_stats,needs_17d_static_and_anchor,eliminated_pipelines
+ElectroSSM,ElectroSSM,184058,178804,900.58,9948.5,767.14,1.048,9823.9,True,True,True,True,None (full baseline)
+wo_bypass,w/o Analytical Bypass,178154,172900,897.32,9948.5,765.85,1.0462,9825.3,True,False,True,True,q2_hybrid VRCSS quantile binning (248MB) + phy_mamba analytical R* (136MB)
+wo_soh,w/o SOH Statistics,181946,176692,897.5,9948.5,767.7,1.0488,9826.7,True,True,False,True,22d handcrafted SOH slope/curvature/window statistics (soh_dyn_by_S)
+ElectroSSM-Lite,ElectroSSM-Lite,176042,170788,902.79,9948.5,766.53,1.0472,9828.1,True,False,False,True,BOTH q2_hybrid+phy_mamba 41d bypass (384MB caches) AND 22d SOH statistics

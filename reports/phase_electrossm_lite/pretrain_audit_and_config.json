@@ -1,0 +1,104 @@
+{
+  "experiment": "Phase ElectroSSM-Lite (2x2 Manual Feature Ablation)",
+  "test_accessed": false,
+  "host": "ubuntu",
+  "gpu": "NVIDIA RTX A6000",
+  "train_ordered_id_sha256": "56de1292da05029f2c7b6a36ca66324f92fb2cd3dc06a947438e6c211eeca0f1",
+  "val_ordered_id_sha256": "6f6ecfdbcb83bb528bcc161f303e5ed83e17eaa4a1418a8e6e82c90096b90946",
+  "data_hashes": {
+    "bundle_sha256": "54192a65419a40d94c662fc67cdfef96b9dbc17c356efbc5977420adf73b74de",
+    "meta_sha256": "e10a152637c200503c2538e94b77bbbc2b67a1eeb5f4e51923dd557573ed8ee9",
+    "temp_sha256": "50fc2918899761d5e9799a58be6650e0929c728e337d695ec9d9199cc69e0f40",
+    "intramamba_npz_sha256": "f8a75994f7e386091ddf5343733ec56d55f7ed86a238f509fa5b111a7eae0d0d"
+  },
+  "training_config": {
+    "epochs": 60,
+    "batch_size": 32,
+    "steps": 4380,
+    "lr": 0.001,
+    "eta_min": 1e-05,
+    "warmup_frac": 0.05,
+    "wd_main": 0.05,
+    "wd_b3": 0.1,
+    "wd_special_norm_bias": 0.0,
+    "max_grad_norm": 1.0,
+    "aux_grad_cap_ratio": 0.15,
+    "seeds": [
+      42,
+      2024
+    ],
+    "prefixes": [
+      10,
+      25,
+      50,
+      100
+    ],
+    "n_bootstrap": 10000,
+    "bootstrap_metric": "eq_cell_chg_mse (exact certified Change MSE)"
+  },
+  "historical_a4_verification": [
+    {
+      "seed": 42,
+      "ckpt_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_intramamba/A4_s42_ckpt.pt",
+      "ckpt_sha256": "f3dfa91bb39d0d5dcbc2711ee9a64d25ff0d26db2abe7238405b02dc7e0c8b29",
+      "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_intramamba/A4_s42_val_6f6ecfdbcb83.npz",
+      "pred_sha256": "ae3ce3f6ef06c7858dfbd56025e81e0d7b5396d9adff04a561878630f0ac0a02",
+      "max_abs_diff_vs_saved": 0.0,
+      "train_params": 184058,
+      "infer_params": 178804
+    },
+    {
+      "seed": 2024,
+      "ckpt_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_intramamba/A4_s2024_ckpt.pt",
+      "ckpt_sha256": "095099406d9c4eade383b750b410b7a58519c11c1bc78d46acd3b2a3eb79d4dd",
+      "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_intramamba/A4_s2024_val_6f6ecfdbcb83.npz",
+      "pred_sha256": "45f12258a244701fc21543014509130a013bb1ba4f59414303d196e11b947d3b",
+      "max_abs_diff_vs_saved": 0.0,
+      "train_params": 184058,
+      "infer_params": 178804
+    }
+  ],
+  "historical_a4_metrics": {
+    "cell_change_mse": 0.0006125,
+    "point_mape_pct": 1.9553,
+    "macro_ds_cell_mse": 0.0005543
+  },
+  "pretrain_hard_gates": {
+    "ElectroSSM": {
+      "train_params": 184058,
+      "infer_params": 178804,
+      "shared_init_max_diff": 0.0,
+      "pad_tok_diff": 0.0,
+      "max_causal_diff": 0.0,
+      "aux_eta_shortcut_diff": 0.0,
+      "aux_grad_cap_eff_ratio": 0.15
+    },
+    "wo_bypass": {
+      "train_params": 178154,
+      "infer_params": 172900,
+      "shared_init_max_diff": 0.0,
+      "pad_tok_diff": 0.0,
+      "max_causal_diff": 0.0,
+      "aux_eta_shortcut_diff": 0.0,
+      "aux_grad_cap_eff_ratio": 0.15
+    },
+    "wo_soh": {
+      "train_params": 181946,
+      "infer_params": 176692,
+      "shared_init_max_diff": 0.0,
+      "pad_tok_diff": 0.0,
+      "max_causal_diff": 0.0,
+      "aux_eta_shortcut_diff": 0.0,
+      "aux_grad_cap_eff_ratio": 0.15
+    },
+    "ElectroSSM-Lite": {
+      "train_params": 176042,
+      "infer_params": 170788,
+      "shared_init_max_diff": 0.0,
+      "pad_tok_diff": 0.0,
+      "max_causal_diff": 0.0,
+      "aux_eta_shortcut_diff": 0.0,
+      "aux_grad_cap_eff_ratio": 0.15
+    }
+  }
+}
