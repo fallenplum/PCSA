@@ -603,7 +603,7 @@ def train_one_run(
             "lr": LR,
             "wd_main": WD_MAIN,
             "wd_b3": WD_B3,
-            "aux_grad_cap": AUX_GRAD_CAP_RATIO if arm == "A3" else 0.0,
+            "aux_grad_cap": AUX_GRAD_CAP_RATIO if model.use_aux else 0.0,
         },
     }, ckpt_path)
     save_npz_kwargs: Dict[str, Any] = {"delta_pred": deltas_val}

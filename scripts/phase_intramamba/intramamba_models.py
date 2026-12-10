@@ -29,6 +29,7 @@ except ImportError:  # Allow CPU-only unit imports without mamba_ssm
     mamba_chunk_scan_combined = None  # type: ignore[assignment]
 
 INTRA_ARMS: Tuple[str, ...] = ("A0", "A1", "A2", "A3")
+ALL_INTRA_ARMS: Tuple[str, ...] = ("A0", "A1", "A2", "A3", "A4")
 L_MAX = 192
 D_POINT_CONT = 10   # [i, eta, z, q_over_qnom, u_init, q1..q4, log1p(dt/10)]
 D_POINT_IN = 14     # 10 cont + step_onehot(3) + eta_obs_flag(1)
@@ -211,12 +212,12 @@ class IntraMambaNet(nn.Module):
 
     def __init__(self, arm: str, dropout: float = 0.1) -> None:
         super().__init__()
-        if arm not in INTRA_ARMS:
-            raise ValueError(f"Unknown arm {arm!r}, expected one of {INTRA_ARMS}")
+        if arm not in ALL_INTRA_ARMS:
+            raise ValueError(f"Unknown arm {arm!r}, expected one of {ALL_INTRA_ARMS}")
         self.arm = arm
-        self.use_mamba = arm in ("A1", "A2", "A3")
+        self.use_mamba = arm in ("A1", "A2", "A3", "A4")
         self.use_phys_time = arm in ("A2", "A3")
-        self.use_aux = arm == "A3"
+        self.use_aux = arm in ("A3", "A4")
 
         # 1. Shared Point Projection + Single-Cycle Backbone (d_model=64)
         self.in_proj = nn.Linear(D_POINT_IN, D_MODEL)
