@@ -1,0 +1,378 @@
+{
+  "experiment": "Phase Baselines-9 Fix & Extension (176K Main Table + Audit Closure)",
+  "include_batch_c": true,
+  "models_included": [
+    "ElectroSSM_Lite",
+    "BatteryMFormer",
+    "CPTransformer",
+    "CPMLP",
+    "IC2ML",
+    "TimeMixerPP",
+    "iTransformer",
+    "PatchTST",
+    "PG-LSTM",
+    "CP-Mamba",
+    "DLinear",
+    "ConvTimeNet"
+  ],
+  "test_accessed": false,
+  "train_ordered_id_sha256": "56de1292da05029f2c7b6a36ca66324f92fb2cd3dc06a947438e6c211eeca0f1",
+  "val_ordered_id_sha256": "6f6ecfdbcb83bb528bcc161f303e5ed83e17eaa4a1418a8e6e82c90096b90946",
+  "official_bmf_repo_commit": "febe174032ad4861fa057b9af23f5bcee8a8fb77",
+  "source_hashes": {
+    "BatteryMFormer": {
+      "path": "/data1/chen_home/phase6_ce_mamba/third_party/batterymformer_official/models/BatteryMFormer.py",
+      "sha256": "eb9dd6458f3fb56345fd9a50b918c3a366f142f0ca6e9c6232ac1532d123db7f"
+    },
+    "CPTransformer": {
+      "path": "/data1/chen_home/phase6_ce_mamba/third_party/batterymformer_official/models/CPTransformer.py",
+      "sha256": "4816613056824a17ecd300442c1d5fcef390758f83e57fa8701be07c15e7870d"
+    },
+    "CPMLP": {
+      "path": "/data1/chen_home/phase6_ce_mamba/third_party/batterymformer_official/models/CPMLP.py",
+      "sha256": "731acc233b5c6e4343c8356d61ffee42e69bfc4f96df8916ecd9ae8cba8cfef3"
+    },
+    "IC2ML": {
+      "path": "/data1/chen_home/phase6_ce_mamba/third_party/batterymformer_official/models/IC2ML.py",
+      "sha256": "244a4181a2ae0dcb3cac4c31fa5767922d2e8fa6c970d9a4e5762a40447c8f2b"
+    },
+    "TimeMixerPP": {
+      "path": "/data1/chen_home/phase6_ce_mamba/third_party/batterymformer_official/models/TimeMixerPP.py",
+      "sha256": "a0d966b5ceb6942397ef071bc6d73c7941bfcf2a3c2c557dbb8b8c9ddf593b59"
+    },
+    "iTransformer": {
+      "path": "/data1/chen_home/phase6_ce_mamba/third_party/batterymformer_official/models/iTransformer.py",
+      "sha256": "d15006663a1d94b73c9c4725a6456d948f010424661e4b3ab6bf4f9ffdc2abf1"
+    },
+    "PatchTST": {
+      "path": "/data1/chen_home/phase6_ce_mamba/third_party/batterymformer_official/models/PatchTST.py",
+      "sha256": "b911fe0f173fc2dfe97e3443a2014f778286fb1f0bb83223156e95c2ba5587e6"
+    },
+    "DLinear": {
+      "path": "/data1/chen_home/phase6_ce_mamba/third_party/batterymformer_official/models/DLinear.py",
+      "sha256": "8a4e7783f6360a6ec0767e6b75dc411f2141e584d816a861c9b6fc0592610f14"
+    },
+    "ConvTimeNet": {
+      "path": "/data1/chen_home/phase6_ce_mamba/third_party/batterymformer_official/models/ConvTimeNet.py",
+      "sha256": "b074a1025447d6b3d6d3afc97ddc9727c9b1b4d25f56f72bfc72df1f5671de25"
+    },
+    "Batch_B_models": {
+      "path": "/data1/chen_home/phase6_ce_mamba/scripts/phase_baselines_9/batch_b_models.py",
+      "sha256": "8a080c2e3b1dfa4bb6a9fe42c60f46f0246bc22981921e357db311ab1e928217"
+    }
+  },
+  "qwen3_sealing_proof": {
+    "bmf_cache_npz": "/data1/chen_home/phase6_ce_mamba/cache/bmf_v10_cache_notest.npz",
+    "bmf_cache_test_accessed_flag": false,
+    "bmf_cache_train_rows": 578,
+    "bmf_cache_val_rows": 183,
+    "bmf_cache_train_qwen3_shape": [
+      578,
+      1,
+      1024
+    ],
+    "bmf_cache_val_qwen3_shape": [
+      183,
+      1,
+      1024
+    ],
+    "bmf_cache_has_any_test_array": false,
+    "whitelist_total_cells": 761,
+    "qwen3_official_archive_relpath": "data_provider/prompt_embeddings/Qwen3_total.pkl",
+    "qwen3_official_archive_bytes": 4695317,
+    "qwen3_official_archive_sha256": "1a35163ba95947a10725ccbf721194dfa06b63752fc5c36e278a81ac6f85368f",
+    "qwen3_official_archive_total_keys": 1129,
+    "qwen3_embedding_shape_per_cell": [
+      1,
+      1024
+    ],
+    "qwen3_embedding_dtype": "float32",
+    "qwen3_content_nature": "Static 1024-d Qwen3-Embedding text vectors encoding known battery specification & aging-condition prompts (zero cycling waveforms, zero SOH trajectories, zero EOL labels).",
+    "qwen3_sealing_mechanism": "prepare_bmf_v10_cache.py strictly indexes ONLY the 578 Train_578 + 183 VAL_183 = 761 whitelist keys into bmf_v10_cache_notest.npz (train_qwen3=[578,1024], val_qwen3=[183,1024]); the raw archive is not even mounted on the GPU training server, and Test_171 waveforms/labels/embeddings are never loaded or evaluated."
+  },
+  "training_config_diffs": {
+    "hardware": "1x RTX A6000 (48GB) vs official multi-GPU DDP scripts (2-4 GPUs); global batch size preserved via grad_accum where needed (e.g., TimeMixer++ 64x2=128).",
+    "precision": "BF16 autocast (torch.amp.autocast('cuda', dtype=torch.bfloat16)) for external baselines vs official FP32/BF16 mixed precision.",
+    "training_prefix_range": "External baselines (BatteryMFormer repo + PG-LSTM + CP-Mamba) trained on official dense prefixes S in 1..100 per cell; ElectroSSM (176K) trained on S in {10, 25, 50, 100}; ALL models evaluated identically on S in {10, 25, 50, 100}.",
+    "early_stopping": "External baselines use official VAL_183 early stopping (patience 30-50); ElectroSSM (176K) uses fixed 60 epochs (4,380 steps, zero VAL epoch selection).",
+    "test_sealing": "Test_171 is strictly sealed and never loaded, indexed, or evaluated in any script (test_accessed = False)."
+  },
+  "model_meta": {
+    "ElectroSSM_Lite": {
+      "source_type": "Proposed (176K)",
+      "total_params": 176042,
+      "active_params": 170788,
+      "param_note": "Drops train-only auxiliary overpotential head (5,254 params) at inference.",
+      "best_epoch_mean": 60.0,
+      "train_sec_mean": 902.79,
+      "train_peak_vram_gb": 9.715,
+      "val_infer_ms": 0.0,
+      "causal_max_diff": 0.0
+    },
+    "BatteryMFormer": {
+      "source_type": "Official Code (BatteryMFormer Repo)",
+      "total_params": 24422675,
+      "active_params": 5126025,
+      "param_note": "Drops train-only trajectory_encoder/decoder/life_predictor (19,296,650 params) at inference.",
+      "best_epoch_mean": 20.5,
+      "train_sec_mean": 1298.41,
+      "train_peak_vram_gb": 1.806,
+      "val_infer_ms": 511.57,
+      "causal_max_diff": 0.0
+    },
+    "CPTransformer": {
+      "source_type": "Official Code (BatteryMFormer Repo)",
+      "total_params": 128655376,
+      "active_params": 64650120,
+      "param_note": "Excludes unused soh_output_projection & soh_embed in current_voltage mode.",
+      "best_epoch_mean": 218.0,
+      "train_sec_mean": 3285.91,
+      "train_peak_vram_gb": 2.719,
+      "val_infer_ms": 416.87,
+      "causal_max_diff": 0.0
+    },
+    "CPMLP": {
+      "source_type": "Official Code (BatteryMFormer Repo)",
+      "total_params": 2796168,
+      "active_params": 2795912,
+      "param_note": "All parameters active during inference.",
+      "best_epoch_mean": 139.0,
+      "train_sec_mean": 2731.95,
+      "train_peak_vram_gb": 1.025,
+      "val_infer_ms": 412.02,
+      "causal_max_diff": 0.0
+    },
+    "IC2ML": {
+      "source_type": "Official Code (BatteryMFormer Repo)",
+      "total_params": 8572138,
+      "active_params": 8222472,
+      "param_note": "Excludes unused non-trajectory modules: soh_predictor, norm2, intraintercycle_embedding, cnn_projection, cross_attention, RUL_predictor",
+      "best_epoch_mean": 169.5,
+      "train_sec_mean": 6986.21,
+      "train_peak_vram_gb": 22.668,
+      "val_infer_ms": 822.37,
+      "causal_max_diff": 0.0
+    },
+    "TimeMixerPP": {
+      "source_type": "Official Code (BatteryMFormer Repo)",
+      "total_params": 113882511,
+      "active_params": 113882511,
+      "param_note": "All parameters active during inference.",
+      "best_epoch_mean": 15.0,
+      "train_sec_mean": 24605.69,
+      "train_peak_vram_gb": 4.473,
+      "val_infer_ms": 3320.7,
+      "causal_max_diff": 0.0
+    },
+    "iTransformer": {
+      "source_type": "Official Code (BatteryMFormer Repo)",
+      "total_params": 6825224,
+      "active_params": 6825224,
+      "param_note": "All parameters active during inference.",
+      "best_epoch_mean": 52.0,
+      "train_sec_mean": 1713.23,
+      "train_peak_vram_gb": 1.014,
+      "val_infer_ms": 421.86,
+      "causal_max_diff": 0.0
+    },
+    "PatchTST": {
+      "source_type": "Official Code (BatteryMFormer Repo)",
+      "total_params": 65478536,
+      "active_params": 65478536,
+      "param_note": "All parameters active during inference.",
+      "best_epoch_mean": 95.5,
+      "train_sec_mean": 10706.35,
+      "train_peak_vram_gb": 4.616,
+      "val_infer_ms": 658.04,
+      "causal_max_diff": 0.0
+    },
+    "PG-LSTM": {
+      "source_type": "Implemented Baseline",
+      "total_params": 295554,
+      "active_params": 295554,
+      "param_note": "Implemented Baseline; all parameters active.",
+      "best_epoch_mean": 45.0,
+      "train_sec_mean": 2635.04,
+      "train_peak_vram_gb": 0.351,
+      "val_infer_ms": 292.52,
+      "causal_max_diff": 0.0
+    },
+    "CP-Mamba": {
+      "source_type": "Implemented Baseline",
+      "total_params": 64728440,
+      "active_params": 64728440,
+      "param_note": "Implemented Baseline; all parameters active.",
+      "best_epoch_mean": 102.0,
+      "train_sec_mean": 3120.22,
+      "train_peak_vram_gb": 3.248,
+      "val_infer_ms": 449.51,
+      "causal_max_diff": 0.0
+    },
+    "DLinear": {
+      "source_type": "Official Code (BatteryMFormer Repo)",
+      "total_params": 300010004,
+      "active_params": 300010004,
+      "param_note": "All parameters active during inference.",
+      "best_epoch_mean": 2.0,
+      "train_sec_mean": 1709.12,
+      "train_peak_vram_gb": 5.831,
+      "val_infer_ms": 465.1,
+      "causal_max_diff": 0.0
+    },
+    "ConvTimeNet": {
+      "source_type": "Official Code (BatteryMFormer Repo)",
+      "total_params": 64991186,
+      "active_params": 64991186,
+      "param_note": "All parameters active during inference.",
+      "best_epoch_mean": 66.0,
+      "train_sec_mean": 4905.69,
+      "train_peak_vram_gb": 4.574,
+      "val_infer_ms": 616.3,
+      "causal_max_diff": 0.0
+    }
+  },
+  "artifact_hashes": {
+    "ElectroSSM_Lite": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_electrossm_lite/ElectroSSM-Lite_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "19afcd9a3f890f2f07058eca69026ba0ce4ee36908d1808b5faea123be75240a",
+        "ckpt_sha256": "57c80da771769ad457e3f3d174aba19bf138a5aec2caf10d07539b63c035b06a"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_electrossm_lite/ElectroSSM-Lite_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "b599ca01c8a4037bdac526e2a4c9dfafe3b576d468edd3b14c367956d891afc6",
+        "ckpt_sha256": "a891321d5be96aec5dc4bc798284d1c2cf34304dc42c64b59fcbad76220b3350"
+      }
+    },
+    "BatteryMFormer": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_intramamba_bmf/BMF_Full_V10_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "3658e91c13378537ed4d09739048cc55c86fcb6820e3fddba61cc1608df589b4"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_intramamba_bmf/BMF_Full_V10_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "eead020b3336bbe6cc668a43c942a0c4a410d4695e653d9468c51e3c87fd53ed"
+      }
+    },
+    "CPTransformer": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/CPTransformer_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "f8c057bb052835531d8e9762b60fb278c5fd465aeec1ced3a6174f57f16de7f3",
+        "ckpt_sha256": "ea444bdc311997408bed5db56764da3af19d0e644bd80638d48f16a0dad8514d"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/CPTransformer_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "84d6d6dff50065dbb84b9173e5bc110176688a59c1783a2e68a964f588434762",
+        "ckpt_sha256": "2d331f88529d0673c7f2bcb4cddf374d0590fdab9b2d949b1b6569c3aff9fb38"
+      }
+    },
+    "CPMLP": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/CPMLP_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "6e575f18d1c30da424a5c915abf72147eca946830abf3ed812ab959a9b5097bf",
+        "ckpt_sha256": "39d436af7112fa22ca293617d715d44dd30963e25a270242e523da2de3844541"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/CPMLP_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "9da4d74a46aa16488b28252ae82e974711d2fa83897d62f9a6a48cee2af46579",
+        "ckpt_sha256": "33aa409c351145d0e48e34879ef199e6b5a9018ce07189f3ad38f938bd42139e"
+      }
+    },
+    "IC2ML": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/IC2ML_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "b16815716cef07c1fc1d6adae2e89d8069a4f887ffe84960ddce7102ccc9fbf0",
+        "ckpt_sha256": "31562e5619bd8dba16636294ea5369d40c8ebb4cd73db413ac99651fcb0070a9"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/IC2ML_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "90b28ded9ecbeb9336972dd88242364fafbc99414acaa9b16233fe87597bec19",
+        "ckpt_sha256": "f455a44e20ec3a9eced8018c5d1a27bda31d923262efebf982ec753ad9dcf111"
+      }
+    },
+    "TimeMixerPP": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/TimeMixerPP_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "a64aa58a910c985a55a8b9f8e0477d2f6630bef2708be26ba800c19ba69bb20f",
+        "ckpt_sha256": "c3c10f0e12d13d347de598dace6b384fd21c64a1491e63397ff8050ab23100b0"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/TimeMixerPP_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "e9dabd78b3ca2b0a7ebf5c3418ed55cf23da610e44fbf63e1e59795c70ebd58e",
+        "ckpt_sha256": "3f51ae6159ed5f140d82f0e2490bd6602c07f8b898aac9b7b78712f536ad0934"
+      }
+    },
+    "iTransformer": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/iTransformer_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "d515bf641b8619924a5d088f48a8ea99167bc8248291fbebfb372712cf33ff82",
+        "ckpt_sha256": "7d71a5aec99fa27a7bfe7d8f2c6922e20881b2f23722f9a98d2461b243d21eb2"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/iTransformer_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "542af96635fdabfb5a43e6e24ff1f07bc81b899dfba0b3ac85c6ae0376a23e16",
+        "ckpt_sha256": "bca847fd10fcab41efacc58fcbf6f5af2bd4d34e287a45c21e1cb2af6ac8758a"
+      }
+    },
+    "PatchTST": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/PatchTST_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "a39b89743df6a0341c3646f0414a1c2bbf1b16de7c59fa20b453d33d0cd8097c",
+        "ckpt_sha256": "fb17facba8d54d057793feb147f545aa8aeebbb4fc0a6a40b18e2f452e9d0484"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/PatchTST_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "f50cc5782225ccf896f961adf22ad973f2a2372f5b5c9f5eb6c81ba688f5b18a",
+        "ckpt_sha256": "5370ba7bcb71a0f8a88d5fd6a4fa9a799a6c6bfa7a06270bbb8f39115df2e792"
+      }
+    },
+    "PG-LSTM": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/PG-LSTM_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "08b08f1daff679fc6580693bb0c28f16688d1cf0460a6cc08ac2c7b558dd54a2",
+        "ckpt_sha256": "c568f413c66514382d3bf40f93ee3a01f752a5cb00782868542c25476d2307d0"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/PG-LSTM_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "a143ab239a9a981b9e6fbbca9b2e7db31235900e3b260f44cf675b08db99844c",
+        "ckpt_sha256": "0f81004db1c56248f9a038249b730bec5ddad17764bbc99032792f1f0e328c1a"
+      }
+    },
+    "CP-Mamba": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/CP-Mamba_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "984fa44a721ce9f0b861e46f98fc6af91232b39fe47746cde29d96c085b3822b",
+        "ckpt_sha256": "2a6fdf32fa7450ccf81aa549d20016f0093249cb0a0d2dcac6afa425f4d6092a"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/CP-Mamba_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "4a0f125f5f845b998eb5a7ed5d9aa10f990b1a0cfe3153356119c9916f903189",
+        "ckpt_sha256": "533de9ecb7b1b5721e568bd043e7a9f7466838a937526efe672793275d728182"
+      }
+    },
+    "DLinear": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_final/DLinear_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "ba05a69b80f1989d4dad203c85bd1ec60054a61bd769f528f30a4346da2a8cde",
+        "ckpt_sha256": "b3225e245c093991c596e6ed1952f77bfcd8340b24178855e76a3a5f80f9180a"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_final/DLinear_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "f0eb0a10d2b43dc559466c0f7a66549ba683d037ed2b70c833920d58b4cc5b88",
+        "ckpt_sha256": "6f1a4f2c4203dcc8532b7875be48ae8efd4e5154020236c1ebd18e1b987e5fd0"
+      }
+    },
+    "ConvTimeNet": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_final/ConvTimeNet_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "ff6cbcf5f788eecb890a8b90a384433697d809952adf51c3d7674cc7901275d7",
+        "ckpt_sha256": "1cfa60a6025b4f7d5792b7b79648191a14f25cfe6cac7cc8ba149814aca26e25"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_final/ConvTimeNet_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "07839e145602251d8d8667875458a6a66bea62042a86fc329d85960a4c483976",
+        "ckpt_sha256": "e1cc840891cfe3db46e9c788252e3e21ac00e92d3061ef648f11f73913dae46f"
+      }
+    }
+  }
+}
