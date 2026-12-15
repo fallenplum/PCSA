@@ -1,0 +1,161 @@
+{
+  "experiment": "ElectroSSM v2 (Frozen Pre-Training Configuration & Environment Manifest)",
+  "reference_commit": "8596e172dc1b1a13d8f65b91be54909caebbc066",
+  "test_accessed": false,
+  "hostname": "ubuntu",
+  "platform": "Linux-5.15.0-67-generic-x86_64-with-glibc2.31",
+  "python_version": "3.10.22",
+  "torch_version": "2.6.0+cu124",
+  "cuda_version": "12.4",
+  "mamba_ssm_version": "2.2.6.post3",
+  "gpu_name": "NVIDIA RTX A6000",
+  "train_ordered_id_sha256": "56de1292da05029f2c7b6a36ca66324f92fb2cd3dc06a947438e6c211eeca0f1",
+  "val_ordered_id_sha256": "6f6ecfdbcb83bb528bcc161f303e5ed83e17eaa4a1418a8e6e82c90096b90946",
+  "data_hashes": {
+    "bundle_sha256": "54192a65419a40d94c662fc67cdfef96b9dbc17c356efbc5977420adf73b74de",
+    "meta_sha256": "e10a152637c200503c2538e94b77bbbc2b67a1eeb5f4e51923dd557573ed8ee9",
+    "temp_sha256": "50fc2918899761d5e9799a58be6650e0929c728e337d695ec9d9199cc69e0f40",
+    "intramamba_npz_sha256": "f8a75994f7e386091ddf5343733ec56d55f7ed86a238f509fa5b111a7eae0d0d",
+    "aux_v2_npz_sha256": "6126686dddc19ec238d1efe6f0c777c4f594a8ed05b5c4ecf26396adfbb4a96d"
+  },
+  "protocol": {
+    "split": "BatteryLife V10 Liion_split_seed2024 (Train_578 -> VAL_183, Test_171 sealed)",
+    "prefixes": [
+      10,
+      25,
+      50,
+      100
+    ],
+    "seeds_phase1": [
+      42,
+      2024
+    ],
+    "seeds_all5": [
+      7,
+      42,
+      123,
+      2024,
+      3407
+    ],
+    "precision": "strict FP32",
+    "batch_size": 32,
+    "epochs": 60,
+    "optimizer_steps": 4380,
+    "checkpoint_selection": "final epoch 60 (NO VAL early stopping)",
+    "optimizer": "AdamW",
+    "lr": 0.001,
+    "eta_min": 1e-05,
+    "warmup_frac": 0.05,
+    "wd_main": 0.05,
+    "wd_b3": 0.1,
+    "wd_special_norm_bias": 0.0,
+    "max_grad_norm": 1.0,
+    "aux_loss_type": "Huber((dv_hat - dv_true)/0.1V, delta=1), mean over valid horizons then valid windows",
+    "aux_loss_weight": 1.0,
+    "aux_grad_cap_ratio": 0.15,
+    "aux_horizons_sec": [
+      30.0,
+      120.0,
+      600.0
+    ],
+    "aux_tol_frac": 0.2,
+    "aux_k_win": 4,
+    "aux_l_max": 128,
+    "tau0_multiscale_sec": [
+      10.0,
+      45.0,
+      180.0,
+      900.0
+    ],
+    "tau0_b5_geom_mean_sec": 92.402109,
+    "driving_channel_whitelist": [
+      "ch0: i_c = I / Q_nom",
+      "ch2: z_causal (pure causal Coulomb integral from prefix z(t) using future i_c & dt only)",
+      "ch3: q_over_qnom_causal (pure causal Coulomb integral of |i_c| & dt only)",
+      "ch5..8: q1..q4 (exact unresampled ZOH 4-scale RC filter of i_c & dt only)",
+      "ch9: log1p(dt_sec / 10.0)",
+      "ch10..12: step_onehot(3) from i_c threshold +/-0.02C"
+    ],
+    "driving_channel_masked_neutral_zero": [
+      "ch1: eta = 0.0 (masked to standardized neutral 0.0)",
+      "ch4: u_init = 0.0 (masked to standardized neutral 0.0)",
+      "ch13: eta_obs_flag = 0.0 (explicit unobserved-voltage flag)"
+    ]
+  },
+  "variants": {
+    "B0": {
+      "display_name": "B0: Native Mamba2 w/o Aux (=Hist A1)",
+      "layer_mode": "native",
+      "tau0": null,
+      "use_aux": false,
+      "expected_total_params": 170788,
+      "expected_eff_params": 170788,
+      "expected_infer_params": 170788
+    },
+    "B1": {
+      "display_name": "B1: 4 Fixed Phys + 4 Native, w/o Aux",
+      "layer_mode": "hybrid_fixed",
+      "tau0": [
+        10.0,
+        45.0,
+        180.0,
+        900.0
+      ],
+      "use_aux": false,
+      "expected_total_params": 170260,
+      "expected_eff_params": 170260,
+      "expected_infer_params": 170260
+    },
+    "B2": {
+      "display_name": "B2: 4 Adaptive Phys + 4 Native, w/o Aux",
+      "layer_mode": "hybrid_adaptive",
+      "tau0": [
+        10.0,
+        45.0,
+        180.0,
+        900.0
+      ],
+      "use_aux": false,
+      "expected_total_params": 170780,
+      "expected_eff_params": 170780,
+      "expected_infer_params": 170780
+    },
+    "B3": {
+      "display_name": "B3: Native Mamba2 + Open-Loop dV Aux",
+      "layer_mode": "native",
+      "tau0": null,
+      "use_aux": true,
+      "expected_total_params": 170917,
+      "expected_eff_params": 170917,
+      "expected_infer_params": 170788
+    },
+    "B4": {
+      "display_name": "B4: 4 Adaptive Phys + 4 Native + dV Aux (Candidate)",
+      "layer_mode": "hybrid_adaptive",
+      "tau0": [
+        10.0,
+        45.0,
+        180.0,
+        900.0
+      ],
+      "use_aux": true,
+      "expected_total_params": 170909,
+      "expected_eff_params": 170909,
+      "expected_infer_params": 170780
+    },
+    "B5": {
+      "display_name": "B5: B4 w/ Uniform Geom-Mean tau0 (92.4s) + dV Aux",
+      "layer_mode": "hybrid_adaptive",
+      "tau0": [
+        92.40210864723069,
+        92.40210864723069,
+        92.40210864723069,
+        92.40210864723069
+      ],
+      "use_aux": true,
+      "expected_total_params": 170909,
+      "expected_eff_params": 170909,
+      "expected_infer_params": 170780
+    }
+  }
+}
