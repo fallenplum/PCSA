@@ -1,0 +1,147 @@
+{
+  "phase": "phase_baseline_phys",
+  "protocol": "BatteryLife V10, Liion_split_seed2024, Train_578 -> VAL_183, S={10,25,50,100}, seed={42,2024}",
+  "train_ordered_id_sha256": "56de1292da05029f2c7b6a36ca66324f92fb2cd3dc06a947438e6c211eeca0f1",
+  "val_ordered_id_sha256": "6f6ecfdbcb83bb528bcc161f303e5ed83e17eaa4a1418a8e6e82c90096b90946",
+  "test_accessed": false,
+  "n_bootstrap": 10000,
+  "bootstrap_seed": 2026,
+  "bootstrap_metric": "exact eq_cell_chg_mse paired cluster bootstrap (by aging_condition_id)",
+  "new_models_provenance": {
+    "Verhulst_PINN_Traj": {
+      "paper": "Wen et al., IEEE Trans. Intelligent Vehicles, Vol. 9, No. 1, pp. 2276-2289, 2024",
+      "doi": "10.1109/TIV.2023.3315548",
+      "official_repo": "https://github.com/WenPengfei0823/PINN-Battery-Prognostics",
+      "official_commit_or_zip_sha256": "1892a617510302bc08bdeb86d4c7152775c937e1"
+    },
+    "DeepHPM_PINN_Traj": {
+      "paper": "Wen et al., IEEE Trans. Intelligent Vehicles, Vol. 9, No. 1, pp. 2276-2289, 2024",
+      "doi": "10.1109/TIV.2023.3315548",
+      "official_repo": "https://github.com/WenPengfei0823/PINN-Battery-Prognostics",
+      "official_commit_or_zip_sha256": "1892a617510302bc08bdeb86d4c7152775c937e1"
+    },
+    "PGKAN_Traj": {
+      "paper": "Zhao et al., Journal of Energy Storage, Vol. 182, 124768, 2026",
+      "doi": "10.1016/j.est.2026.124768",
+      "official_repo": "https://github.com/USTC-AI4EEE/PGKAN",
+      "official_commit_or_zip_sha256": "ab77ef14edc4b0c4cafa65771b834950a4292fb4"
+    },
+    "HybridPred_Traj": {
+      "paper": "Nicolae, Sameer, Sun, Yan, Transactions on Machine Learning Research (TMLR), 2025",
+      "doi": "",
+      "official_repo": "https://github.com/nathan99sun/HybridPred",
+      "official_commit_or_zip_sha256": "e6dc239a50995b7dd494ef34095106d4a5b8e738"
+    },
+    "iMOE_Traj": {
+      "paper": "Tao et al., Nature Communications, Vol. 17, Art. 2549, Feb. 2026",
+      "doi": "10.1038/s41467-026-69369-1",
+      "official_repo": "10.5281/zenodo.23296001",
+      "official_commit_or_zip_sha256": "b9ef3788246e9101c7cdb5a734f8c7b4826871cbb73304be586f85fdc995528b"
+    }
+  },
+  "excluded_protocol_gap_audits": {
+    "SEI_DCN": {
+      "status": "SEI_DCN_PROTOCOL_GAP",
+      "paper": "Deng et al., Applied Energy, Vol. 384, 125314, 2025",
+      "official_repo": "https://github.com/pimlphm/PIML-benchmark-architecture",
+      "official_commit": "8eeacaa53b9d91dcc2aad8765093129bfe25032e",
+      "reasons": [
+        "Task mismatch: scalar RUL regression (Dense(1, relu)) on 2500-point sliding windows across full life vs early-cycle S->5000 full trajectory.",
+        "Missing modality: SEIgrowthmodel2 requires 2500-point continuous intra-cycle temperature waveform T(t) absent across BatteryLife V10 domains.",
+        "3 verified bugs in official PIML (SEI-informe DCN).py: L356/L374 Kcrd_bias overwritten non-trainable; L430 20**9.6485 Arrhenius overflow & unused exp_term; L437-438 dsdt=numerator/denominator overwritten by numerator*denominator cancelling current I algebraically."
+      ]
+    }
+  },
+  "artifact_hashes": {
+    "ElectroSSM_176K": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_electrossm_lite/ElectroSSM-Lite_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "19afcd9a3f890f2f07058eca69026ba0ce4ee36908d1808b5faea123be75240a"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_electrossm_lite/ElectroSSM-Lite_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "b599ca01c8a4037bdac526e2a4c9dfafe3b576d468edd3b14c367956d891afc6"
+      }
+    },
+    "PG_LSTM": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/PG-LSTM_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "08b08f1daff679fc6580693bb0c28f16688d1cf0460a6cc08ac2c7b558dd54a2"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baselines_9/PG-LSTM_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "a143ab239a9a981b9e6fbbca9b2e7db31235900e3b260f44cf675b08db99844c"
+      }
+    },
+    "PINN4SOH_Traj": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_pinn_lipm/PINN4SOH_Traj_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "bd5989f8ab1e5db58784030715d6e0e9d004389118e47c85292fabc1bb42186b"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_pinn_lipm/PINN4SOH_Traj_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "465ec386b945285625283a0b7aa2b54d842c3c8544cf1f28d6809ada9903accd"
+      }
+    },
+    "Verhulst_PINN_Traj": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_phys/Verhulst_PINN_Traj_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "fad56be2800808f11a6d4cdaa2b67fef241915074ed11a0179cd5ba2d40cf8de",
+        "ckpt_sha256": "c0244b5709de653365217954bf75d5e721f65e419ac7462b6229c04137eb440f"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_phys/Verhulst_PINN_Traj_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "87b9b1e1a3f438b81ac75773c66e0cb7571977e028adbb35c57f70e41940b7dd",
+        "ckpt_sha256": "ad3be3b551b8e14c909648f71a9b5668eeb3b6687c3bafadf3b85a3e4ef6b9cf"
+      }
+    },
+    "DeepHPM_PINN_Traj": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_phys/DeepHPM_PINN_Traj_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "2adef9ce5bb71faa8c2c4d1be89efdc131f5db57cd6f11f33ca445b7e65d6c32",
+        "ckpt_sha256": "bf5794857be341498cf7fd41ebc244195305fe3208b7c625316fb338bbe906b4"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_phys/DeepHPM_PINN_Traj_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "1cac2f399ba770471f040f123268e68b75795fa431634c31595ce7d825ca48ad",
+        "ckpt_sha256": "da69ab49a72bb0d1956cc93e2c6d38eaa8696233a1c55712e255c60aa8dcd521"
+      }
+    },
+    "PGKAN_Traj": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_phys/PGKAN_Traj_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "93c29250d70744d0f4d6c73c75c90ee005c77fb365fae8dfd4a8ffe350ec24ce",
+        "ckpt_sha256": "2722b4054264189418ced34a4dfcebc4c903f848c427971b148410ebb685c1de"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_phys/PGKAN_Traj_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "301a29b58976561f1d78d259e839a6dec200ef553a96a91cc52e8ed3236ba09c",
+        "ckpt_sha256": "0501b1bdf5e3a9b5ddf8fd0665e193f950bfbe05c48ddc9002bd2d34b04976ef"
+      }
+    },
+    "HybridPred_Traj": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_phys/HybridPred_Traj_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "96e13f29d1f30b7cf2d4bf1c0a3e7ba97f37bc85740e312a7d074e8576ee49f6",
+        "ckpt_sha256": "48d0bb36722982e38f21ae604c16801b4867f26e50c65a6e83a944cdef146f1f"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_phys/HybridPred_Traj_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "ce6b95ee5fdac87cc371fa9ab0f956e8cdafe46ab98b126503d9ee41a853a714",
+        "ckpt_sha256": "49ebdab52342959c645b2a0292f408e0c59f556d2356234bcf9c21d71a73ab44"
+      }
+    },
+    "iMOE_Traj": {
+      "s42": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_phys/iMOE_Traj_s42_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "b982effee6fb72f3ec61613f2f060a5ef5ee3534c0b00eedf81da123a6c99a78",
+        "ckpt_sha256": "644538568b0d3ced983e250f3d81d8473afce9708691adc21add41c7ee8d42be"
+      },
+      "s2024": {
+        "pred_path": "/data1/chen_home/phase6_ce_mamba/runs/phase_baseline_phys/iMOE_Traj_s2024_val_6f6ecfdbcb83.npz",
+        "pred_sha256": "8baa1d9891c99f8734ca90596f8c6d7238a71a6aa1f1418427adae0eb1ec68f7",
+        "ckpt_sha256": "a959f24a852e988df4bccd2160120e07c8e56cc855247ef068d4566b074bf5d5"
+      }
+    }
+  }
+}
