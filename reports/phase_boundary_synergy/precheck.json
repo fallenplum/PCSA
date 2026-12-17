@@ -1,0 +1,99 @@
+{
+  "phase": "Phase Boundary-Synergy Precheck",
+  "test_accessed": false,
+  "code_audit": {
+    "A0_region1": "step_id == 0 masked mean (Charge mean)",
+    "A0_region2": "last token of (step_id == 0 | step_id == 1) via argmax(pos) (End-of-Charge / Rest terminal state)",
+    "A0_region3": "step_id == 2 masked mean (Discharge mean)",
+    "A0_region4": "step_id == 2 & z_raw <= 0.20 masked mean, fallback last step_id == 2 (Discharge final 20% tail)",
+    "G2_readout": "MaskedMeanPool(step_id < 3, dim=64) -> Linear(64, 256) + LayerNorm(256); cyc_fuse 256->144->96 (no 4-region flags)",
+    "G2_params": {
+      "train": 192618,
+      "infer": 187364
+    }
+  },
+  "historical_refs": {
+    "A0": {
+      "verified_5seed_x1e6": 599.44,
+      "pred_sha256": {
+        "s7": "c839a825f2c7b8dbd3c99767887a8ae7ce5ad4ab85fea336b552c99294de0236",
+        "s42": "19afcd9a3f890f2f07058eca69026ba0ce4ee36908d1808b5faea123be75240a",
+        "s123": "27cdb4ab38cca54873ac692ebb0a68893634d89c5ccab5696e7a1142f067bd14",
+        "s2024": "b599ca01c8a4037bdac526e2a4c9dfafe3b576d468edd3b14c367956d891afc6",
+        "s3407": "be48a9d148ab14dbbe8f101a9ec99fd12bbcd54aa6a983b3a5cc630df40f94f7"
+      }
+    },
+    "G2": {
+      "verified_5seed_x1e6": 658.83,
+      "pred_sha256": {
+        "s7": "6e4531d58677572d96fb3ebd3d4203e673ae93cef94ebe742d7a7c7ee869d630",
+        "s42": "f52d3698943a9bc72a4a5cdc26595d99b3ee705119c8468e7154e3d5fe65eeb0",
+        "s123": "c5160bb886106c537228584e06a89a10915a6b780fcd6127d4bcb96018acf7f3",
+        "s2024": "9ec3d6d2a9188fc6fe3bf936d5521270a483b631e94fd06b6659c9c659623fab",
+        "s3407": "e089335ba9d6db5b309027f850aac5d40cb2c7f82b7d972d599b36c9b7428840"
+      }
+    },
+    "G7": {
+      "verified_5seed_x1e6": 642.47,
+      "pred_sha256": {
+        "s7": "8fd30c9debcdbfd4add89fcc7a041a3be7f002f9b1924a2e34feaafd74f34b93",
+        "s42": "ecec234c8507a2051c010f5531f823997e710b7f808abd574f54570ea0b492e8",
+        "s123": "aaac7a06cf87fcf5ea329a49a4c42a18c31f795ec13303891798ac8920fd4aee",
+        "s2024": "2f888b89399ded4f36db095cda9f045ff9f00cebd9b2c982176048197844bc60",
+        "s3407": "398b29fc34c02fd33ddfd7410567ff8109e6cbedaec87b1a394f5ce5e84498c0"
+      }
+    },
+    "FS2_PA": {
+      "verified_5seed_x1e6": 702.98,
+      "pred_sha256": {
+        "s7": "54c3ead2ad1c1c35dd1face3573f4ea0cd4e1deff653ac957dbd1c32d28fec5e",
+        "s42": "ebbb7f5ad79206daaad97303c5445105acbe9e098e8800e08a023ba2d8d87edd",
+        "s123": "5a259d81b04121e94ccf3237bd471898a44f2f761b731056d661e1133df6e885",
+        "s2024": "6eca60cf6589217ed88911d390e0e603931cc597ec7fcc31a181eb0e1819ccce",
+        "s3407": "9072be2fc1c74fec0698ccc4c997f8cf1ac50e24874ee4aa26ceb8cde83e265a"
+      }
+    }
+  },
+  "p0_2_region_isolation": {
+    "r1_diff": 0.0,
+    "r2_diff": 3.614491,
+    "r3_diff": 0.0,
+    "r4_diff": 0.0,
+    "flags_diff": 0.0,
+    "params_equal_A0": true
+  },
+  "p0_3_pointwise_and_allpad": {
+    "k2_neq_k1_max_diff": 0.0,
+    "k1_self_diff": 3.067149,
+    "all_pad_cycle_finite": true
+  },
+  "variants": {
+    "P0_2_NoChgEnd": {
+      "train_params": 176042,
+      "infer_params": 170788,
+      "backbone_params": 56432,
+      "causality_c_gt_S": {
+        "S=10": 0.0,
+        "S=100": 0.0
+      },
+      "pad_max_diff": 0.0,
+      "aux_eta_shortcut_diff": 0.0,
+      "aux_grad_cap_eff_ratio": 0.15,
+      "status": "PASS"
+    },
+    "P0_3_MLP_MeanPool": {
+      "train_params": 192556,
+      "infer_params": 187302,
+      "backbone_params": 56370,
+      "causality_c_gt_S": {
+        "S=10": 0.0,
+        "S=100": 0.0
+      },
+      "pad_max_diff": 0.0,
+      "aux_eta_shortcut_diff": 0.0,
+      "aux_grad_cap_eff_ratio": 0.15,
+      "status": "PASS"
+    }
+  },
+  "all_passed": true
+}
