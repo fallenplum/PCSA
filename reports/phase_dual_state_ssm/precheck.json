@@ -1,0 +1,204 @@
+{
+  "phase": "Phase Dual-State-SSM Stage 0 Precheck",
+  "test_accessed": false,
+  "all_hard_assertions_passed": true,
+  "historical_V0_A0": {
+    "mean_val_mse_x1e6": 599.4393,
+    "ref_mse_x1e6": 599.44,
+    "per_seed_x1e6": {
+      "s7": 677.7329,
+      "s42": 569.9646,
+      "s123": 559.7676,
+      "s2024": 576.701,
+      "s3407": 613.0306
+    },
+    "val_pred_sha256": {
+      "s7": "c839a825f2c7b8dbd3c99767887a8ae7ce5ad4ab85fea336b552c99294de0236",
+      "s42": "19afcd9a3f890f2f07058eca69026ba0ce4ee36908d1808b5faea123be75240a",
+      "s123": "27cdb4ab38cca54873ac692ebb0a68893634d89c5ccab5696e7a1142f067bd14",
+      "s2024": "b599ca01c8a4037bdac526e2a4c9dfafe3b576d468edd3b14c367956d891afc6",
+      "s3407": "be48a9d148ab14dbbe8f101a9ec99fd12bbcd54aa6a983b3a5cc630df40f94f7"
+    }
+  },
+  "parameter_table": {
+    "V0_A0": {
+      "train_params": 176042,
+      "infer_params": 170788,
+      "delta_vs_V0": 0
+    },
+    "V1_SepInteract": {
+      "train_params": 176010,
+      "infer_params": 170756,
+      "delta_vs_V0": -32
+    },
+    "V2_SingleStateSSM": {
+      "train_params": 178778,
+      "infer_params": 173524,
+      "delta_vs_V0": 2736
+    },
+    "V3_DualStateSSM_LTI": {
+      "train_params": 176778,
+      "infer_params": 171524,
+      "delta_vs_V0": 736
+    },
+    "V4_DualStateSSM_Selective": {
+      "train_params": 181210,
+      "infer_params": 175956,
+      "delta_vs_V0": 5168
+    }
+  },
+  "param_budget_max": 190000,
+  "assertion_2_v4_vs_v3_epoch0_max_abs_diff": 0.0,
+  "variants": {
+    "V1_SepInteract": {
+      "params": {
+        "train_params": 176010,
+        "infer_params": 170756,
+        "delta_vs_V0": -32
+      },
+      "assertion_1_causal_zero_leakage": {
+        "S=10": 0.0,
+        "S=100": 0.0
+      },
+      "assertion_3_short_prefix_finite": {
+        "n_valid=1": {
+          "fwd_finite": true,
+          "bwd_finite": true
+        },
+        "n_valid=3": {
+          "fwd_finite": true,
+          "bwd_finite": true
+        }
+      },
+      "step2_cross_cycle_grad_norms": {
+        "cross_cycle_agg.ln_inter.norms.0.weight": 0.0001556,
+        "cross_cycle_agg.ln_inter.norms.0.bias": 0.0001216,
+        "cross_cycle_agg.ln_inter.norms.1.weight": 7.83e-05,
+        "cross_cycle_agg.ln_inter.norms.1.bias": 0.0001186,
+        "cross_cycle_agg.ln_inter.norms.2.weight": 0.0001021,
+        "cross_cycle_agg.ln_inter.norms.2.bias": 0.000147,
+        "cross_cycle_agg.ln_inter.norms.3.weight": 0.0001093,
+        "cross_cycle_agg.ln_inter.norms.3.bias": 0.0001189
+      },
+      "status": "PASS"
+    },
+    "V2_SingleStateSSM": {
+      "params": {
+        "train_params": 178778,
+        "infer_params": 173524,
+        "delta_vs_V0": 2736
+      },
+      "assertion_1_causal_zero_leakage": {
+        "S=10": 0.0,
+        "S=100": 0.0
+      },
+      "assertion_3_short_prefix_finite": {
+        "n_valid=1": {
+          "fwd_finite": true,
+          "bwd_finite": true
+        },
+        "n_valid=3": {
+          "fwd_finite": true,
+          "bwd_finite": true
+        }
+      },
+      "step2_cross_cycle_grad_norms": {
+        "cross_cycle_agg.a_m": 1.2e-06,
+        "cross_cycle_agg.beta_m": 0.0002893,
+        "cross_cycle_agg.ln_u.weight": 0.0,
+        "cross_cycle_agg.ln_u.bias": 0.0,
+        "cross_cycle_agg.w1.weight": 0.0,
+        "cross_cycle_agg.w1.bias": 0.0,
+        "cross_cycle_agg.w2.weight": 1.2e-06,
+        "cross_cycle_agg.w2.bias": 9e-07,
+        "cross_cycle_agg.ln_inter.norms.0.weight": 9.39e-05,
+        "cross_cycle_agg.ln_inter.norms.0.bias": 0.0001135,
+        "cross_cycle_agg.ln_inter.norms.1.weight": 7.17e-05,
+        "cross_cycle_agg.ln_inter.norms.1.bias": 7.89e-05,
+        "cross_cycle_agg.ln_inter.norms.2.weight": 0.0002183,
+        "cross_cycle_agg.ln_inter.norms.2.bias": 0.0001154,
+        "cross_cycle_agg.ln_inter.norms.3.weight": 0.0001177,
+        "cross_cycle_agg.ln_inter.norms.3.bias": 0.0001165
+      },
+      "status": "PASS"
+    },
+    "V3_DualStateSSM_LTI": {
+      "params": {
+        "train_params": 176778,
+        "infer_params": 171524,
+        "delta_vs_V0": 736
+      },
+      "assertion_1_causal_zero_leakage": {
+        "S=10": 0.0,
+        "S=100": 0.0
+      },
+      "assertion_3_short_prefix_finite": {
+        "n_valid=1": {
+          "fwd_finite": true,
+          "bwd_finite": true
+        },
+        "n_valid=3": {
+          "fwd_finite": true,
+          "bwd_finite": true
+        }
+      },
+      "step2_cross_cycle_grad_norms": {
+        "cross_cycle_agg.alpha_raw_m": 5.13e-05,
+        "cross_cycle_agg.a_m": 3.9e-05,
+        "cross_cycle_agg.beta_m": 0.0001537,
+        "cross_cycle_agg.ln_inter.norms.0.weight": 0.0001872,
+        "cross_cycle_agg.ln_inter.norms.0.bias": 0.0001375,
+        "cross_cycle_agg.ln_inter.norms.1.weight": 9.33e-05,
+        "cross_cycle_agg.ln_inter.norms.1.bias": 0.0001487,
+        "cross_cycle_agg.ln_inter.norms.2.weight": 0.000107,
+        "cross_cycle_agg.ln_inter.norms.2.bias": 0.0001526,
+        "cross_cycle_agg.ln_inter.norms.3.weight": 7.93e-05,
+        "cross_cycle_agg.ln_inter.norms.3.bias": 0.000144
+      },
+      "status": "PASS"
+    },
+    "V4_DualStateSSM_Selective": {
+      "params": {
+        "train_params": 181210,
+        "infer_params": 175956,
+        "delta_vs_V0": 5168
+      },
+      "assertion_1_causal_zero_leakage": {
+        "S=10": 0.0,
+        "S=100": 0.0
+      },
+      "assertion_3_short_prefix_finite": {
+        "n_valid=1": {
+          "fwd_finite": true,
+          "bwd_finite": true
+        },
+        "n_valid=3": {
+          "fwd_finite": true,
+          "bwd_finite": true
+        }
+      },
+      "step2_cross_cycle_grad_norms": {
+        "cross_cycle_agg.alpha_raw_m": 2.89e-05,
+        "cross_cycle_agg.a_m": 3.84e-05,
+        "cross_cycle_agg.beta_m": 0.0001162,
+        "cross_cycle_agg.ln_inter.norms.0.weight": 0.0001025,
+        "cross_cycle_agg.ln_inter.norms.0.bias": 9.89e-05,
+        "cross_cycle_agg.ln_inter.norms.1.weight": 8.87e-05,
+        "cross_cycle_agg.ln_inter.norms.1.bias": 0.0001013,
+        "cross_cycle_agg.ln_inter.norms.2.weight": 8.07e-05,
+        "cross_cycle_agg.ln_inter.norms.2.bias": 9.53e-05,
+        "cross_cycle_agg.ln_inter.norms.3.weight": 9.69e-05,
+        "cross_cycle_agg.ln_inter.norms.3.bias": 0.0001123,
+        "cross_cycle_agg.ln_cat.weight": 1e-07,
+        "cross_cycle_agg.ln_cat.bias": 1e-07,
+        "cross_cycle_agg.w_shared.weight": 1.2e-06,
+        "cross_cycle_agg.w_shared.bias": 1e-07,
+        "cross_cycle_agg.w_g.weight": 4.91e-05,
+        "cross_cycle_agg.w_g.bias": 2.34e-05,
+        "cross_cycle_agg.w_a.weight": 5.67e-05
+      },
+      "status": "PASS"
+    }
+  },
+  "architecture_note": "A0's cyc_fuse (260->144->96, 51,984 params) + agg_proj (480->96, 46,368 params) = 98,352 params. V1-V4 replace cyc_fuse with pre-fusion region-wise cross-cycle modules outputting 1024d, fused with 96d macro_enc via parameter-matched bottleneck agg_proj (1120->80->96, 97,808 params), keeping V1=176,010 (~A0 176,042) and V4=181,146 <= 190,000."
+}
