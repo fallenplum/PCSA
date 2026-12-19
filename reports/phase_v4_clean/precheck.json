@@ -1,0 +1,247 @@
+{
+  "phase": "Phase V4-Clean Stage 0 Precheck",
+  "test_accessed": false,
+  "all_5_hard_assertions_passed": true,
+  "host": "ubuntu",
+  "gpu": "NVIDIA RTX A6000",
+  "a0_mamba2_structure": {
+    "num_layers": 2,
+    "decomposed_scan_kernel": "mamba_chunk_scan_combined (conv1d -> silu -> softplus(dt_raw+dt_bias) -> scan -> external D*x -> RMSNorm(y,z) -> out_proj)",
+    "c_cond_dim": 13,
+    "c_cond_feature_names": [
+      "is_lfp",
+      "is_nmc",
+      "is_nca",
+      "is_lco",
+      "is_si",
+      "log_nom_q",
+      "dod",
+      "vmin_v",
+      "vmax_v",
+      "log1p_chg_crate",
+      "log1p_dis_crate",
+      "temp_c",
+      "temp_is_finite"
+    ],
+    "layers": [
+      {
+        "layer_idx": 0,
+        "d_model": 64,
+        "d_inner": 128,
+        "d_ssm": 128,
+        "nheads": 8,
+        "headdim": 16,
+        "d_state": 16,
+        "d_conv": 4,
+        "ngroups": 1,
+        "chunk_size": 64,
+        "D_shape": [
+          8
+        ],
+        "D_has_hdim": false,
+        "rmsnorm": true,
+        "out_proj_shape": [
+          64,
+          128
+        ],
+        "use_phys_time": false
+      },
+      {
+        "layer_idx": 1,
+        "d_model": 64,
+        "d_inner": 128,
+        "d_ssm": 128,
+        "nheads": 8,
+        "headdim": 16,
+        "d_state": 16,
+        "d_conv": 4,
+        "ngroups": 1,
+        "chunk_size": 64,
+        "D_shape": [
+          8
+        ],
+        "D_has_hdim": false,
+        "rmsnorm": true,
+        "out_proj_shape": [
+          64,
+          128
+        ],
+        "use_phys_time": false
+      }
+    ]
+  },
+  "historical_A0": {
+    "mean_val_mse_x1e6": 599.4393,
+    "ref_mse_x1e6": 599.44,
+    "per_seed_x1e6": {
+      "s7": 677.7329,
+      "s42": 569.9646,
+      "s123": 559.7676,
+      "s2024": 576.701,
+      "s3407": 613.0306
+    },
+    "val_pred_sha256": {
+      "s7": "c839a825f2c7b8dbd3c99767887a8ae7ce5ad4ab85fea336b552c99294de0236",
+      "s42": "19afcd9a3f890f2f07058eca69026ba0ce4ee36908d1808b5faea123be75240a",
+      "s123": "27cdb4ab38cca54873ac692ebb0a68893634d89c5ccab5696e7a1142f067bd14",
+      "s2024": "b599ca01c8a4037bdac526e2a4c9dfafe3b576d468edd3b14c367956d891afc6",
+      "s3407": "be48a9d148ab14dbbe8f101a9ec99fd12bbcd54aa6a983b3a5cc630df40f94f7"
+    },
+    "ckpt_sha256": {
+      "s7": "e51e7c31775e2948c5f8b775291272cf03a9214e449cee23ecef1e353392073c",
+      "s42": "57c80da771769ad457e3f3d174aba19bf138a5aec2caf10d07539b63c035b06a",
+      "s123": "01c057c38c3af037262515d395e7708425c7c721c7ec7d10642aeeeb8f903e08",
+      "s2024": "a891321d5be96aec5dc4bc798284d1c2cf34304dc42c64b59fcbad76220b3350",
+      "s3407": "0bf11496b38e07e32a830d71682fbde006d25193747732f1e47d97c3d7cf93b9"
+    }
+  },
+  "assertion_5_c_cond_standardization": {
+    "train_unchanged_under_val_perturbation_max_diff": 0.0,
+    "val_row_independence_max_diff": 0.0,
+    "c_cond_train_finite": true,
+    "c_cond_val_finite": true,
+    "status": "PASS"
+  },
+  "parameter_table": {
+    "A0": {
+      "train_params": 176042,
+      "infer_params": 170788,
+      "delta_params": 0
+    },
+    "C1_FiLM": {
+      "train_params": 176490,
+      "infer_params": 171236,
+      "delta_params": 448,
+      "film_use_bottleneck": false
+    },
+    "C2_ZOH": {
+      "train_params": 176266,
+      "infer_params": 171012,
+      "delta_params": 224,
+      "film_use_bottleneck": false
+    },
+    "C2_DecayOnly": {
+      "train_params": 176266,
+      "infer_params": 171012,
+      "delta_params": 224,
+      "film_use_bottleneck": false
+    },
+    "C5_WriteOnly": {
+      "train_params": 176266,
+      "infer_params": 171012,
+      "delta_params": 224,
+      "film_use_bottleneck": false
+    }
+  },
+  "variants": {
+    "C1_FiLM": {
+      "params": {
+        "train_params": 176490,
+        "infer_params": 171236,
+        "delta_params": 448,
+        "film_use_bottleneck": false
+      },
+      "assertion_1_epoch0_vs_A0_max_abs_diff": 9.313225746154785e-09,
+      "assertion_2_explicit_fp64_max_abs_diff": 0.00023925304412841797,
+      "assertion_2_explicit_fp64_mean_abs_diff": 1.8842125427909195e-05,
+      "assertion_2_a0_triton_tf32_floor": 0.0002753734588623047,
+      "assertion_2_exact_scan_algebra_diff": 0.0,
+      "assertion_2_exact_D_isolation_diff": 0.0,
+      "assertion_2_injected_max_abs_g": 0.65444,
+      "assertion_4_causal_zero_leakage": {
+        "S=10": 0.0,
+        "S=100": 0.0
+      },
+      "step2_cond_head_grad_norms": {
+        "cycle_backbone.layers.0.head_gamma.weight": 0.0002536,
+        "cycle_backbone.layers.0.head_gamma.bias": 8.12e-05,
+        "cycle_backbone.layers.0.head_beta.weight": 0.0025744,
+        "cycle_backbone.layers.0.head_beta.bias": 0.0011259,
+        "cycle_backbone.layers.1.head_gamma.weight": 0.0003898,
+        "cycle_backbone.layers.1.head_gamma.bias": 0.0001509,
+        "cycle_backbone.layers.1.head_beta.weight": 0.0018207,
+        "cycle_backbone.layers.1.head_beta.bias": 0.0006422
+      },
+      "status": "PASS"
+    },
+    "C2_ZOH": {
+      "params": {
+        "train_params": 176266,
+        "infer_params": 171012,
+        "delta_params": 224,
+        "film_use_bottleneck": false
+      },
+      "assertion_1_epoch0_vs_A0_max_abs_diff": 9.313225746154785e-09,
+      "assertion_2_explicit_fp64_max_abs_diff": 0.0002535581588745117,
+      "assertion_2_explicit_fp64_mean_abs_diff": 1.8958697182824835e-05,
+      "assertion_2_a0_triton_tf32_floor": 0.0002753734588623047,
+      "assertion_2_exact_scan_algebra_diff": 0.0,
+      "assertion_2_exact_D_isolation_diff": 0.0,
+      "assertion_2_injected_max_abs_g": 0.67349,
+      "assertion_4_causal_zero_leakage": {
+        "S=10": 0.0,
+        "S=100": 0.0
+      },
+      "step2_cond_head_grad_norms": {
+        "cycle_backbone.layers.0.cond_head.weight": 2.4e-06,
+        "cycle_backbone.layers.0.cond_head.bias": 1e-06,
+        "cycle_backbone.layers.1.cond_head.weight": 2.14e-05,
+        "cycle_backbone.layers.1.cond_head.bias": 7.6e-06
+      },
+      "status": "PASS"
+    },
+    "C2_DecayOnly": {
+      "params": {
+        "train_params": 176266,
+        "infer_params": 171012,
+        "delta_params": 224,
+        "film_use_bottleneck": false
+      },
+      "assertion_1_epoch0_vs_A0_max_abs_diff": 9.313225746154785e-09,
+      "assertion_2_explicit_fp64_max_abs_diff": 0.0002974271774291992,
+      "assertion_2_explicit_fp64_mean_abs_diff": 2.259390748804435e-05,
+      "assertion_2_a0_triton_tf32_floor": 0.0002753734588623047,
+      "assertion_2_exact_scan_algebra_diff": 1.720711588859558e-05,
+      "assertion_2_exact_D_isolation_diff": 0.0,
+      "assertion_2_injected_max_abs_g": 0.67326,
+      "assertion_4_causal_zero_leakage": {
+        "S=10": 0.0,
+        "S=100": 0.0
+      },
+      "step2_cond_head_grad_norms": {
+        "cycle_backbone.layers.0.cond_head.weight": 5.4e-06,
+        "cycle_backbone.layers.0.cond_head.bias": 1.9e-06,
+        "cycle_backbone.layers.1.cond_head.weight": 2.51e-05,
+        "cycle_backbone.layers.1.cond_head.bias": 9e-06
+      },
+      "status": "PASS"
+    },
+    "C5_WriteOnly": {
+      "params": {
+        "train_params": 176266,
+        "infer_params": 171012,
+        "delta_params": 224,
+        "film_use_bottleneck": false
+      },
+      "assertion_1_epoch0_vs_A0_max_abs_diff": 9.313225746154785e-09,
+      "assertion_2_explicit_fp64_max_abs_diff": 0.00036394596099853516,
+      "assertion_2_explicit_fp64_mean_abs_diff": 3.3882894058478996e-05,
+      "assertion_2_a0_triton_tf32_floor": 0.0002753734588623047,
+      "assertion_2_exact_scan_algebra_diff": 2.2590160369873047e-05,
+      "assertion_2_exact_D_isolation_diff": 0.0,
+      "assertion_2_injected_max_abs_g": 0.64187,
+      "assertion_4_causal_zero_leakage": {
+        "S=10": 0.0,
+        "S=100": 0.0
+      },
+      "step2_cond_head_grad_norms": {
+        "cycle_backbone.layers.0.cond_head.weight": 5.1e-06,
+        "cycle_backbone.layers.0.cond_head.bias": 1.7e-06,
+        "cycle_backbone.layers.1.cond_head.weight": 4.45e-05,
+        "cycle_backbone.layers.1.cond_head.bias": 1.66e-05
+      },
+      "status": "PASS"
+    }
+  },
+  "protocol_note": "Matches frozen A0 (ElectroSSM-Lite, 599.44) 100%: 60 epochs, 4380 steps, bs=32, strict FP32, AdamW lr=1e-3, 5% warmup + cosine to 1e-5, WD_MAIN=0.05, WD_B3=0.1, WD=0.0 for specials/norms/biases, max_norm=1.0, 15% aux grad cap, fixed epoch-60 evaluation (zero VAL early stopping leakage)."
+}
