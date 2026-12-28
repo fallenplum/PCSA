@@ -1,0 +1,77 @@
+{
+  "version": "724b3bbdd0248de7f9370c8f5029d0ccd35c9bb2",
+  "registered_utc": "2026-12-28 16:42:38 UTC",
+  "prompt_sha256": "eedd178ae01293ecdb002d7670d1f44478d8323df5a21fd224f082b2d4e5fe42",
+  "helper_sha256": "73ec490f7bfa9098037491648a3a002725c98973dbe4c2ca3a5c69f5a0c5f026",
+  "summary": "Train_578 only, exploratory grouped OOF. Stage 0 fallback ranking and deployed soft gate on V5b epoch 60. No C1 retraining. Stage 1 only on GO.",
+  "seeds": [
+    7,
+    42,
+    123,
+    2024,
+    3407
+  ],
+  "prefixes": [
+    10,
+    25,
+    50,
+    100
+  ],
+  "folds": [
+    116,
+    116,
+    116,
+    115,
+    115
+  ],
+  "groups": 271,
+  "base": "G7",
+  "encoders": [
+    "A0",
+    "Local"
+  ],
+  "candidates": {
+    "P-RC": "strict LOGO raw current+RC. No verified train-only raw Z",
+    "P-proxy": "diagnostic: outer transformed Z[:13] plus RC",
+    "L": "diagnostic: fit-exposed A0 h_fin ridge leverage",
+    "R": "diagnostic: fit-exposed A0/G7 log RMSE ratio"
+  },
+  "k": 5,
+  "ridge": 1,
+  "eps_volt": 0.000001,
+  "calibration": "fold/S/seed fit only, exclude entire group for library scores, uniform group then cell, weighted inverse CDF Q80,Q95, midrank. t=exp(-0.5*max(0,(s-Q80)/(Q95-Q80))^2), missing or degenerate t=1 accepted first",
+  "corrections": [
+    "E-B",
+    "g0(E-B)",
+    "g0*tau*tanh((E-B)/tau)"
+  ],
+  "g0": [
+    200,
+    1000
+  ],
+  "tau": "min(0.05,0.5*abs(B)+0.005)",
+  "selection": "A0 third correction. Strict, deployable, nonconstant, no unfair side path, full fallback area < random, gated MSE below full, prefix-conditioned equal-mean and G7, >=4/5 seed wins vs prefix-conditioned mean. Lowest excess area, ties prefer input only. Lock before domain audit, no reselection.",
+  "safety": "SNL reduce loss vs full, or stay better than G7 if already ahead; preserve full wins vs G7 on Stanford_2 and RWTH. Otherwise NO-GO.",
+  "bootstrap": {
+    "draws": 10000,
+    "seed": 2026,
+    "paired": "cluster x seed",
+    "percentiles": [
+      2.5,
+      97.5
+    ]
+  },
+  "stage1": {
+    "only_on_GO": true,
+    "groups": [
+      "H",
+      "HT",
+      "HT-Local"
+    ],
+    "epochs": 60,
+    "batch": 32,
+    "steps": 3480,
+    "lambda_r": 0.001,
+    "optional": "DeltaM only with verified continuity, >=80% overall, >=50% per domain, >=50% cycles retain any head above 1e-6. No pure Train continuity flags found."
+  }
+}
