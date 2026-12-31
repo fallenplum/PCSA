@@ -1,0 +1,178 @@
+{
+  "experiment": "CR-Final: ElectroSSM Frozen Layer-0 Representation Final Audit",
+  "locked_at_utc": "2026-12-31T12:04:00Z",
+  "target_branch": "codex/phase6-ce-mamba-main",
+  "git_head": "220fa391561292e877bf0d82977230db679f040e",
+  "v5b_base": "3abf27c498d915f23182c2d151b2a33c0530772c",
+  "cr_probe_base": "220fa391561292e877bf0d82977230db679f040e",
+  "agents_md_present": false,
+  "data_boundary": {
+    "split": "Train_578_internal_5fold_GroupKFold",
+    "cells": 578,
+    "aging_condition_groups": 271,
+    "domains": 10,
+    "fold_held_counts": [116, 116, 116, 115, 115],
+    "prefixes_S": [10, 25, 50, 100],
+    "expected_valid_prefix_counts": [578, 578, 575, 578],
+    "expected_total_valid_pairs": 2309,
+    "seeds": [7, 42, 123, 2024, 3407],
+    "epoch_locked": 60,
+    "train_order_sha256": "56de1292da05029f2c7b6a36ca66324f92fb2cd3dc06a947438e6c211eeca0f1",
+    "v5b_preflight_lock": "68c90ccf67ba191e08c801bc6e767bcd69c48627f7ba974b25bd193095cc429f",
+    "val_accessed": false,
+    "test_accessed": false,
+    "backbone_retrained": false,
+    "stage2_launched": false
+  },
+  "historical_references": {
+    "phase_cr_probe_train578_mse_x1e6": {
+      "M0": 1158.5790658959454,
+      "P0": 1130.7425711972805,
+      "P0-pool": 1111.9446480303839,
+      "P1": 1124.3139472397786,
+      "P2": 1059.8098571481892,
+      "P3": 1093.1248585152066,
+      "P4": 1077.553106123896,
+      "P5-noOld": 1156.6839442955456,
+      "N-noOld": 1168.0982212971826
+    },
+    "v5b_full_net_train578_mse_x1e6": {
+      "G7": 847.5655574208425,
+      "Local": 982.3988175436343,
+      "A0": 1000.2549235843428
+    },
+    "v5c_smooth_train578_mse_x1e6": {
+      "A0_smooth": 791.4562970958427,
+      "Local_smooth": 798.299193350601
+    }
+  },
+  "arms": {
+    "baselines_and_exp1": [
+      "M0", "P0", "P0-pool", "P1", "P2", "P4", "P5-noOld", "N-noOld", "GL4", "GL7"
+    ],
+    "exp1_info_2x2": [
+      "A1", "A3", "A1-donor", "A3-donor"
+    ],
+    "exp2_equal_width_R": [
+      "R1", "R2", "R4", "R8", "R16", "R4-Recent", "Rand4_0", "Rand4_1", "Rand4_2"
+    ],
+    "exp2_r2_chg_sensitivity": [
+      "R2c_P0", "R2c_P1", "R2c_P2", "R2c_P4", "R2c_GL4", "R2c_R4"
+    ],
+    "exp2_width_concat": [
+      "Concat-1", "Concat-2", "Concat-4", "Concat-8", "Concat-16",
+      "Concat-1-shared", "Concat-2-shared", "Concat-4-shared", "Concat-8-shared", "Concat-16-shared",
+      "R4-shared"
+    ],
+    "exp2_native_pointwise_T": [
+      "T1", "T2", "T4", "T8", "T16", "T4-Recent", "T-Rand4_0", "T-Rand4_1", "T-Rand4_2"
+    ],
+    "exp2_r2_chg_T_sensitivity": [
+      "R2c_T4", "R2c_T16"
+    ],
+    "exp2_true_IE_exploratory": [
+      "IE-I", "IE-E", "IE-IE", "IE-IE_prod", "IE-IE_perm"
+    ],
+    "whole_net_frozen": [
+      "G7", "Local", "A0"
+    ]
+  },
+  "projection_rule": {
+    "moment": "uncentered_second_moment_M_eq_UTU_div_n_fit_valid_only",
+    "eigensolver": "numpy.linalg.eigh_fp64_descending",
+    "ranks": [1, 2, 4, 8, 16],
+    "representative_mid_rank": 4,
+    "representative_mid_rank_note": "Design choice (1/4 of 16 coordinates, midpoint of grid); no claimed equivalence to RC scales, phases, or windows.",
+    "r16_identity_projector": "I_16",
+    "rcond_rank_and_pinv": 1e-12,
+    "boundary_degeneracy_rel_gap_tol": 1e-4,
+    "sign_canonicalization": "max_abs_entry_positive_per_column",
+    "rand4_streams": 3,
+    "rand4_seed_tuple": [202601, "fold", "seed", "prefix_idx", "phase_idx", "stream_j"],
+    "phase_indices_main": [0, 1, 2, 3],
+    "phase_indices_r2_chg": [0, 4, 2, 3]
+  },
+  "ridge_and_solver": {
+    "common_block_width": 25,
+    "common_binary_cols": [0, 1, 2, 3, 4, 12, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+    "dynamic_block_width_main": 512,
+    "q_extra_block_width": 64,
+    "block_scaling": "zscore_on_valid_fit_rows_zero_missing_and_std_lt_1e-8_then_div_sqrt_block_width",
+    "objective": "sum_n (w_n / L_n) ||T_n (W^T z_n + b) - y_chg_n||^2 + (lambda / 36) ||W||_F^2",
+    "primary_lambda": 0.01,
+    "lambda_selection_mode": "fixed",
+    "sensitivity_lambdas": [0.001, 0.1],
+    "sensitivity_arms": ["M0", "P0", "P1", "P2", "P4", "GL4", "R1", "R2", "R4", "R8", "R16", "T1", "T2", "T4", "T8", "T16"],
+    "pcg_tol": 1e-9,
+    "pcg_max_iter": 3000,
+    "max_rel_residual_allowed": 1e-6,
+    "stage1_refit_parity_atol": 1e-3,
+    "stage1_refit_parity_rtol": 1e-5,
+    "replay_t16_vs_fnat_atol": 1e-5,
+    "replay_dh_vs_extract_atol": 1e-5
+  },
+  "edf_and_matching": {
+    "definition": "rank(A_bb) + tr[S (S + (lambda/36) I)^(-1)], S = A_WW - A_Wb A_bb^+ A_bW (head-conditional only)",
+    "exact_small_threshold_d_act": 32,
+    "slq_m_step_init": 60,
+    "slq_m_step_extended": 100,
+    "slq_trunc_check_tol": 0.5,
+    "slq_probes_schedule": [16, 32, 64],
+    "slq_target_rel_se": 0.02,
+    "slq_min_abs_se": 1.0,
+    "dual_operator_when": "D_act > M_fit_rows",
+    "rcond_abb_pinv": 1e-12,
+    "match_target_R_chain": "R16@lambda=0.01_per_unit",
+    "match_target_T_chain": "T16@lambda=0.01_per_unit",
+    "match_log10_lambda_bounds": [-6.0, 2.0],
+    "match_rel_tol": 0.05,
+    "match_arms_R": ["R1", "R2", "R4", "R8", "R4-Recent", "Rand4_0", "Rand4_1", "Rand4_2", "P2", "GL4", "Concat-1", "Concat-2", "Concat-4"],
+    "match_arms_T": ["T1", "T2", "T4", "T8", "T4-Recent", "T-Rand4_0", "T-Rand4_1", "T-Rand4_2"]
+  },
+  "fusion": {
+    "formula": "F(X, w) = g + w(h) * (x - g)",
+    "zero_control": "G7+M0 using identical w(h)",
+    "primary_weight": "smooth",
+    "weights": ["w0", "w25", "w50", "w75", "w100", "smooth", "reverse", "H200", "H500", "H1000"],
+    "non_endpoint_weights": ["w25", "w50", "w75", "smooth", "reverse", "H200", "H500", "H1000"],
+    "required_non_duplicate_branches": [
+      "P0", "P0-pool", "P1", "P2", "P4", "GL4", "GL7",
+      "R1", "R2", "R4", "R8", "R4-Recent", "Rand4_0", "Rand4_1", "Rand4_2",
+      "T1", "T2", "T4", "T8", "T4-Recent", "Local", "A0"
+    ],
+    "pointwise_net_identity_max_err_tol_x1e6": 1e-4,
+    "horizon_bands": [[1, 200], [201, 500], [501, 1000], [1001, null]]
+  },
+  "statistics_and_decision": {
+    "primary_metric": "Train_578 cell-equal valid-S-equal seed-equal full-trajectory Change MSE x 1e6",
+    "bootstrap_draws": 10000,
+    "bootstrap_seed": 2026,
+    "resampling": "paired 271 aging_condition_id clusters x 5 seeds with replacement, shared weights across all models",
+    "simultaneous_method": "studentized max-t 95% two-sided CI with add-one adjusted p-value; zero-variance marked IDENTITY and excluded",
+    "families": {
+      "A": ["E1a", "E1b", "E2a", "E2b"],
+      "B": [
+        "Net_P2_smooth", "Abs_P2_smooth",
+        "Net_GL4_smooth", "Abs_GL4_smooth",
+        "Net_P0_smooth", "Abs_P0_smooth",
+        "Net_Local_smooth", "Abs_Local_smooth",
+        "Net_R4_smooth", "Abs_R4_smooth",
+        "Net_A0_smooth", "Abs_A0_smooth"
+      ],
+      "C": [
+        "smooth_P2_vs_GL4", "smooth_P2_vs_P0",
+        "smooth_R4_vs_R16", "smooth_R4_vs_R4Recent", "smooth_R4_vs_Rand4mean"
+      ],
+      "D": [
+        "raw_T4_vs_T16", "raw_T4_vs_TRand4mean",
+        "Net_T4_smooth", "Abs_T4_smooth",
+        "smooth_T4_vs_T16", "smooth_T4_vs_T4Recent", "smooth_T4_vs_TRand4mean"
+      ],
+      "ABC_joint": "union(A, B, C) = 21 items",
+      "Grid": "8 non-endpoint weights x 22 required_non_duplicate_branches Net vs G7+M0 = 176 items"
+    },
+    "support_rule": "simultaneous 95% CI lower bound > 0 AND >= 4/5 seeds positive -> SUPPORTED; upper bound < 0 -> REVERSE_EVIDENCE; else INSUFFICIENT",
+    "fixed_cohort_expected": {"cells": 115, "groups": 103, "prefix_pairs": 435},
+    "diagnostic_drops": ["no_SNL", "no_group_89", "no_RWTH", "no_Stanford_2"]
+  }
+}
