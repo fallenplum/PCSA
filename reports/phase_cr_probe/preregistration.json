@@ -1,0 +1,168 @@
+{
+  "experiment": "ElectroSSM-CR Stage 1 Mechanism Verification (Frozen A0 Layer-0 Shared Query & Older Memory Linear Probe)",
+  "git_branch": "codex/phase6-ce-mamba-main",
+  "git_head": "8f8ec17c4d48db1ba2a707a5ce45c3a96059e475",
+  "v5b_base": "3abf27c498d915f23182c2d151b2a33c0530772c",
+  "agents_md_present": false,
+  "v5c_c1_available": false,
+  "val_accessed": false,
+  "test_accessed": false,
+  "backbone_retrained": false,
+  "stage2_started": false,
+  "data_boundary": {
+    "dataset": "Train_578 only",
+    "n_cells": 578,
+    "n_groups": 271,
+    "train_order_sha256": "56de1292da05029f2c7b6a36ca66324f92fb2cd3dc06a947438e6c211eeca0f1",
+    "folds": [116, 116, 116, 115, 115],
+    "prefixes": [10, 25, 50, 100],
+    "seeds": [7, 42, 123, 2024, 3407],
+    "expected_valid_cell_prefix_pairs": 2309,
+    "expected_valid_by_S": {"10": 578, "25": 578, "50": 575, "100": 578},
+    "n_a0_checkpoints": 25,
+    "source_v5b_out_default": "/data1/chen_home/phase6_v5b_3abf27c",
+    "source_v5_data_default": "/data1/chen_home/phase6_ce_mamba",
+    "external_cr_out_default": "/data1/chen_home/phase_cr_probe_8f8ec17"
+  },
+  "layer0_scan": {
+    "layer_index": 0,
+    "use_phys_time": false,
+    "expected_nheads": 8,
+    "expected_headdim": 16,
+    "expected_d_state": 16,
+    "expected_ngroups": 1,
+    "expected_d_conv": 4,
+    "equations": {
+      "A": "-exp(A_log)",
+      "d_t": "softplus(dt_raw_t + dt_bias)",
+      "alpha_t": "exp(A * d_t)",
+      "W_t": "d_t * X_t * B_t^T",
+      "H_t": "alpha_t * H_{t-1} + W_t",
+      "Y_t": "H_t * C_t"
+    },
+    "scan_position": "raw output of mamba_chunk_scan_combined, before D*x, z-gate, RMSNorm, out_proj, residual, and layer 1",
+    "memory_partition": {
+      "Recent": "H_t - Old_4(t) (write lag 0..3)",
+      "Mid": "Old_4(t) - Old_7(t) (write lag 4..6)",
+      "Older": "Old_7(t) (write lag >= 7)",
+      "sensitivity_K": [16, 32],
+      "no_division_by_cumprod": true,
+      "ring_buffer_log_decay_fp64": true
+    }
+  },
+  "phases": {
+    "main_4_regions": ["R1", "R2", "R3", "R4"],
+    "R1": "mean over step_id == 0",
+    "R2": "last token with step_id in {0, 1} (charge or rest end)",
+    "R3": "mean over step_id == 2",
+    "R4": "mean over step_id == 2 and z_raw <= 0.20 + 1e-6, fallback to last step_id == 2 if tail empty",
+    "sensitivity_R2_chg": "last token with step_id == 0 (replace R2 only; evaluate P0, P1, P5-noOld)",
+    "cycle_windows": {
+      "R": "first 3 valid cycles <= S that contain the phase",
+      "E": "last 3 valid cycles <= S strictly after R that contain the phase",
+      "min_cycles_required": 6,
+      "strict_non_overlap": true,
+      "common_mask_across_main_arms": true
+    }
+  },
+  "arms": {
+    "main_10": [
+      "M0",
+      "P0",
+      "P0-pool",
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+      "P5-noOld",
+      "P5",
+      "N-noOld"
+    ],
+    "identity_check_only": ["P5"],
+    "extra_pairs": ["Q0", "Q1", "U0", "U1"],
+    "frozen_intervention": ["frozen_head_P5noOld_on_P1"],
+    "sensitivity_K": ["K16-noOld", "K32-noOld"],
+    "sensitivity_R2_chg": ["R2c_P0", "R2c_P1", "R2c_P5-noOld"],
+    "sensitivity_lambda": {
+      "lambdas": [0.001, 0.1],
+      "arms": ["P0", "P1", "P2", "P3", "P5-noOld"]
+    }
+  },
+  "donor_matching_P3": {
+    "pool": "current fold fit split ONLY (never held)",
+    "exclude_self_on_fit": true,
+    "exclude_same_aging_condition_id": true,
+    "features": "fold-standardized x_macro[:13] (z_by_S only; excludes anchor[13:17], soh_dyn[17:39], labels, EOL, domain, ID)",
+    "distance": "Euclidean on 13d z_by_S",
+    "chemistry_cols": [0, 1, 2, 3, 4],
+    "tie_breaker": "ascending anonymized cell name_sha256",
+    "priority": [
+      "single same-chemistry donor covering all required phases",
+      "single cross-chemistry donor covering all required phases",
+      "per-phase same-chemistry donor",
+      "per-phase cross-chemistry donor",
+      "no valid donor -> mask that phase jointly across all main arms"
+    ]
+  },
+  "linear_probe": {
+    "fit_scope": "independent per (fold, seed), pooling S in {10, 25, 50, 100}",
+    "common_block": "x_macro[:17] (17d) + S_onehot (4d) + phase_avail_flags (4d) = 25d",
+    "common_binary_cols_zero_based": [0, 1, 2, 3, 4, 12, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+    "dynamic_block_main": "4 phases * 8 heads * 16 headdim = 512d",
+    "q_extra_block": "4 phases * 16 d_state = 64d (Q0/Q1 only)",
+    "u_dynamic_block": "1024d (U0=[F_native,F_native]/sqrt(2), U1=[F(q_self),F_rem(q_self)])",
+    "standardization": "per-col mean & pop std (ddof=0) on fit rows with valid target; phase cols fitted on avail_common fit rows only, missing rows zeroed after scaling, std < 1e-8 cols zeroed; binary cols kept 0/1; divide each block by sqrt(block_width); U0/U1 normalized by sqrt(1024) as single 1024d dynamic block so U0 equals P0",
+    "output_head": "Z W + b -> 36 B3 knots -> build_b3_interp_matrix_fp64() -> 5000 horizons (index 0 = h=1)",
+    "target": "y(S+h) - y(S) for valid y(S), valid y(S+h), S+h <= eol_cycle_number",
+    "objective": "cell-equal -> valid-S-equal -> valid-future-point-equal unscaled MSE + (lambda / 36) * ||W||_F^2 (bias unpenalized)",
+    "lambda_primary": 0.01,
+    "lambda_sensitivity": [0.001, 0.1],
+    "solver": "FP64 matrix-free preconditioned conjugate gradient (PCG) with normal-equation rel residual <= 1e-6"
+  },
+  "tolerances": {
+    "numpy_synthetic_fp64_atol": 1e-9,
+    "numpy_synthetic_fp64_rtol": 1e-8,
+    "e60_delta_atol": 1e-5,
+    "e60_delta_rtol": 1e-4,
+    "layer0_scan_vs_native_fp32_atol": 1e-4,
+    "layer0_scan_vs_native_fp32_rtol": 1e-3,
+    "solver_rel_residual_max": 1e-6,
+    "eval_parity_vs_v5b_atol": 1e-5,
+    "u0_vs_p0_pred_atol": 1e-5,
+    "p5_vs_p1_feat_atol": 1e-6,
+    "invariance_atol": 1e-7
+  },
+  "statistics_and_decision": {
+    "primary_metric": "OOF Cell Change MSE x 1e6 (lower is better); gain G = control - candidate (positive favors candidate)",
+    "primary_gains": {
+      "G1": "P0 - P1",
+      "G2": "P2 - P1",
+      "G3": "P3 - P1",
+      "G4": "P5-noOld - P1"
+    },
+    "bootstrap_draws": 10000,
+    "bootstrap_seed": 2026,
+    "bootstrap_design": "paired aging_condition_id cluster x seed multinomial resampling (shared weights across all models and pairs)",
+    "ci_standard_pct": [2.5, 97.5],
+    "ci_bonferroni_4primary_pct": [0.625, 99.375],
+    "horizon_bands": [[1, 200], [201, 500], [501, 1000], [1001, null]],
+    "fixed_cohort_expectation": {"cells": 115, "groups": 103, "prefix_pairs": 435},
+    "gain_classification": {
+      "SUPPORTED": "ci9875_lo > 0 and seeds_positive >= 4",
+      "REVERSE_EVIDENCE": "ci9875_hi < 0",
+      "INSUFFICIENT": "otherwise"
+    },
+    "query_pass_rule": "G1, G2, G3 all SUPPORTED and point estimates M0-P1 > 0, P0-pool-P1 > 0, Q0-Q1 > 0",
+    "memory_pass_rule": "G4 SUPPORTED",
+    "overall_verdicts": [
+      "GO-BOTH",
+      "GO-QUERY",
+      "GO-MEMORY",
+      "HOLD",
+      "NO-GO",
+      "INCOMPLETE"
+    ],
+    "no_go_rule": "neither query_pass nor memory_pass and any primary G1..G4 or M0-P1 shows REVERSE_EVIDENCE (ci9875_hi < 0 or ci95_hi < 0 for M0-P1)",
+    "incomplete_rule": "missing any of 25 checkpoints/units, leakage check failure, numerical/scan parity failure, or solver non-convergence"
+  }
+}
