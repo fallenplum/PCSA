@@ -1,0 +1,123 @@
+{
+  "experiment": "phase_response_audit",
+  "title": "ElectroSSM Physical Response Mechanism Audit (E1-E4, Train_578 Only)",
+  "locked_before_real_data": true,
+  "base_commit": "c3131fdc7f68425121cf5fab75a27c29655b46a7",
+  "branch": "codex/phase6-ce-mamba-main",
+  "v5b_base": "3abf27c498d915f23182c2d151b2a33c0530772c",
+  "assignment_sha256_crlf": "2edef61f8e73d4357d8483056ae1dd9413e748d7b9d40e990c54e6f8d0ca8e95",
+  "train_order_sha256": "56de1292da05029f2c7b6a36ca66324f92fb2cd3dc06a947438e6c211eeca0f1",
+  "scope": {
+    "split": "Train_578_ONLY",
+    "n_cells": 578,
+    "n_groups": 271,
+    "fold_sizes": [116, 116, 116, 115, 115],
+    "prefixes": [10, 25, 50, 100],
+    "seeds": [7, 42, 123, 2024, 3407],
+    "valid_prefix_pairs": 2309,
+    "valid_pairs_by_S": [578, 578, 575, 578],
+    "metric": "Cell Change MSE x 1e6 (prefix-equal within cell, cell-equal, seed-equal)",
+    "val_accessed": false,
+    "test_accessed": false,
+    "neural_net_training": false
+  },
+  "e1_rules": {
+    "verbatim_script": "scripts/phase_response_audit/ElectroSSM_E1_train578.py",
+    "primary_delta": 0.10,
+    "sensitivity_deltas": [0.05, 0.20],
+    "min_abs_rate_C": 0.05,
+    "min_samples": 3,
+    "min_duration_s": 60.0,
+    "plateau_max_dev_rule": "max(0.02, 0.03 * median_abs_I)",
+    "change_rule": "first 3 available cycles median ref, >=4 evaluable later cycles, >=2 adjacent same-direction deviations >= max(delta, delta * |ref|)",
+    "event_taxonomy": ["low_sample", "low_run", "after_load", "chg_stop", "dis_stop", "loaded_step", "cc_to_cv", "no_event"],
+    "observation_windows_s": [30.0, 120.0, 600.0],
+    "protocol_vs_proxy_rule": "Static cell-level charge_protocol/discharge_protocol do not certify per-cycle invariance; absent per-cycle setpoint logs => confirmed protocol change rate = NA",
+    "extended_plateau_note": "Full plateau sequence & alternating A-B-A-B checks reported separately in e1_plateau_extended.csv, never replacing E1_train578.csv"
+  },
+  "e2_rules": {
+    "recurrence": "exact FP64 continuous-segment: a=exp(-dt/tau), s_k=a*s_prev+a*(dt/tau)*(q_prev-i_k), q_k=a*q_prev+(1-a)*i_k",
+    "dt_continuity_rule": "dt > 0, dt <= 300s, dt <= min(300, 5*median_ok_dt), split on invalid/NaN/nonpositive/large gaps; no interpolation",
+    "init_sensitivity": ["cold_q0_0", "warm_q0_i0"],
+    "fixed_families": {
+      "RC_4": [10.0, 45.0, 180.0, 900.0],
+      "Fick_max900": "tau_k = 900.0 * (lambda_1 / lambda_k)^2, first 4 positive roots of tan(lambda)=lambda",
+      "Fick_geom": "tau_k matched to geometric mean of RC_4 (92.398s), first 4 positive roots of tan(lambda)=lambda",
+      "RC_2": [10.0, 900.0]
+    },
+    "exploratory_free_order": "Inner aging_condition_id GroupKFold over ordered 2-mode and 3-mode tau grids on held-out event delta-V RMSE (never used to override fixed families)",
+    "local_voltage_model": "dV = b*dQ + r0*di + sum_m r_m*dq_m + eps; charge i>0, dQ in Ah/Q_nom, dV in V (RMSE reported in mV); fit on past events j<c, evaluate on later non-overlapping events of same cell & type; CV closed-loop separate",
+    "s_residualization": "Regress each s_m column onto [1, i, q_1..q_M, dQ_local] on each event; report residual energy fraction",
+    "identifiability_gate_for_e3": {
+      "criterion": "If median col-normalized cond(Q_norm) > 25.0 OR median eff_rank(Q_norm) < 2.5 OR median s_res_frac < 0.15 on primary RC_4 events, mark 4-scale separation as ILL_CONDITIONED and feed train-side identifiable composite response summary [r0, r_fast, r_slow, R_eff, b_dq] into E3 instead of unregularized 4-scale r_m; NEVER select scales by SOH error.",
+      "cond_threshold": 25.0,
+      "eff_rank_threshold": 2.5,
+      "s_res_frac_threshold": 0.15
+    }
+  },
+  "e3_rules": {
+    "historical_parity_tol": 0.01,
+    "historical_references_x1e6": {
+      "G7": 847.5655574208425,
+      "M0": 1158.5790658959454,
+      "F_M0_w25": 715.5605283054174,
+      "F_M0_w50": 723.3944366794594
+    },
+    "common_block_dim": 25,
+    "common_block_spec": "x_macro[:17] + 4-dim S one-hot + 4-dim phase availability (matching CR-Final M0)",
+    "solver": "FP64 matrix-free PCG 36-knot ridge (probe_solver.py), lam=0.01 fixed, tol=1e-9, final rel_res<=1e-6",
+    "arms": ["M0", "U", "R", "D", "D_shuffle_20", "D_eqwt", "D_4stat", "KRR_M0", "KRR_R", "KRR_D"],
+    "shuffle_repeats": 20,
+    "shuffle_seed_base": 202701,
+    "shuffle_rule": "Within-cell, same event type, permute intermediate cycles strictly preserving first-3 valid reference cycles and latest valid end cycle",
+    "krr_inner_cv": {
+      "n_inner_folds": 4,
+      "group_col": "aging_condition_id",
+      "gamma_mult_grid": [0.25, 1.0, 4.0],
+      "lam_grid": [0.003, 0.01, 0.03, 0.1],
+      "kernel": "RBF on fold-standardized active block (median pairwise squared distance heuristic * gamma_mult), exact eigendecomposition feature map K=V*Lambda*V^T solved by PCG"
+    },
+    "primary_fusion_weight": 0.25,
+    "primary_fusion_formula": "F(X) = 0.75 * G7 + 0.25 * X",
+    "sensitivity_fusion_weights": [0.50, 1.00],
+    "family_E3_primary_contrasts": [
+      "F_w25(D) vs F_w25(M0)",
+      "F_w25(D) vs F_w25(U)",
+      "F_w25(D) vs F_w25(R)",
+      "F_w25(D) vs G7",
+      "F_w25(D) vs F_w25(D_shuffle_mean)"
+    ],
+    "bootstrap": {
+      "draws": 10000,
+      "rng_seed": 2026,
+      "method": "paired cluster (271 aging_condition_id) x seed (5) multinomial with replacement, shared weights across arms",
+      "multiplicity": "studentized max-t two-sided 95% simultaneous CI and add-one adjusted p-value per family"
+    },
+    "support_rule": "sim95_lo > 0 AND seeds_positive >= 4/5 => SUPPORTED; sim95_hi < 0 => REVERSE_EVIDENCE; else INSUFFICIENT"
+  },
+  "e4_rules": {
+    "history_scope": "same cell, same event type, strictly j < c",
+    "protocol_key_fields": "external excitation features ONLY: event_type, pre-event steady current |i_pre|, post-event current |i_post|, step jump |di|, event duration, pre-event polarity/sign (NO CV decay, NO voltage, NO cycle number, NO domain ID)",
+    "schemes": [
+      "E4_ref_first3",
+      "E4_hist_mean",
+      "E4_hist_recent",
+      "E4_hist_exp_decay",
+      "E4_proto_kernel",
+      "E4_proto_shuffle"
+    ],
+    "exp_decay_half_life_cycles": 10.0,
+    "kernel_bandwidth": "outer-fit-fold median nonzero pairwise L2 distance of fold-standardized excitation keys (fallback 1.0)",
+    "diagnostics": ["n_cand", "TV", "ESS", "readout_diff_l2"],
+    "diagnostic_strata": ["same_proxy", "changed_proxy", "unknown"],
+    "family_E4_primary_contrasts": [
+      "F_w25(E4_proto_kernel) vs F_w25(E4_ref_first3)",
+      "F_w25(E4_proto_kernel) vs F_w25(E4_hist_mean)",
+      "F_w25(E4_proto_kernel) vs F_w25(E4_hist_recent)",
+      "F_w25(E4_proto_kernel) vs F_w25(E4_hist_exp_decay)",
+      "F_w25(E4_proto_kernel) vs F_w25(E4_proto_shuffle)",
+      "F_w25(E4_proto_kernel) vs F_w25(M0)",
+      "F_w25(E4_proto_kernel) vs G7"
+    ]
+  }
+}
