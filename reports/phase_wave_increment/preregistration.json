@@ -1,0 +1,156 @@
+{
+  "experiment": "phase_wave_increment",
+  "title": "PCSA W1-W3 Within-Condition Battery Degradation & Dynamic Waveform Increment Audit (Train_578 Only)",
+  "status": "LOCKED_BEFORE_READING_FUTURE_SOH",
+  "exploratory_dev_note": "Train_578 was inspected in earlier phases; this phase remains exploratory development validation, not an independent held-out test.",
+  "base_commit": "bfd7e4ac537c8a5948b9a87ee696bfd325010ea9",
+  "branch": "codex/phase6-ce-mamba-main",
+  "fallback_branch": "codex/phase-wave-increment",
+  "fixed_hashes": {
+    "assignment_sha256_crlf": "2edef61f8e73d4357d8483056ae1dd9413e748d7b9d40e990c54e6f8d0ca8e95",
+    "v5b_prepared_sha256": "a42bef2bf8646090838ab25debd691f7046ea04c8c02cf50814764b5451ce28f",
+    "v5b_train_pt_sha256": "5cb831745a6427dce98797026a5fb9db19c0dfbff8baa90a17d3876820738b16",
+    "e3_e4_bundle_sha256": "c910a4c57d84a82916372b34d303e1a8f0cb1d2d69b296dc30b7624d330d58ce",
+    "wave_pair_core_sha256": "b956876c121823ddd48ca15949a8625a5fbf202523c27150534245c11e123d44"
+  },
+  "scope_and_redlines": {
+    "split": "Train_578_ONLY",
+    "n_cells": 578,
+    "n_groups": 271,
+    "n_domains": 10,
+    "fold_sizes": [116, 116, 116, 115, 115],
+    "repeat_groups_pre_filter": 88,
+    "repeat_cells_pre_filter": 395,
+    "possible_pairs_pre_filter": 2242,
+    "max_disjoint_pairs_pre_filter": 176,
+    "repeat_groups_by_fold": [13, 18, 18, 19, 20],
+    "val_accessed": false,
+    "test_accessed": false,
+    "mixed_notest_caches_accessed": false,
+    "new_neural_training": false,
+    "frozen_neural_seeds": [7, 42, 123, 2024, 3407],
+    "frozen_neural_arms": ["G7", "Local", "A0"],
+    "frozen_neural_epoch": 60,
+    "historical_v5b_parity_refs_x1e6": {"G7": 847.5656, "Local": 982.40, "A0": 1000.25, "tol": 0.02},
+    "historical_cr_final_parity_refs_x1e6": {"M0": 1158.5791, "F_M0_w25": 715.5605, "tol": 0.02},
+    "historical_note": "Historical 715.56 / 675.56 are full-trajectory cell-change MSE on S={10,25,50,100}; NOT directly comparable to W1-W3 within-group pairwise decline-difference MSE."
+  },
+  "primary_task": {
+    "prefix_S": 50,
+    "horizon_h": 200,
+    "soh_unit": "fraction_0_to_1",
+    "window_A_cycles_1based": [1, 10],
+    "window_B_cycles_1based": [41, 50],
+    "window_F_cycles_1based": [241, 250],
+    "min_valid_points_per_window": 8,
+    "target_definition": "d = B - F (positive means capacity decline)",
+    "early_soh_source": "Strictly causal prefix reconstruction from lossless Train_578 raw c=1..50 using q_nom_used=(1.85 if RWTH else nominal_capacity_in_Ah), dod=SOC_interval[1]-SOC_interval[0], q_label=q_nom_used*dod, qd_max/q_label, and backward-only _causal_spike_hold(max_drop=0.03). Parity against train.pt soh_target[:,:50] audited explicitly.",
+    "stage1_early_pair_rule": "Same aging_condition_id, i<j, valid A & B (>=8 pts each), |B_i - B_j| <= 0.005 AND |(A_i - B_i) - (A_j - B_j)| <= 0.005",
+    "stage2_future_score_rule": "Independent scorer requires valid F (>=8 pts within 1<=c<=eol_cycle_number) for both cells; no zero-fill, last-value extrapolation, or post-EOL fabrication.",
+    "exclusion_taxonomy": ["missing_early_A", "missing_early_B", "early_failure_eol_le_50", "early_failure_eol_le_250", "insufficient_followup_censored", "window_F_missing_lt8pts"],
+    "primary_metric": "Within-group pairwise decline-difference MSE x 1e6: 1e6 * ((d_hat_i - d_hat_j) - (d_i - d_j))^2, equal-pair mean within group, then equal-group mean across eligible groups. Replicate seeds/permutations scored individually then averaged.",
+    "secondary_metrics": ["pairwise_mae_pp", "dir_acc_all_nonzero_tie05", "dir_acc_ge_1pp_with_coverage"]
+  },
+  "auxiliary_descriptive_tasks": {
+    "uncalipered_S50_h200": "Same S=50, h=200, all repeat-group pairs with valid A, B, F (no 0.005 caliper).",
+    "S50_h500": "S=50, h=500, F window cycles [541, 550] (>=8 valid pts), both calipered and uncalipered.",
+    "future_level_F_control": "Same pairs predicting F directly (model trained on F) to inspect anchor measurement-error coupling.",
+    "v5b_compat_C": "Compatibility diagnostic using outer-fold fold{k}.pt tr/ev[:, 2, :] (S=50), kept separate from primary reconstructed raw C.",
+    "frozen_blend_50_50": "Fixed 0.50*C_krr + 0.50*frozen_neural (no weight tuning); descriptive only.",
+    "frozen_neural_anchor_modes": ["y50_slice_if_valid", "deployment_a50_anchor"]
+  },
+  "w2_feature_definitions": {
+    "strict_cutoff": "c <= 50 ONLY; zero future SOH, EOL, total cycles, domain/lab labels, filenames, or group IDs as features.",
+    "C0_13d_raw": ["is_lfp", "is_nmc", "is_nca", "is_lco", "is_si", "log_q_nom_used", "dod", "vmin_v", "vmax_v", "log1p_chg_crate_c1_10", "log1p_dis_crate_c1_10", "temp_med_c1_50", "temp_is_finite"],
+    "C_blocks": {
+      "C0": "13d raw static/early-current/temp block (binary unscaled: is_lfp,is_nmc,is_nca,is_lco,is_si,temp_is_finite)",
+      "anchor_4d": ["prefix_s_frac(50/100=0.5)", "a_50", "fallback_age_50_minus_c_anchor_over_50", "a_50_valid_flag"],
+      "early_soh_reconstructed": ["A", "B", "A_minus_B", "10_x_5cyc_soh_means", "10_x_5cyc_valid_rates", "soh_std", "soh_q10", "soh_q25", "soh_q50", "soh_q75", "soh_q90", "theil_sen_slope_c1_50", "n_valid_over_50", "first_valid_soh", "last_valid_soh", "last_minus_first", "half1_mean_c1_25", "half2_mean_c26_50", "half2_minus_half1"]
+    },
+    "I_extra": "From x9[:,:50,:,0] (i_c), step_id, dt_sec (raw summary only, no clipped dt physical time fitting), cyc_valid: per-cycle chg/dis/rest fractions, valid point counts, log1p(dt_sec) quantiles (p10/p50/p90) & frac_gt60s, step-switch count, direction flags, chg/dis contiguous-segment |i|/|i| quantiles (mean/std/p10/p25/p50/p75/p90/first/last) & 8-block ordered current profile (first-3/last-3/full-prefix cycle medians).",
+    "Q_extra": "From x9[:,:50,:,5:9] (4-scale RC features): per-direction contiguous-segment RC unordered quantiles (mean/std/p10/p50/p90/first/last) & 8-block ordered RC profile (first-3/last-3/full-prefix cycle medians).",
+    "B0_extra": "From x9[:,:50,:,1] (eta) and x9[:,:50,:,4] (u_init_k): per-direction contiguous-segment unordered stats (mean/std/p10/p25/p50/p75/p90/first/last) for BOTH eta and u_init, plus u_init_valid flag, plus eta stats stratified by |i_c| bins [0,0.25), [0.25,0.5), [0.5,1.0), [1.0,2.0), [2.0,inf) C (mean/p50/std/count_frac per bin).",
+    "W_extra": "Per-direction (chg/dis) contiguous segments >=8 valid pts split into 8 non-empty relative-position blocks, block median minus segment mean (preventing duplicate mean), median across same-direction segments in cycle, then first-3/last-3/full-prefix cycle medians (2 * 3 * 8 = 48d).",
+    "Bsort_extra": "Identical 48d shape as W_extra, sorting each segment's 8 block medians ascending before cycle aggregation.",
+    "W_pi_spec": {
+      "n_repeats": 20,
+      "seeds": [73001, 73002, 73003, 73004, 73005, 73006, 73007, 73008, 73009, 73010, 73011, 73012, 73013, 73014, 73015, 73016, 73017, 73018, 73019, 73020],
+      "rule": "Permute interior eta points strictly within same (cell, cycle, contiguous segment, |i_c| bin), preserving segment endpoints, current sequence, positions, RC channels, all B0 cols, and masks. Rebuild profiles, refit KRR, score per repeat, then average losses (never average predictions)."
+    },
+    "abs_i_bins_C": [0.0, 0.25, 0.5, 1.0, 2.0, 1000.0]
+  },
+  "w3_event_and_matching_rules": {
+    "cycle_window": "1..50 from lossless raw cache ONLY, real timestamps, split at nonpositive/duplicate/large gaps",
+    "event_types": ["chg_stop", "dis_stop", "loaded_step"],
+    "exclusions": ["cycle_start_rest_without_preload", "gap_crossing", "cv_closed_loop_or_uncertain_cv", "missing_10s_or_30s_points"],
+    "primary_matching_within_cell": {
+      "early_cycles": [1, 25],
+      "late_cycles": [26, 50],
+      "require_same": ["event_type", "pre_sign", "post_sign", "step_direction"],
+      "min_abs_di_C": 0.10,
+      "max_i_pre_diff_C": 0.05,
+      "max_i_post_diff_C": 0.05,
+      "max_di_diff_C": 0.10,
+      "max_q_pos_diff_frac": 0.05,
+      "clean_window_s": 30.0,
+      "q_pos_definition": "Causal cumulative charge/discharge capacity integrated from same-direction step start to event onset divided by q_nom_used (never full-cycle capacity)",
+      "optimizer": "Maximum-cardinality minimum-cost bipartite matching (scipy linear_sum_assignment) using normalized squared distance over (i_pre, i_post, di, q_pos) ONLY; zero voltage or future labels; deterministic tie-break; each event used at most once",
+      "min_distinct_cycles_per_half": 2
+    },
+    "wider_descriptive_matching": {"max_i_pre_diff_C": 0.10, "max_i_post_diff_C": 0.10, "max_di_diff_C": 0.20, "max_q_pos_diff_frac": 0.10},
+    "response_points_s": {"t1": 10.0, "tol1": 2.0, "t2": 30.0, "tol2": 5.0, "pre_baseline_pts": 3},
+    "primary_response_features": ["dV_10s_over_dI", "dV_30s_over_dI", "dV_30_minus_10_over_dI"],
+    "secondary_rc2_features": "E2 RC_2={10,900}s + ohmic + local dQ ridge (lam=1e-2), gated on >=6 pts and col-norm cond <= 25",
+    "w3_arms": ["W3_E0", "W3_E1", "W3_E2", "W3_Epi", "W3_Ecoarse"],
+    "w3_epi_seeds": [74001, 74002, 74003, 74004, 74005, 74006, 74007, 74008, 74009, 74010, 74011, 74012, 74013, 74014, 74015, 74016, 74017, 74018, 74019, 74020],
+    "min_fit_groups_per_event_type": 5,
+    "boundary_audit_domains": ["MATR", "Stanford_2", "RWTH"],
+    "fallback_deployment_rule": "When a pair lacks common valid event response, fall back the ENTIRE pair to C pair-KRR prediction difference (never 0 or auto-win)."
+  },
+  "learner_and_cv": {
+    "core_model": "Pairwise RBF Kernel Ridge Regression via wave_pair_core.pair_krr_grid (all scorable within-group training pairs, uncalipered; evaluated on early-calipered pairs)",
+    "cabs_model": "Single-cell group-weighted RBF KRR predicting d directly on ALL valid training cells including singletons",
+    "linear_sensitivity": ["C_lin", "W_lin"],
+    "inner_cv_folds": 4,
+    "inner_cv_group_col": "aging_condition_id",
+    "inner_cv_seed": 2026,
+    "preprocessing": "Inner-train-only median impute, mean/std standardize, drop std<1e-8, clip +-5, binary unscaled, block scaling 1/sqrt(n_active_in_block)",
+    "kernel": "RBF exp(-D^2 / (2 * gamma * med_D2_nonzero))",
+    "gamma_grid": [0.25, 1.0, 4.0],
+    "lambda_grid": [0.0001, 0.001, 0.01, 0.1],
+    "inner_fallback_min_groups": 10,
+    "inner_fallback_cfg": {"gamma": 1.0, "lambda": 0.01},
+    "tie_break": "largest lambda, then gamma closest to 1.0"
+  },
+  "statistics_and_decision": {
+    "bootstrap_draws": 10000,
+    "bootstrap_seed": 2026,
+    "unit": "aging_condition_id",
+    "gain_sign": "control_mse - candidate_mse (positive favors candidate)",
+    "simultaneous_alpha_per_family": 0.025,
+    "simultaneous_ci_level": 0.975,
+    "unadjusted_ci_level": 0.95,
+    "family_W2_contrasts": ["W_vs_Z", "W_vs_C", "W_vs_Cabs", "W_vs_I", "W_vs_Q", "W_vs_B0", "W_vs_Bsort", "W_vs_Wpi"],
+    "family_W3_contrasts": ["W3_E2_vs_W3_E0", "W3_E2_vs_W3_E1", "W3_E2_vs_W3_Epi", "W3_E2_vs_W3_Ecoarse", "W3_E2_vs_C", "W3_E2_vs_B0"],
+    "coverage_gates": {
+      "min_groups": 20,
+      "min_domains": 3,
+      "min_nonempty_folds": 4,
+      "min_positive_folds": 4,
+      "no_single_domain_or_group_removal_flips_negative_W2": ["W_vs_C", "W_vs_B0", "W_vs_Wpi"],
+      "no_single_domain_or_group_removal_flips_negative_W3": ["W3_E2_vs_C", "W3_E2_vs_W3_E1", "W3_E2_vs_W3_Epi"]
+    },
+    "practical_effect_gates": {
+      "min_rel_mse_drop_pct_vs_best_baseline": 5.0,
+      "min_dir_acc_gain_pp_vs_best_baseline": 3.0,
+      "w2_best_baseline_pool": ["C", "Cabs", "B0", "Bsort"],
+      "w3_best_baseline_pool": ["C", "B0", "W3_E1", "W3_Ecoarse"]
+    },
+    "missing_resource_fallback": {
+      "v5c_c1_absent": "Record N/A; do not block W1-W3 or fabricate",
+      "raw_cache_missing": "Mark BLOCKED_RAW for raw-dependent items and run remaining independent checks"
+    },
+    "failure_taxonomy": ["NARROW_SPREAD", "NO_INCREMENT", "ORDER_UNRESOLVED", "INSUFFICIENT_COVERAGE", "DOMAIN_DEPENDENT", "BLOCKED"],
+    "stop_after_audit": true
+  }
+}
