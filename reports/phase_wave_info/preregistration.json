@@ -1,0 +1,191 @@
+{
+  "experiment": "phase_wave_info",
+  "title": "PCSA W4-W6 Waveform Information Decomposition & Bug-Fix Audit (Train_578 Only)",
+  "status": "LOCKED_BEFORE_NEW_SCORING",
+  "exploratory_dev_disclosure": "Historical W1-W3 outcomes (including Near MSEs C=31.2958, B0=28.8840, Bsort=27.4063, W=28.3879, Wpi=28.2559 and All MSEs C=162.2048, B0=153.2777, W=115.0626, i.e. 29.06% group-equal reduction) were already observed before locking this protocol. This phase is strictly an exploratory development review and decomposition, NOT an independent held-out test.",
+  "base_commit": "e58ce9bc8b09da3464a62c2e0a8e559772200c27",
+  "branch": "codex/phase6-ce-mamba-main",
+  "fallback_branch_template": "codex/phase-wave-info-{shortsha}",
+  "fixed_hashes": {
+    "assignment_sha256_crlf": "2edef61f8e73d4357d8483056ae1dd9413e748d7b9d40e990c54e6f8d0ca8e95",
+    "v5b_prepared_sha256": "a42bef2bf8646090838ab25debd691f7046ea04c8c02cf50814764b5451ce28f",
+    "v5b_train_pt_sha256": "5cb831745a6427dce98797026a5fb9db19c0dfbff8baa90a17d3876820738b16",
+    "wave_pair_core_sha256": "b956876c121823ddd48ca15949a8625a5fbf202523c27150534245c11e123d44",
+    "w6_contrasts_sha256": "a4bc90f1d55480d0d8e3421e72380e14a6943dafc265f3120215f98ad79fb036",
+    "legacy_local_bundle_sha256": "eb6293adecf7ce75c1b1e3d544b6f8ccbe750988967daf1c40c032efbaa922e5",
+    "legacy_w2_wave_blocks_sha256": "d42c4a9b64056906bded65ed3937e6aaf65614b85692f1d24ee59156eb416e5c"
+  },
+  "scope_and_redlines": {
+    "split": "Train_578_ONLY",
+    "n_cells": 578,
+    "n_groups": 271,
+    "n_domains": 10,
+    "fold_sizes": [116, 116, 116, 115, 115],
+    "repeat_groups_pre_filter": 88,
+    "repeat_cells_pre_filter": 395,
+    "possible_pairs_pre_filter": 2242,
+    "val_accessed": false,
+    "test_accessed": false,
+    "mixed_notest_caches_accessed": false,
+    "new_nn_training": false,
+    "historical_reports_readonly": [
+      "reports/phase_wave_increment",
+      "scripts/phase_wave_increment"
+    ],
+    "forbidden_model_inputs": [
+      "domain_id",
+      "group_id",
+      "file_name",
+      "cell_index",
+      "eol",
+      "future_soh",
+      "future_condition"
+    ],
+    "note_on_task_isolation": "Within-group pairwise decline-difference MSE (x1e6) is a distinct task from historical full-trajectory Cell Change MSE (573.33, 675.56, 715.56, 1000.25) and MUST NOT be compared horizontally."
+  },
+  "subsets_and_targets": {
+    "prefix_S": 50,
+    "horizon_h": 200,
+    "aux_horizon_h": 500,
+    "soh_unit": "fraction_0_to_1",
+    "windows_1based": {
+      "A": [1, 10],
+      "B": [41, 50],
+      "F_h200": [241, 250],
+      "F_h500": [541, 550]
+    },
+    "min_valid_points_per_window": 8,
+    "primary_target": "d200 = B - F_h200",
+    "control_target": "F200 = F_h200 (independently fitted on identical training cells)",
+    "aux_target": "d500 = B - F_h500",
+    "subsets": {
+      "Near": "Primary: |B_i - B_j| <= 0.005 AND |(A_i - B_i) - (A_j - B_j)| <= 0.005 (expected 60 groups, 269 cells, 951 pairs)",
+      "All": "Exploratory (post-hoc label): all scorable same-group pairs (expected 84 groups, 373 cells, 2038 pairs)",
+      "Other": "Exploratory: All minus Near (expected 1087 pairs)",
+      "SameGroups_Near": "Near pairs restricted to groups containing both Near and Other pairs",
+      "SameGroups_Other": "Other pairs restricted to groups containing both Near and Other pairs"
+    },
+    "primary_metric": "Group-equal mean of pair-equal 1e6 * ((p_i - p_j) - (y_i - y_j))^2; replicates (permutations, seeds) scored individually then averaged",
+    "secondary_metrics": [
+      "pair_equal_mse_x1e6",
+      "domain_equal_mse_x1e6",
+      "mae_pp_group_eq",
+      "dir_all_nonzero_tie05",
+      "dir_ge1pp_posthoc_with_coverage"
+    ]
+  },
+  "w4_decomposition_spec": {
+    "source": "Verified legacy w2_preds_all.npz (zero refit)",
+    "legacy_match_tolerance": 0.01,
+    "legacy_targets": {
+      "Near_group_eq": {"C": 31.2958, "B0": 28.8840, "Bsort": 27.4063, "W": 28.3879, "Wpi": 28.2559},
+      "All_group_eq": {"C": 162.2048, "B0": 153.2777, "W": 115.0626},
+      "All_pair_eq": {"C": 78.4884, "B0": 78.2858, "W": 77.5453}
+    },
+    "exact_identity": "All_group_eq_gain = mean_g((nN_g * dN_g + nO_g * dO_g) / (nN_g + nO_g)), abs(close_contrib + other_contrib - all_gain) < 1e-6",
+    "strata": ["Near_only", "Other_only", "Both"],
+    "pair_count_strata": ["1_pair", "2_to_5_pairs", "ge_6_pairs"],
+    "contrasts": ["W_vs_C", "W_vs_Bsort", "W_vs_Wpi", "Bsort_vs_C", "B0_vs_C"],
+    "within_both_diff_test": "Paired bootstrap 95% CI of (dO - dN) across Both groups, 10000 draws, seed=2026, sorted by anon_group",
+    "domain_sum_check": "sum_d(sum_{g in d} c_g / N_all) == all_gain within 1e-6"
+  },
+  "w5_bugfix_spec": {
+    "fix_1_b0_binary_flags": {
+      "old_buggy": [0, 19, 44, 62],
+      "fixed_11": [0, 19, 24, 29, 34, 39, 62, 67, 72, 77, 82],
+      "note": "Column 44 is continuous discharge eta mean and must be standardized; all 11 fixed flags verified in {0, 1}. Applied uniformly to Bctx, Bamp, B0, Psort, Bsort, BsortPi, Bpost, W, Wpi, W_lin, and W3."
+    },
+    "fix_2_permutation_audit": {
+      "rule": "Single rng.permutation(loc) draw per bin (zero extra RNG consumption). Audit exchangeable_pts, index_changed_pts, value_changed_pts, profiles_total, profiles_changed, l2_median, l2_p90 for ALL 20 seeds (73001..73020).",
+      "expected_prediction_invariance": "Counting fix alone must leave Wpi features and standardized predictions unchanged."
+    },
+    "fix_3_w3_events": {
+      "source": "Local lossless Train_578 raw c=1..50 cache ONLY (real timestamps, no 192-pt cache)",
+      "stages": ["legacy_v1", "signed_step_only", "strict_30s_fixed"],
+      "signed_step_rule": "abs(median(i_c[u:u+3]) - median(i_c[u-3:u])) >= 0.10 AND u-3 >= last_load_run['u']",
+      "strict_30s_rule": "Single continuous same-state segment must persist uninterrupted to max(30s, t_rel[idx2_rel]) without crossing v; reject 25-30s secondary switches and breaks",
+      "monotonic_h60_rule": "Walk back within cont to continuous segment start seg_start before searchsorted(t[seg_start:u], t[u]-60.0)",
+      "min_coverage_gate": {"groups": 20, "domains": 3, "nonempty_folds": 4}
+    },
+    "fix_4_frozen_a50_joint": {
+      "arms": ["G7", "Local", "A0"],
+      "seeds": [7, 42, 123, 2024, 3407],
+      "anchor": "a_50 (deployment anchor valid on all 578 cells; y50 exact subset reported separately as incomplete due to 3 cells missing exact c=50)",
+      "contrasts": ["Frozen_G7_a50_vs_C", "Frozen_Local_a50_vs_G7", "Frozen_A0_a50_vs_Local", "Frozen_A0_a50_vs_G7"],
+      "bootstrap": "10000 joint group x seed draws, seed=2026, explicit group ID order equality assertion"
+    },
+    "legacy_families_retained": {
+      "W2_primary_8": ["W_vs_Z", "W_vs_C", "W_vs_Cabs", "W_vs_I", "W_vs_Q", "W_vs_B0", "W_vs_Bsort", "W_vs_Wpi"],
+      "W3_primary_6": ["W3_E2_vs_W3_E0", "W3_E2_vs_W3_E1", "W3_E2_vs_W3_Epi", "W3_E2_vs_W3_Ecoarse", "W3_E2_vs_C", "W3_E2_vs_B0"]
+    },
+    "cache_policy": "Fresh versioned off-repo work cache directory; every fold cache records train_pt_sha, local_bundle_sha, wave_views_sha, code_version, fold, target, arm, inner_cv_mode, perm_seed."
+  },
+  "w6_information_hierarchy": {
+    "arms_15": ["Z", "C0", "C", "Cabs", "I", "Q", "Bctx", "Bamp", "B0", "Psort", "Bsort", "BsortPi", "Bpost", "W", "Wpi"],
+    "b0_nested_slices": {
+      "Bctx": "39 cols (valid flag + per-dir 9..17 u_init stats + 5x[has, frac] bins), 11 binary flags remapped",
+      "Bamp": "83 cols (B0 minus per-dir cols 7,8 eta endpoints), 11 binary flags remapped",
+      "B0": "87 cols (full B0), 11 binary flags"
+    },
+    "view_48d_blocks_mutually_exclusive_on_B0": {
+      "Psort": "m(sort(e)) - mean(e)",
+      "Bsort": "sort(m(e)) - mean(e)",
+      "BsortPi": "sort(m(e_pi)) - mean(e) using shared W_PI_SEEDS 73001..73020",
+      "W": "m(e) - mean(e)",
+      "Bpost": "sort(agg_W, axis=-1) after cycle aggregation",
+      "Wpi": "m(e_pi) - mean(e) using shared W_PI_SEEDS 73001..73020"
+    },
+    "contrast_file": "scripts/phase_wave_info/w6_contrasts.json",
+    "contrasts_per_family": 35,
+    "families": ["Near", "All"],
+    "bootstrap": {
+      "unit": "aging_condition_id",
+      "row_order": "Sorted ascending by fixed anonymized group key (G000..G270, seed=20261231) for exact offline recomputation",
+      "draws": 10000,
+      "seed": 2026,
+      "unadjusted_ci_level": 0.95,
+      "simultaneous_ci_level_per_family": 0.975,
+      "method": "wave_pair_core.simultaneous max-t",
+      "exclude_5pct_test": "Same simultaneous resampling on 0.95 * L_control - L_candidate per group; cannot claim >=5% ruled out unless upper bound < 0"
+    },
+    "confounding_controls": {
+      "independent_F200_arms": ["C", "Cabs", "I", "Q", "Bctx", "Bamp", "B0", "Psort", "Bsort", "Bpost", "W"],
+      "conditional_F200_permutations": "Run F200 Wpi[20] / BsortPi[20] if W or Bsort meets primary d200 gate on Near or All",
+      "near_calipered_inner_cv_sensitivity": "Train on all outer-fit pairs, score inner-CV validation candidates ONLY on Near-calipered pairs (tol=0.005); fallback (1.0, 0.01) if <10 inner calipered repeat groups; never mix with primary inner-CV selections",
+      "nonfinite_hole_sensitivity": "If internal_holes > 0 in V5b 192-pt runs, build split_on_nonfinite=True views and re-evaluate B0/Psort/Bsort/W on identical sample",
+      "iq_eta_mask_coupling_audit": "Verify whether finiteness of eta/u_init drops points finite in i_c/RC; if any, build decoupled I/Q sensitivity"
+    },
+    "decision_gates": {
+      "min_groups": 20,
+      "min_domains": 3,
+      "min_nonempty_folds": 4,
+      "min_positive_folds": 4,
+      "no_loo_domain_or_group_flip": true,
+      "all_required_sim975_lo_gt_0": true,
+      "min_rel_mse_drop_pct_vs_best_nonperm_required_ctrl": 5.0,
+      "min_dir_gain_pp_vs_best_nonperm_required_ctrl": 3.0,
+      "f200_nonnegative_mean_gain_vs_C_and_direct_layer": true,
+      "required_direct_controls": {
+        "Bamp": ["Bctx", "C", "Cabs", "I", "Q"],
+        "B0_endpoint": ["Bamp", "C", "Cabs", "I", "Q"],
+        "Psort": ["B0", "C", "Cabs", "I", "Q"],
+        "Bsort": ["Psort", "BsortPi", "B0", "C", "Cabs", "I", "Q"],
+        "W": ["Bsort", "Bpost", "Psort", "Wpi", "B0", "C", "Cabs", "I", "Q"]
+      },
+      "note": "5% MSE and 3pp dir acc are project investment thresholds, not industry standards. Gains limited to All/Other must be labeled sorting clues under uncalipered early differences, not latent early-matched degradation signals."
+    }
+  },
+  "learner_and_cv": {
+    "core_model": "Pairwise RBF KRR via wave_pair_core.pair_krr_grid",
+    "cabs_model": "Single-cell group-weighted RBF KRR (includes singletons)",
+    "linear_sensitivity": ["C_lin", "W_lin"],
+    "inner_cv_folds": 4,
+    "inner_cv_seed": 2026,
+    "gamma_grid": [0.25, 1.0, 4.0],
+    "lambda_grid": [0.0001, 0.001, 0.01, 0.1],
+    "inner_fallback_min_groups": 10,
+    "inner_fallback_cfg": {"gamma": 1.0, "lambda": 0.01},
+    "tie_break": "lowest mean inner group MSE, then largest lambda, then gamma closest to 1.0",
+    "preprocessing": "Inner-train-only median impute, std standardize, drop std<1e-8, clip +-5, binary unscaled, block scaling 1/sqrt(n_active_in_block)"
+  }
+}
