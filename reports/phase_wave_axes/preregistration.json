@@ -1,0 +1,451 @@
+{
+  "experiment": "phase_wave_axes",
+  "title": "PCSA W7-W10: Controlled Curve-Axis, Fusion, and Order-Contrast Audit (Train_578 Only)",
+  "status": "LOCKED_BEFORE_NEW_LABELS_AND_OOF_SCORING",
+  "exploratory_note": "Historical Train_578 results (W1-W6 pairwise metrics and V5b/E3-E4 trajectory metrics) were already known prior to locking this protocol. This study is strictly an exploratory development audit on Train_578, NOT an independent held-out evaluation.",
+  "base_commit": "0fe954ad06c9449067e00f9b38ce1802a1bd88ca",
+  "target_repo": "fallenplum/PCSA",
+  "target_branch": "codex/phase6-ce-mamba-main",
+  "fallback_branch_template": "codex/phase-wave-axes-{shortsha}",
+  "scope": "Train_578",
+  "redlines": {
+    "val_183_forbidden": true,
+    "test_171_forbidden": true,
+    "mixed_notest_forbidden": true,
+    "new_nn_training": false,
+    "nas_or_nn_tuning": false,
+    "frozen_models": [
+      "A0 (ElectroSSM-Lite)",
+      "G7",
+      "Local"
+    ],
+    "forbidden_model_inputs": [
+      "domain",
+      "aging_condition_id",
+      "cell_id",
+      "file_name",
+      "fold",
+      "eol",
+      "followup_length",
+      "future_condition",
+      "future_availability"
+    ],
+    "note_on_thresholds": "All numeric QC and practical decision thresholds below are project design choices locked before new scoring, not industry standards."
+  },
+  "upstream_hashes": {
+    "assignment_csv_crlf_sha256": "2edef61f8e73d4357d8483056ae1dd9413e748d7b9d40e990c54e6f8d0ca8e95",
+    "v5b_train_pt_sha256": "5cb831745a6427dce98797026a5fb9db19c0dfbff8baa90a17d3876820738b16",
+    "v5b_prepared_json_sha256": "a42bef2bf8646090838ab25debd691f7046ea04c8c02cf50814764b5451ce28f",
+    "w2_wave_blocks_c50_sha256": "d42c4a9b64056906bded65ed3937e6aaf65614b85692f1d24ee59156eb416e5c",
+    "w6_wave_views_c50_sha256": "87fdc609d36792b0dcab53e197b96770459963a7d946d938e40b885e64aefd99",
+    "w5_local_fixed_bundle_sha256": "42f920d4e672d621c7771b0fd6eb9332de77a408862ebb4775199ca70de3fec1"
+  },
+  "splits": {
+    "n_cells": 578,
+    "n_groups": 271,
+    "n_domains": 10,
+    "outer_folds": 5,
+    "outer_fold_sizes": [
+      116,
+      116,
+      116,
+      115,
+      115
+    ],
+    "inner_folds": 4,
+    "inner_seed": 2026,
+    "residual_crossfit_subsplits": 3,
+    "residual_crossfit_seed": 2026,
+    "group_isolation": "No aging_condition_id or cell prefix crosses outer, inner, or residual cross-fit subfolds."
+  },
+  "tasks": {
+    "P": {
+      "prefix_S": 50,
+      "windows_1based": {
+        "A": [
+          1,
+          10
+        ],
+        "B": [
+          41,
+          50
+        ],
+        "F": [
+          241,
+          250
+        ]
+      },
+      "min_valid_soh_pts_per_window": 8,
+      "target": "d = B - F (within-group pairwise difference d_i - d_j)",
+      "near_caliper": {
+        "abs_B_diff_max": 0.005,
+        "abs_AB_diff_max": 0.005
+      },
+      "expected_counts": {
+        "All": {
+          "groups": 84,
+          "cells": 373,
+          "pairs": 2038,
+          "domains": 8
+        },
+        "Near": {
+          "groups": 60,
+          "cells": 269,
+          "pairs": 951,
+          "domains": 7
+        },
+        "Other": {
+          "pairs": 1087
+        },
+        "Both_overlap_groups": 48
+      },
+      "training_pairs": "All outer-fit qualifying same-group pairs; evaluate same predictions on Near, All, Other, overlap-48, leave-RWTH, leave-MATR, deterministic disjoint pairs.",
+      "sensitivity_inner_cv": "near_caliper_val (train on All outer-fit pairs, select hyperparams on Near-calipered inner validation pairs)",
+      "primary_metric": "Near condition-equal MSE x 1e6",
+      "secondary_metrics": [
+        "pair_equal_mse_x1e6",
+        "domain_equal_mse_x1e6",
+        "mae_pp_group_eq",
+        "direction_acc_nonzero_true_tie_half_at_1e-12"
+      ]
+    },
+    "T": {
+      "prefixes_S": [
+        10,
+        25,
+        50,
+        100
+      ],
+      "n_cells": 578,
+      "expected_valid_cell_prefix_rows": 2309,
+      "anchor_and_decoder": "V5b causal anchor + fixed 36-knot B3 interpolation matrix + real valid mask + EOL cutoff; anchor added once.",
+      "primary_metric": "Cell Change MSE x 1e6 (mean over valid future pts -> mean over valid prefixes -> equal over cells)",
+      "secondary_metrics": [
+        "per_S_cell_change_mse_x1e6",
+        "condition_equal_mse_x1e6",
+        "domain_equal_mse_x1e6",
+        "cell_win_rate",
+        "horizon_bands_1_200_201_500_501_1000_1001plus_additive_contributions"
+      ],
+      "weighting_note": "P and T metrics are distinct tasks and are never converted or pooled together."
+    }
+  },
+  "historical_replay_targets_w7_1": {
+    "P_Near_group_eq": {
+      "C": 31.2958,
+      "C_v5b_compat_approx": 30.91,
+      "B0": 29.0709,
+      "Psort_approx": 28.0,
+      "Bsort_approx": 27.61,
+      "W_approx": 28.57
+    },
+    "P_All_group_eq": {
+      "C_v5b_compat": 107.29,
+      "C": 162.2,
+      "Psort": 110.83,
+      "Bsort": 109.36,
+      "W": 113.61
+    },
+    "T_cell_eq": {
+      "A0": 1000.25,
+      "Local": 982.4,
+      "G7": 847.57,
+      "M0_linear": 1158.58,
+      "KRR_M0": 772.84,
+      "G7_75_M0_25": 715.56,
+      "G7_50_KRR_50": 675.56
+    },
+    "T_condition_eq": {
+      "G7": 720.95,
+      "KRR_M0": 900.68,
+      "KRR_beats_G7_cells": 215,
+      "KRR_beats_G7_groups": 83
+    }
+  },
+  "base_feature_rules_w7_2": {
+    "C39_clean": {
+      "dims": 39,
+      "layout": [
+        "0..12: Z_S (5 chem/Si binary, log(nom_q_used), dod, vmin, vmax, log1p(chg_cr_c1_min(S,10)), log1p(dis_cr_c1_min(S,10)), temp_med_c1_S, temp_is_finite)",
+        "13..16: common_anchor (S/100, a_S, (S-c_last)/100, I(c_last==S))",
+        "17..38: soh_dyn (22 causal spike-held SOH dynamics cols)"
+      ],
+      "binary_cols": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        12,
+        16
+      ],
+      "rwth_nom_q_used": 1.85,
+      "causality": "Strictly reconstructed from raw cycles 1 <= c <= S per prefix; zero access to c > S."
+    },
+    "C54": {
+      "dims": 54,
+      "scope": "S=50 only (mandatory companion base for P)",
+      "layout": "13d c0 + 4d anchor4 + 37d soh_hist from local_raw_features.extract_early_soh_and_c"
+    },
+    "primary_base_rule": {
+      "P_primary": "C39_clean (C54 mandatory alongside it)",
+      "T_primary": "C39_clean + 4d unscaled S one-hot (per-S continuous preprocessing keeping identical col layout with constant cols zeroed, then append unscaled 4d S one-hot)",
+      "fallback_on_causal_audit_failure": {
+        "P": "C54",
+        "T": "13d Z_S + 4d common_anchor + 4d S one-hot + 10-bin np.array_split SOH means and valid rates across all prefixes",
+        "policy": "Switch ONLY on field eligibility failure, never on scores."
+      }
+    },
+    "scalar_controls_B": {
+      "B_D_cols": "Early and late window D/Q_nom mean, population std (ddof=0), valid fraction, plus late_mean - early_mean (7 cols)",
+      "B_qual_cols": "Early and late window medians + missing flags for seg_dur, med_crate, med_temp, n_valid_pts, v_start, v_end, pava_rms, max_plateau_rel_width; plus matching scalars n_matched_pairs, V_hi, V_lo, common_span_frac, passed_matching",
+      "ablations": [
+        "C",
+        "B_qual",
+        "B_D",
+        "B"
+      ],
+      "imputation": "Strictly inside each inner-train fold; zero curve vectors allowed inside B."
+    },
+    "old_view_fair_controls_P": {
+      "bases": [
+        "C39_clean",
+        "C54"
+      ],
+      "b0_binary_cols_11": [
+        0,
+        19,
+        24,
+        29,
+        34,
+        39,
+        62,
+        67,
+        72,
+        77,
+        82
+      ],
+      "steps": [
+        "Base",
+        "+I",
+        "+I+Q",
+        "+I+Q+B0",
+        "+Psort_all_rep3",
+        "+Psort",
+        "+CoarseQ_early_late_all",
+        "+Bsort",
+        "+W"
+      ],
+      "psort_all_replication_check": "Verify 3x replicated Psort_all block-scaled squared distance equals unreplicated 16d squared distance.",
+      "w6_bridge_on_P": {
+        "X_old": "C_primary + I + Q + B0",
+        "F": [
+          "Psort",
+          "W"
+        ],
+        "methods": [
+          "concat",
+          "add1",
+          "addcv",
+          "residual"
+        ]
+      }
+    }
+  },
+  "w8_qc_and_matching": {
+    "dtype": "float64",
+    "source": "raw_c1_100_train578 via load_cell_cycles; strictly 1 <= c <= S per prefix with zero cross-prefix sharing",
+    "discharge_sign_rule": "-I / Q_nom_raw >= 0.05 (fixed sign convention, never flipped)",
+    "duplicate_timestamps": "Inside the same discharge state with dt == 0 and no C-rate jump, keep the last sample and log duplicate count & max voltage span; split on dt == 0 sign reversal or C-rate jump.",
+    "split_triggers": {
+      "dt_negative": true,
+      "nonfinite_t_I_V": true,
+      "sign_reversal_or_rest": true,
+      "gap_sec_rule": "max(30.0, 5.0 * median_pos_dt_le_3600s)",
+      "crate_jump_rule": "abs(i_after - i_before) > max(0.05, 0.05 * max(i_before, i_after)) sustained >= 3 pts on both sides (or at dt == 0)"
+    },
+    "capacity_integration": {
+      "primary": "right_hand: Q[0]=0, Q[m]=Q[m-1]+abs(I[m])*dt[m]/3600, D=Q[-1]",
+      "blind_check": "trapezoidal relative diff logged per domain x S",
+      "device_capacity_crosscheck": {
+        "max_abs_diff_rule": "max(0.02 * Q_nom_used, 0.05 * D)",
+        "mid_segment_reset_rule": "min(diff(qd)) < -max(0.005 * Q_nom_used, 0.01 * D)",
+        "missing_channel_policy": "Never treat missing discharge_capacity_in_Ah as 0; mark channel_missing and rely on remaining boundary checks."
+      }
+    },
+    "complete_single_discharge": {
+      "max_substantive_episodes_per_cycle": 1,
+      "substantive_episode_min": "Q >= 0.01 * Q_nom_raw OR duration >= 10s",
+      "start_confirmation": "preceding non-discharge sample without gap/reversal OR (s == 0 AND qd_start <= max(0.03 * Q_nom_used, 0.05 * D))",
+      "end_confirmation": "following non-discharge sample without gap/reversal OR (e == n-1 AND ((vmin finite AND V[e] <= vmin + 0.10) OR (q_label finite AND D >= 0.50 * q_label)))"
+    },
+    "segment_qc": {
+      "min_valid_pts": 20,
+      "min_duration_sec": 60.0,
+      "min_v_drop_V": 0.2,
+      "near_cc_min_frac": 0.95,
+      "near_cc_tol_rule": "max(0.05, 0.05 * med_crate)"
+    },
+    "pava_monotone_projection": {
+      "method": "O(N) non-increasing PAVA of V along Q (never sort V)",
+      "max_rebound_vs_running_min_V": 0.03,
+      "max_pava_rms_V": 0.01,
+      "min_distinct_v_values": 16,
+      "inverse_plateau": "Q plateau midpoint via inverse_support",
+      "sensitivity_exclusion_flags": {
+        "max_plateau_rel_width_gt": 0.1,
+        "max_adjacent_inv_dv_V_gt": 0.1
+      }
+    },
+    "matching": {
+      "window_rule": "w = min(10, max(3, S // 5)); early = [1..w], late = [S-w+1..S] (real cycle numbers <= S)",
+      "tolerances": {
+        "crate_diff": "max(0.05, 0.05 * avg_crate)",
+        "v_start_diff_V": 0.05,
+        "v_end_diff_V": 0.05,
+        "temp_diff_C_when_both_finite": 3.0,
+        "missing_temp_cost": 1.0
+      },
+      "objective": "max cardinality minimum normalized cost via linear_sum_assignment; deterministic cycle-number tie-break",
+      "min_disjoint_pairs": 2
+    },
+    "common_voltage_grid": {
+      "n_points": 16,
+      "direction": "descending_V",
+      "min_span_V": 0.2,
+      "min_span_fraction_of_max_single_span": 0.6,
+      "rezero_Q_at_Vhi": false,
+      "extrapolation": false
+    },
+    "paired_feature_blocks_16d": {
+      "VZ": "V_c(z) - V_r(z) on 16 evenly spaced z = Q/D in [0, 1]",
+      "QV": "(Q_c(V) - Q_r(V)) / Q_nom_used",
+      "U": "u_c(V) - u_r(V) where u_j(V) = Q_j(V) / D_j",
+      "E": "u_r(V)",
+      "M": "(u_c(V) + u_r(V)) / 2",
+      "identity_check": "Q_c - Q_r == ((u_c+u_r)/2)*(D_c-D_r) + ((D_c+D_r)/2)*(u_c-u_r) in FP64 (atol=1e-12*max(1,Q_nom), rtol=1e-11)",
+      "no_both_E_and_M_in_U_baseline": true
+    }
+  },
+  "w9_fusion": {
+    "preprocessing": "Strict inner-train-only median impute, std standardize, drop std<1e-8, clip +-5, binary unscaled, block scaling 1/sqrt(n_active_in_block); T fits continuous preprocessing per prefix S keeping identical col layout.",
+    "kernel": "K = exp(-d^2 / (2 * gamma * median_train(d^2 > 1e-12)))",
+    "P_solver": "Exact pairwise KRR (pair_krr_grid)",
+    "T_solver": {
+      "nystrom_landmarks": 128,
+      "nystrom_seed": 2026,
+      "landmark_sort_order": "stable sort by (cell_index, prefix_idx)",
+      "combine_kernel_before_nystrom": true,
+      "rel_eig_threshold": 1e-08,
+      "pcg_dtype": "float64",
+      "pcg_rel_res_tol": 1e-06,
+      "reg_scale": "lam / 36 with unpenalized intercept",
+      "fold0_exact_kernel_check_arms": [
+        "X",
+        "addcv_X_U"
+      ]
+    },
+    "arms": [
+      "C",
+      "B_qual",
+      "B_D",
+      "B",
+      "X",
+      "X_fixed",
+      "X_E",
+      "X_M",
+      "concat_X_VZ",
+      "add1_X_VZ",
+      "addcv_X_VZ",
+      "resid_X_VZ",
+      "concat_X_QV",
+      "add1_X_QV",
+      "addcv_X_QV",
+      "resid_X_QV",
+      "concat_X_U",
+      "add1_X_U",
+      "addcv_X_U",
+      "resid_X_U",
+      "addcv_XE_U",
+      "addcv_XM_U"
+    ],
+    "residual_protocol": {
+      "stage1_fixed": {
+        "gamma": 1.0,
+        "P_lam": 0.01,
+        "T_lam": 0.01
+      },
+      "inner_train_crossfit_subfolds": 3,
+      "outer_refit_crossfit_subfolds": 4,
+      "zero_correction_option": "Zero weights and zero intercept",
+      "T_exact_quadratic_transform": "G'=G, r'=r-Gb, c'=c-2b^T r + b^T G b"
+    },
+    "missing_fallback": {
+      "matched_subset_training": "Waveform arms and X trained strictly on matched training rows",
+      "P_held_pair_fallback": "If either cell lacks waveform, ENTIRE pair uses independent full-train B prediction difference",
+      "T_held_row_fallback": "Unmatched held row uses independent full-train B prediction",
+      "conditional_XM_XE_fallback": "If missing, both sides of contrast fall back to B"
+    }
+  },
+  "w10_order": {
+    "primary_arm": "addcv_XM_U",
+    "controls": [
+      "X_M",
+      "mean20_loss_addcv_XM_Uswap"
+    ],
+    "seeds": [
+      81001,
+      81002,
+      81003,
+      81004,
+      81005,
+      81006,
+      81007,
+      81008,
+      81009,
+      81010,
+      81011,
+      81012,
+      81013,
+      81014,
+      81015,
+      81016,
+      81017,
+      81018,
+      81019,
+      81020
+    ],
+    "rng_seed_sequence": "SeedSequence([seed, cell_index, r, c])",
+    "refit_rule": "Flip both train and held pair-level U signs, refit preprocessing, inner CV, and model from scratch per seed; score each seed individually then average 20 losses.",
+    "old_psort_whole_cycle_perm_P": "Fix C_primary + I + Q + B0, permute whole cycles 1..50 per cell across 20 seeds (81001..81020), recompute first3/last3/all Psort, report full Near and valid-both-directions subset vs Psort_all and real Psort."
+  },
+  "coverage_and_decision_gates": {
+    "minimum_coverage_per_task": {
+      "groups": 20,
+      "domains": 3,
+      "folds": 4
+    },
+    "bonferroni_alpha_family": 0.025,
+    "comparisons_per_family": 7,
+    "supported_rule": "Bonferroni simultaneous lower bound > 0",
+    "task_shape_increment_pass": {
+      "coverage_ok": true,
+      "contrast_1_supported": true,
+      "contrast_2_supported": true,
+      "contrast_1_rel_gain_ge": 0.05,
+      "contrast_1_positive_folds_ge": 4,
+      "contrast_1_P_dir_gain_pp_ge": 3.0
+    },
+    "direction_clue_pass": "Both contrast 6 and contrast 7 Bonferroni simultaneous lower bounds > 0",
+    "fragile_flags": [
+      "leave_one_domain_out_sign_flip",
+      "T_fold0_exact_kernel_sign_flip"
+    ],
+    "exclusion_5pct_rule": "Can only exclude >=5% gain if relative-gain CI upper bound < 5%."
+  },
+  "missing_resource_fallback": {
+    "no_raw_cache": "Mark W8 and dependent W9/W10 new-axis arms BLOCKED; still execute W7 reusable items and old-view W9/W10 bridge on P.",
+    "coverage_below_gate": "Keep primary thresholds unchanged; report blind coverage, base controls, old-view bridge, and descriptive-only diagnostics.",
+    "no_fold_training_pairs": "Fall back to preregistered baseline B and log reason; never drop folds."
+  }
+}

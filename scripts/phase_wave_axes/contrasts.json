@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "target_repo": "fallenplum/PCSA",
+  "target_branch": "codex/phase6-ce-mamba-main",
+  "fallback_branch_template": "codex/phase-wave-axes-{shortsha}",
+  "code_dir": "scripts/phase_wave_axes",
+  "report_dir": "reports/phase_wave_axes",
+  "base_commit": "0fe954ad06c9449067e00f9b38ce1802a1bd88ca",
+  "scope": "Train_578",
+  "status": "preregistered",
+  "families": {
+    "P": "near_condition_equal",
+    "T": "trajectory_cell_equal"
+  },
+  "shared_contrasts": [
+    {
+      "id": 1,
+      "base": "B",
+      "candidate": "addcv_X_U",
+      "question": "Net shape increment over full-support scalar control B in deployment"
+    },
+    {
+      "id": 2,
+      "base": "X",
+      "candidate": "addcv_X_U",
+      "question": "Shape increment over matched-support scalar control X"
+    },
+    {
+      "id": 3,
+      "base": "addcv_X_VZ",
+      "candidate": "addcv_X_U",
+      "question": "Normalized voltage-axis change U vs relative capacity-progress voltage change VZ"
+    },
+    {
+      "id": 4,
+      "base": "addcv_X_QV",
+      "candidate": "addcv_X_U",
+      "question": "Total-discharge-normalized shape U vs raw normalized Q(V) difference QV"
+    },
+    {
+      "id": 5,
+      "base": "concat_X_U",
+      "candidate": "add1_X_U",
+      "question": "Equal-weight separate-bandwidth additive kernel vs single concatenated RBF kernel at matched budget"
+    },
+    {
+      "id": 6,
+      "base": "X_M",
+      "candidate": "addcv_XM_U",
+      "question": "Directed early-to-late change U given unordered average shape M"
+    },
+    {
+      "id": 7,
+      "base": "mean20_loss_addcv_XM_Uswap",
+      "candidate": "addcv_XM_U",
+      "question": "Real early-to-late order vs 20-seed matched whole-cycle pair swaps"
+    }
+  ],
+  "metrics": {
+    "gain": "base_mse - candidate_mse",
+    "relative_gain": "(base_mse - candidate_mse) / base_mse",
+    "delta_direction_pp": "candidate_pct - base_pct"
+  },
+  "bootstrap": {
+    "unit": "aging_condition_id",
+    "row_order": "sorted_ascending_by_anon_group",
+    "anon_group_seed": 20261231,
+    "n": 10000,
+    "seed": 2026,
+    "alpha_family": 0.025,
+    "comparisons_per_family": 7,
+    "ci95_quantiles": [
+      0.025,
+      0.975
+    ],
+    "bonferroni_quantiles": [
+      0.0017857142857142857,
+      0.9982142857142857
+    ],
+    "T_cluster_weighting": "sum_of_cell_losses_over_total_resampled_cells",
+    "P_cluster_weighting": "equal_weight_per_resampled_group"
+  },
+  "permutations": [
+    81001,
+    81002,
+    81003,
+    81004,
+    81005,
+    81006,
+    81007,
+    81008,
+    81009,
+    81010,
+    81011,
+    81012,
+    81013,
+    81014,
+    81015,
+    81016,
+    81017,
+    81018,
+    81019,
+    81020
+  ],
+  "outer_splits": 5,
+  "inner_splits": 4,
+  "crossfit_subsplits": 3,
+  "grid": {
+    "P_lam": [
+      0.0001,
+      0.001,
+      0.01,
+      0.1
+    ],
+    "T_lam": [
+      0.003,
+      0.01,
+      0.03,
+      0.1
+    ],
+    "gamma_primary": 1.0,
+    "gamma_sensitivity_P": [
+      0.25,
+      1.0,
+      4.0
+    ],
+    "addcv_alpha": [
+      0.0,
+      0.01,
+      0.1,
+      1.0,
+      10.0
+    ],
+    "stage1_fixed_residual": {
+      "gamma": 1.0,
+      "P_lam": 0.01,
+      "T_lam": 0.01
+    }
+  },
+  "tie_break_rule": {
+    "tolerance_unscaled_mse": 1e-12,
+    "order": [
+      "lower_validation_mse",
+      "simpler_model_or_zero_correction",
+      "smaller_alpha",
+      "larger_lambda",
+      "gamma_closest_to_1"
+    ]
+  },
+  "minimum_coverage": {
+    "groups": 20,
+    "domains": 3,
+    "folds": 4
+  },
+  "practical_thresholds": {
+    "gain_relative": 0.05,
+    "P_direction_gain_pp": 3.0,
+    "fold_wins": 4,
+    "fold_wins_if_4_nonempty": 4
+  },
+  "fragile_rules": {
+    "leave_one_domain_out_sign_flip": true,
+    "T_fold0_exact_kernel_sign_flip": true
+  }
+}
